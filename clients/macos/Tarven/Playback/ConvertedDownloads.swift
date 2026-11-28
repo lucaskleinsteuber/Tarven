@@ -38,6 +38,14 @@ enum DownloadChoice: Equatable, Sendable {
 }
 
 /// The quality downloads use unless the person chooses each time; kept on this Mac.
+/// Settings › Playback › Remove Watched Downloads (off unless turned on): a download watched to
+/// the end leaves this Mac when the player closes. Its progress reaches the server first, or waits
+/// in the progress outbox.
+enum RemoveWatchedDownloadsPreference {
+  static let key = "TarvenRemoveWatchedDownloads"
+  static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+}
+
 enum DownloadQualityPreference {
   static let key = "TarvenDownloadQuality"
   static let ask = "ask"

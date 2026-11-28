@@ -161,6 +161,13 @@ final class PlaybackController: ObservableObject {
   @Published private(set) var showsStartScreen = true
   /// The next episode's card in a title's last seconds.
   @Published private(set) var upNext: PlaybackUpNext?
+  /// How much later (negative: earlier) this title's subtitles show, in seconds.
+  @Published private(set) var subtitleTiming = 0.0
+  /// "Still watching?" waits for an answer before the next title starts (StillWatchingPolicy).
+  @Published private(set) var asksStillWatching = false
+  private var stillWatchingContinuation: (() -> Void)?
+  /// Titles that started by themselves in a row while nobody touched this player.
+  private var unattendedTitles = 0
   /// Skip Intro is offered: the intro the server found is playing.
   @Published private(set) var showsSkipIntro = false
   /// The server's suggestions after a movie or a series' last episode, best first.
@@ -736,6 +743,8 @@ final class PlaybackController: ObservableObject {
     lastMovementAt = recoveryClock()
     hasPreparedCurrentItem = true
     engine.trackScope = presentation.trackScope
+    subtitleTiming = SubtitleTimingNudge.stored(for: presentation.mediaId)
+    engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
     engine.load(url: url, startAt: position)
     guard !stopped, !terminalFailure, !authorizationFailed else { return }
     for subURL in sidecarSubtitleURLs {
@@ -808,6 +817,13 @@ final class PlaybackController: ObservableObject {
   func selectSubtitleTrack(_ id: Int32?) {
     engine.selectSubtitleTrack(id: id)
     engineUpdated()
+  }
+
+  /// Subtitles › Earlier, Later or Reset Timing (`step` 0), kept on this Mac for this title.
+  func moveSubtitles(by step: Double) {
+    subtitleTiming = step == 0 ? 0 : SubtitleTimingNudge.moved(subtitleTiming, by: step)
+    SubtitleTimingNudge.store(subtitleTiming, for: presentation.mediaId)
+    engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
   }
 
   func selectChapter(_ chapter: PlaybackChapter) {
@@ -1250,7 +1266,7 @@ final class PlaybackController: ObservableObject {
       // After a movie or a series' last episode: the suggestion starts by itself only when the
       // person asked for that; otherwise the end screen shows it with two more.
       if preferences.playSuggestionsAutomatically, !autoplayCancelled {
-        suggestionToStart = first
+        continueByItself { [weak self] in self?.suggestionToStart = first }
       } else {
         showsSuggestionEndScreen = true
       }
@@ -1270,7 +1286,36 @@ final class PlaybackController: ObservableObject {
       endPlaybackActivity()
       return
     }
-    nextItemTask = Task { [weak self] in await self?.advance(to: next) }
+    continueByItself { [weak self] in
+      self?.nextItemTask = Task { [weak self] in await self?.advance(to: next) }
+    }
+  }
+
+  /// Someone moved the pointer, clicked or pressed a key in the player.
+  func noteViewerInput() {
+    unattendedTitles = 0
+  }
+
+  /// The next title starts by itself, unless two already did while nobody touched the player.
+  private func continueByItself(_ start: @escaping () -> Void) {
+    guard StillWatchingPolicy.due(unattendedTitles: unattendedTitles) else {
+      unattendedTitles += 1
+      start()
+      return
+    }
+    if isPlaying { _ = pause() }
+    upNext = nil
+    stillWatchingContinuation = start
+    asksStillWatching = true
+  }
+
+  /// "Continue Watching" in "Still watching?".
+  func continueWatching() {
+    unattendedTitles = 0
+    asksStillWatching = false
+    let start = stillWatchingContinuation
+    stillWatchingContinuation = nil
+    start?()
   }
 
   /// Manual navigation keeps the position being left, except Next Episode in the credits, which
@@ -1436,9 +1481,9 @@ final class PlaybackController: ObservableObject {
     // The countdown ran out before the file ended: the next episode starts, and this one counts
     // as watched like at its real end.
     if let card, card.duringCredits, card.seconds == 0, isPlaying, !endHandled,
-      currentTimeMilliseconds < durationMilliseconds
+      currentTimeMilliseconds < durationMilliseconds, !asksStillWatching
     {
-      playNextNow()
+      continueByItself { [weak self] in self?.playNextNow() }
     }
   }
 
@@ -1489,6 +1534,10 @@ final class PlaybackController: ObservableObject {
     progressOutbox.enqueue(
       media: presentation.mediaId, profile: client.profile, position: position, duration: duration,
       finished: isFinished)
+    // Watched to the end while connected: Remove Watched Downloads may take its download away.
+    if isFinished, !(client is OfflinePlaybackClient) {
+      OfflineDownloads.shared.noteFinished(presentation.mediaId)
+    }
   }
 
   private func scheduleRenewal(for source: PlaybackSourceResponse) {

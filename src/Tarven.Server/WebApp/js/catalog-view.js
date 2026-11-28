@@ -6,7 +6,7 @@ import { cropPicture, cropStyle } from "./metadata-extras.js";
 import {
   browseQuery, browseFacets, BROWSE_SORTS, WATCH_FILTERS, readSmartRules, smartRulesJson, continueWatchingChoice,
   COLLECTION_SORT_MODES, collectionProviderLabel, collectionStatsLine, collectionPlayLabel, collectionPlayableItems,
-  adjacentItem, artworkUrl, progressFraction, seasonTitle, eyebrow, runtime,
+  adjacentItem, artworkUrl, progressFraction, seasonTitle, eyebrow, runtime, rememberSearch,
 } from "./logic.js";
 
 const TITLES = { library: "Library", recent: "Recently Added", movies: "Movies", shows: "TV Shows" };
@@ -19,6 +19,7 @@ const COLLECTION_PICTURES = [
 export function createCatalogView({
   api, navigate, replaceRoute, posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
   onChanged, play, canManage = () => false, editMetadata, isWatchlisted, toggleWatchlist, showsTitle = () => true,
+  profileId = () => null,
   artwork = (art, width, className = "poster-art") => art?.path
     ? h("img", { class: className, src: artworkUrl(art, width), alt: "" })
     : h("div", { class: `${className} artwork-missing` }),
@@ -299,6 +300,34 @@ export function createCatalogView({
       showEmpty("");
       return Promise.all(sections.map(({ list }) => list.load(true, { query })));
     };
+    // Recent searches: this profile's last five in this browser, shown while the field is empty.
+    const recentKey = `tarven.recentSearches.${profileId() ?? "profile"}`;
+    const readRecent = () => {
+      try { return rememberSearch(JSON.parse(globalThis.localStorage?.getItem(recentKey) ?? "[]"), ""); } catch { return []; }
+    };
+    const writeRecent = (list) => {
+      try {
+        if (list.length) globalThis.localStorage?.setItem(recentKey, JSON.stringify(list));
+        else globalThis.localStorage?.removeItem(recentKey);
+      } catch { /* Kept for this visit only. */ }
+    };
+    const recent = h("section", { class: "recent-searches", "aria-label": "Recent Searches" });
+    const showRecent = () => {
+      clear(recent);
+      const list = readRecent();
+      recent.hidden = Boolean(input.value.trim()) || list.length === 0;
+      if (recent.hidden) return;
+      recent.append(h("div", { class: "section-header" }, h("h2", {}, "Recent Searches"),
+        h("button", { class: "link-button", type: "button", onclick: () => { writeRecent([]); showRecent(); } }, "Clear")),
+      h("div", { class: "recent-search-list" }, list.map((query) => h("button", { class: "chip", type: "button", onclick: () => {
+        input.value = query;
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+      } }, icon("clock", { size: 14 }), query))));
+    };
+    const remember = () => writeRecent(rememberSearch(readRecent(), input.value));
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter") remember(); });
+    input.addEventListener("input", showRecent);
     input.addEventListener("input", () => {
       if (signal.aborted) return;
       clearTimeout(debounce);
@@ -307,8 +336,12 @@ export function createCatalogView({
       debounce = setTimeout(() => loadAll(input.value.trim()), 250);
     });
     await loadAll(route.query?.trim() ?? "");
+    showRecent();
+    const results = h("div", { class: "search-results" }, sections.map(({ section }) => section));
+    // Opening a result keeps what was searched for.
+    results.addEventListener("click", (event) => { if (event.target.closest?.("a")) remember(); }, true);
     return h("div", { class: "search page-enter" }, h("div", { class: "page-header" }, h("h1", {}, "Search")), h("div", { class: "search-bar" }, icon("search"), input),
-      empty, sections.map(({ section }) => section));
+      recent, empty, results);
   }
 
   /** An episode found by Search: its own picture, the show, season and episode, its title. */

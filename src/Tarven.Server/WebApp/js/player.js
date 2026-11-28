@@ -15,8 +15,22 @@ import {
   wantsSuggestions, showsSuggestion, suggestionCaption, artworkUrl,
   introRange, showsSkipIntro, skipsIntroAutomatically, creditsStart, nextFinishesCurrent,
   timelineValueText, trackForLanguage, volumeValueText, audioProfile, decibels, DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES,
+  stillWatchingDue, nextSubtitleTiming, subtitleTimingLabel, rememberSubtitleTiming, SUBTITLE_TIMING_STEP,
 } from "./logic.js";
 import { createSceneNotes } from "./player-notes.js";
+
+// "Still watching?": episodes that started by themselves in a row while nobody touched the player.
+let unattendedEpisodes = 0;
+const SUBTITLE_TIMING_KEY = "tarven.subtitleTiming";
+
+function storedSubtitleTimings() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(SUBTITLE_TIMING_KEY) ?? "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
 import { attachMediaSession, mediaMetadataFor } from "./media-session.js";
 import { createTrackChoices, matchingTrack } from "./track-choices.js";
 import { LiveSource, MediaSourceType, isTypeSupported, liveSupported } from "./live.js";
@@ -105,6 +119,10 @@ export class Player {
   constructor({ api, item, next, previous, intent = "play", suggestions, onPlaySuggestion, onPlayNext, onMediaMenu, onShowShortcuts, onClose, onSessionEnded, onFinished, profileName = "", onGoodNight, canConvert = false, canScrubPreview = canConvert, canStreamAdaptive = false, preferenceScope }) {
     this.api = api;
     this.item = item;
+    // Subtitle timing for this title, kept in this browser (Subtitles › Earlier or Later).
+    this.subtitleTiming = Number(storedSubtitleTimings()[item?.id]) || 0;
+    this.cueTimes = new WeakMap();
+    this.timingApplied = null;
     this.next = next;
     this.previous = previous;
     // After a movie or a series' last episode: () => the server's suggestions, and how to play one.
@@ -577,8 +595,8 @@ export class Player {
       video.volume = Number(this.volume.value);
       video.muted = video.volume === 0;
     });
-    on(this.element, "pointermove", () => this.showControls());
-    on(this.element, "pointerdown", () => this.showControls());
+    on(this.element, "pointermove", () => { unattendedEpisodes = 0; this.showControls(); });
+    on(this.element, "pointerdown", () => { unattendedEpisodes = 0; this.showControls(); });
     on(this.element, "focusin", () => this.showControls());
     // On a touch screen, the tap that brings back hidden controls only shows them; the next tap
     // pauses (audit X4).
@@ -613,6 +631,7 @@ export class Player {
   }
 
   key(event) {
+    if (!this.closed) unattendedEpisodes = 0;
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     if (this.closed || (event.repeat && /^[np]$/i.test(event.key))) return;
     const target = event.target;
@@ -1127,6 +1146,12 @@ export class Player {
       enabled: track.supported,
       action: () => this.chooseSubtitle(track),
     }));
+    if (showing) {
+      options.push("divider", { heading: subtitleTimingLabel(this.subtitleTiming) },
+        { title: `Earlier (−${SUBTITLE_TIMING_STEP} s)`, action: () => this.setSubtitleTiming(-SUBTITLE_TIMING_STEP) },
+        { title: `Later (+${SUBTITLE_TIMING_STEP} s)`, action: () => this.setSubtitleTiming(SUBTITLE_TIMING_STEP) },
+        { title: "Reset Timing", enabled: this.subtitleTiming !== 0, action: () => this.setSubtitleTiming(0) });
+    }
     this.openPopover(this.subtitleButton, this.menuItems(options));
   }
 
@@ -1209,7 +1234,37 @@ export class Player {
   }
 
   /** A note's text appears at its moment, top right, while the title plays on. */
+  /** Moves the shown subtitles by this title's timing; each cue keeps its own time to start from. */
+  applySubtitleTiming() {
+    const track = Array.from(this.video.textTracks).find((candidate) => candidate.mode === "showing");
+    const cues = track?.cues;
+    if (!track || !cues) return;
+    const applied = this.timingApplied;
+    if (applied && applied.track === track && applied.count === cues.length && applied.timing === this.subtitleTiming) return;
+    for (const cue of Array.from(cues)) {
+      let original = this.cueTimes.get(cue);
+      if (!original) {
+        original = { start: cue.startTime, end: cue.endTime };
+        this.cueTimes.set(cue, original);
+      }
+      cue.startTime = Math.max(0, original.start + this.subtitleTiming);
+      cue.endTime = Math.max(cue.startTime, original.end + this.subtitleTiming);
+    }
+    this.timingApplied = { track, count: cues.length, timing: this.subtitleTiming };
+  }
+
+  setSubtitleTiming(step) {
+    this.subtitleTiming = step === 0 ? 0 : nextSubtitleTiming(this.subtitleTiming, step);
+    try {
+      globalThis.localStorage?.setItem(SUBTITLE_TIMING_KEY,
+        JSON.stringify(rememberSubtitleTiming(storedSubtitleTimings(), this.item.id, this.subtitleTiming)));
+    } catch { /* Kept while this title plays. */ }
+    this.applySubtitleTiming();
+    this.showNotice(subtitleTimingLabel(this.subtitleTiming), false, "captions");
+  }
+
   updateCue() {
+    this.applySubtitleTiming();
     const now = this.video.currentTime * 1000;
     const note = this.notes.find((entry) => entry.text && now >= entry.startMilliseconds && now <= (entry.endMilliseconds ?? entry.startMilliseconds + 6000));
     this.cue.hidden = !note;
@@ -1408,7 +1463,7 @@ export class Player {
     }
     this.upNextCount.textContent = `Play Now · ${seconds}`;
     // The countdown ran out in the credits: the next episode starts, and this one counts as watched.
-    if (duringCredits && seconds === 0 && !video.paused && video.currentTime < duration) this.playNextNow();
+    if (duringCredits && seconds === 0 && !video.paused && video.currentTime < duration) this.continueByItself(() => this.playNextNow());
   }
 
   /** Next Episode from the card: in the credits this episode counts as watched, like at its real end. */
@@ -1460,11 +1515,11 @@ export class Player {
     const next = this.sleep.mode === "end" || this.autoplayCancelled || !this.preferences.automaticallyPlayNextEpisode
       ? null
       : this.upNextItem ?? (this.next ? await this.next().catch(() => null) : null);
-    if (next) return this.playNext(next);
+    if (next) return this.continueByItself(() => this.playNext(next));
     const suggestion = this.sleep.mode === "end" ? null : this.suggestionList?.[0];
     if (!suggestion) return this.close();
     // Only the viewer's own setting starts a suggestion; otherwise the end screen offers it.
-    if (this.preferences.playSuggestionsAutomatically && !this.autoplayCancelled) this.playSuggestion(suggestion.item);
+    if (this.preferences.playSuggestionsAutomatically && !this.autoplayCancelled) this.continueByItself(() => this.playSuggestion(suggestion.item));
     else this.showEndScreen();
   }
 
@@ -1491,6 +1546,37 @@ export class Player {
     } finally {
       this.navigationPending = false;
     }
+  }
+
+  /**
+   * The next title starts by itself, unless two have already done so while nobody touched the
+   * player: then it waits for "Still watching?", so a sleeping viewer's place stays and the server
+   * can rest.
+   */
+  continueByItself(start) {
+    if (this.closed) return;
+    if (!stillWatchingDue(unattendedEpisodes)) {
+      unattendedEpisodes += 1;
+      start();
+      return;
+    }
+    this.video.pause();
+    this.upNext.hidden = true;
+    this.stillWatching?.remove();
+    const keepWatching = h("button", { class: "primary-button", onclick: () => {
+      unattendedEpisodes = 0;
+      this.stillWatching?.remove();
+      this.stillWatching = null;
+      start();
+    } }, icon("play", { size: 15 }), "Continue Watching");
+    this.stillWatching = h("div", { class: "still-watching glass", role: "dialog", "aria-label": "Still watching?" },
+      h("h2", {}, "Still watching?"),
+      h("p", { class: "muted" }, "Two episodes played without anyone touching the player, so Tarven waits here."),
+      h("div", { class: "button-row" }, keepWatching,
+        h("button", { class: "secondary-button", onclick: () => this.close() }, "Stop")));
+    this.element.append(this.stillWatching);
+    this.showControls();
+    keepWatching.focus();
   }
 
   playNext(next) {

@@ -196,7 +196,7 @@ const settings = createSettings({ api, state, navigate, toast, handleError, prof
   rememberPhoto, updateProfile, pictureAddress, startTour: () => { navigate({ name: "home" }); setTimeout(() => startTour(), 400); } });
 
 const catalog = createCatalogView({ api, navigate, artwork: (...args) => artwork(...args), progressBar: (progress) => progressBar(progress), posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
-  play: playTitle, canManage: () => logic.managementPermissions(state.profile).administrator,
+  play: playTitle, canManage: () => logic.managementPermissions(state.profile).administrator, profileId: () => state.profile?.id,
   editMetadata: (item) => settings.editMetadata(item),
   isWatchlisted: (mediaId) => state.watchlistIds.has(mediaId),
   toggleWatchlist: async (mediaId, isWatchlisted, options) => {

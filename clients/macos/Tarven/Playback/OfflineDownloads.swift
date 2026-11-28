@@ -359,6 +359,27 @@ final class OfflineDownloads: ObservableObject {
       seriesPosterFile: await keep(series?.poster, width: 640, name: "series-poster.image"))
   }
 
+  /// A downloaded title was watched to the end, here or while connected.
+  func noteFinished(_ id: UUID) {
+    guard let index = titles.firstIndex(where: { $0.id == id }), !titles[index].isCompleted else {
+      return
+    }
+    titles[index].isCompleted = true
+    save()
+  }
+
+  /// Remove Watched Downloads: titles watched to the end leave this Mac. One whose progress
+  /// hasn't reached the server stays until this profile is connected, so nothing watched is lost.
+  func removeWatched(profile: StoredServerProfile?) async {
+    guard RemoveWatchedDownloadsPreference.isOn else { return }
+    let watched = titles.filter { title in
+      title.isCompleted
+        && (!title.progressDirty
+          || (title.serverId == profile?.serverId && title.userId == profile?.user?.id))
+    }
+    for title in watched { await remove(title.id, profile: profile) }
+  }
+
   /// Progress watched offline, sent to the server once it answers again.
   func saveProgress(_ id: UUID, position: Int64, duration: Int64, completed: Bool) {
     guard let index = titles.firstIndex(where: { $0.id == id }) else { return }

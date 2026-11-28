@@ -895,6 +895,7 @@ private struct LibraryPage: View {
   @State private var retryRevision = 0
   @State private var showingCollectionEditor = false
   @State private var showingMetadataReviewQueue = false
+  @State private var recentSearches: [String] = []
   @FocusState private var searchFocused: Bool
 
   private var context: String {
@@ -910,6 +911,41 @@ private struct LibraryPage: View {
   }
 
   private var hasFilters: Bool { section.hasUserFilters(query) }
+
+  /// This profile's last searches on this Mac, while the search field is empty and focused.
+  private var recentSearchRow: some View {
+    HStack(spacing: 8) {
+      Text("Recent").font(.callout).foregroundStyle(.secondary)
+      ForEach(recentSearches, id: \.self) { recent in
+        Button {
+          search = recent
+          searchFocused = true
+        } label: {
+          Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+        }
+        .buttonStyle(.bordered).controlSize(.small)
+      }
+      Button("Clear") {
+        RecentSearches.clear(userID: model.profile?.user?.id)
+        recentSearches = []
+      }
+      .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
+      .accessibilityIdentifier("library-recent-searches-clear")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("library-recent-searches")
+  }
+
+  private func rememberSearch() {
+    guard !search.isEmpty else { return }
+    RecentSearches.remember(search, userID: model.profile?.user?.id)
+    recentSearches = RecentSearches.stored(userID: model.profile?.user?.id)
+  }
+
+  private func openResult(_ id: UUID) {
+    rememberSearch()
+    onSelect(id)
+  }
 
   /// A list for this profile and page is shown; newer requests replace it in place.
   private var hasResultForContext: Bool {
@@ -970,6 +1006,7 @@ private struct LibraryPage: View {
     #if DEBUG
       .onReceive(AuditRenderSignals.search) { search = $0 }
     #endif
+    .onAppear { recentSearches = RecentSearches.stored(userID: model.profile?.user?.id) }
     .task(id: requestKey) {
       if loadedContext != context {
         browser.invalidate()
@@ -1049,10 +1086,14 @@ private struct LibraryPage: View {
           prompt: "Search \(section.title)",
           text: $search,
           focus: $searchFocused,
-          identifier: "library-search"
+          identifier: "library-search",
+          onSubmit: { rememberSearch() }
         )
         .frame(maxWidth: 520)
         LibrarySortButton(query: $query, isSearching: !search.isEmpty)
+      }
+      if searchFocused, search.isEmpty, !recentSearches.isEmpty {
+        recentSearchRow
       }
       LibraryFilterBar(
         section: section, query: $query, genres: genres, years: years,
@@ -1158,19 +1199,19 @@ private struct LibraryPage: View {
     if section == .movies || section == .tvShows
       || (section == .recentlyAdded && episodes.isEmpty)
     {
-      posterGrid(browser.items, onSelect: onSelect)
+      posterGrid(browser.items, onSelect: openResult)
     } else {
       VStack(alignment: .leading, spacing: 34) {
         if !movies.isEmpty {
           VStack(alignment: .leading, spacing: 16) {
             TarvenSectionHeading(title: "Movies", count: movies.count)
-            posterGrid(movies, onSelect: onSelect)
+            posterGrid(movies, onSelect: openResult)
           }
         }
         if !shows.isEmpty {
           VStack(alignment: .leading, spacing: 16) {
             TarvenSectionHeading(title: "TV Shows", count: shows.count)
-            posterGrid(shows, onSelect: onSelect)
+            posterGrid(shows, onSelect: openResult)
           }
         }
         if !episodes.isEmpty {

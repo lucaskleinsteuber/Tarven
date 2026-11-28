@@ -3438,6 +3438,8 @@ final class AppModel: ObservableObject {
     let catalog = catalogItems
     Task {
       await OfflineDownloads.shared.syncProgress(profile: profile)
+      // Titles watched to the end offline can leave once their progress has been sent.
+      await OfflineDownloads.shared.removeWatched(profile: profile)
       await OfflineDownloads.shared.completeDetails(profile: profile, catalog: catalog)
     }
   }

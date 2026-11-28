@@ -57,6 +57,7 @@ struct AppSettingsView: View {
   @AppStorage(TarvenRest.minutesKey) private var restMinutes = TarvenRest.defaultMinutes
   @AppStorage(AppUpdatePreferences.automaticChecksKey) private var automaticUpdateChecks = true
   @AppStorage(AppUpdatePreferences.betaUpdatesKey) private var betaUpdates = true
+  @AppStorage(RemoveWatchedDownloadsPreference.key) private var removeWatchedDownloads = false
   @AppStorage(DownloadQualityPreference.key) private var downloadQuality = DownloadQualityPreference
     .ask
 
@@ -815,6 +816,16 @@ struct AppSettingsView: View {
             .font(.caption).foregroundStyle(.secondary)
             .tarvenSettingsDescriptionWidth()
           }
+        }
+
+        VStack(alignment: .leading, spacing: 2) {
+          Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+            .accessibilityIdentifier("playback-remove-watched-downloads")
+          Text(
+            "A download you watched to the end leaves this Mac when the player closes. What you watched reaches the server first, so nothing is lost."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 2) {

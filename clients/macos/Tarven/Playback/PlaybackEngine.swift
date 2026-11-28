@@ -42,6 +42,8 @@ protocol PlaybackEngine: AnyObject {
   func selectAudioTrack(id: Int32)
   func selectSubtitleTrack(id: Int32?)
   func addSubtitleSlave(url: URL)
+  /// Shows the subtitles this much later (negative: earlier), for Subtitles › Earlier or Later.
+  func setSubtitleDelay(milliseconds: Int64)
   func selectChapter(index: Int32)
   /// Fills `size` with the picture, cutting off what does not fit, instead of black bars.
   func setVideoFill(_ fills: Bool, size: CGSize)
@@ -57,6 +59,7 @@ extension PlaybackEngine {
   var isSeekable: Bool { false }
   func load(url: URL, startAt milliseconds: Int64) { load(url: url) }
   func addSubtitleSlave(url: URL) {}
+  func setSubtitleDelay(milliseconds: Int64) {}
   func setVideoFill(_ fills: Bool, size: CGSize) {}
   var opensAtStartPosition: Bool { false }
 
@@ -125,6 +128,8 @@ final class VLCPlaybackEngine: PlaybackEngine {
   private var stateObserver: NSObjectProtocol?
   private var appliedAudioPreferences = false
   private var appliedSubtitlePreferences = false
+  /// Subtitles › Earlier or Later, applied again whenever the player's input is new.
+  private var subtitleDelayMicroseconds = 0
   private var userSelectedSubtitle = false
   private var cachedAudioTracks: [PlaybackTrack] = []
   private var cachedSubtitleTracks: [PlaybackTrack] = []
@@ -504,6 +509,15 @@ final class VLCPlaybackEngine: PlaybackEngine {
       refreshTrackAndChapterCache()
     }
     applyTrackPreferencesIfNeeded()
+    if player.currentVideoSubTitleDelay != subtitleDelayMicroseconds {
+      player.currentVideoSubTitleDelay = subtitleDelayMicroseconds
+    }
+    onUpdate?()
+  }
+
+  func setSubtitleDelay(milliseconds: Int64) {
+    subtitleDelayMicroseconds = Int(milliseconds) * 1_000
+    player.currentVideoSubTitleDelay = subtitleDelayMicroseconds
     onUpdate?()
   }
 

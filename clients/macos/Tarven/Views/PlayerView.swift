@@ -71,8 +71,12 @@ struct PlayerView: View {
 
         PlayerVideoSurface(
           controller: controller,
-          onInteraction: { revealControls() },
+          onInteraction: {
+            controller.noteViewerInput()
+            revealControls()
+          },
           onPointer: { inside, moved in
+            if moved { controller.noteViewerInput() }
             updateCursorEnvironment()
             cursor.pointer(inside: inside, physicallyMoved: moved)
           },
@@ -154,6 +158,12 @@ struct PlayerView: View {
             .frame(width: viewport.width, height: viewport.height, alignment: .top)
             .allowsHitTesting(false)
             .accessibilityIdentifier("player-last-title-note")
+        }
+
+        if controller.asksStillWatching {
+          stillWatchingCard
+            .frame(width: viewport.width, height: viewport.height)
+            .transition(.opacity)
         }
 
         if controller.showsGoodNight {
@@ -624,6 +634,25 @@ struct PlayerView: View {
             revealControls()
           }
         })
+      + (controller.selectedSubtitleTrackID == nil
+        ? []
+        : [
+          .divider,
+          PlayerMenuOption(
+            title: SubtitleTimingNudge.label(controller.subtitleTiming), enabled: false),
+          PlayerMenuOption(title: "Earlier (−0.5 s)") {
+            controller.moveSubtitles(by: -SubtitleTimingNudge.step)
+            revealControls()
+          },
+          PlayerMenuOption(title: "Later (+0.5 s)") {
+            controller.moveSubtitles(by: SubtitleTimingNudge.step)
+            revealControls()
+          },
+          PlayerMenuOption(title: "Reset Timing", enabled: controller.subtitleTiming != 0) {
+            controller.moveSubtitles(by: 0)
+            revealControls()
+          },
+        ])
   }
 
   private var sleepOptions: [PlayerMenuOption] {
@@ -1316,7 +1345,38 @@ struct PlayerView: View {
     return blocked ? nil : controller
   }
 
+  /// "Still watching?" after two titles nobody touched: Continue Watching or Stop.
+  private var stillWatchingCard: some View {
+    VStack(spacing: 12) {
+      Text("Still watching?").font(.title2.weight(.semibold))
+      Text("Two episodes played without anyone touching the player, so Tarven waits here.")
+        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      HStack(spacing: 12) {
+        Button("Stop") { closePlayer() }
+          .accessibilityIdentifier("still-watching-stop")
+        Button {
+          controller.continueWatching()
+        } label: {
+          Label("Continue Watching", systemImage: "play.fill")
+        }
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("still-watching-continue")
+      }
+      .padding(.top, 4)
+    }
+    .padding(24)
+    .frame(maxWidth: 380)
+    .playerMaterial(
+      reduceTransparency: reduceTransparency,
+      shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+    )
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("still-watching")
+  }
+
   private func handleKey(_ event: NSEvent) -> Bool {
+    controller.noteViewerInput()
     // Settings opened over the player take the keyboard: Esc closes them (instead of the
     // player), and every other key belongs to them.
     if model.isSettingsPresented {
@@ -1491,6 +1551,7 @@ struct PlayerView: View {
     model.dismissPlayback()
     Task {
       await controller.shutdown()
+      await OfflineDownloads.shared.removeWatched(profile: retiringProfile)
       if model.profile?.sessionId == retiringProfile?.sessionId { await model.refreshHome() }
     }
   }

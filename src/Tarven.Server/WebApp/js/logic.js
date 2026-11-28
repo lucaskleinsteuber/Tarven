@@ -1288,6 +1288,49 @@ export function upNextSeconds(position, duration, creditsAnchor = null, lead = U
   return Math.max(0, Math.ceil(deadline - position));
 }
 
+/**
+ * "Still watching?": after this many episodes that started by themselves without anyone touching
+ * the player, the next one waits for an answer instead, as in every Tarven app.
+ */
+export const STILL_WATCHING_AFTER = 2;
+
+export function stillWatchingDue(unattendedEpisodes) {
+  return Number(unattendedEpisodes) >= STILL_WATCHING_AFTER;
+}
+
+/** Subtitle timing: half a second per step, at most 30 seconds either way. */
+export const SUBTITLE_TIMING_STEP = 0.5;
+export const SUBTITLE_TIMING_LIMIT = 30;
+
+export function nextSubtitleTiming(current, step) {
+  const value = Math.round(((Number(current) || 0) + step) * 10) / 10;
+  return Math.max(-SUBTITLE_TIMING_LIMIT, Math.min(SUBTITLE_TIMING_LIMIT, value));
+}
+
+/** "Subtitles 1.5 s later", "Subtitles 0.5 s earlier" or "Subtitles on time". */
+export function subtitleTimingLabel(seconds) {
+  const value = Number(seconds) || 0;
+  if (value === 0) return "Subtitles on time";
+  const amount = Math.abs(value).toLocaleString("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `Subtitles ${amount} s ${value > 0 ? "later" : "earlier"}`;
+}
+
+/** The titles' subtitle timings this device keeps: the newest 200, none at zero. */
+export function rememberSubtitleTiming(timings, mediaId, seconds) {
+  const entries = Object.entries(timings && typeof timings === "object" ? timings : {})
+    .filter(([id, value]) => id !== mediaId && Number.isFinite(value) && value !== 0);
+  if (seconds) entries.push([mediaId, seconds]);
+  return Object.fromEntries(entries.slice(-200));
+}
+
+/** Recent searches: the newest five, each once whatever its case, at least two characters long. */
+export function rememberSearch(searches, query) {
+  const text = String(query ?? "").trim().slice(0, 256);
+  const list = (Array.isArray(searches) ? searches : []).filter((entry) => typeof entry === "string");
+  if (text.length < 2) return list.slice(0, 5);
+  return [text, ...list.filter((entry) => entry.toLocaleLowerCase() !== text.toLocaleLowerCase())].slice(0, 5);
+}
+
 /** Next Episode counts this one as watched from the credits on, while Up Next shows, or in its last tenth. */
 export function nextFinishesCurrent({ position, duration, upNextShown, credits = null }) {
   if (!(duration > 0) || !(position >= 0)) return false;

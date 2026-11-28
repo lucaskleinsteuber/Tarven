@@ -626,6 +626,79 @@ final class PlaybackControllerTests: XCTestCase {
     await controller.shutdown()
   }
 
+  func testStillWatchingWaitsAfterTwoEpisodesNobodyTouched() async throws {
+    let source = Self.source(position: 0, completed: false)
+    let ids = [source.mediaId, UUID(), UUID(), UUID()]
+    let client = FakePlaybackClient(source: source)
+    let engine = FakePlaybackEngine()
+    var preferences = PlaybackPreferences.defaultValue
+    preferences.preventSleepDuringPlayback = false
+    let controller = PlaybackController(
+      client: client,
+      presentation: PlaybackPresentation(
+        mediaId: ids[0], title: "Episode 1", subtitle: nil,
+        queue: ids.enumerated().map { index, id in
+          PlaybackQueueItem(mediaId: id, title: "Episode \(index + 1)", subtitle: nil)
+        }),
+      engine: engine, preferences: preferences, relayFactory: { _, _ in FakePlaybackRelay() })
+    await controller.start()
+    func endEpisode(expecting id: UUID) async throws {
+      engine.currentTimeMilliseconds = engine.durationMilliseconds
+      engine.isPlaying = false
+      engine.onEnded?()
+      let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+      while controller.presentation.mediaId != id, !controller.asksStillWatching,
+        ContinuousClock.now < deadline
+      {
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+    try await endEpisode(expecting: ids[1])
+    try await endEpisode(expecting: ids[2])
+    XCTAssertEqual(controller.presentation.mediaId, ids[2])
+    XCTAssertFalse(controller.asksStillWatching)
+    // Two episodes started by themselves: the third waits for an answer.
+    try await endEpisode(expecting: ids[3])
+    XCTAssertTrue(controller.asksStillWatching)
+    XCTAssertEqual(controller.presentation.mediaId, ids[2])
+    controller.continueWatching()
+    let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+    while controller.presentation.mediaId != ids[3], ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    XCTAssertEqual(controller.presentation.mediaId, ids[3])
+    XCTAssertFalse(controller.asksStillWatching)
+    await controller.shutdown()
+  }
+
+  func testViewerInputStartsTheStillWatchingCountAgain() async throws {
+    let source = Self.source(position: 0, completed: false)
+    let ids = [source.mediaId, UUID(), UUID(), UUID()]
+    let engine = FakePlaybackEngine()
+    var preferences = PlaybackPreferences.defaultValue
+    preferences.preventSleepDuringPlayback = false
+    let controller = PlaybackController(
+      client: FakePlaybackClient(source: source),
+      presentation: PlaybackPresentation(
+        mediaId: ids[0], title: "Episode 1", subtitle: nil,
+        queue: ids.map { PlaybackQueueItem(mediaId: $0, title: "Episode", subtitle: nil) }),
+      engine: engine, preferences: preferences, relayFactory: { _, _ in FakePlaybackRelay() })
+    await controller.start()
+    for id in ids.dropFirst() {
+      controller.noteViewerInput()
+      engine.currentTimeMilliseconds = engine.durationMilliseconds
+      engine.isPlaying = false
+      engine.onEnded?()
+      let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+      while controller.presentation.mediaId != id, ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(5))
+      }
+      XCTAssertEqual(controller.presentation.mediaId, id)
+    }
+    XCTAssertFalse(controller.asksStillWatching)
+    await controller.shutdown()
+  }
+
   func testPlayIgnoresStoredProgressWhileExplicitResumeUsesIt() async {
     for intent in [PlaybackStartIntent.play, .resume] {
       let source = Self.source(position: 42_000, completed: false)

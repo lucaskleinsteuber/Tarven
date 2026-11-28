@@ -620,3 +620,31 @@ test("each server keeps one starting profile in the browser", () => {
   assert.deepEqual(chosen, ["b", "other"]);
   assert.deepEqual(logic.choosingStartingProfile(ben, false, [anna, ben], chosen), ["other"]);
 });
+
+test("still watching is asked after two episodes nobody touched", () => {
+  assert.equal(logic.STILL_WATCHING_AFTER, 2);
+  assert.equal(logic.stillWatchingDue(0), false);
+  assert.equal(logic.stillWatchingDue(1), false);
+  assert.equal(logic.stillWatchingDue(2), true);
+});
+
+test("subtitle timing moves in half seconds and is kept per title", () => {
+  assert.equal(logic.nextSubtitleTiming(0, 0.5), 0.5);
+  assert.equal(logic.nextSubtitleTiming(0.5, -0.5), 0);
+  assert.equal(logic.nextSubtitleTiming(29.8, 0.5), 30);
+  assert.equal(logic.nextSubtitleTiming(-30, -0.5), -30);
+  assert.equal(logic.subtitleTimingLabel(0), "Subtitles on time");
+  assert.equal(logic.subtitleTimingLabel(1.5), "Subtitles 1.5 s later");
+  assert.equal(logic.subtitleTimingLabel(-0.5), "Subtitles 0.5 s earlier");
+  let timings = logic.rememberSubtitleTiming({}, "a", 1);
+  timings = logic.rememberSubtitleTiming(timings, "b", -0.5);
+  assert.deepEqual(timings, { a: 1, b: -0.5 });
+  assert.deepEqual(logic.rememberSubtitleTiming(timings, "a", 0), { b: -0.5 });
+});
+
+test("recent searches keep the newest five, each once", () => {
+  let searches = [];
+  for (const query of ["Dune", "x", " Alien ", "dune", "Up", "Heat", "Jaws", "Big"]) searches = logic.rememberSearch(searches, query);
+  assert.deepEqual(searches, ["Big", "Jaws", "Heat", "Up", "dune"]);
+  assert.deepEqual(logic.rememberSearch(undefined, "Alien"), ["Alien"]);
+});
