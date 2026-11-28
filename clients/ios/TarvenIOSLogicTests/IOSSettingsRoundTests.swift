@@ -123,6 +123,22 @@ struct IOSSettingsRoundTests {
     #expect(IOSHomeFilter.endLabel(position: 0, duration: 0, remaining: true) == "0:00")
   }
 
+  @Test func theServiceFormSendsAKeyOnlyWhenOneWasTypedAndJobsSayWhatTheyDo() {
+    let request = IOSUpdateAIServiceRequest.from(
+      useService: true, address: " http://192.168.1.20:11434 ", model: " qwen3.5:2b ", key: "  ",
+      removeKey: false)
+    #expect(request.mode == "service" && request.address == "http://192.168.1.20:11434")
+    #expect(request.model == "qwen3.5:2b" && request.apiKey == nil)
+    #expect(
+      IOSUpdateAIServiceRequest.from(
+        useService: false, address: "", model: "", key: "secret", removeKey: true
+      ).apiKey == nil)
+    let job = IOSTranslationJob(
+      mediaId: UUID(), title: "Synthetic", subtitleIndex: 1000, targetLanguage: "de",
+      state: "translating", progress: 0.42, pausedForPlayback: false, message: nil)
+    #expect(job.isRunning && job.statusText == "Translating… 42 %")
+  }
+
   private func item(lastPlayed: String?, state: String = "inProgress") -> IOSCatalogItem {
     let id = UUID()
     return IOSCatalogItem(

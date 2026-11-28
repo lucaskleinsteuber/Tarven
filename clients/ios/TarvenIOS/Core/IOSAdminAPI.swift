@@ -229,6 +229,42 @@ extension IOSAPIClient {
   func removeSpeechModel() async throws -> IOSServerSpeech {
     try await admin("/api/v1/server/speech/model", method: "DELETE")
   }
+  func downloadOwnSpeechModel(address: String) async throws -> IOSServerSpeech {
+    struct Payload: Encodable {
+      let name: String
+      let address: String
+    }
+    return try await admin(
+      "/api/v1/server/speech/model", method: "POST", json: Payload(name: "own", address: address))
+  }
+  func saveSpeechService(_ request: IOSUpdateAIServiceRequest) async throws -> IOSServerSpeech {
+    try await admin("/api/v1/server/speech/service", method: "PUT", json: request)
+  }
+
+  // MARK: Translation ("subtitle-translation-v1")
+
+  func serverTranslation() async throws -> IOSServerTranslation {
+    try await admin("/api/v1/server/translation")
+  }
+  func downloadTranslationModel(name: String?, address: String? = nil) async throws
+    -> IOSServerTranslation
+  {
+    struct Payload: Encodable {
+      let name: String?
+      let address: String?
+    }
+    return try await admin(
+      "/api/v1/server/translation/model", method: "POST",
+      json: Payload(name: address == nil ? name : nil, address: address))
+  }
+  func removeTranslationModel() async throws -> IOSServerTranslation {
+    try await admin("/api/v1/server/translation/model", method: "DELETE")
+  }
+  func saveTranslationService(_ request: IOSUpdateAIServiceRequest) async throws
+    -> IOSServerTranslation
+  {
+    try await admin("/api/v1/server/translation/service", method: "PUT", json: request)
+  }
 
   // MARK: Profiles
 

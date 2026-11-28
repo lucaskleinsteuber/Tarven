@@ -248,6 +248,7 @@ struct IOSCapabilities: Codable, Equatable, Sendable {
   var supportsMediaSegments: Bool { capabilities?.contains("media-segments-v2") == true }
   /// The server writes subtitles from speech and syncs them to it (whisper.cpp).
   var supportsServerSpeech: Bool { capabilities?.contains("server-speech-v1") == true }
+  var supportsTranslation: Bool { capabilities?.contains("subtitle-translation-v1") == true }
 }
 
 struct IOSUser: Codable, Equatable, Sendable {

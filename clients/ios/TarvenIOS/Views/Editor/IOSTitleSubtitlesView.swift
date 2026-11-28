@@ -108,6 +108,9 @@ struct IOSTitleSubtitlesView: View {
       if model.capabilities?.supportsServerSpeech == true {
         speechSection
       }
+      if model.capabilities?.supportsTranslation == true {
+        IOSTitleTranslationSection(mediaID: mediaID, admin: admin) { await load() }
+      }
       if let error {
         Section {
           Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -129,7 +132,7 @@ struct IOSTitleSubtitlesView: View {
         Text(
           speech.available
             ? "The server needs a speech model first: Settings › Server › Speech Recognition."
-            : "The server has no speech recognition (whisper.cpp) installed."
+            : "The server has no speech recognition yet. The owner can use their own speech service in Settings › Server › Speech Recognition."
         )
         .foregroundStyle(.secondary)
       } else if let job = speech?.job, job.isRunning {

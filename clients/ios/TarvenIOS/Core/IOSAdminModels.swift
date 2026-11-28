@@ -997,6 +997,90 @@ struct IOSServerSpeech: Codable, Equatable, Sendable {
   let downloadError: String?
   let models: [IOSSpeechModelChoice]
   let jobs: [IOSServerSpeechJob]
+  /// With "speech-own-model-v1": the owner's own speech service.
+  var service: IOSAIServiceSettings? = nil
+}
+
+/// The owner's own OpenAI-compatible service in the home network; the key never leaves the server.
+struct IOSAIServiceSettings: Codable, Equatable, Sendable {
+  let mode: String
+  let address: String?
+  let model: String?
+  let hasKey: Bool
+
+  var usesService: Bool { mode == "service" }
+}
+
+struct IOSUpdateAIServiceRequest: Codable, Equatable, Sendable {
+  let mode: String
+  let address: String?
+  let model: String?
+  var apiKey: String? = nil
+  var removeKey = false
+
+  /// The form's values, trimmed; a key is sent only when one was typed.
+  static func from(useService: Bool, address: String, model: String, key: String, removeKey: Bool)
+    -> Self
+  {
+    let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
+    let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+    return Self(
+      mode: useService ? "service" : "builtIn", address: address.isEmpty ? nil : address,
+      model: model.isEmpty ? nil : model, apiKey: removeKey || key.isEmpty ? nil : key,
+      removeKey: removeKey)
+  }
+}
+
+struct IOSTranslationJob: Codable, Equatable, Sendable {
+  let mediaId: UUID
+  let title: String
+  let subtitleIndex: Int
+  let targetLanguage: String
+  let state: String
+  let progress: Double
+  let pausedForPlayback: Bool
+  let message: String?
+
+  var isRunning: Bool { ["waiting", "translating", "saving"].contains(state) }
+
+  var statusText: String {
+    let percent = Int((progress * 100).rounded())
+    switch state {
+    case "waiting": return "Waiting for the server…"
+    case "translating":
+      return pausedForPlayback
+        ? "Paused while someone watches · \(percent) % translated" : "Translating… \(percent) %"
+    case "saving": return "Saving the subtitles…"
+    case "done": return message ?? "Saved."
+    case "failed": return message ?? "The server couldn't translate these subtitles."
+    default: return "Stopped."
+    }
+  }
+}
+
+struct IOSServerTranslation: Codable, Equatable, Sendable {
+  let available: Bool
+  let model: String?
+  let modelBytes: Int64
+  let downloading: IOSSpeechModelDownload?
+  let downloadError: String?
+  let models: [IOSSpeechModelChoice]
+  let service: IOSAIServiceSettings
+  let ready: Bool
+  let jobs: [IOSTranslationJob]
+}
+
+struct IOSMediaTranslationInfo: Codable, Equatable, Sendable {
+  let available: Bool
+  let ready: Bool
+  let job: IOSTranslationJob?
+}
+
+struct IOSStartTranslationRequest: Codable, Equatable, Sendable {
+  let subtitleIndex: Int
+  let targetLanguage: String
+  var sourceLanguage: String? = nil
 }
 
 struct IOSTranscodingSession: Codable, Equatable, Sendable {

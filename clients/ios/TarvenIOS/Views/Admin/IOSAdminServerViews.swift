@@ -126,6 +126,13 @@ private struct IOSAdminServerContent: View {
         } label: {
           IOSAdminToggleLabel("Speech Recognition", "Writes and syncs subtitles from speech.")
         }
+        if model.capabilities?.supportsTranslation == true {
+          NavigationLink {
+            IOSAdminTranslationView()
+          } label: {
+            IOSAdminToggleLabel("Translation", "Translates subtitles into another language.")
+          }
+        }
         if model.supportsFileChecks {
           NavigationLink {
             IOSAdminFileWatchView()
@@ -715,11 +722,16 @@ private struct IOSAdminSpeechForm: View {
 
   var body: some View {
     Form {
-      if !speech.available {
+      if speech.service?.usesService == true {
         Section {
           Text(
-            "Speech recognition isn’t available on this server."
-              + (platform == "linux" ? " Install whisper.cpp on the Linux server." : "")
+            "Using your own speech service at \(speech.service?.address ?? "")\(speech.service?.model.map { " · \($0)" } ?? "")."
+          )
+        }
+      } else if !speech.available {
+        Section {
+          Text(
+            "Speech recognition isn’t beside this server yet. Servers from now on bring their own; until then you can use your own speech service below."
           )
           .foregroundStyle(.secondary)
         }
@@ -729,7 +741,7 @@ private struct IOSAdminSpeechForm: View {
             LabeledContent(
               "Model",
               value:
-                "\(speech.models.first { $0.name == model }?.label ?? model) · \(IOSAdminText.bytes(speech.modelBytes))"
+                "\(model == "own" ? "Your own model file" : speech.models.first { $0.name == model }?.label ?? model) · \(IOSAdminText.bytes(speech.modelBytes))"
             )
             Button("Remove Model…", role: .destructive) {
               confirmation = IOSAdminConfirmation(
@@ -770,6 +782,18 @@ private struct IOSAdminSpeechForm: View {
             "The server writes subtitles from speech and syncs subtitles to speech with this model, pausing while anyone watches. Sound and words stay in memory; only finished subtitles are stored."
           )
         }
+        if speech.service != nil, speech.downloading == nil {
+          IOSAdminOwnModelSection(
+            hint:
+              "The address of a whisper.cpp model file (ggml-….bin), such as one from Hugging Face."
+          ) { address in
+            Task {
+              await admin.perform("Starting the download…") {
+                _ = try await $0.downloadOwnSpeechModel(address: address)
+              }
+            }
+          }
+        }
         if !speech.jobs.isEmpty {
           Section("Now") {
             ForEach(speech.jobs, id: \.mediaId) { job in
@@ -781,6 +805,16 @@ private struct IOSAdminSpeechForm: View {
               }
             }
           }
+        }
+      }
+      if let service = speech.service {
+        IOSAdminServiceSection(
+          service: service,
+          hint:
+            "An OpenAI-compatible speech service such as faster-whisper-server or a whisper.cpp server. It gets the sound in memory, never the file.",
+          modelPlaceholder: "whisper-1"
+        ) { request in
+          Task { await admin.perform("Saving…") { _ = try await $0.saveSpeechService(request) } }
         }
       }
     }

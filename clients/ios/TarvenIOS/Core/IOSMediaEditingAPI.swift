@@ -101,6 +101,23 @@ extension IOSAPIClient {
     _ = try await adminData("\(Self.media(id))/speech", method: "DELETE")
   }
 
+  // MARK: Translated subtitles
+
+  func mediaTranslation(id: UUID) async throws -> IOSMediaTranslationInfo {
+    try await editor("\(Self.media(id))/translation")
+  }
+
+  func startMediaTranslation(id: UUID, _ request: IOSStartTranslationRequest) async throws
+    -> IOSMediaTranslationInfo
+  {
+    try await editor(
+      "\(Self.media(id))/translation", method: "POST", body: JSONEncoder().encode(request))
+  }
+
+  func cancelMediaTranslation(id: UUID) async throws {
+    _ = try await adminData("\(Self.media(id))/translation", method: "DELETE")
+  }
+
   /// The title's sound tracks and subtitle tracks, read with a short-lived playback ticket.
   func speechTracks(id: UUID) async throws -> (
     audio: [IOSSpeechAudioTrack], subtitles: [IOSLiveSubtitleTrack]
