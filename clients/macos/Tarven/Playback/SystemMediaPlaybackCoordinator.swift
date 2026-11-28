@@ -92,6 +92,8 @@ protocol SystemMediaPlaybackControlling: AnyObject {
   var durationMilliseconds: Int64 { get }
   var playbackRate: Double { get }
   var seekIntervalSeconds: Int { get }
+  /// Skip Back's own step (Settings › Playback); Skip Forward is `seekIntervalSeconds`.
+  var seekBackIntervalSeconds: Int { get }
   var canPlay: Bool { get }
   var canPause: Bool { get }
   var canSeek: Bool { get }
@@ -107,10 +109,12 @@ protocol SystemMediaPlaybackControlling: AnyObject {
 
 extension SystemMediaPlaybackControlling {
   var seekIntervalSeconds: Int { 10 }
+  var seekBackIntervalSeconds: Int { seekIntervalSeconds }
 }
 
 extension PlaybackController: SystemMediaPlaybackControlling {
   var seekIntervalSeconds: Int { PlaybackPreferencesStore.shared.preferences.seekInterval }
+  var seekBackIntervalSeconds: Int { PlaybackPreferencesStore.shared.preferences.seekBackInterval }
 }
 
 @MainActor
@@ -122,11 +126,13 @@ protocol SystemMediaPlaybackTransport: AnyObject {
   func removeHandler(_ token: UUID)
   func setEnabled(_ enabled: Bool, for command: SystemMediaCommand)
   func setSkipInterval(_ seconds: Int)
+  func setSkipIntervals(back: Int, forward: Int)
   func publish(_ info: SystemMediaNowPlayingInfo?, artwork: NSImage?)
 }
 
 extension SystemMediaPlaybackTransport {
   func setSkipInterval(_ seconds: Int) {}
+  func setSkipIntervals(back: Int, forward: Int) { setSkipInterval(forward) }
 }
 
 /// Owns native media commands only while a player is registered. The injected
@@ -148,7 +154,7 @@ final class SystemMediaPlaybackCoordinator {
   private var preferencesObservation: AnyCancellable?
   private var pendingUpdateTask: Task<Void, Never>?
   private var lastEnabled: [SystemMediaCommand: Bool] = [:]
-  private var lastSkipInterval: Int?
+  private var lastSkipInterval: [Int]?
   private var lastPublishedInfo: SystemMediaNowPlayingInfo?
   private var lastPublishedArtwork: NSImage?
   private var lastPublishedAt: TimeInterval?
@@ -219,7 +225,7 @@ final class SystemMediaPlaybackCoordinator {
       }
     }
     preferencesObservation = PlaybackPreferencesStore.shared.$preferences
-      .map(\.seekInterval)
+      .map { [$0.seekBackInterval, $0.seekInterval] }
       .removeDuplicates()
       .dropFirst()
       .sink { [weak self, weak controller] _ in
@@ -262,9 +268,12 @@ final class SystemMediaPlaybackCoordinator {
       }
       lastEnabled = enabled
     }
-    let skipInterval = min(max(controller.seekIntervalSeconds, 5), 60)
+    let skipInterval = [
+      min(max(controller.seekBackIntervalSeconds, 5), 60),
+      min(max(controller.seekIntervalSeconds, 5), 60),
+    ]
     if lastSkipInterval != skipInterval {
-      transport.setSkipInterval(skipInterval)
+      transport.setSkipIntervals(back: skipInterval[0], forward: skipInterval[1])
       lastSkipInterval = skipInterval
     }
     guard active else {
@@ -340,7 +349,9 @@ final class SystemMediaPlaybackCoordinator {
       guard controller.canSeek, controller.canPlay || controller.canPause || controller.isPlaying,
         let target = Self.skipTarget(
           position: controller.currentTimeMilliseconds, duration: controller.durationMilliseconds,
-          forward: command == .skipForward, intervalSeconds: controller.seekIntervalSeconds)
+          forward: command == .skipForward,
+          intervalSeconds: command == .skipForward
+            ? controller.seekIntervalSeconds : controller.seekBackIntervalSeconds)
       else { return .unavailable }
       controller.seek(to: target)
       accepted = true
@@ -462,19 +473,21 @@ private final class NativeSystemMediaPlaybackTransport: SystemMediaPlaybackTrans
   private var targets: [UUID: (MPRemoteCommand, Any)] = [:]
   private var sourceArtwork: NSImage?
   private var mediaArtwork: MPMediaItemArtwork?
-  private var currentSkipInterval: Int?
+  private var currentSkipInterval: [Int]?
 
   init() {
-    setSkipInterval(PlaybackPreferencesStore.shared.preferences.seekInterval)
+    let preferences = PlaybackPreferencesStore.shared.preferences
+    setSkipIntervals(back: preferences.seekBackInterval, forward: preferences.seekInterval)
   }
 
-  func setSkipInterval(_ seconds: Int) {
-    let clamped = min(max(seconds, 5), 60)
-    guard currentSkipInterval != clamped else { return }
-    currentSkipInterval = clamped
-    let interval = NSNumber(value: clamped)
-    commands.skipBackwardCommand.preferredIntervals = [interval]
-    commands.skipForwardCommand.preferredIntervals = [interval]
+  func setSkipInterval(_ seconds: Int) { setSkipIntervals(back: seconds, forward: seconds) }
+
+  func setSkipIntervals(back: Int, forward: Int) {
+    let pair = [min(max(back, 5), 60), min(max(forward, 5), 60)]
+    guard currentSkipInterval != pair else { return }
+    currentSkipInterval = pair
+    commands.skipBackwardCommand.preferredIntervals = [NSNumber(value: pair[0])]
+    commands.skipForwardCommand.preferredIntervals = [NSNumber(value: pair[1])]
   }
 
   func addHandler(

@@ -61,11 +61,22 @@ enum PlaybackTrackNames {
 
 /// The default languages of Settings › Playback, matched against VLC's "[eng]" track tags.
 enum PlaybackLanguage {
-  static let choices = ["en", "de", "fr", "es", "it", "ja"]
+  static let choices = [
+    "en", "de", "fr", "es", "it", "nl", "pt", "pl", "sv", "da", "no", "fi", "tr", "ru", "ja", "ko",
+    "zh", "ar",
+  ]
   private static let aliases: [String: Set<String>] = [
     "en": ["en", "eng"], "de": ["de", "deu", "ger"], "fr": ["fr", "fra", "fre"],
-    "es": ["es", "spa"], "it": ["it", "ita"], "ja": ["ja", "jpn"],
+    "es": ["es", "spa"], "it": ["it", "ita"], "ja": ["ja", "jpn"], "nl": ["nl", "nld", "dut"],
+    "pt": ["pt", "por"], "pl": ["pl", "pol"], "sv": ["sv", "swe"], "da": ["da", "dan"],
+    "no": ["no", "nor", "nb", "nob", "nn", "nno"], "fi": ["fi", "fin"], "tr": ["tr", "tur"],
+    "ru": ["ru", "rus"], "ko": ["ko", "kor"], "zh": ["zh", "zho", "chi"], "ar": ["ar", "ara"],
   ]
+
+  /// "German" for "de", in English like the rest of the app.
+  static func title(_ code: String) -> String {
+    Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code
+  }
 
   static func isChoice(_ value: String, off: String) -> Bool {
     value == off || choices.contains(value)
@@ -207,6 +218,20 @@ struct PlaybackPreferences: Codable, Equatable, Sendable {
   /// How large subtitles are and what is behind them; applies from the next title.
   var subtitleSize: SubtitleSize = .medium
   var subtitleBackground: SubtitleBackground = .transparent
+  var subtitleColor: SubtitleColor = .white
+  var subtitleEdge: SubtitleEdge = .outline
+  var subtitlePosition: SubtitlePosition = .bottom
+  /// Skip Back has its own step; `seekInterval` is Skip Forward. Before 28.11.2026 one step went
+  /// both ways, so saved settings without it start from that step.
+  var seekBackInterval = 10
+  /// The time right of the timeline shows what is left instead of the length.
+  var showRemainingTime = false
+  /// The player window enters full screen when a title opens.
+  var opensFullScreen = false
+  /// A title that starts in these hours plays with Sleep leveling; the setting itself stays.
+  var nightSoundAtHours = false
+  var nightSoundFrom = 22
+  var nightSoundUntil = 7
 
   /// Kept for code and settings from 2.8 and 2.9, where this was a single switch.
   var skipIntrosAutomatically: Bool {
@@ -236,6 +261,7 @@ struct PlaybackPreferences: Codable, Equatable, Sendable {
     self.defaultVolume = defaultVolume
     self.controlsAutoHideDelay = controlsAutoHideDelay
     self.seekInterval = seekInterval
+    self.seekBackInterval = seekInterval
     self.preventSleepDuringPlayback = preventSleepDuringPlayback
     self.automaticallyPlayNextEpisode = automaticallyPlayNextEpisode
     self.volumeLeveling = volumeLeveling ?? (nightMode ? .standard : .off)
@@ -258,6 +284,9 @@ struct PlaybackPreferences: Codable, Equatable, Sendable {
     value.defaultVolume = min(max(value.defaultVolume, 0), 1)
     value.controlsAutoHideDelay = min(max(value.controlsAutoHideDelay, 1), 10)
     value.seekInterval = min(max(value.seekInterval, 5), 60)
+    value.seekBackInterval = min(max(value.seekBackInterval, 5), 60)
+    value.nightSoundFrom = min(max(value.nightSoundFrom, 0), 23)
+    value.nightSoundUntil = min(max(value.nightSoundUntil, 0), 23)
     value.upNextCountdownSeconds = min(max(value.upNextCountdownSeconds, 5), 30)
     value.resumeThresholdSeconds = min(max(value.resumeThresholdSeconds, 0), 120)
     value.cinemaTrailers = min(max(value.cinemaTrailers, 0), 3)
@@ -280,6 +309,8 @@ extension PlaybackPreferences {
     case fillsScreen, cinemaMode, cinemaAds, cinemaTrailers, streamingQuality
     case skipIntrosAutomatically, introSkipping, upNextAtCredits, playSuggestionsAutomatically
     case showGoodNightOnSleepTimer, subtitleSize, subtitleBackground
+    case subtitleColor, subtitleEdge, subtitlePosition, seekBackInterval, showRemainingTime
+    case opensFullScreen, nightSoundAtHours, nightSoundFrom, nightSoundUntil
   }
 
   /// Settings saved before a newer option existed keep their values; the new option starts off.
@@ -337,6 +368,21 @@ extension PlaybackPreferences {
     subtitleBackground =
       (try? container.decodeIfPresent(SubtitleBackground.self, forKey: .subtitleBackground))
       ?? .transparent
+    subtitleColor =
+      (try? container.decodeIfPresent(SubtitleColor.self, forKey: .subtitleColor)) ?? .white
+    subtitleEdge =
+      (try? container.decodeIfPresent(SubtitleEdge.self, forKey: .subtitleEdge)) ?? .outline
+    subtitlePosition =
+      (try? container.decodeIfPresent(SubtitlePosition.self, forKey: .subtitlePosition)) ?? .bottom
+    seekBackInterval =
+      (try? container.decodeIfPresent(Int.self, forKey: .seekBackInterval)) ?? seekInterval
+    showRemainingTime =
+      (try? container.decodeIfPresent(Bool.self, forKey: .showRemainingTime)) ?? false
+    opensFullScreen = (try? container.decodeIfPresent(Bool.self, forKey: .opensFullScreen)) ?? false
+    nightSoundAtHours =
+      (try? container.decodeIfPresent(Bool.self, forKey: .nightSoundAtHours)) ?? false
+    nightSoundFrom = (try? container.decodeIfPresent(Int.self, forKey: .nightSoundFrom)) ?? 22
+    nightSoundUntil = (try? container.decodeIfPresent(Int.self, forKey: .nightSoundUntil)) ?? 7
   }
   func encode(to encoder: Encoder) throws {
     var values = encoder.container(keyedBy: CodingKeys.self)
@@ -366,6 +412,15 @@ extension PlaybackPreferences {
     try values.encode(showGoodNightOnSleepTimer, forKey: .showGoodNightOnSleepTimer)
     try values.encode(subtitleSize, forKey: .subtitleSize)
     try values.encode(subtitleBackground, forKey: .subtitleBackground)
+    try values.encode(subtitleColor, forKey: .subtitleColor)
+    try values.encode(subtitleEdge, forKey: .subtitleEdge)
+    try values.encode(subtitlePosition, forKey: .subtitlePosition)
+    try values.encode(seekBackInterval, forKey: .seekBackInterval)
+    try values.encode(showRemainingTime, forKey: .showRemainingTime)
+    try values.encode(opensFullScreen, forKey: .opensFullScreen)
+    try values.encode(nightSoundAtHours, forKey: .nightSoundAtHours)
+    try values.encode(nightSoundFrom, forKey: .nightSoundFrom)
+    try values.encode(nightSoundUntil, forKey: .nightSoundUntil)
   }
 
 }

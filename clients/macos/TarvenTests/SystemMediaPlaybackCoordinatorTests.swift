@@ -587,6 +587,24 @@ struct SystemMediaPlaybackCoordinatorTests {
     #expect(controller.currentTimeMilliseconds == 50_000)
   }
 
+  @Test func skipBackHasItsOwnStep() {
+    let transport = FakeSystemMediaTransport()
+    let coordinator = SystemMediaPlaybackCoordinator(transport: transport)
+    let controller = FakeSystemMediaController(title: "Separate Steps")
+    controller.seekIntervalSeconds = 30
+    controller.seekBackIntervalSeconds = 10
+    controller.currentTimeMilliseconds = 60_000
+    controller.durationMilliseconds = 120_000
+    coordinator.register(controller)
+    defer { coordinator.unregister(controller) }
+
+    #expect(transport.skipIntervals == [10, 30])
+    #expect(transport.send(.skipBackward) == .success)
+    #expect(controller.currentTimeMilliseconds == 50_000)
+    #expect(transport.send(.skipForward) == .success)
+    #expect(controller.currentTimeMilliseconds == 80_000)
+  }
+
   private func inventedArtwork() -> ArtworkSummary {
     let id = UUID()
     return ArtworkSummary(
@@ -616,6 +634,7 @@ private final class FakeSystemMediaTransport: SystemMediaPlaybackTransport {
   var enabled: [SystemMediaCommand: Bool] = [:]
   var setEnabledCount = 0
   var skipInterval: Int?
+  var skipIntervals: [Int]?
   var info: SystemMediaNowPlayingInfo?
   var artwork: NSImage?
   var publicationCount = 0
@@ -643,6 +662,11 @@ private final class FakeSystemMediaTransport: SystemMediaPlaybackTransport {
     skipInterval = seconds
   }
 
+  func setSkipIntervals(back: Int, forward: Int) {
+    skipInterval = forward
+    skipIntervals = [back, forward]
+  }
+
   func publish(_ info: SystemMediaNowPlayingInfo?, artwork: NSImage?) {
     publicationCount += 1
     self.info = info
@@ -667,6 +691,11 @@ private final class FakeSystemMediaController: SystemMediaPlaybackControlling {
   var durationMilliseconds: Int64 = 120_000
   var playbackRate: Double = 1
   var seekIntervalSeconds = 10
+  private var seekBackOverride: Int?
+  var seekBackIntervalSeconds: Int {
+    get { seekBackOverride ?? seekIntervalSeconds }
+    set { seekBackOverride = newValue }
+  }
   var canPlay = true
   var canPause = true
   var canSeek = true

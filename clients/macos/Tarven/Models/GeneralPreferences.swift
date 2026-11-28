@@ -201,3 +201,84 @@ enum LibraryDisplayPreferences {
     defaults.bool(forKey: GeneralPreferenceKeys.reduceHeroMotion)
   }
 }
+
+/// Home's rows (Settings › General › Customize Home): which appear and in which order.
+enum HomeRow: String, CaseIterable, Identifiable, Sendable {
+  case continueWatching, becauseYouWatched, genres, favorites, collections, recentlyAdded
+
+  var id: String { rawValue }
+
+  var title: String {
+    switch self {
+    case .continueWatching: "Continue Watching"
+    case .becauseYouWatched: "Because You Watched"
+    case .genres: "Genres"
+    case .favorites: "Favorites"
+    case .collections: "Collections"
+    case .recentlyAdded: "Recently Added"
+    }
+  }
+}
+
+enum HomeRowPreferences {
+  static let orderKey = "TarvenHomeRowOrder"
+  static let hiddenKey = "TarvenHomeRowsHidden"
+  static let continueWatchingMonthsKey = "TarvenContinueWatchingMonths"
+  static let continueWatchingMonthChoices = [0, 1, 3, 6]
+
+  /// A saved order with every row once: unknown rows drop out, missing ones go last.
+  static func order(_ saved: String) -> [HomeRow] {
+    var rows: [HomeRow] = []
+    for id in saved.split(separator: ",") {
+      if let row = HomeRow(rawValue: String(id)), !rows.contains(row) { rows.append(row) }
+    }
+    return rows + HomeRow.allCases.filter { !rows.contains($0) }
+  }
+
+  static func hidden(_ saved: String) -> Set<HomeRow> {
+    Set(saved.split(separator: ",").compactMap { HomeRow(rawValue: String($0)) })
+  }
+
+  /// The rows Home shows, in order.
+  static func shown(order saved: String, hidden savedHidden: String) -> [HomeRow] {
+    let hidden = hidden(savedHidden)
+    return order(saved).filter { !hidden.contains($0) }
+  }
+
+  static func format(_ rows: [HomeRow]) -> String { rows.map(\.rawValue).joined(separator: ",") }
+
+  static func format(_ rows: Set<HomeRow>) -> String {
+    HomeRow.allCases.filter(rows.contains).map(\.rawValue).joined(separator: ",")
+  }
+
+  /// The order after moving `row` one place earlier (-1) or later (+1).
+  static func moving(_ row: HomeRow, by offset: Int, in saved: String) -> String {
+    var rows = order(saved)
+    guard let index = rows.firstIndex(of: row), rows.indices.contains(index + offset) else {
+      return format(rows)
+    }
+    rows.swapAt(index, index + offset)
+    return format(rows)
+  }
+
+  /// Continue Watching without titles nobody played for `months` (30-day months); a title
+  /// without a date stays. Nothing changes on the server.
+  static func recentlyContinued(
+    _ items: [CatalogItemSummary], months: Int, now: Date = Date()
+  ) -> [CatalogItemSummary] {
+    guard months > 0 else { return items }
+    let oldest = now.addingTimeInterval(-Double(months) * 30 * 24 * 60 * 60)
+    return items.filter { item in
+      guard let text = item.progress?.lastPlayedAt ?? item.progress?.updatedAt,
+        let played = parse(text)
+      else { return true }
+      return played >= oldest
+    }
+  }
+
+  private static func parse(_ text: String) -> Date? {
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+  }
+}

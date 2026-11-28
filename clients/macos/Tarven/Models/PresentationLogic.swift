@@ -159,6 +159,43 @@ enum PlaybackEndTime {
   }
 }
 
+/// The time right of the timeline: the title's length, or "−12:34" left (Settings › Playback).
+enum PlaybackEndLabel {
+  static func text(position: Int64, duration: Int64, remaining: Bool) -> String {
+    guard duration > 0 else { return "0:00" }
+    let milliseconds = remaining ? max(0, duration - position) : duration
+    let seconds = Int(milliseconds / 1_000)
+    let clock =
+      seconds >= 3_600
+      ? String(format: "%d:%02d:%02d", seconds / 3_600, (seconds % 3_600) / 60, seconds % 60)
+      : String(format: "%d:%02d", seconds / 60, seconds % 60)
+    return remaining ? "−\(clock)" : clock
+  }
+}
+
+/// Night Sound at Set Hours (Settings › Playback): a title that starts in the night hours plays
+/// with Sleep leveling, while the saved Volume Leveling stays as it is. A choice in the player wins.
+enum NightSound {
+  /// Whether `hour` lies from `from` until `until`, across midnight too; equal hours mean never.
+  static func within(hour: Int, from: Int, until: Int) -> Bool {
+    guard from != until else { return false }
+    return from < until ? hour >= from && hour < until : hour >= from || hour < until
+  }
+
+  static func leveling(
+    for preferences: PlaybackPreferences, chosenInPlayer: VolumeLeveling? = nil,
+    now: Date = Date(), calendar: Calendar = .current
+  ) -> VolumeLeveling {
+    if let chosenInPlayer { return chosenInPlayer }
+    guard preferences.nightSoundAtHours,
+      within(
+        hour: calendar.component(.hour, from: now), from: preferences.nightSoundFrom,
+        until: preferences.nightSoundUntil)
+    else { return preferences.volumeLeveling }
+    return .sleep
+  }
+}
+
 /// "Skip Intro" is offered while the intro plays. Times come from the server; without them
 /// nothing is offered.
 enum SkipIntroPolicy {

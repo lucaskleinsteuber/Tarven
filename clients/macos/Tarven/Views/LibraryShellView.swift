@@ -592,6 +592,9 @@ private struct HomePage: View {
   @AppStorage(GeneralPreferenceKeys.posterSize) private var posterSizeSetting = "standard"
   @AppStorage(GeneralPreferenceKeys.showWatchedInRows) private var showWatchedSetting = true
   @AppStorage(GeneralPreferenceKeys.hideOfflineTitles) private var hideOfflineSetting = false
+  @AppStorage(HomeRowPreferences.orderKey) private var homeRowOrder = ""
+  @AppStorage(HomeRowPreferences.hiddenKey) private var hiddenHomeRows = ""
+  @AppStorage(HomeRowPreferences.continueWatchingMonthsKey) private var continueWatchingMonths = 0
 
   @EnvironmentObject private var model: AppModel
   let onSelect: (UUID) -> Void
@@ -649,21 +652,10 @@ private struct HomePage: View {
           if model.supportsMonthlyWrapped, WrappedStory.monthIsNew() {
             MonthlyWrappedButton().padding(.horizontal, TarvenDesign.pagePadding)
           }
-          landscapeRow(
-            "Continue Watching",
-            items: model.home?.continueWatching ?? [])
-          ForEach(model.home?.becauseYouWatched ?? []) { rail in
-            posterRow(
-              "Because You Watched \(rail.sourceTitle)", items: rail.suggestions.map(\.item))
+          // Settings › General › Customize Home chooses the rows and their order.
+          ForEach(HomeRowPreferences.shown(order: homeRowOrder, hidden: hiddenHomeRows)) { row in
+            homeRow(row)
           }
-          // Computed once per drawing: each pass goes through the whole catalog.
-          let rows = genreRows
-          ForEach(rows) { row in
-            posterRow(row.title, items: row.items, tourTarget: row.id == rows.first?.id)
-          }
-          posterRow("Favorites", items: model.home?.favorites ?? [])
-          collectionRow(model.home?.collections ?? [])
-          posterRow("Recently Added", items: model.home?.recentlyAdded ?? [])
         }
         .padding(.bottom, 48)
       }
@@ -688,6 +680,31 @@ private struct HomePage: View {
 
   private var genreRows: [HomeGenreRow] {
     HomePresentationLogic.genreRows(from: model.catalogItems)
+  }
+
+  @ViewBuilder
+  private func homeRow(_ row: HomeRow) -> some View {
+    switch row {
+    case .continueWatching:
+      landscapeRow(
+        "Continue Watching",
+        items: HomeRowPreferences.recentlyContinued(
+          model.home?.continueWatching ?? [], months: continueWatchingMonths))
+    case .becauseYouWatched:
+      ForEach(model.home?.becauseYouWatched ?? []) { rail in
+        posterRow(
+          "Because You Watched \(rail.sourceTitle)", items: rail.suggestions.map(\.item))
+      }
+    case .genres:
+      // Computed once per drawing: each pass goes through the whole catalog.
+      let rows = genreRows
+      ForEach(rows) { row in
+        posterRow(row.title, items: row.items, tourTarget: row.id == rows.first?.id)
+      }
+    case .favorites: posterRow("Favorites", items: model.home?.favorites ?? [])
+    case .collections: collectionRow(model.home?.collections ?? [])
+    case .recentlyAdded: posterRow("Recently Added", items: model.home?.recentlyAdded ?? [])
+    }
   }
 
   @ViewBuilder

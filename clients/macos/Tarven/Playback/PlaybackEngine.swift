@@ -332,14 +332,17 @@ final class VLCPlaybackEngine: PlaybackEngine {
     // Read playback preferences once per load and apply the complete audio filter chain once.
     let preferences = PlaybackPreferencesStore.shared.preferences
     let processing = AudioProcessing(
-      dialogue: preferences.dialogueBoost, leveling: preferences.volumeLeveling)
+      dialogue: preferences.dialogueBoost,
+      leveling: PlaybackPreferencesStore.shared.startingLeveling)
     // A separate player prevents delayed terminal events from a previous input
     // from being interpreted as the end of a retry or the next episode.
     player =
       customPlayerFactory?()
       ?? VLCPlaybackEngine.makePlayer(
         extraOptions: SubtitleAppearance.vlcOptions(
-          size: preferences.subtitleSize, background: preferences.subtitleBackground),
+          size: preferences.subtitleSize, background: preferences.subtitleBackground,
+          color: preferences.subtitleColor, edge: preferences.subtitleEdge,
+          position: preferences.subtitlePosition),
         dialogueBoost: processing.dialogue,
         volumeLeveling: processing.leveling,
         applyAudioFilters: false)
@@ -638,6 +641,15 @@ final class PlaybackPreferencesStore: ObservableObject {
 
   /// Whether the connected server streams in several qualities; not saved.
   @Published var adaptiveStreamingAvailable = false
+
+  /// Volume Leveling chosen in the open player; it wins over the night hours until the player
+  /// closes. Not saved.
+  var levelingChosenInPlayer: VolumeLeveling?
+
+  /// The leveling a title starts with: the night hours' Sleep, or the setting.
+  var startingLeveling: VolumeLeveling {
+    NightSound.leveling(for: preferences, chosenInPlayer: levelingChosenInPlayer)
+  }
 
   /// The streaming quality a new player uses: the setting while the server offers it, else the original.
   var effectiveStreamingQuality: StreamingQuality {

@@ -439,6 +439,12 @@ struct AppSettingsView: View {
         let _ = { foundAny = true }()
       }
       if queryMatches(
+        query, "home rows customize order continue watching because favorites genres months")
+      {
+        HomeRowsCustomizerSection()
+        let _ = { foundAny = true }()
+      }
+      if queryMatches(
         query,
         "sidebar navigation modular items order hide show movies series tv shows watchlist collections home"
       ) {
@@ -465,16 +471,21 @@ struct AppSettingsView: View {
       }
       if queryMatches(
         query,
-        "resume next countdown threshold auto night mode sleep good night timer skip intro credits")
-      {
+        "resume next countdown threshold auto night mode sleep good night timer skip intro credits hours sound leveling"
+      ) {
         playbackBehaviorSection
         let _ = { foundAny = true }()
       }
-      if queryMatches(query, "rate speed volume delay hide seek controls interval") {
+      if queryMatches(
+        query,
+        "rate speed volume delay hide seek skip back forward controls interval time left full screen"
+      ) {
         playerControlsSection
         let _ = { foundAny = true }()
       }
-      if queryMatches(query, "audio subtitle language tracks size background forget captions") {
+      if queryMatches(
+        query, "audio subtitle language tracks size background color edge position forget captions")
+      {
         audioSubtitlesSection
         let _ = { foundAny = true }()
       }
@@ -556,6 +567,7 @@ struct AppSettingsView: View {
   @ViewBuilder
   private var generalSections: some View {
     interfaceDisplaySection
+    HomeRowsCustomizerSection()
     sidebarNavigationSection
     windowSystemSection
   }
@@ -976,6 +988,36 @@ struct AppSettingsView: View {
           .font(.caption).foregroundStyle(.secondary)
           .tarvenSettingsDescriptionWidth()
         }
+
+        VStack(alignment: .leading, spacing: 8) {
+          Toggle(
+            "Night Sound at Set Hours", isOn: $playbackPreferences.preferences.nightSoundAtHours
+          )
+          .accessibilityIdentifier("playback-night-sound")
+          if playbackPreferences.preferences.nightSoundAtHours {
+            LabeledContent("From") {
+              TarvenSettingPicker(
+                "From", selection: $playbackPreferences.preferences.nightSoundFrom
+              ) {
+                ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+              }
+              .accessibilityIdentifier("playback-night-sound-from")
+            }
+            LabeledContent("Until") {
+              TarvenSettingPicker(
+                "Until", selection: $playbackPreferences.preferences.nightSoundUntil
+              ) {
+                ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+              }
+              .accessibilityIdentifier("playback-night-sound-until")
+            }
+          }
+          Text(
+            "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .tarvenSettingsDescriptionWidth()
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -985,7 +1027,7 @@ struct AppSettingsView: View {
     TarvenSettingsSection(
       "Player Controls",
       symbol: "slider.horizontal.below.rectangle",
-      description: "Default playback speed, volume, and seek navigation step size."
+      description: "Default playback speed, volume, skip steps, the time shown and full screen."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         LabeledContent("Default Playback Rate") {
@@ -1030,9 +1072,27 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-auto-hide-delay")
         }
 
-        LabeledContent("Seek Interval") {
+        LabeledContent("Skip Back") {
           TarvenSettingPicker(
-            "Seek Interval",
+            "Skip Back",
+            selection: Binding(
+              get: {
+                SettingsChoiceNormalization.seekInterval(
+                  playbackPreferences.preferences.seekBackInterval)
+              },
+              set: { playbackPreferences.preferences.seekBackInterval = $0 }
+            )
+          ) {
+            ForEach(SettingsChoiceNormalization.seekIntervalChoices, id: \.self) { value in
+              Text("\(value) seconds").tag(value)
+            }
+          }
+          .accessibilityIdentifier("playback-seek-back-interval")
+        }
+
+        LabeledContent("Skip Forward") {
+          TarvenSettingPicker(
+            "Skip Forward",
             selection: Binding(
               get: {
                 SettingsChoiceNormalization.seekInterval(
@@ -1047,6 +1107,21 @@ struct AppSettingsView: View {
           }
           .accessibilityIdentifier("playback-seek-interval")
         }
+
+        Divider()
+
+        VStack(alignment: .leading, spacing: 2) {
+          Toggle("Show Time Left", isOn: $playbackPreferences.preferences.showRemainingTime)
+            .accessibilityIdentifier("playback-show-remaining-time")
+          Text(
+            "The time right of the timeline shows what is left instead of the length. Clicking it in the player switches too."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .tarvenSettingsDescriptionWidth()
+        }
+
+        Toggle("Open Player in Full Screen", isOn: $playbackPreferences.preferences.opensFullScreen)
+          .accessibilityIdentifier("playback-open-full-screen")
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1066,12 +1141,9 @@ struct AppSettingsView: View {
             selection: $playbackPreferences.preferences.defaultAudioLanguage
           ) {
             Text("Original").tag("original")
-            Text("English").tag("en")
-            Text("German").tag("de")
-            Text("French").tag("fr")
-            Text("Spanish").tag("es")
-            Text("Italian").tag("it")
-            Text("Japanese").tag("ja")
+            ForEach(PlaybackLanguage.choices, id: \.self) {
+              Text(PlaybackLanguage.title($0)).tag($0)
+            }
           }
           .accessibilityIdentifier("playback-audio-lang")
         }
@@ -1082,12 +1154,9 @@ struct AppSettingsView: View {
             selection: $playbackPreferences.preferences.defaultSubtitleLanguage
           ) {
             Text("File Default").tag("off")
-            Text("English").tag("en")
-            Text("German").tag("de")
-            Text("French").tag("fr")
-            Text("Spanish").tag("es")
-            Text("Italian").tag("it")
-            Text("Japanese").tag("ja")
+            ForEach(PlaybackLanguage.choices, id: \.self) {
+              Text(PlaybackLanguage.title($0)).tag($0)
+            }
           }
           .accessibilityIdentifier("playback-sub-lang")
         }
@@ -1109,10 +1178,39 @@ struct AppSettingsView: View {
           }
           .accessibilityIdentifier("playback-subtitle-background")
         }
-        Text("Subtitle size and background apply from the next title you open.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .tarvenSettingsDescriptionWidth()
+
+        LabeledContent("Subtitle Color") {
+          TarvenSettingPicker(
+            "Subtitle Color", selection: $playbackPreferences.preferences.subtitleColor
+          ) {
+            ForEach(SubtitleColor.allCases) { Text($0.title).tag($0) }
+          }
+          .accessibilityIdentifier("playback-subtitle-color")
+        }
+
+        LabeledContent("Subtitle Edge") {
+          TarvenSettingPicker(
+            "Subtitle Edge", selection: $playbackPreferences.preferences.subtitleEdge
+          ) {
+            ForEach(SubtitleEdge.allCases) { Text($0.title).tag($0) }
+          }
+          .accessibilityIdentifier("playback-subtitle-edge")
+        }
+
+        LabeledContent("Subtitle Position") {
+          TarvenSettingPicker(
+            "Subtitle Position", selection: $playbackPreferences.preferences.subtitlePosition
+          ) {
+            ForEach(SubtitlePosition.allCases) { Text($0.title).tag($0) }
+          }
+          .accessibilityIdentifier("playback-subtitle-position")
+        }
+        Text(
+          "The subtitle look applies from the next title you open. Raised keeps subtitles clear of text that is part of the picture."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .tarvenSettingsDescriptionWidth()
 
         Divider()
 
@@ -1671,6 +1769,101 @@ enum TarvenStateLabels {
     case .owner: "Owner"
     case .admin: "Administrator"
     case .user: "User"
+    }
+  }
+}
+
+// MARK: - Home Customizer
+
+/// Settings › General › Customize Home: which rows Home shows, in which order, and how long an
+/// untouched title stays in Continue Watching.
+struct HomeRowsCustomizerSection: View {
+  @AppStorage(HomeRowPreferences.orderKey) private var order = ""
+  @AppStorage(HomeRowPreferences.hiddenKey) private var hidden = ""
+  @AppStorage(HomeRowPreferences.continueWatchingMonthsKey) private var months = 0
+
+  var body: some View {
+    TarvenSettingsSection(
+      "Customize Home",
+      symbol: "house",
+      description: "Choose which rows Home shows and in which order."
+    ) {
+      VStack(alignment: .leading, spacing: 8) {
+        let rows = HomeRowPreferences.order(order)
+        let hiddenRows = HomeRowPreferences.hidden(hidden)
+        ForEach(Array(rows.enumerated()), id: \.element) { index, row in
+          HStack(spacing: 10) {
+            Text(row.title)
+              .font(.system(size: 13, weight: .medium))
+              .foregroundStyle(hiddenRows.contains(row) ? Color.secondary : Color.primary)
+            Spacer()
+            Button {
+              order = HomeRowPreferences.moving(row, by: -1, in: order)
+            } label: {
+              Image(systemName: "chevron.up")
+            }
+            .buttonStyle(.borderless)
+            .disabled(index == 0)
+            .help("Move Up")
+            .accessibilityLabel("Move \(row.title) Up")
+            Button {
+              order = HomeRowPreferences.moving(row, by: 1, in: order)
+            } label: {
+              Image(systemName: "chevron.down")
+            }
+            .buttonStyle(.borderless)
+            .disabled(index == rows.count - 1)
+            .help("Move Down")
+            .accessibilityLabel("Move \(row.title) Down")
+            Toggle(
+              "",
+              isOn: Binding(
+                get: { !hiddenRows.contains(row) },
+                set: { shown in
+                  var next = hiddenRows
+                  if shown { next.remove(row) } else { next.insert(row) }
+                  hidden = HomeRowPreferences.format(next)
+                })
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .accessibilityLabel("Show \(row.title) on Home")
+            .accessibilityIdentifier("home-row-toggle-\(row.rawValue)")
+          }
+          .padding(.vertical, 4)
+          .padding(.horizontal, 10)
+          .background(TarvenDesign.raisedSurface.opacity(hiddenRows.contains(row) ? 0.5 : 1))
+          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+        }
+
+        Divider().padding(.vertical, 6)
+
+        LabeledContent("Remove from Continue Watching After") {
+          TarvenSettingPicker("Remove from Continue Watching After", selection: $months) {
+            ForEach(HomeRowPreferences.continueWatchingMonthChoices, id: \.self) { value in
+              Text(value == 0 ? "Never" : value == 1 ? "1 Month" : "\(value) Months").tag(value)
+            }
+          }
+          .accessibilityIdentifier("home-continue-watching-months")
+        }
+        Text(
+          "A title nobody played for this long leaves the row. Its progress stays, and it comes back when you play it."
+        )
+        .font(.caption).foregroundStyle(.secondary)
+        .tarvenSettingsDescriptionWidth()
+
+        HStack {
+          Spacer()
+          Button("Reset Home to Defaults") {
+            order = ""
+            hidden = ""
+            months = 0
+          }
+          .buttonStyle(.bordered)
+          .accessibilityIdentifier("home-rows-reset")
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }

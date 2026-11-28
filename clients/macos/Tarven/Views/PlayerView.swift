@@ -22,6 +22,7 @@ struct PlayerView: View {
   @State private var windowPresentation = PlayerWindowPresentation()
   @State private var fullScreenKeyboard = PlayerFullScreenKeyboard()
   @State private var isNativeFullScreen = false
+  @State private var openedInFullScreen = false
   @State private var isPictureInPicture = false
   @State private var isAdjustingVolume = false
   @State private var controlsPolicy = PlayerControlsPolicy()
@@ -227,6 +228,11 @@ struct PlayerView: View {
         guard !cursor.isRetired else { return }
         windowPresentation.apply(to: window)
         isNativeFullScreen = window.styleMask.contains(.fullScreen)
+        // Settings › Playback › Open Player in Full Screen, once when the player opens.
+        if !openedInFullScreen, preferencesStore.preferences.opensFullScreen {
+          openedInFullScreen = true
+          if !isNativeFullScreen { DispatchQueue.main.async { toggleFullScreen() } }
+        }
         fullScreenKeyboard.install(
           on: window,
           isBlocked: {
@@ -261,6 +267,7 @@ struct PlayerView: View {
       if !waiting { preShow?.filmStarted() }
     }
     .onDisappear {
+      preferencesStore.levelingChosenInPlayer = nil
       preShow?.stop()
       hideTask?.cancel()
       sceneNotes.stop()
@@ -548,9 +555,14 @@ struct PlayerView: View {
           + [.divider, PlayerMenuOption(title: "Volume Leveling", enabled: false)]
           + VolumeLeveling.allCases.map { mode in
             PlayerMenuOption(
-              title: mode.title, selected: preferencesStore.preferences.volumeLeveling == mode
+              title: mode.title, selected: preferencesStore.startingLeveling == mode
             ) {
+              let changesSetting = preferencesStore.preferences.volumeLeveling != mode
+              let changesSound = preferencesStore.startingLeveling != mode
+              preferencesStore.levelingChosenInPlayer = mode
               preferencesStore.preferences.volumeLeveling = mode
+              // In the night hours the sound can change while the setting already says so.
+              if changesSound, !changesSetting { controller.reopenForAudioChange() }
               revealControls()
             }
           }
@@ -736,8 +748,20 @@ struct PlayerView: View {
           onEditingChanged: timelineEditingChanged
         )
         .focused($focusedControl, equals: "timeline")
-        Text(formatTime(Double(controller.durationMilliseconds)))
+        Button {
+          preferencesStore.preferences.showRemainingTime.toggle()
+          revealControls()
+        } label: {
+          Text(
+            PlaybackEndLabel.text(
+              position: Int64(displayedPosition), duration: controller.durationMilliseconds,
+              remaining: preferencesStore.preferences.showRemainingTime)
+          )
           .monospacedDigit().frame(minWidth: 44, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .help(preferencesStore.preferences.showRemainingTime ? "Show Total Time" : "Show Time Left")
+        .accessibilityIdentifier("player-end-time")
       }
       .font(.caption)
 
@@ -897,7 +921,9 @@ struct PlayerView: View {
   }
 
   private func seekButton(forward: Bool) -> some View {
-    let interval = preferencesStore.preferences.seekInterval
+    let interval =
+      forward
+      ? preferencesStore.preferences.seekInterval : preferencesStore.preferences.seekBackInterval
     return Button {
       controller.skip(seconds: Int64(forward ? interval : -interval))
       revealControls()
@@ -1318,7 +1344,9 @@ struct PlayerView: View {
     let target = PlayerTimelineSeekPolicy.adjustableTarget(
       current: Int64(displayedPosition.rounded()),
       duration: controller.durationMilliseconds,
-      seekIntervalSeconds: preferencesStore.preferences.seekInterval,
+      seekIntervalSeconds: increment
+        ? preferencesStore.preferences.seekInterval
+        : preferencesStore.preferences.seekBackInterval,
       increment: increment)
     scrubPosition = Double(target)
     controller.seek(to: target)
@@ -1440,7 +1468,7 @@ struct PlayerView: View {
       controller.skipIntro()
       return true
     case .seekBackward:
-      controller.skip(seconds: -Int64(preferencesStore.preferences.seekInterval))
+      controller.skip(seconds: -Int64(preferencesStore.preferences.seekBackInterval))
     case .seekForward:
       controller.skip(seconds: Int64(preferencesStore.preferences.seekInterval))
     case .escape:

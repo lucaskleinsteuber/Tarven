@@ -78,10 +78,10 @@ browser to confirm an unlock with Touch ID.
 
 | Section | What it holds |
 | --- | --- |
-| General | Start screen, poster size, watched titles in rows, Reduce Motion, window and rest behavior |
+| General | Start screen, poster size, watched titles in rows, Reduce Motion, **Customize Home** (which rows Home shows and in which order, and after how many months untouched titles leave Continue Watching), window and rest behavior |
 | Sidebar | Which pages appear in the sidebar and in which order |
 | Activity | Your watch history and statistics, and Wrapped: the year, or last month from the 2nd, as slides over the whole window (← → Space Esc) |
-| Playback | Audio and subtitles with their size and background, Automatic Resume, Streaming Quality, Download Quality, Intros, Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
+| Playback | Audio and subtitles (18 default languages; subtitle size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture), separate Skip Back and Skip Forward steps, Show Time Left (clicking the time right of the timeline switches it too), Open Player in Full Screen, Night Sound at Set Hours (a title started in those hours plays with Sleep leveling; the setting stays), Automatic Resume, Streaming Quality, Download Quality, Intros, Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
 | Library | Storage folders, scans, import previews, Library Health with File Problems and Drives (see [Organizing your media](MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
 | Metadata | TMDB token, Review Matches, OpenSubtitles key (subtitles from speech are in Edit Metadata) |
 | Profiles and Devices | Profiles, PINs, age limits, [Screen Time](SCREEN_TIME.md) for children's profiles (Edit Profile), devices, the security log, **Create Code** for a new device, the browser address |
