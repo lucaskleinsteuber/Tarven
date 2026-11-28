@@ -16,6 +16,7 @@ import {
   introRange, showsSkipIntro, skipsIntroAutomatically, creditsStart, nextFinishesCurrent,
   timelineValueText, trackForLanguage, volumeValueText, audioProfile, decibels, DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES,
   stillWatchingDue, nextSubtitleTiming, subtitleTimingLabel, rememberSubtitleTiming, SUBTITLE_TIMING_STEP,
+  playerEndLabel, startingVolumeLeveling,
 } from "./logic.js";
 import { createSceneNotes } from "./player-notes.js";
 
@@ -148,7 +149,9 @@ export class Player {
     this.canStreamAdaptive = this.canConvert && Boolean(canStreamAdaptive);
     this.quality = this.canStreamAdaptive ? readQuality() : "original";
     this.canScrubPreview = Boolean(canScrubPreview);
-    this.preferences = loadPreferences();
+    const preferences = loadPreferences();
+    // In the night hours (Settings › Playback), a title starts with Sleep leveling; the setting stays.
+    this.preferences = { ...preferences, volumeLeveling: startingVolumeLeveling(preferences) };
     this.trackChoices = createTrackChoices({ scope: preferenceScope, item });
     this.live = null;
     this.source = null;
@@ -177,6 +180,7 @@ export class Player {
 
   build() {
     const seconds = this.preferences.seekInterval;
+    const back = this.preferences.seekBackInterval;
     this.video = h("video", { class: "player-video", playsinline: true, preload: "auto" });
     this.startScreen = h("div", { class: "player-start", "aria-label": "Loading" }, h("div", { class: "start-ring" }));
 
@@ -200,7 +204,7 @@ export class Player {
     this.nextButton = h("button", { class: "transport-seek", "aria-label": "Next Episode", title: "Next Episode (N)", disabled: true,
       onclick: () => this.navigateEpisode("next") }, icon("next", { size: 18 }));
     this.transport = h("div", { class: "player-transport glass" }, this.previousButton,
-      h("button", { class: "transport-seek", "aria-label": `Back ${seconds} Seconds`, onclick: () => this.skip(-seconds) }, seekGlyph(false, seconds)),
+      h("button", { class: "transport-seek", "aria-label": `Back ${back} Seconds`, onclick: () => this.skip(-back) }, seekGlyph(false, back)),
       this.playButton,
       h("button", { class: "transport-seek", "aria-label": `Forward ${seconds} Seconds`, onclick: () => this.skip(seconds) }, seekGlyph(true, seconds)), this.nextButton);
 
@@ -221,7 +225,8 @@ export class Player {
       h("div", { class: "scrub-preview-frame" }, this.previewImg),
       this.previewTime);
     this.elapsed = h("span", { class: "time elapsed" }, "0:00");
-    this.total = h("span", { class: "time" }, "0:00");
+    // The time on the right is the whole length or what is left; a click switches it (Settings › Playback).
+    this.total = h("button", { type: "button", class: "time time-switch", "aria-label": "Show Time Left", onclick: () => this.switchEndLabel() }, "0:00");
     this.endsAt = h("div", { class: "ends-at" });
     this.bottom = h("div", { class: "player-bottom" },
       h("div", { class: "player-info-row" }, h("div", { class: "player-info" }, this.subtitleLine, this.titleLine), this.trailing),
@@ -268,12 +273,15 @@ export class Player {
     this.bind();
     this.showControls();
     this.element.focus?.();
+    // Opening the player is a click, so the browser allows full screen now.
+    if (this.preferences.openFullScreen && !document.fullscreenElement) void this.toggleFullscreen();
     this.video.volume = this.preferences.defaultVolume;
     this.updateVolume();
     // Media keys and the lock screen control this player while it is open.
     this.mediaSession = attachMediaSession({
       metadata: mediaMetadataFor(this.item, artworkUrl),
       seekSeconds: this.preferences.seekInterval,
+      seekBackSeconds: this.preferences.seekBackInterval,
       handlers: {
         play: () => { if (this.video.paused || this.video.ended) this.toggle(); },
         pause: () => { if (!this.video.paused) this.toggle(); },
@@ -671,6 +679,7 @@ export class Player {
     // When the volume slider has focus, Left/Right adjust volume natively rather than seeking.
     if (target === this.volume && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
     const seconds = this.preferences.seekInterval;
+    const back = this.preferences.seekBackInterval;
     // Return or S skips the intro while Skip Intro is offered.
     if (this.skipIntroButton?.hidden === false && !event.repeat && (event.key === "Enter" || event.key === "s" || event.key === "S")
       && !(event.key === "Enter" && target instanceof HTMLButtonElement)) {
@@ -699,7 +708,7 @@ export class Player {
       case "ArrowLeft":
       case "j":
         event.preventDefault();
-        this.skip(-seconds);
+        this.skip(-back);
         break;
       case "ArrowRight":
       case "l":
@@ -824,7 +833,7 @@ export class Player {
     const video = this.video;
     const duration = Number.isFinite(video.duration) ? video.duration : 0;
     this.elapsed.textContent = clock(video.currentTime);
-    this.total.textContent = duration ? clock(duration) : "0:00";
+    this.total.textContent = playerEndLabel(video.currentTime, duration, this.preferences.showRemainingTime);
     if (document.activeElement !== this.timeline) this.timeline.value = duration ? String(Math.round((video.currentTime / duration) * 1000)) : "0";
     this.timeline.setAttribute("aria-valuetext", timelineValueText(video.currentTime, duration));
     this.timeline.style.setProperty("--fill", duration ? `${(video.currentTime / duration) * 100}%` : "0%");
@@ -1071,8 +1080,19 @@ export class Player {
 
   /** Dialogue Boost and Volume Leveling, as in the other apps; the choice is kept in this browser. */
   setSound(change) {
-    this.preferences = savePreferences({ ...this.preferences, ...change });
+    // The night hours' Sleep leveling is for this title only and is never saved as the setting.
+    savePreferences({ ...loadPreferences(), ...change });
+    this.preferences = { ...this.preferences, ...change };
     this.applySound();
+  }
+
+  /** Whole length or time left on the right of the timeline; the choice is kept in this browser. */
+  switchEndLabel() {
+    const showRemainingTime = !this.preferences.showRemainingTime;
+    savePreferences({ ...loadPreferences(), showRemainingTime });
+    this.preferences = { ...this.preferences, showRemainingTime };
+    this.total.setAttribute("aria-label", showRemainingTime ? "Show Total Time" : "Show Time Left");
+    this.updateTime();
   }
 
   /**
@@ -1249,6 +1269,9 @@ export class Player {
       }
       cue.startTime = Math.max(0, original.start + this.subtitleTiming);
       cue.endTime = Math.max(cue.startTime, original.end + this.subtitleTiming);
+      // Raised subtitles sit four lines above the bottom, clear of text burnt into the picture.
+      if ("line" in cue && original.line === undefined) original.line = cue.line;
+      if ("line" in cue) cue.line = this.preferences.subtitlePosition === "raised" && original.line === "auto" ? -4 : original.line;
     }
     this.timingApplied = { track, count: cues.length, timing: this.subtitleTiming };
   }

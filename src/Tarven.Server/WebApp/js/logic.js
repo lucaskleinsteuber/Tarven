@@ -1214,7 +1214,18 @@ export function playbackStartSeconds(intent, progress, automaticResume = true, r
 const LANGUAGE_ALIASES = {
   en: ["en", "eng"], de: ["de", "deu", "ger"], fr: ["fr", "fra", "fre"], es: ["es", "spa"],
   it: ["it", "ita"], ja: ["ja", "jpn"], nl: ["nl", "nld", "dut"], pt: ["pt", "por"],
+  pl: ["pl", "pol"], sv: ["sv", "swe"], da: ["da", "dan"], no: ["no", "nor", "nb", "nob", "nn", "nno"],
+  fi: ["fi", "fin"], tr: ["tr", "tur"], ru: ["ru", "rus"], ko: ["ko", "kor"], zh: ["zh", "zho", "chi"],
+  ar: ["ar", "ara"],
 };
+
+/** The languages Settings › Playback offers for sound and subtitles, as in every Tarven app. */
+export const PLAYBACK_LANGUAGES = Object.freeze([
+  ["en", "English"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["it", "Italian"],
+  ["nl", "Dutch"], ["pt", "Portuguese"], ["pl", "Polish"], ["sv", "Swedish"], ["da", "Danish"],
+  ["no", "Norwegian"], ["fi", "Finnish"], ["tr", "Turkish"], ["ru", "Russian"], ["ja", "Japanese"],
+  ["ko", "Korean"], ["zh", "Chinese"], ["ar", "Arabic"],
+]);
 
 /** Whether a track's language ("ger", "de", "de-DE") is the preferred one ("de"). */
 export function languageMatches(code, preferred) {
@@ -1398,6 +1409,15 @@ export const PLAYBACK_DEFAULTS = Object.freeze({
   defaultSubtitleLanguage: "off",
   subtitleSize: "medium",
   subtitleBackground: "transparent",
+  subtitleColor: "white",
+  subtitleEdge: "outline",
+  subtitlePosition: "bottom",
+  seekBackInterval: 10,
+  showRemainingTime: false,
+  openFullScreen: false,
+  nightSoundAtHours: false,
+  nightSoundFrom: 22,
+  nightSoundUntil: 7,
 });
 
 /** Playback preferences of this browser, kept within the same limits as on the Mac. */
@@ -1410,6 +1430,8 @@ export function normalizePreferences(value) {
     defaultVolume: number(merged.defaultVolume, 0, 1, 1),
     controlsAutoHideDelay: number(merged.controlsAutoHideDelay, 1, 10, 2),
     seekInterval: Math.round(number(merged.seekInterval, 5, 60, 10)),
+    // Back has its own step since 28.11.2026; before, one step went both ways.
+    seekBackInterval: Math.round(number(value?.seekBackInterval ?? merged.seekInterval, 5, 60, 10)),
     automaticallyPlayNextEpisode: merged.automaticallyPlayNextEpisode !== false,
     showGoodNightOnSleepTimer: merged.showGoodNightOnSleepTimer === true,
     keepScreenOn: merged.keepScreenOn !== false,
@@ -1427,8 +1449,16 @@ export function normalizePreferences(value) {
     resumeThresholdSeconds: Math.round(number(merged.resumeThresholdSeconds, 0, 120, 0)),
     defaultAudioLanguage: typeof merged.defaultAudioLanguage === "string" && /^(original|[a-z]{2})$/.test(merged.defaultAudioLanguage) ? merged.defaultAudioLanguage : "original",
     defaultSubtitleLanguage: typeof merged.defaultSubtitleLanguage === "string" && /^(off|[a-z]{2})$/.test(merged.defaultSubtitleLanguage) ? merged.defaultSubtitleLanguage : "off",
-    subtitleSize: ["small", "medium", "large"].includes(merged.subtitleSize) ? merged.subtitleSize : "medium",
+    subtitleSize: ["small", "medium", "large", "extraLarge"].includes(merged.subtitleSize) ? merged.subtitleSize : "medium",
     subtitleBackground: ["transparent", "semiTransparent", "solid"].includes(merged.subtitleBackground) ? merged.subtitleBackground : "transparent",
+    subtitleColor: ["white", "yellow"].includes(merged.subtitleColor) ? merged.subtitleColor : "white",
+    subtitleEdge: ["outline", "shadow", "none"].includes(merged.subtitleEdge) ? merged.subtitleEdge : "outline",
+    subtitlePosition: ["bottom", "raised"].includes(merged.subtitlePosition) ? merged.subtitlePosition : "bottom",
+    showRemainingTime: merged.showRemainingTime === true,
+    openFullScreen: merged.openFullScreen === true,
+    nightSoundAtHours: merged.nightSoundAtHours === true,
+    nightSoundFrom: Math.round(number(merged.nightSoundFrom, 0, 23, 22)),
+    nightSoundUntil: Math.round(number(merged.nightSoundUntil, 0, 23, 7)),
   };
 }
 
@@ -1443,6 +1473,9 @@ export const GENERAL_DEFAULTS = Object.freeze({
   showCollectionsInSidebar: true,
   hideOfflineTitles: false,
   sectionOrder: null,
+  homeRowOrder: null,
+  hiddenHomeRows: [],
+  continueWatchingMonths: 0,
 });
 
 /** The top bar's sections after Home, in the Mac sidebar's default order. */
@@ -1479,7 +1512,75 @@ export function normalizeGeneralPreferences(value) {
     hideOfflineTitles: merged.hideOfflineTitles === true,
     keepProfileOpen: merged.keepProfileOpen === true,
     sectionOrder: sectionOrder(merged.sectionOrder),
+    homeRowOrder: homeRowOrder(merged.homeRowOrder),
+    hiddenHomeRows: Array.isArray(merged.hiddenHomeRows)
+      ? [...new Set(merged.hiddenHomeRows.filter((id) => HOME_ROWS.some(([known]) => known === id)))] : [],
+    continueWatchingMonths: CONTINUE_WATCHING_MONTHS.includes(Number(merged.continueWatchingMonths)) ? Number(merged.continueWatchingMonths) : 0,
   };
+}
+
+// MARK: Home rows, Continue Watching and the player's own clock (28.11.2026)
+
+/** Home's rows in their default order, as on the Mac (which also has genre rows). */
+export const HOME_ROWS = Object.freeze([["continueWatching", "Continue Watching"], ["becauseYouWatched", "Because You Watched"],
+  ["favorites", "Favorites"], ["recentlyAdded", "Recently Added"], ["collections", "Collections"]]);
+
+/** A saved row order with every known row once: unknown rows drop out, missing ones go last. */
+export function homeRowOrder(saved, known = HOME_ROWS.map(([id]) => id)) {
+  const chosen = Array.isArray(saved) ? [...new Set(saved.filter((id) => known.includes(id)))] : [];
+  return [...chosen, ...known.filter((id) => !chosen.includes(id))];
+}
+
+/** The row order after moving `id` one place earlier (-1) or later (+1). */
+export function moveHomeRow(order, id, offset) {
+  const list = homeRowOrder(order);
+  const index = list.indexOf(id);
+  const target = index + offset;
+  if (index < 0 || target < 0 || target >= list.length) return list;
+  [list[index], list[target]] = [list[target], list[index]];
+  return list;
+}
+
+/** Home's rows to show, in the chosen order: `rows` maps a row id to its built rows (none, one or more). */
+export function arrangeHomeRows(rows, general) {
+  const hidden = new Set(general?.hiddenHomeRows ?? []);
+  return homeRowOrder(general?.homeRowOrder).filter((id) => !hidden.has(id)).flatMap((id) => rows[id] ?? []);
+}
+
+/** "Remove From Continue Watching After": never, or after this many months untouched. */
+export const CONTINUE_WATCHING_MONTHS = Object.freeze([0, 1, 3, 6]);
+
+/** Continue Watching without titles nobody played for `months`; a title without a date stays. */
+export function recentlyContinued(items, months, now = Date.now()) {
+  if (!months) return items ?? [];
+  const oldest = Number(now) - months * 30 * 24 * 60 * 60 * 1000;
+  return (items ?? []).filter((item) => {
+    const played = Date.parse(item?.progress?.lastPlayedAt ?? item?.progress?.updatedAt ?? "");
+    return !Number.isFinite(played) || played >= oldest;
+  });
+}
+
+/** "−12:34" left of the title, or its whole length, for the time on the right of the timeline. */
+export function playerEndLabel(position, duration, remaining) {
+  if (!duration) return "0:00";
+  return remaining ? `−${clock(Math.max(0, duration - (position || 0)))}` : clock(duration);
+}
+
+/** Whether `hour` (0–23) lies in the night hours from `from` until `until`, across midnight too. */
+export function withinHours(hour, from, until) {
+  if (from === until) return false;
+  return from < until ? hour >= from && hour < until : hour >= from || hour < until;
+}
+
+/** The Volume Leveling a title starts with: Sleep in the night hours, when that setting is on. */
+export function startingVolumeLeveling(preferences, now = new Date()) {
+  return preferences?.nightSoundAtHours && withinHours(now.getHours(), preferences.nightSoundFrom, preferences.nightSoundUntil)
+    ? "sleep" : preferences?.volumeLeveling ?? "off";
+}
+
+/** "22:00" for the night-hour pickers. */
+export function hourLabel(hour) {
+  return `${String(hour).padStart(2, "0")}:00`;
 }
 
 /** "1:02:03" of a scene note or chapter, from milliseconds. */

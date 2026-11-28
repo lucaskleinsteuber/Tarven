@@ -46,12 +46,12 @@ export const MEDIA_ACTIONS = Object.freeze(["play", "pause", "stop", "seekbackwa
 
 /**
  * Shows `metadata` in the system's media controls and answers its buttons with `handlers`
- * (`play`, `pause`, `stop`, `seekBy(seconds)`, `seekTo(seconds)`, `previous`, `next`). The step
- * of the skip buttons is `seekSeconds`. Returns what the player calls: `update(video, playing)`
+ * (`play`, `pause`, `stop`, `seekBy(seconds)`, `seekTo(seconds)`, `previous`, `next`). The steps
+ * of the skip buttons are `seekSeconds` forward and `seekBackSeconds` back. Returns what the player calls: `update(video, playing)`
  * keeps the position and state current, `setEpisodes(previous, next)` offers or hides the
  * episode buttons, and `detach()` clears everything when the player closes.
  */
-export function attachMediaSession({ metadata, handlers, seekSeconds = 10, nav = globalThis.navigator, Metadata = globalThis.MediaMetadata }) {
+export function attachMediaSession({ metadata, handlers, seekSeconds = 10, seekBackSeconds = seekSeconds, nav = globalThis.navigator, Metadata = globalThis.MediaMetadata }) {
   if (!supportsMediaSession(nav, Metadata) || !metadata) {
     return { update() {}, setEpisodes() {}, detach() {} };
   }
@@ -64,7 +64,7 @@ export function attachMediaSession({ metadata, handlers, seekSeconds = 10, nav =
   set("play", () => handlers.play?.());
   set("pause", () => handlers.pause?.());
   set("stop", () => handlers.stop?.());
-  set("seekbackward", (details) => handlers.seekBy?.(-(details?.seekOffset || seekSeconds)));
+  set("seekbackward", (details) => handlers.seekBy?.(-(details?.seekOffset || seekBackSeconds)));
   set("seekforward", (details) => handlers.seekBy?.(details?.seekOffset || seekSeconds));
   set("seekto", (details) => { if (Number.isFinite(details?.seekTime)) handlers.seekTo?.(details.seekTime); });
   let detached = false;

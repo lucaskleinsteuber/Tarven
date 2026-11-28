@@ -39,6 +39,8 @@ export function applyAppearance(general = loadGeneral(), playback = loadPreferen
   root.dataset.heroMotion = general.reduceHeroMotion ? "reduced" : "full";
   root.dataset.subtitleSize = playback.subtitleSize;
   root.dataset.subtitleBackground = playback.subtitleBackground;
+  root.dataset.subtitleColor = playback.subtitleColor;
+  root.dataset.subtitleEdge = playback.subtitleEdge;
 }
 
 /** Whether pages and animations may move: both the system setting and Settings › General keep them still. */

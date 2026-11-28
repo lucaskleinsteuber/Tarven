@@ -204,7 +204,7 @@ names the revision it builds on, so it never overwrites newer progress from anot
 device. If another device saved meanwhile, that position wins quietly and the browser
 stops saving until the title is opened again.
 
-Keys: Space or K plays and pauses, the arrow keys (or J and L) skip by the seek interval,
+Keys: Space or K plays and pauses, the arrow keys (or J and L) skip back and forward by their steps,
 F switches full screen, M mutes and Escape closes a menu or the player.
 
 ## Browsing
@@ -271,11 +271,17 @@ draws a square JPEG that is uploaded on Save.
 categories, a search field and Done (Esc); viewers see only their own.
 
 - **General** and **Playback** are kept in this browser: start page, poster size, which sections
-  the sidebar shows and in which order, whether watched or offline titles appear, reduced motion, automatic resume,
+  the sidebar shows and in which order, which rows Home shows and in which order, after how many
+  months untouched titles leave Continue Watching (Never, 1, 3 or 6), whether watched or offline
+  titles appear, reduced motion, automatic resume,
   starting over when a title was barely started, the next episode and its Up Next countdown,
-  default audio and subtitle languages (used until you choose tracks for a series), subtitle
-  size and background, Dialogue Boost and Volume Leveling (the apps' presets, through Web Audio),
-  Cinema Mode, speed, volume, how long controls stay, **Show Good Night When the Sleep Timer Ends**, and the skip interval.
+  default audio and subtitle languages (18 to choose from, used until you choose tracks for a series), subtitle
+  size (up to Extra Large), background, color (White or Yellow), edge (Outline, Drop Shadow or None)
+  and position (Bottom or Raised, above text in the picture), Dialogue Boost and Volume Leveling (the apps' presets, through Web Audio),
+  **Night Sound at Set Hours** (a title started between, say, 22:00 and 07:00 plays with Sleep
+  leveling, while the setting itself stays), Cinema Mode, speed, volume, how long controls stay,
+  **Show Good Night When the Sleep Timer Ends**, separate **Skip Back** and **Skip Forward** steps,
+  **Show Time Left** (clicking the time right of the timeline switches it too) and **Open Player in Full Screen**.
 - **Library**, **Metadata**, **Profiles and Devices**, **Server** and **Updates** are for owners
   and administrators, who are signed in with their PIN; they work without the server password.
   They cover storage locations (picked in a browser of the server's folders), files a scan leaves

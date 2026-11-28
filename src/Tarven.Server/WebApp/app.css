@@ -808,6 +808,11 @@ body[data-subtitle-size="large"] video::cue { font-size: 140%; }
 body[data-subtitle-background="transparent"] video::cue { background-color: transparent; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
 body[data-subtitle-background="semiTransparent"] video::cue { background-color: rgba(0, 0, 0, 0.55); }
 body[data-subtitle-background="solid"] video::cue { background-color: #000; }
+body[data-subtitle-size="extraLarge"] video::cue { font-size: 180%; }
+body[data-subtitle-color="yellow"] video::cue { color: #ffe34d; }
+body[data-subtitle-edge="outline"] video::cue { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px #000; }
+body[data-subtitle-edge="shadow"] video::cue { text-shadow: 2px 3px 5px rgba(0, 0, 0, 0.9); }
+body[data-subtitle-edge="none"] video::cue { text-shadow: none; }
 
 /* MARK: Settings (the Mac app's pages) */
 
@@ -1029,6 +1034,7 @@ textarea.text-field { height: auto; padding: 8px 10px; }
 .player-trailing { display: flex; align-items: center; gap: 2px; padding: 7px; border-radius: 999px; flex: none; }
 .timeline-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .time { font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.92); min-width: 44px; }
+.time-switch { appearance: none; background: none; border: 0; padding: 0; font: inherit; text-align: right; cursor: pointer; border-radius: 4px; }
 .time.elapsed { text-align: right; }
 .timeline-track { position: relative; flex: 1; display: flex; align-items: center; }
 .note-marks { position: absolute; left: 0; right: 0; top: calc(50% + 7px); height: 3px; pointer-events: none; }

@@ -12,7 +12,8 @@ import {
   DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES,
   TOP_BAR_SECTIONS, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
   powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft,
-  performanceDuration, performanceRoute, performanceSummary
+  performanceDuration, performanceRoute, performanceSummary,
+  HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel,
 } from "./logic.js";
 import { loadPreferences, savePreferences } from "./player.js";
 import { applyAppearance, loadGeneral, saveGeneral } from "./preferences.js";
@@ -419,6 +420,20 @@ export function createSettings(app) {
         row("Reduce Motion", toggle(general.reduceHeroMotion, (on) => saveG({ reduceHeroMotion: on }), "Reduce Motion"),
           "Turns off even the short fades between pages. The system's Reduce Motion does the same by itself.")),
 
+      section("Home", "home", "Which rows Home shows, and in which order.",
+        ...general.homeRowOrder.map((id, index, order) => {
+          const label = Object.fromEntries(HOME_ROWS)[id];
+          const hidden = general.hiddenHomeRows.includes(id);
+          return row(label, h("div", { class: "inline-control" },
+            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} earlier`, disabled: index === 0, onclick: () => saveG({ homeRowOrder: moveHomeRow(order, id, -1) }) }, icon("arrowUp", { size: 15 })),
+            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} later`, disabled: index === order.length - 1, onclick: () => saveG({ homeRowOrder: moveHomeRow(order, id, 1) }) }, icon("arrowDown", { size: 15 })),
+            toggle(!hidden, (on) => saveG({ hiddenHomeRows: on ? general.hiddenHomeRows.filter((other) => other !== id) : [...general.hiddenHomeRows, id] }), `Show ${label}`)));
+        }),
+        row("Remove from Continue Watching After", select(CONTINUE_WATCHING_MONTHS.map((months) => [months, months === 0 ? "Never" : months === 1 ? "1 month" : `${months} months`]),
+          general.continueWatchingMonths, (months) => saveG({ continueWatchingMonths: Number(months) }), "Remove from Continue Watching After"),
+          "A title nobody played for this long leaves the row. Its progress stays, and it comes back when you play it."),
+        h("div", { class: "button-row" }, h("button", { class: "secondary-button", onclick: () => saveG({ homeRowOrder: null, hiddenHomeRows: [] }) }, "Reset Home to Defaults"))),
+
       section("Sidebar", "sidebar", "Which sections the sidebar shows after Search and Home, and in which order.",
         ...general.sectionOrder.map((name, index, order) => {
           const label = Object.fromEntries(TOP_BAR_SECTIONS)[name];
@@ -464,12 +479,14 @@ export function createSettings(app) {
     });
     volume.addEventListener("change", () => save({ defaultVolume: Number(volume.value) }));
 
-    const seek = h("span", { class: "settings-value narrow" }, `${preferences.seekInterval} seconds`);
-    const step = (delta) => {
-      const next = Math.min(60, Math.max(5, preferences.seekInterval + delta));
-      save({ seekInterval: next });
-      seek.textContent = `${next} seconds`;
+    const stepper = (key, label) => {
+      const shown = h("span", { class: "settings-value narrow" }, `${preferences[key]} seconds`);
+      const step = (delta) => save({ [key]: Math.min(60, Math.max(5, preferences[key] + delta)) });
+      return row(label, h("div", { class: "inline-control" },
+        h("button", { class: "stepper", "aria-label": `${label} Shorter`, onclick: () => step(-5) }, "−"), shown,
+        h("button", { class: "stepper", "aria-label": `${label} Longer`, onclick: () => step(5) }, "+")));
     };
+    const hours = Array.from({ length: 24 }, (_, hour) => [hour, hourLabel(hour)]);
 
     return [
       section("Playback Behavior", "play", "Choose how Tarven resumes, controls and finishes titles in this browser.",
@@ -498,7 +515,13 @@ export function createSettings(app) {
         row("Dialogue Boost", select(DIALOGUE_BOOST_CHOICES, preferences.dialogueBoost, (choice) => save({ dialogueBoost: choice }), "Dialogue Boost"),
           "Lifts voices and lowers rumbling bass, so speech is easier to follow."),
         row("Volume Leveling", select(VOLUME_LEVELING_CHOICES, preferences.volumeLeveling, (choice) => save({ volumeLeveling: choice }), "Volume Leveling"),
-          "Softens loud explosions and lifts quiet scenes. Sleep evens them out the most.")),
+          "Softens loud explosions and lifts quiet scenes. Sleep evens them out the most."),
+        row("Night Sound at Set Hours", toggle(preferences.nightSoundAtHours, (on) => save({ nightSoundAtHours: on }), "Night Sound at Set Hours"),
+          "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is."),
+        preferences.nightSoundAtHours ? row("Night Sound From", h("div", { class: "inline-control" },
+          select(hours, preferences.nightSoundFrom, (hour) => save({ nightSoundFrom: Number(hour) }), "Night Sound From"),
+          h("span", { class: "settings-value narrow" }, "until"),
+          select(hours, preferences.nightSoundUntil, (hour) => save({ nightSoundUntil: Number(hour) }), "Night Sound Until"))) : null),
 
       section("Cinema Mode", "play", "A night at the cinema: before a film that starts from the beginning comes a made-up ad, trailers of films you haven’t watched, and the curtain.",
         row("Cinema Mode", toggle(preferences.cinemaMode, (on) => save({ cinemaMode: on }), "Cinema Mode"),
@@ -509,35 +532,31 @@ export function createSettings(app) {
 
       section("Audio & Subtitles", "captions", "Preferred spoken language, subtitles and appearance.",
         row("Default Audio Language", select([
-          ["original", "Original Audio"],
-          ["en", "English"],
-          ["de", "German"],
-          ["fr", "French"],
-          ["es", "Spanish"],
-          ["ja", "Japanese"],
-          ["it", "Italian"],
+          ["original", "Original Audio"], ...PLAYBACK_LANGUAGES,
         ], preferences.defaultAudioLanguage, (lang) => save({ defaultAudioLanguage: lang }), "Default Audio Language"),
           "Used until you choose a sound track for a series yourself."),
         row("Default Subtitle Language", select([
-          ["off", "Off"],
-          ["en", "English"],
-          ["de", "German"],
-          ["fr", "French"],
-          ["es", "Spanish"],
-          ["ja", "Japanese"],
-          ["it", "Italian"],
+          ["off", "Off"], ...PLAYBACK_LANGUAGES,
         ], preferences.defaultSubtitleLanguage, (lang) => save({ defaultSubtitleLanguage: lang }), "Default Subtitle Language"),
           "Used until you choose subtitles for a series yourself."),
         row("Subtitle Size", select([
           ["small", "Small"],
           ["medium", "Medium"],
           ["large", "Large"],
+          ["extraLarge", "Extra Large"],
         ], preferences.subtitleSize ?? "medium", (size) => save({ subtitleSize: size }), "Subtitle Size")),
         row("Subtitle Background", select([
           ["transparent", "Transparent"],
           ["semiTransparent", "Semi-Transparent"],
           ["solid", "Solid Black"],
         ], preferences.subtitleBackground ?? "transparent", (bg) => save({ subtitleBackground: bg }), "Subtitle Background")),
+        row("Subtitle Color", select([["white", "White"], ["yellow", "Yellow"]], preferences.subtitleColor,
+          (color) => save({ subtitleColor: color }), "Subtitle Color")),
+        row("Subtitle Edge", select([["outline", "Outline"], ["shadow", "Drop Shadow"], ["none", "None"]], preferences.subtitleEdge,
+          (edge) => save({ subtitleEdge: edge }), "Subtitle Edge")),
+        row("Subtitle Position", select([["bottom", "Bottom"], ["raised", "Raised"]], preferences.subtitlePosition,
+          (position) => save({ subtitlePosition: position }), "Subtitle Position"),
+          "Raised keeps subtitles clear of text that is part of the picture. Position applies from the next title you open."),
         h("div", { class: "button-row" }, h("button", {
           class: "secondary-button",
           onclick: () => {
@@ -554,9 +573,11 @@ export function createSettings(app) {
         row("Default Volume", h("div", { class: "inline-control" }, volume, volumeLabel)),
         row("Controls Auto-Hide Delay", select([2, 3, 5, 8].map((seconds) => [seconds, `${seconds} seconds`]), preferences.controlsAutoHideDelay,
           (seconds) => save({ controlsAutoHideDelay: Number(seconds) }), "Controls Auto-Hide Delay")),
-        row("Seek Interval", h("div", { class: "inline-control" },
-          h("button", { class: "stepper", "aria-label": "Shorter", onclick: () => step(-5) }, "−"), seek,
-          h("button", { class: "stepper", "aria-label": "Longer", onclick: () => step(5) }, "+"))),
+        stepper("seekBackInterval", "Skip Back"),
+        stepper("seekInterval", "Skip Forward"),
+        row("Show Time Left", toggle(preferences.showRemainingTime, (on) => save({ showRemainingTime: on }), "Show Time Left"),
+          "The time right of the timeline shows what is left instead of the length. Clicking it in the player switches too."),
+        row("Open Player in Full Screen", toggle(preferences.openFullScreen, (on) => save({ openFullScreen: on }), "Open Player in Full Screen")),
         h("div", { class: "settings-divider" }),
         h("div", { class: "button-row" }, h("button", {
           class: "secondary-button",

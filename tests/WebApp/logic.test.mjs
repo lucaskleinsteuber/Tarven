@@ -648,3 +648,65 @@ test("recent searches keep the newest five, each once", () => {
   assert.deepEqual(searches, ["Big", "Jaws", "Heat", "Up", "dune"]);
   assert.deepEqual(logic.rememberSearch(undefined, "Alien"), ["Alien"]);
 });
+
+test("Skip Back starts from the old single step, and both steps stay within 5 to 60 seconds", () => {
+  assert.equal(logic.normalizePreferences({ seekInterval: 30 }).seekBackInterval, 30);
+  assert.equal(logic.normalizePreferences({ seekInterval: 30, seekBackInterval: 10 }).seekBackInterval, 10);
+  assert.equal(logic.normalizePreferences({ seekBackInterval: 99 }).seekBackInterval, 60);
+  assert.equal(logic.normalizePreferences({}).seekBackInterval, 10);
+});
+
+test("the subtitle look keeps to the offered choices", () => {
+  const look = logic.normalizePreferences({ subtitleSize: "extraLarge", subtitleColor: "yellow", subtitleEdge: "shadow", subtitlePosition: "raised" });
+  assert.deepEqual([look.subtitleSize, look.subtitleColor, look.subtitleEdge, look.subtitlePosition], ["extraLarge", "yellow", "shadow", "raised"]);
+  const odd = logic.normalizePreferences({ subtitleSize: "huge", subtitleColor: "pink", subtitleEdge: "glow", subtitlePosition: "top" });
+  assert.deepEqual([odd.subtitleSize, odd.subtitleColor, odd.subtitleEdge, odd.subtitlePosition], ["medium", "white", "outline", "bottom"]);
+});
+
+test("the new languages match the codes files use", () => {
+  assert.equal(logic.PLAYBACK_LANGUAGES.length, 18);
+  for (const [code, label] of [["pol", "pl"], ["swe", "sv"], ["nob", "no"], ["kor", "ko"], ["chi", "zh"], ["ara", "ar"], ["tr-TR", "tr"]]) {
+    assert.equal(logic.languageMatches(code, label), true, code);
+  }
+  assert.equal(logic.normalizePreferences({ defaultSubtitleLanguage: "ko" }).defaultSubtitleLanguage, "ko");
+});
+
+test("Home's rows follow the chosen order and leave out hidden ones", () => {
+  assert.deepEqual(logic.homeRowOrder(null), logic.HOME_ROWS.map(([id]) => id));
+  assert.deepEqual(logic.homeRowOrder(["favorites", "nonsense", "favorites"]).slice(0, 2), ["favorites", "continueWatching"]);
+  assert.deepEqual(logic.moveHomeRow(null, "favorites", -1).slice(0, 3), ["continueWatching", "favorites", "becauseYouWatched"]);
+  const general = logic.normalizeGeneralPreferences({ homeRowOrder: ["recentlyAdded"], hiddenHomeRows: ["favorites", "unknown"] });
+  assert.deepEqual(general.hiddenHomeRows, ["favorites"]);
+  const rows = { continueWatching: ["C"], becauseYouWatched: ["B1", "B2"], favorites: ["F"], recentlyAdded: ["R"], collections: [] };
+  assert.deepEqual(logic.arrangeHomeRows(rows, general), ["R", "C", "B1", "B2"]);
+});
+
+test("Continue Watching can leave out titles nobody played for months", () => {
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const items = [
+    { id: "new", progress: { lastPlayedAt: "2026-11-20T00:00:00Z" } },
+    { id: "old", progress: { lastPlayedAt: "2026-06-01T00:00:00Z" } },
+    { id: "undated", progress: {} },
+  ];
+  assert.deepEqual(logic.recentlyContinued(items, 0, now).map((item) => item.id), ["new", "old", "undated"]);
+  assert.deepEqual(logic.recentlyContinued(items, 3, now).map((item) => item.id), ["new", "undated"]);
+  assert.equal(logic.normalizeGeneralPreferences({ continueWatchingMonths: 2 }).continueWatchingMonths, 0);
+});
+
+test("the night hours reach across midnight and only change the leveling a title starts with", () => {
+  assert.equal(logic.withinHours(23, 22, 7), true);
+  assert.equal(logic.withinHours(3, 22, 7), true);
+  assert.equal(logic.withinHours(7, 22, 7), false);
+  assert.equal(logic.withinHours(14, 13, 15), true);
+  assert.equal(logic.withinHours(5, 5, 5), false);
+  const night = { volumeLeveling: "standard", nightSoundAtHours: true, nightSoundFrom: 22, nightSoundUntil: 7 };
+  assert.equal(logic.startingVolumeLeveling(night, new Date(2026, 10, 28, 23, 30)), "sleep");
+  assert.equal(logic.startingVolumeLeveling(night, new Date(2026, 10, 28, 12, 0)), "standard");
+  assert.equal(logic.startingVolumeLeveling({ ...night, nightSoundAtHours: false }, new Date(2026, 10, 28, 23, 30)), "standard");
+});
+
+test("the player's right-hand time is the length or what is left", () => {
+  assert.equal(logic.playerEndLabel(60, 3600, false), "1:00:00");
+  assert.equal(logic.playerEndLabel(60, 3600, true), "−59:00");
+  assert.equal(logic.playerEndLabel(0, 0, true), "0:00");
+});
