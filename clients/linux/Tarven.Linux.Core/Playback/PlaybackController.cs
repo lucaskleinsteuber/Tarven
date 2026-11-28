@@ -74,6 +74,9 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     private IVideoEngine? engine;
     private LoopbackStreamRelay? relay;
     private PlaybackSourceResponse? ticket;
+    /// <summary>This PC's downloads, for Remove Watched Downloads while connected.</summary>
+    public OfflineDownloads? Downloads { get; set; }
+
     /// <summary>Set while a download plays from this computer instead of the server.</summary>
     private (OfflineTitle Title, OfflineDownloads Store)? offline;
     private CatalogItemSummary? item;
@@ -101,6 +104,12 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     private bool upNextDismissed;
     /// <summary>Cancel in the last seconds: the title plays to its end and the player closes.</summary>
     private bool autoplayCancelled;
+    /// <summary>Titles that started by themselves in a row while nobody touched this player.</summary>
+    private int unattendedTitles;
+    private Func<Task>? stillWatchingContinuation;
+    private bool asksStillWatching;
+    private double subtitleTiming;
+    private double? appliedSubtitleTiming;
     /// <summary>Where the card appeared in the credits; its countdown runs from there.</summary>
     private long? creditsAnchor;
     private bool introSkipped;
@@ -736,6 +745,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         clock?.Dispose();
         await SaveProgressAsync(finished: finishOnClose);
         await ReleaseAsync(revoke: true);
+        if (Preferences.RemoveWatchedDownloads) (offline?.Store ?? Downloads)?.RemoveWatched();
         system.KeepAwake(false);
         system.Update(null);
         Closed?.Invoke();
@@ -753,6 +763,8 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         upNextDismissed = false;
         autoplayCancelled = false;
         creditsAnchor = null;
+        SubtitleTiming = SubtitleTimingNudge.Stored(settings, title.Id);
+        appliedSubtitleTiming = null;
         suggestions = null;
         suggestionsRequested = false;
         suggestionDismissed = false;
@@ -864,6 +876,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     private void OnEngineChanged() => post(() =>
     {
         if (engine is null || closed) return;
+        ApplySubtitleTiming();
         var now = time.GetUtcNow();
         var clockTime = engine.Time;
         if (clockTime >= 0 && clockTime != lastClock)
@@ -962,7 +975,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(ShowsSuggestion));
         system.Update(this);
         // The countdown ran out in the credits before the file ended: the next episode starts and this one counts as watched.
-        if (UpNextDuringCredits && UpNextSeconds == 0 && State == PlayerState.Playing && Position < Duration && !advancing)
+        if (UpNextDuringCredits && UpNextSeconds == 0 && State == PlayerState.Playing && Position < Duration && !advancing && !AsksStillWatching)
         {
             advancing = true;
             _ = AdvanceFromCreditsAsync();
@@ -973,8 +986,67 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
 
     private async Task AdvanceFromCreditsAsync()
     {
-        try { await NextAsync(); }
+        try { await ContinueByItselfAsync(NextAsync); }
         finally { advancing = false; }
+    }
+
+    /// <summary>"Still watching?" waits for an answer before the next title starts (see <see cref="StillWatching"/>).</summary>
+    public bool AsksStillWatching
+    {
+        get => asksStillWatching;
+        private set => SetProperty(ref asksStillWatching, value);
+    }
+
+    /// <summary>Someone moved the pointer, clicked or pressed a key in the player.</summary>
+    public void NoteViewerInput() => unattendedTitles = 0;
+
+    /// <summary>The next title starts by itself, unless two already did while nobody touched the player.</summary>
+    private async Task ContinueByItselfAsync(Func<Task> start)
+    {
+        if (!StillWatching.Due(unattendedTitles))
+        {
+            unattendedTitles++;
+            await start();
+            return;
+        }
+        engine?.Pause();
+        State = PlayerState.Paused;
+        stillWatchingContinuation = start;
+        AsksStillWatching = true;
+    }
+
+    /// <summary>"Continue Watching" in "Still watching?".</summary>
+    public async Task ContinueWatchingAsync()
+    {
+        unattendedTitles = 0;
+        AsksStillWatching = false;
+        var start = stillWatchingContinuation;
+        stillWatchingContinuation = null;
+        if (start is not null) await start();
+    }
+
+    /// <summary>How much later (negative: earlier) this title's subtitles show, in seconds.</summary>
+    public double SubtitleTiming
+    {
+        get => subtitleTiming;
+        private set => SetProperty(ref subtitleTiming, value);
+    }
+
+    /// <summary>Subtitles › Earlier, Later or Reset Timing (<paramref name="step"/> 0), kept on this PC for this title.</summary>
+    public void MoveSubtitles(double step)
+    {
+        if (Item is not { } item) return;
+        SubtitleTiming = step == 0 ? 0 : SubtitleTimingNudge.Moved(SubtitleTiming, step);
+        SubtitleTimingNudge.Store(settings, item.Id, SubtitleTiming);
+        appliedSubtitleTiming = null;
+        ApplySubtitleTiming();
+    }
+
+    private void ApplySubtitleTiming()
+    {
+        if (engine is null || !engine.IsPlaying || appliedSubtitleTiming == SubtitleTiming) return;
+        engine.SubtitleDelayMilliseconds = (long)Math.Round(SubtitleTiming * 1000);
+        appliedSubtitleTiming = SubtitleTiming;
     }
 
     private async Task FinishTitleAsync()
@@ -998,9 +1070,12 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         }
         if (NextItem is { } next && Preferences.AutoplayNextEpisode && !autoplayCancelled && Item is { } current)
         {
-            queue.RemoveAt(0);
-            previous.Push(current);
-            await LoadAsync(next, null);
+            await ContinueByItselfAsync(async () =>
+            {
+                queue.RemoveAt(0);
+                previous.Push(current);
+                await LoadAsync(next, null);
+            });
             return;
         }
         if (NextItem is null && Suggestions.Count > 0)
@@ -1008,7 +1083,8 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
             // After a movie or a series' last episode: only the person's own setting starts the suggestion.
             if (Preferences.PlaySuggestionsAutomatically && !autoplayCancelled)
             {
-                await PlaySuggestionAsync(Suggestions[0].Item);
+                var suggestion = Suggestions[0].Item;
+                await ContinueByItselfAsync(() => PlaySuggestionAsync(suggestion));
                 return;
             }
             engine?.Pause();
@@ -1188,6 +1264,8 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         }
         var pending = new PendingProgress(client.Library.Server.ServerId, client.Library.Profile.User.Id, current.Id,
             finished ? Duration : Position, Duration, finished, revision, Guid.NewGuid(), time.GetUtcNow());
+        // Watched to the end while connected: Remove Watched Downloads may take its download away.
+        if (finished) Downloads?.NoteFinished(current.Id);
         var (result, saved) = await outbox.SaveAsync(client, pending, CancellationToken.None);
         if (result == ProgressResult.Saved && saved is not null) revision = saved.Revision;
         if (result == ProgressResult.Conflict) HasConflict = true;

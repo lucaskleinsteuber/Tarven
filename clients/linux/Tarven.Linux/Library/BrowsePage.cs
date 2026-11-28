@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -19,6 +20,8 @@ namespace Tarven.Linux.Library;
 public sealed class BrowsePage : LibraryPageBase
 {
     private readonly TextBox search = new TextBox { PlaceholderText = "Search", Width = 260 }.WithGlass();
+    /// <summary>This profile's last searches on this PC, while the search field is empty and focused.</summary>
+    private readonly WrapPanel recent = new() { ItemSpacing = 8, LineSpacing = 8, IsVisible = false };
     private readonly string title;
 
     public BrowsePage(LibraryContext context, BrowseSection section) : base(context)
@@ -33,10 +36,63 @@ public sealed class BrowsePage : LibraryPageBase
         };
         search.PlaceholderText = "Search " + title;
         AutomationProperties.SetName(search, "Search " + title);
-        search.TextChanged += (_, _) => Model.Search = search.Text ?? "";
+        search.TextChanged += (_, _) =>
+        {
+            Model.Search = search.Text ?? "";
+            UpdateRecent();
+        };
+        search.GotFocus += (_, _) => FillRecent();
+        // Later, so a click on a recent search still lands before the row hides.
+        search.LostFocus += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(UpdateRecent, TimeSpan.FromMilliseconds(200));
+        search.KeyDown += (_, e) => { if (e.Key == Key.Enter) RememberSearch(); };
         Model.PropertyChanged += OnModelChanged;
         AttachedToVisualTree += (_, _) => _ = Model.LoadAsync();
+        // Opening a result (or leaving with a search typed) keeps what was searched for.
+        DetachedFromVisualTree += (_, _) => RememberSearch();
     }
+
+    private Guid UserId => Context.Store.Client.Profile.User.Id;
+
+    private void RememberSearch()
+    {
+        if (string.IsNullOrWhiteSpace(search.Text)) return;
+        RecentSearches.Remember(Context.Store.Preferences.Store, UserId, search.Text);
+    }
+
+    private void FillRecent()
+    {
+        recent.Children.Clear();
+        var list = RecentSearches.Stored(Context.Store.Preferences.Store, UserId);
+        if (list.Count > 0) recent.Children.Add(new TextBlock { Text = "Recent", Classes = { "subdued" }, VerticalAlignment = VerticalAlignment.Center });
+        foreach (var query in list)
+        {
+            var chip = new Button { Content = query, Classes = { "chip" } };
+            chip.Click += (_, _) =>
+            {
+                search.Text = query;
+                search.CaretIndex = query.Length;
+                search.Focus();
+            };
+            recent.Children.Add(chip);
+        }
+        if (list.Count > 0)
+        {
+            var clear = new Button { Content = "Clear", Classes = { "link" } };
+            clear.Click += (_, _) =>
+            {
+                RecentSearches.Clear(Context.Store.Preferences.Store, UserId);
+                recent.Children.Clear();
+                search.Focus();
+                UpdateRecent();
+            };
+            recent.Children.Add(clear);
+        }
+        UpdateRecent();
+    }
+
+    private void UpdateRecent() =>
+        recent.IsVisible = recent.Children.Count > 0 && string.IsNullOrEmpty(search.Text)
+            && (search.IsFocused || recent.IsPointerOver || recent.IsKeyboardFocusWithin);
 
     public BrowseModel Model { get; }
 
@@ -49,6 +105,9 @@ public sealed class BrowsePage : LibraryPageBase
     {
         var page = new StackPanel { Spacing = 22, Margin = new Thickness(0, 64, 0, 48) };
         page.Children.Add(Header());
+        if (recent.Parent is Panel previous) previous.Children.Remove(recent);
+        recent.Margin = Inset();
+        page.Children.Add(recent);
         page.Children.Add(Filters());
         page.Children.Add(Results());
         return page;

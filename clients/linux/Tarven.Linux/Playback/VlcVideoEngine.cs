@@ -150,6 +150,12 @@ public sealed partial class VlcVideoEngine : IVideoEngine
         set => player.SetSpu(value);
     }
 
+    public long SubtitleDelayMilliseconds
+    {
+        get => player.SpuDelay / 1000;
+        set => player.SetSpuDelay(value * 1000);
+    }
+
     public IReadOnlyList<PlaybackChapter> Chapters
     {
         get

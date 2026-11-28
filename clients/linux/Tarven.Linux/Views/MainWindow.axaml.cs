@@ -407,7 +407,12 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         created.HostWindow = this;
         // Progress watched offline goes back to the server once a profile is open again.
         if (services.Downloads is { } offline && Session.Library is { } opened)
-            _ = Task.Run(() => offline.SyncProgressAsync(new PlaybackClient(Session.Api, opened.Client)));
+            _ = Task.Run(async () =>
+            {
+                await offline.SyncProgressAsync(new PlaybackClient(Session.Api, opened.Client));
+                // Titles watched to the end offline can leave once their progress has been sent.
+                if (PlaybackPreferences.Load(services.Settings).RemoveWatchedDownloads) offline.RemoveWatched();
+            });
         created.SettingsRequested += () => OpenSettings();
         return created;
     }
@@ -794,7 +799,8 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         if (Player is { } running) await running.CloseAsync();
         var outbox = new ProgressOutbox(services.StateDirectory is { } state ? Path.Combine(state, "pending-progress.json") : null);
         var player = new PlaybackController(new PlaybackClient(Session.Api, library.Client), services.Engines, services.Settings, outbox,
-            services.Time, action => Dispatcher.UIThread.Post(action), services.PlaybackSystem);
+            services.Time, action => Dispatcher.UIThread.Post(action), services.PlaybackSystem)
+        { Downloads = services.Downloads };
         Player = player;
         var view = new PlayerView(player, this) { Store = library };
         // Watch Now on a suggestion: the closed player hands over to the suggested title.

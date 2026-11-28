@@ -70,6 +70,9 @@ public interface IVideoEngine : IDisposable
     /// <summary>-1 turns subtitles off.</summary>
     int SubtitleTrack { get; set; }
 
+    /// <summary>Shows the subtitles this much later (negative: earlier), for Subtitles › Earlier or Later.</summary>
+    long SubtitleDelayMilliseconds { get => 0; set { } }
+
     IReadOnlyList<PlaybackChapter> Chapters { get; }
 
     int Chapter { get; set; }

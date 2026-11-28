@@ -67,6 +67,8 @@ public sealed class PlayerView : UserControl, IDisposable
     private readonly Border suggestionCard = new() { Classes = { "upNext" }, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Width = 420 };
     /// <summary>When the file ended: the suggestion and two more.</summary>
     private readonly Border endScreen = new() { Background = new SolidColorBrush(Color.FromArgb(0xC8, 0, 0, 0)), IsVisible = false };
+    /// <summary>"Still watching?" after two titles nobody touched: Continue Watching or Stop.</summary>
+    private readonly Border stillWatching = new() { Classes = { "upNext" }, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Width = 380 };
     private Guid? shownSuggestion;
     private bool endScreenBuilt;
     /// <summary>Screen time is over (docs/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven opens.</summary>
@@ -273,12 +275,31 @@ public sealed class PlayerView : UserControl, IDisposable
         chrome.Children.Add(conflict);
         lastTitle.Child = lastTitleText;
         goodNight.PointerPressed += (_, _) => { if (controller.ShowsSleepTimerGoodNight) _ = controller.DismissSleepGoodNightAsync(); };
-        Content = new Grid { Children = { surface, chrome, status, skipIntro, upNext, suggestionCard, endScreen, lastTitle, goodNight, noteCues } };
+        var keepWatching = new Button { Content = "Continue Watching", Classes = { "primary" } };
+        keepWatching.Click += (_, _) => _ = controller.ContinueWatchingAsync();
+        var stopWatching = new Button { Content = "Stop", Classes = { "chip" } };
+        stopWatching.Click += (_, _) => _ = controller.CloseAsync();
+        stillWatching.Child = new StackPanel
+        {
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = "Still watching?", FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock
+                {
+                    Text = "Two episodes played without anyone touching the player, so Tarven waits here.",
+                    Foreground = Secondary, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+                },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, Children = { stopWatching, keepWatching } },
+            },
+        };
+        AutomationProperties.SetName(stillWatching, "Still watching?");
+        Content = new Grid { Children = { surface, chrome, status, skipIntro, upNext, suggestionCard, endScreen, stillWatching, lastTitle, goodNight, noteCues } };
 
         controller.PropertyChanged += OnControllerChanged;
         sceneNotes.CuesChanged += ShowCues;
-        PointerMoved += (_, _) => ShowControls();
-        PointerPressed += (_, _) => ShowControls();
+        PointerMoved += (_, _) => { controller.NoteViewerInput(); ShowControls(); };
+        PointerPressed += (_, _) => { controller.NoteViewerInput(); ShowControls(); };
         KeyDown += OnKeyDown;
         if (window is not null) window.PropertyChanged += OnWindowChanged;
         AttachedToVisualTree += (_, _) =>
@@ -474,6 +495,7 @@ public sealed class PlayerView : UserControl, IDisposable
                 },
             };
         }
+        stillWatching.IsVisible = controller.AsksStillWatching;
         endScreen.IsVisible = controller.ShowsEndScreen && controller.Suggestions.Count > 0;
         if (endScreen.IsVisible && !endScreenBuilt)
         {
@@ -582,6 +604,7 @@ public sealed class PlayerView : UserControl, IDisposable
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        controller.NoteViewerInput();
         ShowControls();
         if (controller.ShowsSleepTimerGoodNight)
         {
@@ -784,6 +807,15 @@ public sealed class PlayerView : UserControl, IDisposable
     {
         var items = new List<Control> { Choice("Off", controller.SubtitleTrack < 0, () => controller.SelectSubtitle(null)) };
         foreach (var track in controller.SubtitleTracks) items.Add(Choice(track.Name, controller.SubtitleTrack == track.Id, () => controller.SelectSubtitle(track)));
+        if (controller.SubtitleTrack >= 0)
+        {
+            // Subtitles › Earlier or Later, kept on this PC for this title.
+            items.Add(new Separator());
+            items.Add(new MenuItem { Header = SubtitleTimingNudge.Label(controller.SubtitleTiming), IsEnabled = false, Classes = { "playerChoice" } });
+            items.Add(Choice("Earlier (−0.5 s)", false, () => controller.MoveSubtitles(-SubtitleTimingNudge.Step)));
+            items.Add(Choice("Later (+0.5 s)", false, () => controller.MoveSubtitles(SubtitleTimingNudge.Step)));
+            if (controller.SubtitleTiming != 0) items.Add(Choice("Reset Timing", false, () => controller.MoveSubtitles(0)));
+        }
         return items;
     }
 

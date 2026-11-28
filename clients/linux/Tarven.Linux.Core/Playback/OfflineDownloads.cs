@@ -288,6 +288,30 @@ public sealed class OfflineDownloads
         Changed?.Invoke();
     }
 
+    /// <summary>A downloaded title was watched to the end while connected (the server has its progress).</summary>
+    public void NoteFinished(Guid id)
+    {
+        lock (gate)
+        {
+            var index = titles.FindIndex(title => title.Id == id);
+            if (index < 0 || titles[index].IsCompleted) return;
+            titles[index] = titles[index] with { IsCompleted = true };
+        }
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Remove Watched Downloads: titles watched to the end leave this PC. One watched offline stays
+    /// until its progress has reached the server, so nothing watched is lost.
+    /// </summary>
+    public int RemoveWatched()
+    {
+        var watched = Titles.Where(title => title.IsCompleted && !title.ProgressDirty).Select(title => title.Id).ToList();
+        foreach (var id in watched) Remove(id);
+        return watched.Count;
+    }
+
     /// <summary>Progress watched offline, sent to the server once it answers again.</summary>
     public void SaveProgress(Guid id, long position, long duration, bool completed)
     {

@@ -30,6 +30,8 @@ public sealed record PlaybackPreferences(
     bool PlaySuggestionsAutomatically = false,
     bool ShowGoodNightOnSleepTimer = false,
     string DownloadQuality = ConvertedDownloads.Ask,
+    // Settings › Playback › Remove Watched Downloads (off unless turned on).
+    bool RemoveWatchedDownloads = false,
     string SubtitleSize = SubtitleAppearance.Medium,
     string SubtitleBackground = SubtitleAppearance.Transparent)
 {
