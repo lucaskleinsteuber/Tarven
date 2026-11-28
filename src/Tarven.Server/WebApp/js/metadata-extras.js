@@ -3,7 +3,7 @@
 // to the server's editor drafts; the crop is saved with the rest of the form.
 
 import { h, icon, clear } from "./dom.js";
-import { cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE } from "./logic.js";
+import { cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE, TRANSLATION_FEATURE, translationJobRunning, translationJobText } from "./logic.js";
 
 const PICTURES = [
   { key: "poster", label: "Poster", aspect: 2 / 3 },
@@ -250,12 +250,84 @@ export function createMetadataExtras({ api, app, kit }) {
     });
     context.run(load);
     const speech = app.state?.server?.capabilities?.includes(SPEECH_FEATURE) ? speechPart(item, context, load) : null;
+    const translation = app.state?.server?.capabilities?.includes(TRANSLATION_FEATURE) ? translationPart(item, context, load) : null;
     return block("Subtitles",
       saved,
       h("div", { class: "editor-path-row" }, field("Find on OpenSubtitles", language), button("Search", search)),
       found,
       h("p", { class: "muted small" }, speech ? "Needs an OpenSubtitles key in Settings › Metadata." : "Needs an OpenSubtitles key in Settings › Metadata. Subtitles from speech are made by Tarven for Mac."),
-      speech);
+      speech, translation);
+  }
+
+  /** The title's subtitle tracks as the stream lists them, into a select; each option knows its language. */
+  async function fillTracks(item, select, emptyText) {
+    const ticket = await api.createPlayback(item.id);
+    try {
+      const list = (await api.streamSubtitles(ticket.id)) ?? [];
+      clear(select);
+      for (const track of list.filter((entry) => entry.supported)) {
+        const option = h("option", { value: String(track.index) }, [track.title || track.language || "Subtitles", track.language].filter(Boolean).join(" · "));
+        option.dataset.language = (track.language ?? "").slice(0, 2);
+        select.append(option);
+      }
+      if (!select.options.length) select.append(h("option", { value: "", disabled: true }, emptyText));
+    } finally {
+      api.revokePlayback(ticket.id).catch(() => {});
+    }
+  }
+
+  /**
+   * Translate on the server: one of the title's subtitle tracks into another language, in the
+   * background with the server's translation engine. The result is saved as "… · Translated".
+   */
+  function translationPart(item, context, reloadSubtitles) {
+    const area = h("div", { class: "speech-part" }, h("p", { class: "muted small" }, "Checking the server’s translation…"));
+    const target = choice(LANGUAGES, (navigator.language ?? "en").slice(0, 2));
+    const tracks = h("select", { class: "select", "aria-label": "Subtitles to translate" });
+    let timer = null;
+    const show = (state) => {
+      clear(area);
+      area.append(h("h4", {}, "Translate Subtitles"));
+      if (!state.available) {
+        area.append(h("p", { class: "muted small" }, "This server has no translation engine yet. The owner can use their own service in Settings › Server › Translation."));
+        return;
+      }
+      if (!state.ready) {
+        area.append(h("p", { class: "muted small" }, "Download a translation model first: Settings › Server › Translation."));
+        return;
+      }
+      const job = state.job;
+      if (translationJobRunning(job)) {
+        area.append(h("progress", { class: "segments-progress", max: "1", value: String(job.progress ?? 0) }),
+          h("p", { class: "muted small", role: "status" }, translationJobText(job)),
+          button("Stop", () => context.run(async () => { await api.cancelTranslation(item.id); show(await api.mediaTranslation(item.id)); }), "secondary-button"));
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          if (!context.alive()) return;
+          const next = await api.mediaTranslation(item.id).catch(() => null);
+          if (!next || !context.alive()) return;
+          if (!translationJobRunning(next.job)) await reloadSubtitles();
+          show(next);
+        }, 2000);
+        return;
+      }
+      if (job) area.append(h("p", { class: job.state === "failed" ? "error-text small" : "muted small", role: "status" }, translationJobText(job)));
+      area.append(
+        h("div", { class: "editor-path-row" }, field("Subtitles", tracks), field("Translate Into", target),
+          button("Translate", () => context.run(async () => {
+            const index = Number(tracks.value);
+            const track = [...tracks.options].find((option) => Number(option.value) === index);
+            show(await api.startTranslation(item.id, { subtitleIndex: index, targetLanguage: target.value, sourceLanguage: track?.dataset.language || null }));
+          }), "primary-button")),
+        h("p", { class: "muted small" }, "The server translates in the background and pauses while anyone watches; this window can be closed meanwhile. The translation keeps the original’s times and is saved beside it; the original stays."));
+    };
+    context.run(async () => {
+      const state = await api.mediaTranslation(item.id, { signal: context.signal });
+      if (!context.alive()) return;
+      show(state);
+      if (state.available && state.ready) await fillTracks(item, tracks, "No subtitles to translate").catch(() => {});
+    });
+    return area;
   }
 
   /**
@@ -272,7 +344,7 @@ export function createMetadataExtras({ api, app, kit }) {
       clear(area);
       area.append(h("h4", {}, "Subtitles from Speech"));
       if (!state.available) {
-        area.append(h("p", { class: "muted small" }, "The server needs whisper.cpp to listen (on Debian or Ubuntu: sudo apt install whisper.cpp). Tarven for Mac can still write subtitles itself."));
+        area.append(h("p", { class: "muted small" }, "This server has no speech recognition yet. The owner can use their own speech service in Settings › Server › Speech Recognition; Tarven for Mac can still write subtitles itself."));
         return;
       }
       if (!state.modelReady) {

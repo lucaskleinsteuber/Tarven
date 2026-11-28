@@ -2206,6 +2206,36 @@ export function speechJobText(job) {
   }
 }
 
+// MARK: Translated subtitles and own models (28.11.2026)
+
+export const TRANSLATION_FEATURE = "subtitle-translation-v1";
+export const SPEECH_OWN_MODEL_FEATURE = "speech-own-model-v1";
+
+export function translationJobRunning(job) {
+  return ["waiting", "translating", "saving"].includes(job?.state);
+}
+
+export function translationJobText(job) {
+  if (!job) return "";
+  const percent = `${Math.round((job.progress ?? 0) * 100)} %`;
+  switch (job.state) {
+    case "waiting": return "Waiting for the server…";
+    case "translating": return job.pausedForPlayback ? `Paused while someone watches · ${percent} translated` : `Translating… ${percent}`;
+    case "saving": return "Saving the subtitles…";
+    case "done": return job.message ?? "Saved.";
+    case "failed": return job.message ?? "The server couldn’t translate these subtitles.";
+    default: return "Stopped.";
+  }
+}
+
+/** The service form's request: the address and model trimmed, a typed key only when one was entered. */
+export function serviceRequest({ useService, address, model, apiKey, removeKey }) {
+  const body = { mode: useService ? "service" : "builtIn", address: String(address ?? "").trim() || null, model: String(model ?? "").trim() || null };
+  if (String(apiKey ?? "").trim()) body.apiKey = String(apiKey).trim();
+  if (removeKey) body.removeKey = true;
+  return body;
+}
+
 // MARK: Intro and credits (as on the Mac)
 
 /** "1:24" for a segment time field (whole seconds), "" for none. */

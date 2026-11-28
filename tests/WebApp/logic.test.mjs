@@ -710,3 +710,15 @@ test("the player's right-hand time is the length or what is left", () => {
   assert.equal(logic.playerEndLabel(60, 3600, true), "−59:00");
   assert.equal(logic.playerEndLabel(0, 0, true), "0:00");
 });
+
+test("translation jobs say what they do, and the service form sends a key only when one was typed", () => {
+  assert.equal(logic.translationJobRunning({ state: "translating" }), true);
+  assert.equal(logic.translationJobRunning({ state: "done" }), false);
+  assert.equal(logic.translationJobText({ state: "translating", progress: 0.42 }), "Translating… 42 %");
+  assert.equal(logic.translationJobText({ state: "translating", progress: 0.5, pausedForPlayback: true }), "Paused while someone watches · 50 % translated");
+  assert.deepEqual(logic.serviceRequest({ useService: true, address: " http://192.168.1.20:11434 ", model: " qwen3.5:2b ", apiKey: "  " }),
+    { mode: "service", address: "http://192.168.1.20:11434", model: "qwen3.5:2b" });
+  assert.deepEqual(logic.serviceRequest({ useService: false, address: "", model: "", apiKey: "secret", removeKey: false }),
+    { mode: "builtIn", address: null, model: null, apiKey: "secret" });
+  assert.equal(logic.serviceRequest({ useService: false, removeKey: true }).removeKey, true);
+});

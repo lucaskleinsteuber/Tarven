@@ -300,8 +300,17 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
     startSpeech: (mediaId, body) => request(`/api/v1/media/${id(mediaId)}/speech`, { method: "POST", body }),
     cancelSpeech: (mediaId) => request(`/api/v1/media/${id(mediaId)}/speech`, { method: "DELETE" }),
     serverSpeech: (options = {}) => request("/api/v1/server/speech", options),
-    downloadSpeechModel: (name) => request("/api/v1/server/speech/model", { method: "POST", body: { name } }),
+    downloadSpeechModel: (name, address) => request("/api/v1/server/speech/model", { method: "POST", body: address ? { name: "own", address } : { name } }),
     removeSpeechModel: () => request("/api/v1/server/speech/model", { method: "DELETE" }),
+    saveSpeechService: (body) => request("/api/v1/server/speech/service", { method: "PUT", body }),
+    // Translated subtitles ("subtitle-translation-v1")
+    serverTranslation: (options = {}) => request("/api/v1/server/translation", options),
+    downloadTranslationModel: (name, address) => request("/api/v1/server/translation/model", { method: "POST", body: address ? { address } : { name } }),
+    removeTranslationModel: () => request("/api/v1/server/translation/model", { method: "DELETE" }),
+    saveTranslationService: (body) => request("/api/v1/server/translation/service", { method: "PUT", body }),
+    mediaTranslation: (mediaId, options = {}) => request(`/api/v1/media/${id(mediaId)}/translation`, options),
+    startTranslation: (mediaId, body) => request(`/api/v1/media/${id(mediaId)}/translation`, { method: "POST", body }),
+    cancelTranslation: (mediaId) => request(`/api/v1/media/${id(mediaId)}/translation`, { method: "DELETE" }),
 
     // Intro and credits ("media-segments-v2")
     mediaSegments: (mediaId, options = {}) => request(`/api/v1/media/${id(mediaId)}/segments`, options),
