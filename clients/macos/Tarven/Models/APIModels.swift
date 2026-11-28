@@ -2139,4 +2139,67 @@ struct ServerSpeechSettings: Codable, Equatable, Sendable {
   let downloadError: String?
   let models: [SpeechModelChoice]
   let jobs: [ServerSpeechJob]
+  /// With "speech-own-model-v1": the owner's own speech service.
+  var service: AIServiceSettings? = nil
+}
+
+// MARK: Own models and services, translated subtitles ("subtitle-translation-v1")
+
+/// The owner's own OpenAI-compatible service in the home network; the key never leaves the server.
+struct AIServiceSettings: Codable, Equatable, Sendable {
+  enum Mode: String, Codable, Sendable { case builtIn, service }
+  let mode: Mode
+  let address: String?
+  let model: String?
+  let hasKey: Bool
+}
+
+struct UpdateAIServiceRequest: Codable, Equatable, Sendable {
+  let mode: AIServiceSettings.Mode
+  let address: String?
+  let model: String?
+  var apiKey: String? = nil
+  var removeKey = false
+}
+
+struct TranslationJob: Codable, Equatable, Sendable {
+  enum State: String, Codable, Sendable {
+    case waiting, translating, saving, done, failed, cancelled
+  }
+
+  let mediaId: UUID
+  let title: String
+  let subtitleIndex: Int
+  let targetLanguage: String
+  let state: State
+  let progress: Double
+  let pausedForPlayback: Bool
+  let message: String?
+  let subtitleId: UUID?
+
+  var isRunning: Bool { state == .waiting || state == .translating || state == .saving }
+}
+
+struct ServerTranslationSettings: Codable, Equatable, Sendable {
+  let available: Bool
+  let model: String?
+  let modelBytes: Int64
+  let downloading: SpeechModelDownload?
+  let downloadError: String?
+  let models: [SpeechModelChoice]
+  let service: AIServiceSettings
+  let ready: Bool
+  let jobs: [TranslationJob]
+}
+
+struct MediaTranslationInfo: Codable, Equatable, Sendable {
+  let available: Bool
+  let ready: Bool
+  let job: TranslationJob?
+}
+
+struct StartTranslationRequest: Codable, Equatable, Sendable {
+  let subtitleIndex: Int
+  let targetLanguage: String
+  var sourceLanguage: String? = nil
 }

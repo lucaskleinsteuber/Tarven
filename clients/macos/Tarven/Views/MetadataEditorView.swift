@@ -283,6 +283,10 @@ struct MetadataEditorSheet: View {
       if draft.document?.kind == .movie || draft.document?.kind == .episode {
         TarvenSettingsSection("Subtitles", symbol: "captions.bubble") {
           SubtitleDownloadPanel(mediaId: metadata.mediaId)
+          if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
+            Divider()
+            SubtitleTranslationPanel(mediaId: metadata.mediaId)
+          }
         }
       }
       if model.supportsMediaSegments,

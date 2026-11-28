@@ -6,7 +6,7 @@ struct ServerSpeechEditor: View {
   @EnvironmentObject private var model: AppModel
   let client: APIClient
   @State private var settings: ServerSpeechSettings?
-  @State private var choice = "small"
+  @State private var choice = "large-v3-turbo-q5_0"
   @State private var message: String?
   @State private var confirmRemove = false
 
@@ -19,9 +19,13 @@ struct ServerSpeechEditor: View {
             "The server writes subtitles from what is said, and moves existing subtitles so they fit the speech, with whisper.cpp on the server. Sound stays in memory; only the finished subtitles are kept."
         ) {
           VStack(alignment: .leading, spacing: 12) {
-            if !settings.available {
+            if settings.service?.mode == .service {
               Text(
-                "whisper.cpp isn't installed on this server. On Debian or Ubuntu: sudo apt install whisper.cpp. This Mac then still writes subtitles itself."
+                "Using your own speech service at \(settings.service?.address ?? "")\(settings.service?.model.map { " · \($0)" } ?? "")."
+              )
+            } else if !settings.available {
+              Text(
+                "whisper.cpp isn't beside this server. Servers from now on bring their own; an older one can use your own speech service below, and this Mac still writes subtitles itself."
               )
               .font(.callout).foregroundStyle(.secondary).fixedSize(
                 horizontal: false, vertical: true)
@@ -41,7 +45,7 @@ struct ServerSpeechEditor: View {
               LabeledContent(
                 "Model",
                 value:
-                  "\(settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
+                  "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
               )
               Button("Remove Model…", role: .destructive) { confirmRemove = true }
                 .help(
@@ -61,6 +65,24 @@ struct ServerSpeechEditor: View {
                 .accessibilityIdentifier("server-speech-download")
             }
             if let error = settings.downloadError { ErrorBanner(message: error, inline: true) }
+            if let service = settings.service {
+              if settings.available, service.mode == .builtIn, settings.downloading == nil {
+                OwnModelFileForm(
+                  hint:
+                    "The address of a whisper.cpp model file (ggml-….bin), such as one from Hugging Face."
+                ) { address in
+                  await act { try await client.downloadOwnSpeechModel(address: address) }
+                }
+              }
+              AIServiceForm(
+                service: service,
+                hint:
+                  "An OpenAI-compatible speech service such as faster-whisper-server or a whisper.cpp server, at an address in your home network. It gets the sound in memory, never the file.",
+                modelPlaceholder: "whisper-1"
+              ) { request in
+                await act { try await client.saveSpeechService(request) }
+              }
+            }
             ForEach(settings.jobs.filter(\.isRunning), id: \.mediaId) { job in
               ServerSpeechJobRow(job: job) { Task { await cancel(job) } }
             }

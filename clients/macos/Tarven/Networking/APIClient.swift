@@ -1676,6 +1676,69 @@ struct APIClient: Sendable {
     return try Self.decode(ServerSpeechSettings.self, from: data)
   }
 
+  /// The owner's own whisper.cpp model file, downloaded by the server ("speech-own-model-v1").
+  func downloadOwnSpeechModel(address: String) async throws -> ServerSpeechSettings {
+    let data = try await perform(
+      path: "/api/v1/server/speech/model", method: "POST",
+      body: try JSONEncoder().encode(["name": "own", "address": address]))
+    return try Self.decode(ServerSpeechSettings.self, from: data)
+  }
+
+  func saveSpeechService(_ request: UpdateAIServiceRequest) async throws -> ServerSpeechSettings {
+    let data = try await perform(
+      path: "/api/v1/server/speech/service", method: "PUT", body: try JSONEncoder().encode(request))
+    return try Self.decode(ServerSpeechSettings.self, from: data)
+  }
+
+  /// The owner's Translation settings ("subtitle-translation-v1").
+  func serverTranslation() async throws -> ServerTranslationSettings {
+    try await get("/api/v1/server/translation")
+  }
+
+  /// A built-in model by name, or the owner's own GGUF file from an address.
+  func downloadTranslationModel(name: String?, address: String? = nil) async throws
+    -> ServerTranslationSettings
+  {
+    var body: [String: String] = [:]
+    if let address { body["address"] = address } else if let name { body["name"] = name }
+    let data = try await perform(
+      path: "/api/v1/server/translation/model", method: "POST",
+      body: try JSONEncoder().encode(body))
+    return try Self.decode(ServerTranslationSettings.self, from: data)
+  }
+
+  func removeTranslationModel() async throws -> ServerTranslationSettings {
+    let data = try await perform(path: "/api/v1/server/translation/model", method: "DELETE")
+    return try Self.decode(ServerTranslationSettings.self, from: data)
+  }
+
+  func saveTranslationService(_ request: UpdateAIServiceRequest) async throws
+    -> ServerTranslationSettings
+  {
+    let data = try await perform(
+      path: "/api/v1/server/translation/service", method: "PUT",
+      body: try JSONEncoder().encode(request))
+    return try Self.decode(ServerTranslationSettings.self, from: data)
+  }
+
+  func mediaTranslation(mediaId: UUID) async throws -> MediaTranslationInfo {
+    try await get("/api/v1/media/\(mediaId.uuidString.lowercased())/translation")
+  }
+
+  func startTranslation(mediaId: UUID, _ request: StartTranslationRequest) async throws
+    -> MediaTranslationInfo
+  {
+    let data = try await perform(
+      path: "/api/v1/media/\(mediaId.uuidString.lowercased())/translation", method: "POST",
+      body: try JSONEncoder().encode(request))
+    return try Self.decode(MediaTranslationInfo.self, from: data)
+  }
+
+  func cancelTranslation(mediaId: UUID) async throws {
+    _ = try await perform(
+      path: "/api/v1/media/\(mediaId.uuidString.lowercased())/translation", method: "DELETE")
+  }
+
   /// Keeps subtitles written from speech on the server, in place of earlier ones in that language.
   func saveSpeechSubtitles(mediaId: UUID, language: String, subRip: String) async throws
     -> DownloadedSubtitle

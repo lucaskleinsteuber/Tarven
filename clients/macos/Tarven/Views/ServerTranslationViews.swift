@@ -1,0 +1,384 @@
+import SwiftUI
+
+/// The owner's own model file for speech or translation: an address the server downloads from.
+struct OwnModelFileForm: View {
+  let hint: String
+  let download: (String) async -> Void
+  @State private var address = ""
+
+  var body: some View {
+    DisclosureGroup("Use Your Own Model File") {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("\(hint) Tarven checks only that it is a model file; it replaces the model above.")
+          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        HStack {
+          TextField("https://huggingface.co/…", text: $address)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityLabel("Model File Address")
+          Button("Download Model File") {
+            Task { await download(address.trimmingCharacters(in: .whitespacesAndNewlines)) }
+          }
+          .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+      }
+      .padding(.top, 6)
+    }
+  }
+}
+
+/// The owner's own OpenAI-compatible service in the home network, for speech or translation.
+struct AIServiceForm: View {
+  let service: AIServiceSettings
+  let hint: String
+  let modelPlaceholder: String
+  let save: (UpdateAIServiceRequest) async -> Void
+  @State private var useService = false
+  @State private var address = ""
+  @State private var modelName = ""
+  @State private var key = ""
+  @State private var loaded = false
+
+  var body: some View {
+    DisclosureGroup("Use Your Own Service") {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(hint).font(.caption).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+        Toggle("Use this service instead of Tarven's model", isOn: $useService)
+        LabeledContent("Address") {
+          TextField("http://192.168.1.20:11434", text: $address).textFieldStyle(.roundedBorder)
+        }
+        LabeledContent("Model") {
+          TextField(modelPlaceholder, text: $modelName).textFieldStyle(.roundedBorder)
+        }
+        LabeledContent("Key") {
+          SecureField(service.hasKey ? "Saved; type to replace" : "Optional", text: $key)
+            .textFieldStyle(.roundedBorder)
+        }
+        Text(
+          "Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."
+        )
+        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        HStack {
+          Button("Save Service") { Task { await save(request(removeKey: false)) } }
+          if service.hasKey {
+            Button("Forget Key") { Task { await save(request(removeKey: true)) } }
+          }
+        }
+      }
+      .padding(.top, 6)
+    }
+    .onAppear {
+      guard !loaded else { return }
+      loaded = true
+      useService = service.mode == .service
+      address = service.address ?? ""
+      modelName = service.model ?? ""
+    }
+  }
+
+  private func request(removeKey: Bool) -> UpdateAIServiceRequest {
+    let trimmedAddress = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmedModel = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+    return UpdateAIServiceRequest(
+      mode: useService ? .service : .builtIn,
+      address: trimmedAddress.isEmpty ? nil : trimmedAddress,
+      model: trimmedModel.isEmpty ? nil : trimmedModel,
+      apiKey: removeKey || trimmedKey.isEmpty ? nil : trimmedKey, removeKey: removeKey)
+  }
+}
+
+/// Server settings › Translation for the owner: llama.cpp with a small Qwen model downloaded once,
+/// the owner's own model file, or the owner's own service; and the translations running.
+struct ServerTranslationEditor: View {
+  @EnvironmentObject private var model: AppModel
+  let client: APIClient
+  @State private var settings: ServerTranslationSettings?
+  @State private var choice = "qwen3.5-2b"
+  @State private var message: String?
+  @State private var confirmRemove = false
+
+  var body: some View {
+    Group {
+      if let settings {
+        TarvenSettingsSection(
+          "Translation", symbol: "character.bubble",
+          description:
+            "The server translates subtitles into another language with a small Qwen model and llama.cpp, the same on every system. Text stays in memory; only the finished subtitles are kept, as “Translated”."
+        ) {
+          VStack(alignment: .leading, spacing: 12) {
+            content(settings)
+            if let error = settings.downloadError { ErrorBanner(message: error, inline: true) }
+            if settings.available, settings.service.mode == .builtIn, settings.downloading == nil {
+              OwnModelFileForm(
+                hint:
+                  "The address of a GGUF model file for llama.cpp, such as another Qwen from Hugging Face."
+              ) { address in
+                await act { try await client.downloadTranslationModel(name: nil, address: address) }
+              }
+            }
+            AIServiceForm(
+              service: settings.service,
+              hint:
+                "An OpenAI-compatible service such as Ollama, LM Studio or llama.cpp's server, at an address in your home network, for example http://192.168.1.20:11434 with the model qwen3.5:2b.",
+              modelPlaceholder: "qwen3.5:2b"
+            ) { request in
+              await act { try await client.saveTranslationService(request) }
+            }
+            ForEach(settings.jobs.filter(\.isRunning), id: \.mediaId) { job in
+              TranslationJobRow(job: job) { Task { await cancel(job) } }
+            }
+            if let message { ErrorBanner(message: message, inline: true) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .confirmationDialog("Remove the translation model?", isPresented: $confirmRemove) {
+          Button("Remove Model", role: .destructive) {
+            Task { await act { try await client.removeTranslationModel() } }
+          }
+        } message: {
+          Text(
+            "Translation stays off until a model is downloaded again. Subtitles already translated stay."
+          )
+        }
+      } else if let message {
+        TarvenSettingsSection("Translation", symbol: "character.bubble") {
+          ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
+        }
+      }
+    }
+    .task(id: model.administrationGeneration) {
+      while !Task.isCancelled {
+        await load()
+        try? await Task.sleep(
+          for: .seconds(
+            settings?.downloading != nil || settings?.jobs.contains(where: \.isRunning) == true
+              ? 2 : 10))
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func content(_ settings: ServerTranslationSettings) -> some View {
+    if settings.service.mode == .service {
+      Text(
+        "Using your own service at \(settings.service.address ?? "")\(settings.service.model.map { " · \($0)" } ?? "")."
+      )
+    } else if !settings.available {
+      Text(
+        "llama.cpp isn't beside this server. Servers from now on bring their own; until then you can use your own service below."
+      )
+      .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    } else if let download = settings.downloading {
+      ProgressView(
+        value: Double(download.receivedBytes), total: Double(max(download.totalBytes, 1))
+      ) {
+        Text(download.name == "own" ? "Downloading the model file…" : "Downloading the model…")
+      } currentValueLabel: {
+        Text(ByteCountFormatter.string(fromByteCount: download.receivedBytes, countStyle: .file))
+      }
+      Button("Stop Download") { Task { await act { try await client.removeTranslationModel() } } }
+    } else if let current = settings.model {
+      LabeledContent(
+        "Model",
+        value:
+          "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
+      )
+      Button("Remove Model…", role: .destructive) { confirmRemove = true }
+    } else {
+      Picker("Model", selection: $choice) {
+        ForEach(settings.models) { option in
+          Text("\(option.label) · \(option.description)").tag(option.name)
+        }
+      }
+      .pickerStyle(.radioGroup)
+      Button("Download Model") {
+        Task { await act { try await client.downloadTranslationModel(name: choice) } }
+      }
+      .help("Downloads the chosen model once into the server's data folder.")
+      .accessibilityIdentifier("server-translation-download")
+    }
+  }
+
+  private func load() async {
+    do {
+      settings = try await model.currentAdministration { try await client.serverTranslation() }
+      message = nil
+    } catch is CancellationError {
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+
+  private func cancel(_ job: TranslationJob) async {
+    do {
+      try await model.currentAdministration {
+        try await client.cancelTranslation(mediaId: job.mediaId)
+      }
+      await load()
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+
+  private func act(_ action: @escaping @MainActor () async throws -> ServerTranslationSettings)
+    async
+  {
+    do {
+      settings = try await model.currentAdministration { try await action() }
+      message = nil
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+}
+
+struct TranslationJobRow: View {
+  let job: TranslationJob
+  let cancel: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack {
+        Text("Translating \(job.title)").lineLimit(1)
+        Spacer()
+        Button("Cancel", action: cancel).help("Stops translating; nothing is saved.")
+      }
+      ProgressView(value: job.progress)
+      Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
+    }
+  }
+}
+
+enum TranslationJobText {
+  static func text(_ job: TranslationJob) -> String {
+    let percent = Int((job.progress * 100).rounded())
+    switch job.state {
+    case .waiting: return "Waiting for the server…"
+    case .translating:
+      return job.pausedForPlayback
+        ? "Paused while someone watches · \(percent) % translated" : "Translating… \(percent) %"
+    case .saving: return "Saving the subtitles…"
+    case .done: return job.message ?? "Saved."
+    case .failed: return job.message ?? "The server couldn't translate these subtitles."
+    case .cancelled: return "Stopped."
+    }
+  }
+}
+
+/// Edit Metadata › Subtitles › Translate: one of the title's subtitle tracks into another language,
+/// on the server in the background. The result is saved as "… · Translated".
+struct SubtitleTranslationPanel: View {
+  @EnvironmentObject private var model: AppModel
+  let mediaId: UUID
+  @State private var info: MediaTranslationInfo?
+  @State private var tracks: [LiveSubtitleTrack] = []
+  @State private var track = -1
+  @State private var target = Locale.current.language.languageCode?.identifier ?? "en"
+  @State private var errorText: String?
+
+  private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Translate Subtitles").font(.headline)
+      if let info {
+        if !info.available {
+          Text(
+            "This server has no translation engine yet. The owner can use their own service in Settings › Server › Translation."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+        } else if !info.ready {
+          Text("Download a translation model first: Settings › Server › Translation.")
+            .font(.caption).foregroundStyle(.secondary)
+        } else if let job = info.job, job.isRunning {
+          ProgressView(value: job.progress)
+          HStack {
+            Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Button("Stop") { Task { await cancel() } }
+          }
+        } else {
+          if let job = info.job {
+            Text(TranslationJobText.text(job)).font(.caption)
+              .foregroundStyle(job.state == .failed ? .orange : .secondary)
+          }
+          HStack {
+            Picker("Subtitles", selection: $track) {
+              if tracks.isEmpty { Text("No subtitles to translate").tag(-1) }
+              ForEach(tracks) { track in
+                Text([track.title, track.language].filter { !$0.isEmpty }.joined(separator: " · "))
+                  .tag(track.index)
+              }
+            }
+            Picker("Into", selection: $target) {
+              ForEach(SubtitleLanguages.choices, id: \.self) {
+                Text(SubtitleLanguages.name($0)).tag($0)
+              }
+            }
+            .frame(maxWidth: 200)
+            Button("Translate") { Task { await start() } }
+              .disabled(track < 0)
+              .accessibilityIdentifier("subtitle-translate")
+          }
+          Text(
+            "The server translates in the background and pauses while anyone watches. The translation keeps the original's times and is saved beside it; the original stays."
+          )
+          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      if let errorText { ErrorBanner(message: errorText, inline: true) }
+    }
+    .task(id: mediaId) { await load() }
+    .task(id: info?.job?.isRunning == true) {
+      while info?.job?.isRunning == true, !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(2))
+        guard let client else { return }
+        info = try? await client.mediaTranslation(mediaId: mediaId)
+      }
+    }
+  }
+
+  private func load() async {
+    guard let client else { return }
+    do {
+      let current = try await client.mediaTranslation(mediaId: mediaId)
+      info = current
+      guard current.available, current.ready else { return }
+      let ticket = try await client.createPlayback(mediaId: mediaId)
+      defer { Task { try? await client.revokePlayback(id: ticket.id) } }
+      tracks = ((try? await client.streamSubtitles(ticket: ticket.id)) ?? []).filter(\.supported)
+      track = tracks.first?.index ?? -1
+      if !SubtitleLanguages.choices.contains(target) { target = "en" }
+    } catch {
+      errorText = error.localizedDescription
+    }
+  }
+
+  private func start() async {
+    guard let client else { return }
+    let source = tracks.first { $0.index == track }?.language
+    let code = source.flatMap { SpeechLanguages.code(forTrack: $0) }
+    do {
+      info = try await model.currentAdministration {
+        try await client.startTranslation(
+          mediaId: mediaId,
+          StartTranslationRequest(
+            subtitleIndex: track, targetLanguage: target, sourceLanguage: code))
+      }
+      errorText = nil
+    } catch {
+      errorText = error.localizedDescription
+    }
+  }
+
+  private func cancel() async {
+    guard let client else { return }
+    do {
+      try await model.currentAdministration { try await client.cancelTranslation(mediaId: mediaId) }
+      info = try await client.mediaTranslation(mediaId: mediaId)
+    } catch {
+      errorText = error.localizedDescription
+    }
+  }
+}

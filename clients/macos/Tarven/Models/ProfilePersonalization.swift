@@ -147,6 +147,10 @@ enum ServerFeatureNames {
   static let mediaSegments = "media-segments-v2"
   /// Subtitles from speech and Sync to Speech written by the server with whisper.cpp.
   static let serverSpeech = "server-speech-v1"
+  /// Subtitles translated on the server, with Tarven's model or the owner's own.
+  static let subtitleTranslation = "subtitle-translation-v1"
+  /// Speech recognition with the owner's own model file or home-network service.
+  static let speechOwnModel = "speech-own-model-v1"
   /// The server reads every file in the background and reports damaged files and drives.
   static let fileChecks = "file-checks-v1"
   /// Smaller downloads the server converts live; only this Mac keeps them.
