@@ -97,6 +97,7 @@ using var instanceLock = runtime.HostParentProcessId is not null
     : appInstanceLock();
 // A data folder from before the rename to Tarven keeps aurelia.db until this server holds its lock.
 LegacyNames.AdoptDatabase(runtime.DataDirectory);
+LegacyNames.AdoptServerName(runtime.DataDirectory);
 await FullServerBackupService.RecoverInterruptedRestoreAsync(runtime, CancellationToken.None);
 // A restore asked for in a browser on a Linux package server, applied before anything opens the database.
 if (await FullServerBackupService.ApplyRequestedOnStartAsync(runtime, CancellationToken.None) is { } restored)

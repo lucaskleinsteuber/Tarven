@@ -82,6 +82,36 @@ public sealed class LegacyNamesTests
     }
 
     [Fact]
+    public void TheOldDefaultServerNameBecomesTarvenButAChosenNameStays()
+    {
+        var root = Directory.CreateTempSubdirectory("tarven-legacy-");
+        try
+        {
+            var data = root.FullName;
+            var path = Path.Combine(data, ServerHostSettings.FileName);
+            File.WriteAllText(path, """{"version":2,"serverName":"Aurelia","lanAccessEnabled":true,"lanHttpsPort":43111,"revision":2,"pairingEnabled":true}""");
+
+            LegacyNames.AdoptServerName(data);
+
+            var settings = ServerHostSettings.Load(data)!;
+            Assert.Equal("Tarven", settings.ServerName);
+            Assert.Equal(3, settings.Revision);
+            Assert.True(settings.LanAccessEnabled);
+            Assert.Equal(43111, settings.LanHttpsPort);
+
+            // Running again changes nothing, and a name someone chose is never replaced.
+            LegacyNames.AdoptServerName(data);
+            Assert.Equal(3, ServerHostSettings.Load(data)!.Revision);
+            File.WriteAllText(path, """{"version":2,"serverName":"Aurelia Wohnzimmer","lanAccessEnabled":true,"lanHttpsPort":43111,"revision":5}""");
+            LegacyNames.AdoptServerName(data);
+            Assert.Equal("Aurelia Wohnzimmer", ServerHostSettings.Load(data)!.ServerName);
+            Assert.Equal(5, ServerHostSettings.Load(data)!.Revision);
+            Assert.Empty(Directory.EnumerateFiles(data, "*.tmp"));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void HeadersOfAppsFromBeforeTheRenameAreRead()
     {
         var old = new DefaultHttpContext();

@@ -24,6 +24,8 @@ public static class LegacyNames
     public const string DatabaseBackupPrefix = "aurelia-database-";
     /// <summary>Configuration keys ("Aurelia:Ffmpeg", AURELIA_DATA_DIR) still apply under the new name.</summary>
     public const string ConfigurationSection = "Aurelia";
+    /// <summary>The name a server got by default before the rename.</summary>
+    public const string DefaultServerName = "Aurelia";
 
     /// <summary>
     /// The default data folder, taking over the one of the old name once: when only the old folder
@@ -73,6 +75,34 @@ public static class LegacyNames
             if (File.Exists(legacy + suffix) && !File.Exists(current + suffix)) File.Move(legacy + suffix, current + suffix);
         }
         File.Move(legacy, current);
+    }
+
+    /// <summary>
+    /// A server that still carries the old default name gets the new one. A name someone chose
+    /// stays; the revision rises so that apps reload the settings before they save them again.
+    /// </summary>
+    public static void AdoptServerName(string dataDirectory)
+    {
+        var path = Path.Combine(dataDirectory, ServerHostSettings.FileName);
+        if (!File.Exists(path) || new FileInfo(path).LinkTarget is not null) return;
+        if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path)) is not System.Text.Json.Nodes.JsonObject settings
+            || settings["serverName"] is not System.Text.Json.Nodes.JsonValue name
+            || !name.TryGetValue<string>(out var value) || value != DefaultServerName) return;
+        settings["serverName"] = "Tarven";
+        if (settings["revision"] is System.Text.Json.Nodes.JsonValue revision && revision.TryGetValue<long>(out var number))
+            settings["revision"] = number + 1;
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var file = PrivateFilePermissions.OpenNewPrivateFile(temporary))
+            {
+                file.Write(System.Text.Encoding.UTF8.GetBytes(settings.ToJsonString()));
+                file.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, path, overwrite: true);
+            PrivateFilePermissions.ProtectFile(path);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
     /// <summary>The value of a request header, under its new name or the one older apps send.</summary>
