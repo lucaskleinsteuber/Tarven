@@ -20,6 +20,8 @@ struct TVLibraryGrid: View {
   @ObservedObject var listing: TVLibraryListing
   let title: String
   @State private var search = ""
+  /// This profile's recent searches on this Apple TV, shown while the search field is empty.
+  @State private var recentSearches: [String] = []
   @State private var query = TVBrowseQuery()
   @State private var filters = false
   @State private var restoredScope: String?
@@ -74,7 +76,30 @@ struct TVLibraryGrid: View {
         if listing.section == .search {
           TextField("Search Library", text: $search).submitLabel(.search)
             .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier(
-              "library-search")
+              "library-search"
+            )
+            .onSubmit { rememberSearch() }
+          if search.isEmpty, !recentSearches.isEmpty {
+            HStack(spacing: 20) {
+              Text("Recent").font(.system(size: 24)).foregroundStyle(.secondary)
+              ForEach(recentSearches, id: \.self) { recent in
+                Button {
+                  search = recent
+                } label: {
+                  Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+                }
+                .buttonStyle(TVButtonStyle())
+              }
+              Button("Clear") {
+                TVRecentSearches.clear(userID: model.session?.user.id)
+                recentSearches = []
+              }
+              .buttonStyle(TVButtonStyle())
+              .accessibilityIdentifier("library-recent-searches-clear")
+            }
+            .focusSection()
+            .accessibilityIdentifier("library-recent-searches")
+          }
         }
         if !querySummary.isEmpty {
           Text(querySummary).font(.system(size: 22)).foregroundStyle(.secondary)
@@ -118,7 +143,12 @@ struct TVLibraryGrid: View {
         }
       }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 40)
     }.scrollPosition(id: $scrollAnchor, anchor: .top).background(TVDesign.canvas.ignoresSafeArea())
-      .onAppear { restore() }
+      .onAppear {
+        restore()
+        recentSearches = TVRecentSearches.stored(userID: model.session?.user.id)
+      }
+      // Opening a result (or leaving with a search typed) keeps what was searched for.
+      .onDisappear { rememberSearch() }
       .task(id: key) {
         let request = key
         if let previous = lastKey, previous != request, previous.query == request.query,
@@ -151,6 +181,14 @@ struct TVLibraryGrid: View {
       }
       .modifier(TVLibraryActionPresentation(actions: actions))
   }
+  private func rememberSearch() {
+    guard listing.section == .search,
+      !search.trimmingCharacters(in: .whitespaces).isEmpty
+    else { return }
+    TVRecentSearches.remember(search, userID: model.session?.user.id)
+    recentSearches = TVRecentSearches.stored(userID: model.session?.user.id)
+  }
+
   private func restore() {
     guard let connection = model.connection, let session = model.session else { return }
     let scope = "\(connection.serverID):\(session.user.id)"

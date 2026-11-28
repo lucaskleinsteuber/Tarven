@@ -20,7 +20,8 @@ struct TVPlayerView: View {
       chapters, notes,
       retry,
       closeMenu, upNextPlay, upNextCancel, skipIntro, suggestionPlay, suggestionCredits,
-      suggestionDone, endDone, goodNightDone
+      suggestionDone, endDone, goodNightDone, stillWatchingContinue, stillWatchingStop,
+      subtitleEarlier, subtitleLater, subtitleTimingReset
     case endSuggestion(Int)
     case dialogueBoost(DialogueBoost)
     case volumeLeveling(VolumeLeveling)
@@ -103,6 +104,7 @@ struct TVPlayerView: View {
         suggestionEndScreen.transition(.opacity)
       }
       if let note = controller.lastTitleNote, controller.controlsVisible { lastTitleNote(note) }
+      if controller.asksStillWatching { stillWatchingCard.transition(.opacity) }
       if controller.showsGoodNight { goodNightScreen.transition(.opacity) }
       if let menu = controller.trackMenu { menuView(menu) }
       if let preShow {
@@ -151,6 +153,9 @@ struct TVPlayerView: View {
     .onChange(of: controller.showsGoodNight) { _, shown in
       if shown { focus = .goodNightDone }
     }
+    .onChange(of: controller.asksStillWatching) { _, shown in
+      if shown { focus = .stillWatchingContinue }
+    }
     .onChange(of: controller.suggestionToStart) { _, item in
       if let item { model.suggestedPlaybackItem = item }
     }
@@ -173,6 +178,7 @@ struct TVPlayerView: View {
       }
     }
     .onChange(of: focus) { _, value in
+      controller.noteViewerInput()
       if let value, value.isTransport { lastTransport = value }
       if controller.controlsVisible, value != .surface {
         controller.setScrubbing(value == .timeline)
@@ -632,6 +638,37 @@ struct TVPlayerView: View {
     .accessibilityIdentifier("player-good-night")
   }
 
+  /// "Still watching?" after two titles nobody touched the remote: Continue Watching or Stop.
+  private var stillWatchingCard: some View {
+    VStack(spacing: 18) {
+      Text("Still watching?").font(.system(size: 48, weight: .bold)).foregroundStyle(.white)
+      Text("Two episodes played without anyone touching the remote, so Tarven waits here.")
+        .font(.title3).foregroundStyle(.white.opacity(0.78))
+      HStack(spacing: 24) {
+        Button("Stop") { controller.close() }
+          .buttonStyle(TVButtonStyle()).focusEffectDisabled()
+          .focused($focus, equals: .stillWatchingStop)
+          .accessibilityIdentifier("still-watching-stop")
+        Button {
+          controller.continueWatching()
+        } label: {
+          Label("Continue Watching", systemImage: "play.fill")
+        }
+        .buttonStyle(TVButtonStyle()).focusEffectDisabled()
+        .focused($focus, equals: .stillWatchingContinue)
+        .accessibilityIdentifier("still-watching-continue")
+      }
+      .padding(.top, 8)
+    }
+    .multilineTextAlignment(.center)
+    .padding(48)
+    .frame(maxWidth: 900)
+    .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("still-watching")
+  }
+
   private func goodNightDone() {
     let wholeProfile = TVSleepTimerGoodNightPolicy.shouldCloseWholeProfile(
       closesWholeProfile: controller.screenTime?.closesWholeProfile == true,
@@ -779,6 +816,22 @@ struct TVPlayerView: View {
                     track.title, selected: controller.selectedSubtitle == track.id,
                     id: .subtitleTrack(track.id)
                   ) { controller.selectSubtitle(track.id) }.id(track.id)
+                }
+                if controller.selectedSubtitle >= 0 {
+                  // Subtitles › Earlier or Later, kept on this Apple TV for this title.
+                  Text(TVSubtitleTiming.label(controller.subtitleTiming)).font(.headline)
+                    .foregroundStyle(.secondary)
+                  option("Earlier (−0.5 s)", selected: false, id: .subtitleEarlier) {
+                    controller.moveSubtitles(by: -TVSubtitleTiming.step)
+                  }
+                  option("Later (+0.5 s)", selected: false, id: .subtitleLater) {
+                    controller.moveSubtitles(by: TVSubtitleTiming.step)
+                  }
+                  if controller.subtitleTiming != 0 {
+                    option("Reset Timing", selected: false, id: .subtitleTimingReset) {
+                      controller.moveSubtitles(by: 0)
+                    }
+                  }
                 }
               case .rate:
                 ForEach(TVPlaybackPreferences.supportedRates, id: \.self) { rate in

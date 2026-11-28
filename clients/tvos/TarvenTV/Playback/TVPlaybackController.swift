@@ -34,6 +34,13 @@ final class TVPlaybackController: ObservableObject {
   /// While the timeline is scrubbed, the position the viewer is choosing; Select jumps there.
   @Published private(set) var scrubPosition: Int64?
   @Published private(set) var upNext: TVUpNext?
+  /// "Still watching?" waits for an answer before the next title starts (TVStillWatching).
+  @Published private(set) var asksStillWatching = false
+  private var stillWatchingContinuation: (() -> Void)?
+  /// Titles that started by themselves in a row while nobody touched this player.
+  private var unattendedTitles = 0
+  /// How much later (negative: earlier) this title's subtitles show, in seconds.
+  @Published private(set) var subtitleTiming = 0.0
   /// "Skip Intro" is offered while the episode's intro plays (times from the server).
   @Published private(set) var showsSkipIntro = false
   /// The server's suggestions after a movie or a series' last episode, best first.
@@ -214,6 +221,7 @@ final class TVPlaybackController: ObservableObject {
 
   func togglePlayPause() {
     guard !closed, !showsGoodNight, errorMessage == nil else { return }
+    unattendedTitles = 0
     if scrubPosition != nil { commitScrub() }
     wantsPlayback.toggle()
     if !wantsPlayback { isStarting = false }
@@ -480,6 +488,7 @@ final class TVPlaybackController: ObservableObject {
 
   func userInteracted() {
     guard !closed else { return }
+    unattendedTitles = 0
     controlsVisible = true
     controlsTask?.cancel()
     guard mayHideControls else { return }
@@ -821,6 +830,8 @@ final class TVPlaybackController: ObservableObject {
       let playing = effectivePreferences
       engine.applyPreferences(playing)
       engine.playbackRate = desiredRate
+      subtitleTiming = TVSubtitleTiming.stored(for: mediaID)
+      engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
       engine.load(
         url: playing.streamingQuality.playbackURL(for: localURL),
         resumeAt: resumeAt ?? resumePosition,
@@ -956,8 +967,10 @@ final class TVPlaybackController: ObservableObject {
     assignIfChanged(&upNext, card)
     // The countdown ran out in the credits before the file ended: the next episode starts, and
     // this one counts as watched.
-    if let card, card.duringCredits, card.seconds == 0, isPlaying, position < duration {
-      playNextNow()
+    if let card, card.duringCredits, card.seconds == 0, isPlaying, position < duration,
+      !asksStillWatching
+    {
+      continueByItself { [weak self] in self?.playNextNow() }
     }
   }
 
@@ -1019,16 +1032,53 @@ final class TVPlaybackController: ObservableObject {
     }
   }
 
+  /// The next title starts by itself, unless two already did while nobody touched the remote.
+  private func continueByItself(_ start: @escaping () -> Void) {
+    guard TVStillWatching.due(unattendedTitles: unattendedTitles) else {
+      unattendedTitles += 1
+      start()
+      return
+    }
+    if isPlaying { engine.pause() }
+    upNext = nil
+    controlsVisible = true
+    stillWatchingContinuation = start
+    asksStillWatching = true
+  }
+
+  /// Someone pressed a button or moved on the remote.
+  func noteViewerInput() {
+    unattendedTitles = 0
+  }
+
+  /// "Continue Watching" in "Still watching?".
+  func continueWatching() {
+    unattendedTitles = 0
+    asksStillWatching = false
+    let start = stillWatchingContinuation
+    stillWatchingContinuation = nil
+    start?()
+  }
+
+  /// Subtitles › Earlier, Later or Reset Timing (`step` 0), kept on this Apple TV for this title.
+  func moveSubtitles(by step: Double) {
+    subtitleTiming = step == 0 ? 0 : TVSubtitleTiming.moved(subtitleTiming, by: step)
+    TVSubtitleTiming.store(subtitleTiming, for: mediaID)
+    engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
+  }
+
   private func continueAfterEnd() {
     if sleepTimer != .endOfEpisode, preferences.automaticallyPlayNextEpisode,
       !autoplayCancelled, let next = queue.first
     {
-      advanceTask = Task { [weak self] in await self?.advance(to: next) }
+      continueByItself { [weak self] in
+        self?.advanceTask = Task { [weak self] in await self?.advance(to: next) }
+      }
     } else if sleepTimer != .endOfEpisode, queue.isEmpty, let first = suggestions.first {
       // After a movie or a series' last episode: only the viewer's own setting starts the
       // suggestion; otherwise the end screen offers it with two more.
       if preferences.playSuggestionsAutomatically, !autoplayCancelled {
-        suggestionToStart = first.item
+        continueByItself { [weak self] in self?.suggestionToStart = first.item }
       } else {
         controlsVisible = false
         showsSuggestionEndScreen = true
