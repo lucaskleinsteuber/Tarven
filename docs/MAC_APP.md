@@ -74,12 +74,12 @@ browser to confirm an unlock with Touch ID.
 | General | Start screen, poster size, watched titles in rows, Reduce Motion, window and rest behavior |
 | Sidebar | Which pages appear in the sidebar and in which order |
 | Activity | Your watch history and statistics, and Wrapped: the year, or last month from the 2nd, as slides over the whole window (← → Space Esc) |
-| Playback | Audio and subtitles, Automatic Resume, Streaming Quality, Intros, Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling |
-| Library | Storage folders, scans, Library Health, import previews |
+| Playback | Audio and subtitles with their size and background, Automatic Resume, Streaming Quality, Download Quality, Intros, Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
+| Library | Storage folders, scans, import previews, Library Health with File Problems and Drives (see [Organizing your media](MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
 | Metadata | TMDB token, Review Matches, OpenSubtitles key (subtitles from speech are in Edit Metadata) |
-| Profiles and Devices | Profiles, PINs, age limits, devices, **Create Code** for a new device, the browser address |
-| Server | Network, backups, scrub previews, Video Conversion, Server Health (only on the host) |
-| Power | For the owner: when a server on a Mac runs (with the app open or in the background, keeping the Mac awake), and what the server does when nobody uses Tarven (see below) |
+| Profiles and Devices | Profiles, PINs, age limits, [Screen Time](SCREEN_TIME.md) for children's profiles (Edit Profile), devices, the security log, **Create Code** for a new device, the browser address |
+| Server | Network, backups, scrub previews, Video Conversion, File Watch, Performance, [Move to a New Server](SERVER_MOVE.md), Server Health (only on the host) |
+| Power | For the owner: when a server on a Mac runs (with the app open or in the background, keeping the Mac awake), what the server does when nobody uses Tarven (see below), the Wake-on-LAN Check and Right Now (Sleep, Turn Off or Stop Now) |
 | Updates | App and server updates, Beta updates |
 | About | Version, what changed, source code, license texts, privacy policy |
 
@@ -102,6 +102,8 @@ converted stream is played through the same local relay and is never stored.
 On a movie or episode, choose **Download** to keep a copy on this Mac. It is the original file,
 streamed through the usual secure connection and kept in the app's own data folder; its size is
 shown and **Remove Download** deletes it. Downloads belong to the profile that made them.
+**Download Season** in a series' season menu loads all its episodes, one after another; the
+Downloads page shows the ones still waiting.
 
 With Tarven Server 2.20 or newer a download can be a smaller copy instead (1080p, 720p or 480p,
 with its size and how long the server needs): **Settings › Playback › Download Quality** asks

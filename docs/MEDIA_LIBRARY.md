@@ -149,6 +149,28 @@ Selecting a person shows every movie and series in your library they are part of
 - Add as many folders as you like; each can be marked as movies, series or mixed.
 - When a drive is unplugged, its titles stay with their details, favorites and progress and show as
   offline until the drive returns. Removing a title from the library never deletes its file.
-- **Library Health** lists duplicates, missing files, unmatched titles and excluded files.
+- **Library Health** lists duplicates, missing files, unmatched titles and excluded files, and
+  with the file watch below also damaged files and how the drives are doing.
 - **Symbolic links** (both library folders and links inside them) are not followed and are skipped during scans with a summary note (`symbolic_link_skipped`).
 - **Multi-episode files** such as `S01E01-E02` are imported under the starting episode number with the range suffix stripped from the title. Multiple video files for different resolutions of the same movie in one folder are currently imported as separate items.
+
+## Keeping an eye on files and drives
+
+Files can break without anyone noticing: a drive develops bad sectors, a copy stops halfway, or
+a file changes by itself while its size and date stay the same (bit rot). Tarven can watch for
+that.
+
+- **File Watch** (Settings › Server › File Watch, off until you turn it on) has the server read
+  every file in full in the background while nobody watches, at low priority, and remember its
+  checksum. You can also let it have ffmpeg read every packet or decode every file, which finds
+  more damage but takes longer. The file is only ever read.
+- **Library Health › File Problems** then lists files the drive can't read, files that are cut off
+  or damaged (with about where), and files whose content changed although size and date stayed
+  the same. **Examine Again** checks a file once more; **Set Aside** hides a problem you know about.
+- **Library Health › Drives** shows how the drives with storage locations report themselves
+  (SMART): their state, temperature, running hours and bad sectors. It reads what the system
+  already knows, on Linux through UDisks and on a Mac through `diskutil`, and never wakes a
+  sleeping drive.
+
+Only each file's checksum and a short finding are kept, in the server's database; nothing is
+written next to your media.

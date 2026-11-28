@@ -190,8 +190,9 @@ library (Done or Esc returns), with a search field (`Settings/SettingsView.cs`):
   Rest When Unused" with its minutes.
 - Sidebar: the pages, their order and visibility (one always stays), and the startup screen.
 - Activity: statistics (with Wrapped) and history.
-- Playback: all twelve player settings with the Mac app's choices, "Forget Track Choices" and
-  "Restore Playback Defaults".
+- Playback: all twelve player settings with the Mac app's choices, Subtitle Size and Subtitle
+  Background (from the next title), Download Quality, the good-night screen when the sleep timer
+  ends, "Forget Track Choices" and "Restore Playback Defaults".
 - Profiles and Devices: the open profile, switching profiles, and changing, turning on or removing
   the own PIN (owners and administrators always keep one); a PIN change locks the profile.
 - Updates: the installed version, daily automatic checks, release notes and a confirmed package update.
@@ -245,6 +246,8 @@ and they fail.
   in. When Face ID or Touch ID is required for administrators, unlocking shows Confirm on Another
   Device with a code.
 - Power › Right Now (owner): Sleep, Turn Off or Stop Now without waiting for the unused minutes.
+  While a Linux package server sleeps or turns off, the Wake-on-LAN Check says whether waking it
+  can work (cable, network card, real sleep) and which firmware settings waking from off needs.
 - Server: summary with state, facts and Restart Server; health; Performance (response times per endpoint and slow database queries, measured by the server); for a Linux package server its
   updates; new devices and automatic backups with Back Up Now; scrub previews; and
   under Advanced Settings the details, network (a reversible trial for desktop-hosted servers;
@@ -254,7 +257,8 @@ and they fail.
 - Profiles and Devices (owner): every profile with role, PIN and access, the profile editor (role,
   enabled, PIN, entire library or selected titles), deleting a profile (never the last owner),
   approving an Apple TV or browser code, the browser address, a pairing code for another computer
-  with its countdown, and signing out devices.
+  with its countdown, and signing out devices. Edit Profile › Screen Time sets bedtimes and daily
+  limits for children's profiles (see [Screen time](SCREEN_TIME.md)).
 - Move to a New Server (owner, Settings › Server, `Management/ServerMoveViews.cs`): over the
   network this server shows a one-use move code with its countdown and follows the new server
   receiving and arriving; with a moving file it asks for a passphrase twice and saves the encrypted
@@ -264,7 +268,9 @@ and they fail.
   preview; the preview lists every file with filters and search, assignments (movie, series, episode,
   extra, trailer, ignore) and confirmation. Rescan, monitoring, removing a location (files stay),
   scan activity, trailer reviews, Library Health (duplicates, offline titles, unmatched metadata,
-  excluded items with reimport), Hide Offline Titles and Reset Library. Location Moved… (owner)
+  excluded items with reimport, File Problems and Drives, see
+  [Organizing your media](MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)), Hide Offline
+  Titles and Reset Library. Settings › Server › File Watch turns the background file check on. Location Moved… (owner)
   points a location at the folder that holds its files now: the server's suggestions with their
   match counts, or a folder chosen on the server and previewed; a folder without any matching
   sample file needs a checkbox and a second question before it is sent with `force`.

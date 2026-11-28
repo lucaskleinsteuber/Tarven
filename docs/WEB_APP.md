@@ -78,7 +78,8 @@ with the Server Password when it asks. The rules live in
    code that the owner enters with *Enter Code from Device…*.
 3. The browser then shows the profiles. Profiles with a PIN ask for it in a PIN field: a
    computer types it on its keyboard, a phone or tablet shows its own number keyboard. The
-   field shows only the digits typed, never how long the PIN is.
+   field shows only the digits typed, never how long the PIN is. **Forgot PIN?** says how to get
+   a new one.
 
 The browser then appears under *Signed-In Devices* on the Mac and can be signed out there.
 *Sign Out of This Browser* in the profile menu does the same from the browser.
@@ -119,6 +120,10 @@ itself, which helps on a slow connection. Automatic first plays a picture that c
 without converting it, so a weak server does no work; only after real stalls (three in a minute,
 or eight seconds of waiting) does it switch once to the qualities the connection carries. The
 choice is remembered in the browser.
+
+Media keys on the keyboard, the media controls of Chrome and Edge and the lock screen on Android,
+iPhone and iPad show the playing title with its poster and can play, pause, skip, seek and change
+episodes.
 
 HDR pictures (PQ or HLG) that need re-encoding are mapped to SDR BT.709 so their brightness
 and colors fit the browser's output. A picture the browser can already decode stays unchanged;
@@ -268,7 +273,9 @@ categories, a search field and Done (Esc); viewers see only their own.
 - **Library**, **Metadata**, **Profiles and Devices**, **Server** and **Updates** are for owners
   and administrators, who are signed in with their PIN; they work without the server password.
   They cover storage locations (picked in a browser of the server's folders), files a scan leaves
-  out, Library Health (duplicates, missing titles and titles without details), the TMDB token,
+  out, Library Health (duplicates, missing titles, titles without details, File Problems and
+  Drives, see [Organizing your media](MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)), File
+  Watch, the TMDB token,
   Review Matches, OpenSubtitles, codes for new devices (*Create Code*, *Enter Code from Device*),
   profiles with their access, devices and passwords, Power (on a Linux package server: keep
   running, stop Tarven, sleep or shut down after unused minutes or a sleep timer, awake hours and

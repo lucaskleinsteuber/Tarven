@@ -84,7 +84,9 @@ apps. Settings › Playback sets the default audio and subtitle languages and th
 and background. The profile page has **Change PIN**; a **People** tab lists everyone in the
 library's credits, and a person's page shows Known For with Wish or Me Too. **Wishes** has Make a
 Wish (a TMDB search with the keyboard or dictation), Me Too, and for administrators In Library and
-Decline; Home says when a wish arrived.
+Decline; Home says when a wish arrived. **Collections** show their titles, years, running time
+and how much is watched, and Play or Resume continues through them in order; they are made and
+changed in the other apps.
 
 ### Managing the server
 
