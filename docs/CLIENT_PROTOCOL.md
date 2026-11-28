@@ -774,7 +774,9 @@ In addition to the flows detailed above, clients use these routes:
 - `GET/PUT /api/v1/users/{id}/titles` reads or updates per-title access grants for a restricted
   profile (complementing `GET/PUT /api/v1/users/{id}/profile`).
 - `POST /api/v1/local/owner-pin` (local loopback recovery only, rate-limited) resets the owner's
-  viewing PIN directly from the server computer.
+  viewing PIN directly from the server computer. A server without a screen uses the offline
+  command `Tarven.Server owner reset-pin|reset-password` instead (while stopped; `sudo tarven
+  reset-pin` runs it).
 
 ## Minimum new-client acceptance
 

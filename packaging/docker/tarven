@@ -50,6 +50,8 @@ case "$command" in
   pair) exec "$server" pairing create "$@" ;;
   library|pairing|metadata|server|database) exec "$server" "$command" "$@" ;;
   status) exec "$server" server identity ;;
+  # Forgot the owner's PIN or the Server Password: run while the server is stopped (docs/DOCKER.md).
+  reset-pin|reset-password) exec "$server" owner "$command" --data-dir /data "$@" ;;
   setup-code)
     if [ -r /data/browser-setup-code ]; then echo "Setup code: $(cat /data/browser-setup-code)"
     else echo "No setup code: the server has an owner already, or it isn't running." >&2; exit 1; fi ;;
@@ -65,6 +67,10 @@ Tarven Server in a container
   library add --path /media/Movies [--kind automatic|movies|tv]
   library list | scan --all
   status | version
+  reset-pin | reset-password
+                           Forgot the owner's PIN or the Server Password; stop the server first:
+                           docker compose stop, docker compose run --rm tarven reset-pin,
+                           docker compose up -d
 USAGE
     ;;
 esac

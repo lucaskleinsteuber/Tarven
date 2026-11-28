@@ -137,6 +137,24 @@ tarven library scan --all
 
 `tarven help` lists all commands, `tarven logs` follows the server log.
 
+## Forgot the PIN or the Server Password
+
+On the server, over SSH:
+
+```sh
+sudo tarven reset-pin
+sudo tarven reset-password
+```
+
+Each shows the owner's profile and sign-in name and asks for the new PIN or Server Password
+twice. Being able to use `sudo` on the server is the proof that you are its owner, so nothing old
+is asked. Tarven stops for a few seconds while it writes the change and then starts again as
+before. Paired devices stay signed in, and the security log notes the change ("On the server
+computer"). On a server with several owners, name one with `--name`.
+
+Someone with an ordinary profile asks the owner, who sets a new PIN under *Settings › Profiles and
+Devices*.
+
 ## Moving to a new server
 
 A whole server moves to another computer with its titles, metadata, artwork, progress, profiles,

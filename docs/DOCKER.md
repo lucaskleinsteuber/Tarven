@@ -61,4 +61,7 @@ stay in the `tarven-data` volume (a compose file from before the rename keeps it
   VA-API drivers. For an Nvidia card, install the NVIDIA Container Toolkit and add
   `gpus: all` to the service. **Settings → Server → Video Conversion** in the browser app shows
   which encoder the server uses and, if a chip isn't usable, what is missing.
+- **Forgot the owner's PIN or the Server Password?** Stop the server and set a new one:
+  `docker compose stop`, then `docker compose run --rm tarven reset-pin` (or `reset-password`),
+  then `docker compose up -d`. It asks for the new value twice; paired devices stay signed in.
 - **Away from home**, see [Watching away from home](REMOTE_ACCESS.md).

@@ -128,6 +128,14 @@ enum ProfilePIN {
   /// One answer for every rejected unlock, so the message never hints at the PIN's length.
   static let incorrect = "The PIN is incorrect."
 
+  /// What "Forgot PIN?" says when the server runs on another computer, as on iPhone, Apple TV
+  /// and in a browser.
+  static func forgotPinMessage(owner: Bool) -> String {
+    owner
+      ? "On the Mac or Linux PC that runs your server, open Tarven there and choose Forgot PIN? on the owner profile; it asks for the Server Password. On a server without a screen, run sudo tarven reset-pin on it."
+      : "Ask the server owner to set a new PIN for this profile in Settings › Profiles and Devices."
+  }
+
   static func isValid(_ pin: String) -> Bool {
     (4...8).contains(pin.count) && pin.utf8.allSatisfy { (48...57).contains($0) }
   }

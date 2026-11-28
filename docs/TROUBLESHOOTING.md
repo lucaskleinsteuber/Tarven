@@ -120,7 +120,12 @@ registered to the developer's account. Build it yourself with a free Apple ID, s
 
 **I forgot my PIN.** An owner or administrator can set a new PIN for an ordinary profile under
 *Settings › Profiles and Devices*. The owner chooses **Forgot PIN?** in the profile picker on the
-server's Mac and sets a new PIN with the Server Password.
+Mac or Linux PC that runs the server and sets a new PIN with the Server Password. On a server
+without a screen, run `sudo tarven reset-pin` on it ([Linux server](LINUX_SERVER.md#forgot-the-pin-or-the-server-password),
+[Docker](DOCKER.md#good-to-know)).
+
+**I forgot the Server Password.** On a server without a screen, run `sudo tarven reset-password`
+on it. Paired devices stay signed in.
 
 **Someone can see too much.** Give them an ordinary profile with an age limit or chosen libraries.
 Administrators manage the server but cannot read another profile's history, statistics or private

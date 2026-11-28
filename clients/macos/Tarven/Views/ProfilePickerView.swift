@@ -8,6 +8,7 @@ struct ProfilePickerView: View {
   @State private var password = ""
   @State private var confirmation = ""
   @State private var recoveringOwner = false
+  @State private var showingRecoveryHelp = false
   @State private var validationError: String?
   @State private var unlockTask: Task<Void, Never>?
   @State private var unlockAttempt = UUID()
@@ -197,6 +198,17 @@ struct ProfilePickerView: View {
         .disabled(isSubmitting)
         .help("Set a new owner PIN with the Server Password on this Mac")
         .accessibilityIdentifier("recover-owner-pin")
+      } else {
+        // The server runs elsewhere: say who can set a new PIN, as on iPhone, Apple TV and the web.
+        Button("Forgot PIN?") { showingRecoveryHelp = true }
+          .buttonStyle(.plain).font(.callout).foregroundStyle(.tint)
+          .disabled(isSubmitting)
+          .accessibilityIdentifier("profile-forgot-pin")
+          .alert("Forgot PIN?", isPresented: $showingRecoveryHelp) {
+            Button("OK", role: .cancel) {}
+          } message: {
+            Text(ProfilePIN.forgotPinMessage(owner: choice.role == .owner))
+          }
       }
     }
     .task(id: choice.id) {

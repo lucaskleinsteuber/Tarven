@@ -219,6 +219,9 @@ Tarven Server
   tarven library add --path PATH [--kind automatic|movies|tv] [--name NAME]
   tarven library list | scan --all | remove --id ID --yes
   tarven status                              Is the server running, and its fingerprint
+  sudo tarven reset-pin [--name OWNER]       Forgot the owner's PIN: set a new one here
+  sudo tarven reset-password [--name OWNER]  Forgot the Server Password: set a new one here
+                                              Both stop Tarven for a moment; devices stay paired
   sudo tarven sleep on [--idle MINUTES] [--awake 17:00-23:30|off]
                                               Computer sleeps when unused; Wake-on-LAN wakes it
   sudo tarven sleep server [--idle MINUTES] [--awake ...]
@@ -400,6 +403,23 @@ case "$command" in
       code|export|status|undo) ensure_running; exec "$server" move "$@" ;;
       *) echo "Use: tarven move code | export FILE | status | undo" >&2; exit 2 ;;
     esac
+    ;;
+  reset-pin|reset-password)
+    # Forgot the owner's PIN or the Server Password (docs/LINUX_SERVER.md). Root on this computer
+    # can already read and replace the server's data, so nothing old is asked. The server holds
+    # its database while it runs, so it stops for a moment and comes back as it was.
+    require_root "$command"
+    [ -t 0 ] || { echo "Run this in a terminal: it asks for the new value twice." >&2; exit 2; }
+    was_running=false; was_waiting=false
+    systemctl is-active --quiet tarven && was_running=true
+    systemctl is-active --quiet tarven-start.socket && was_waiting=true
+    systemctl stop tarven-start.socket tarven 2>/dev/null || true
+    status=0
+    (cd "$data_dir" && runuser -u tarven -- "$server" owner "$command" --data-dir "$data_dir" "$@") || status=$?
+    if $was_waiting; then systemctl start tarven-start.socket
+    elif $was_running; then systemctl start tarven && wait_until_ready || true
+    fi
+    exit $status
     ;;
   sleep)
     action=${1:-status}

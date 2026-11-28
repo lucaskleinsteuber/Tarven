@@ -80,6 +80,13 @@ if (commandLine.Command == "database")
     return;
 }
 
+if (commandLine.Command == "owner")
+{
+    var ownerRuntime = ServerRuntimeOptions.Resolve(new ConfigurationBuilder().Build(), args);
+    Environment.ExitCode = await OwnerRecoveryCommand.RunAsync(commandLine, ownerRuntime, CancellationToken.None);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 LegacyNames.MapConfiguration(builder.Configuration);
 if (commandLine.Command != "run")

@@ -348,7 +348,7 @@ struct IOSPINView: View {
     } message: {
       Text(
         profile.role == "owner"
-          ? "On the computer running your server, open Tarven and choose Forgot PIN? on the owner profile. You need the Server Password. On a server without a screen, use its owner PIN recovery instructions."
+          ? "On the Mac or Linux PC that runs your server, open Tarven there and choose Forgot PIN? on the owner profile; it asks for the Server Password. On a server without a screen, run sudo tarven reset-pin on it."
           : "Ask the server owner to set a new PIN for this profile in Settings › Profiles and Devices."
       )
     }

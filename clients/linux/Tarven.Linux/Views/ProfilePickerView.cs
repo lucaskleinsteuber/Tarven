@@ -4,6 +4,7 @@ using Tarven.Contracts;
 using Tarven.Linux.Core.Playback;
 using Tarven.Linux.Controls;
 using Tarven.Linux.Core.Flow;
+using Tarven.Linux.Core.Api;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Automation;
@@ -270,6 +271,25 @@ public sealed class ProfilePickerView : UserControl
                 forgotOwnerPin();
             };
             pinEntry.Children.Add(forgot);
+        }
+        else
+        {
+            // The server runs elsewhere: say who can set a new PIN.
+            var help = new TextBlock
+            {
+                Text = ProfilePin.ForgotPinMessage(profile.Role == Tarven.Contracts.UserRole.Owner),
+                Classes = { "subdued" },
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                MaxWidth = 360,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                IsVisible = false,
+            };
+            var forgot = new Button { Content = "Forgot PIN?", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
+            forgot.Click += (_, _) => help.IsVisible = !help.IsVisible;
+            pinEntry.Children.Add(forgot);
+            pinEntry.Children.Add(help);
         }
         Avalonia.Threading.Dispatcher.UIThread.Post(() => pin.Focus());
     }

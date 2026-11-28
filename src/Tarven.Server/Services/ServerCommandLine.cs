@@ -62,6 +62,7 @@ public sealed record ServerCommandLine(
         "server",
         "move",
         "database",
+        "owner",
         "help",
     };
 
@@ -96,7 +97,7 @@ public sealed record ServerCommandLine(
             return Empty("help");
         }
 
-        var action = command is "library" or "metadata" or "pairing" or "server" or "move" or "database"
+        var action = command is "library" or "metadata" or "pairing" or "server" or "move" or "database" or "owner"
             && commandIndex + 1 < args.Length
             && !args[commandIndex + 1].StartsWith('-')
                 ? args[commandIndex + 1].ToLowerInvariant()
@@ -223,6 +224,7 @@ public sealed record ServerCommandLine(
           Tarven.Server server <identity|help> ...
           Tarven.Server move <export|receive|status|help> ...
           Tarven.Server database <backup|verify|restore|restore-prepared|help> ...
+          Tarven.Server owner <reset-pin|reset-password|help> [--name OWNER] [--data-dir PATH]
           Tarven.Server --help | --version
         """;
 
