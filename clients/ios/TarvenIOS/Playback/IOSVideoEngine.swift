@@ -217,6 +217,14 @@ final class IOSVideoEngine: IOSPlaybackEngine {
     player.addPlaybackSlave(url, type: .subtitle, enforce: false)
   }
 
+  /// Subtitles › Earlier or Later, applied again whenever the player's input is new.
+  private var subtitleDelayMicroseconds = 0
+
+  func setSubtitleDelay(milliseconds: Int64) {
+    subtitleDelayMicroseconds = Int(milliseconds) * 1_000
+    player.currentVideoSubTitleDelay = subtitleDelayMicroseconds
+  }
+
   func sample() { sample(notify: true) }
 
   private func sample(notify: Bool) {
@@ -240,6 +248,9 @@ final class IOSVideoEngine: IOSPlaybackEngine {
       names: player.videoSubTitlesNames, indexes: player.videoSubTitlesIndexes)
     audioTrackID = player.currentAudioTrackIndex
     subtitleTrackID = player.currentVideoSubTitleIndex
+    if machine.state.isPlaying, player.currentVideoSubTitleDelay != subtitleDelayMicroseconds {
+      player.currentVideoSubTitleDelay = subtitleDelayMicroseconds
+    }
     if let pendingAudio, audioTrackID == pendingAudio.id || time >= pendingAudio.deadline {
       self.pendingAudio = nil
     }

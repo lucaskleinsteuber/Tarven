@@ -118,7 +118,10 @@ struct IOSLibraryGrid: View {
     .scrollPosition(id: $scrollAnchor, anchor: .top)
     .background(IOSDesign.canvas.ignoresSafeArea())
     .navigationTitle(title)
-    .modifier(IOSSearchField(enabled: listing.section == .search, text: $search))
+    .modifier(
+      IOSSearchField(
+        enabled: listing.section == .search, text: $search, userID: model.session?.user.id)
+    )
     .toolbar {
       // People ("people-v1") opens from Search, so the tab bar keeps its five tabs on iPhone.
       if listing.section == .search && model.supportsPeople {
@@ -259,19 +262,46 @@ private struct IOSBrowseFilters: View {
   }
 }
 
-/// The Search tab's field in the navigation bar; other lists have none.
+/// The Search tab's field in the navigation bar; other lists have none. While it is empty it
+/// offers this profile's recent searches on this device.
 private struct IOSSearchField: ViewModifier {
   let enabled: Bool
   @Binding var text: String
+  var userID: UUID? = nil
+  @State private var recent: [String] = []
   func body(content: Content) -> some View {
     if enabled {
       content.searchable(
         text: $text, placement: .navigationBarDrawer(displayMode: .always),
         prompt: "Movies and TV Shows"
       )
+      .searchSuggestions {
+        if text.isEmpty, !recent.isEmpty {
+          Section("Recent Searches") {
+            ForEach(recent, id: \.self) { query in
+              Label(query, systemImage: "clock.arrow.circlepath").searchCompletion(query)
+            }
+            Button("Clear Recent Searches", role: .destructive) {
+              IOSRecentSearches.clear(userID: userID)
+              recent = []
+            }
+            .accessibilityIdentifier("search-recent-clear")
+          }
+        }
+      }
+      .onSubmit(of: .search) { remember() }
       .textInputAutocapitalization(.never).autocorrectionDisabled()
+      .onAppear { recent = IOSRecentSearches.stored(userID: userID) }
+      // Opening a result (or leaving with a search typed) keeps what was searched for.
+      .onDisappear { remember() }
     } else {
       content
     }
+  }
+
+  private func remember() {
+    guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+    IOSRecentSearches.remember(text, userID: userID)
+    recent = IOSRecentSearches.stored(userID: userID)
   }
 }

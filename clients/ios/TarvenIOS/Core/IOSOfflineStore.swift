@@ -411,6 +411,24 @@ final class IOSOfflineStore: ObservableObject {
   }
 
   /// Removes the downloaded file; progress not yet sent goes with it.
+  /// A downloaded title was watched to the end while connected (the server has its progress).
+  func noteFinished(_ id: UUID) {
+    guard let index = titles.firstIndex(where: { $0.id == id }), !titles[index].isCompleted else {
+      return
+    }
+    titles[index].isCompleted = true
+    saveTitles()
+  }
+
+  /// Remove Watched Downloads: titles watched to the end leave this device. One watched offline
+  /// stays until its progress has reached the server, so nothing watched is lost.
+  @discardableResult
+  func removeWatched() -> Int {
+    let watched = titles.filter { $0.isCompleted && !$0.progressDirty }.map(\.id)
+    for id in watched { remove(id) }
+    return watched.count
+  }
+
   func remove(_ id: UUID) {
     cancel(id)
     titles.removeAll { $0.id == id }

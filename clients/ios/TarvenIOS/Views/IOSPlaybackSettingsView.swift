@@ -4,6 +4,7 @@ import SwiftUI
 struct IOSPlaybackSettingsView: View {
   @EnvironmentObject private var model: IOSAppModel
   @State private var value = IOSPlaybackPreferences.defaultValue
+  @AppStorage(IOSRemoveWatchedDownloads.key) private var removeWatchedDownloads = false
   @AppStorage(IOSDownloadQualityPreference.key) private var downloadQuality =
     IOSDownloadQualityPreference.ask
   @State private var error: String?
@@ -81,6 +82,14 @@ struct IOSPlaybackSettingsView: View {
             "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this device; a title that is already small keeps its original."
           )
         }
+      }
+      Section {
+        Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+          .accessibilityIdentifier("settings-remove-watched-downloads")
+      } footer: {
+        Text(
+          "A download you watched to the end leaves this device when the player closes. What you watched reaches the server first, so nothing is lost."
+        )
       }
       if model.supportsAdaptiveStreaming {
         Section {

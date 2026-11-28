@@ -79,6 +79,7 @@ struct IOSPlayerView: View {
         suggestionEndScreen.transition(.opacity)
       }
       if let note = controller.lastTitleNote, controller.controlsVisible { lastTitleNote(note) }
+      if controller.asksStillWatching { stillWatchingCard.transition(.opacity) }
       if controller.showsGoodNight { goodNightScreen.transition(.opacity) }
       // Skip Intro while the intro plays; above the bottom controls while they show.
       if controller.showsSkipIntro, controller.upNext == nil, controller.trackMenu == nil,
@@ -711,6 +712,37 @@ struct IOSPlayerView: View {
     .accessibilityIdentifier("player-good-night")
   }
 
+  /// "Still watching?" after two titles nobody touched: Continue Watching or Stop.
+  private var stillWatchingCard: some View {
+    VStack(spacing: 12) {
+      Text("Still watching?").font(.title2.weight(.bold)).foregroundStyle(.white)
+      Text("Two episodes played without anyone touching the player, so Tarven waits here.")
+        .font(.subheadline).foregroundStyle(.white.opacity(0.8))
+      HStack(spacing: 12) {
+        Button("Stop") { controller.close() }
+          .buttonStyle(.glass).controlSize(.large)
+          .accessibilityIdentifier("still-watching-stop")
+        Button {
+          controller.continueWatching()
+        } label: {
+          Label("Continue Watching", systemImage: "play.fill")
+        }
+        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+        .controlSize(.large)
+        .accessibilityIdentifier("still-watching-continue")
+      }
+      .padding(.top, 4)
+    }
+    .multilineTextAlignment(.center)
+    .padding(24)
+    .frame(maxWidth: 420)
+    .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .padding(24)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("still-watching")
+  }
+
   private func goodNightDone() {
     let wholeProfile = IOSSleepTimerGoodNightPolicy.shouldCloseWholeProfile(
       closesWholeProfile: controller.screenTime?.closesWholeProfile == true,
@@ -874,6 +906,27 @@ struct IOSPlayerView: View {
                 selected: controller.selectedSubtitle == track.id
               ) { controller.selectSubtitle(track.id) }
             }))
+      if controller.selectedSubtitle >= 0 {
+        // Subtitles › Earlier or Later, kept on this device for this title.
+        result.append(
+          MenuSection(
+            title: IOSSubtitleTiming.label(controller.subtitleTiming),
+            rows: [
+              MenuRow(id: "subtitle-earlier", title: "Earlier (−0.5 s)", selected: false) {
+                controller.moveSubtitles(by: -IOSSubtitleTiming.step)
+              },
+              MenuRow(id: "subtitle-later", title: "Later (+0.5 s)", selected: false) {
+                controller.moveSubtitles(by: IOSSubtitleTiming.step)
+              },
+            ]
+              + (controller.subtitleTiming == 0
+                ? []
+                : [
+                  MenuRow(id: "subtitle-timing-reset", title: "Reset Timing", selected: false) {
+                    controller.moveSubtitles(by: 0)
+                  }
+                ])))
+      }
       result.append(
         MenuSection(
           title: "Dialogue Boost",

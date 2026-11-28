@@ -883,6 +883,9 @@ final class IOSAppModel: ObservableObject {
 
   func playerClosed(_ controller: IOSPlaybackController) {
     if openPlayer === controller { openPlayer = nil }
+    guard IOSRemoveWatchedDownloads.isOn else { return }
+    for id in controller.finishedTitles where !controller.isOffline { offline.noteFinished(id) }
+    offline.removeWatched()
   }
 
   private func clearPersonalState() {
@@ -1297,6 +1300,7 @@ final class IOSAppModel: ObservableObject {
         })
       // Progress watched offline goes to the server, and downloads take over the server's.
       await offline.syncProgress(api: makeClient(connection: connection, session: session))
+      if IOSRemoveWatchedDownloads.isOn { offline.removeWatched() }
     }
   }
 
@@ -1501,6 +1505,7 @@ final class IOSAppModel: ObservableObject {
     guard let client else { return }
     Task {
       await offline.syncProgress(api: client)
+      if IOSRemoveWatchedDownloads.isOn { offline.removeWatched() }
       scheduleLibraryRefresh()
     }
   }

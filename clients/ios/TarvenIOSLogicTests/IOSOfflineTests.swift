@@ -128,6 +128,23 @@ struct IOSOfflineTests {
     #expect(store.card(serverID: serverID, profileID: profileID)?.name == "Renamed")
   }
 
+  @Test @MainActor func removeWatchedTakesOnlyTitlesWhoseProgressReachedTheServer() throws {
+    let root = temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = IOSOfflineStore(root: root, transfers: false)
+    let unwatched = title()
+    let watchedConnected = title()
+    let watchedOffline = title()
+    for item in [unwatched, watchedConnected, watchedOffline] { store.record(item) }
+    store.noteFinished(watchedConnected.id)
+    store.saveProgress(watchedOffline.id, position: 3_600_000, duration: 3_600_000, finished: true)
+    #expect(store.removeWatched() == 1)
+    #expect(store.title(watchedConnected.id) == nil)
+    // Watched offline: it stays until its progress has been sent.
+    #expect(store.title(watchedOffline.id) != nil)
+    #expect(store.title(unwatched.id) != nil)
+  }
+
   // MARK: Offline player
 
   @Test func theOfflineTransportAnswersThePlayersRequests() async throws {

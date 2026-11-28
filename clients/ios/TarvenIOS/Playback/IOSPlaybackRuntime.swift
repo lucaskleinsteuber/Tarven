@@ -38,6 +38,8 @@ protocol IOSPlaybackEngine: AnyObject {
   func selectAudioTrack(_ id: Int32)
   func selectSubtitleTrack(_ id: Int32)
   func addSubtitleSlave(url: URL)
+  /// Shows the subtitles this much later (negative: earlier), for Subtitles › Earlier or Later.
+  func setSubtitleDelay(milliseconds: Int64)
 }
 
 extension IOSPlaybackEngine {
@@ -49,6 +51,7 @@ extension IOSPlaybackEngine {
   var chapters: [IOSPlaybackChapter] { [] }
   func applyDialogueBoost(_ mode: DialogueBoost) -> AudioChangeResult { .applied }
   func addSubtitleSlave(url: URL) {}
+  func setSubtitleDelay(milliseconds: Int64) {}
 }
 
 protocol IOSPlaybackRelay: AnyObject, Sendable {

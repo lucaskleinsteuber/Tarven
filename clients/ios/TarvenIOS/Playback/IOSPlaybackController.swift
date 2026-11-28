@@ -36,6 +36,15 @@ final class IOSPlaybackController: ObservableObject {
   /// While the timeline is scrubbed, the position the viewer is choosing; Select jumps there.
   @Published private(set) var scrubPosition: Int64?
   @Published private(set) var upNext: IOSUpNext?
+  /// "Still watching?" waits for an answer before the next title starts (IOSStillWatching).
+  @Published private(set) var asksStillWatching = false
+  private var stillWatchingContinuation: (() -> Void)?
+  /// Titles that started by themselves in a row while nobody touched this player.
+  private var unattendedTitles = 0
+  /// Titles this player saved as watched to the end, for Remove Watched Downloads.
+  private(set) var finishedTitles: Set<UUID> = []
+  /// How much later (negative: earlier) this title's subtitles show, in seconds.
+  @Published private(set) var subtitleTiming = 0.0
   /// The file's chapters, read once the picture moves; empty without any.
   @Published private(set) var chapters: [IOSPlaybackChapter] = []
   private var chaptersRead = false
@@ -540,6 +549,7 @@ final class IOSPlaybackController: ObservableObject {
 
   func userInteracted() {
     guard !closed else { return }
+    unattendedTitles = 0
     controlsVisible = true
     controlsTask?.cancel()
     guard mayHideControls else { return }
@@ -852,6 +862,8 @@ final class IOSPlaybackController: ObservableObject {
       let playing = effectivePreferences
       engine.applyPreferences(playing)
       engine.playbackRate = desiredRate
+      subtitleTiming = IOSSubtitleTiming.stored(for: mediaID)
+      engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
       engine.load(
         url: playing.streamingQuality.playbackURL(for: localURL),
         resumeAt: resumeAt ?? resumePosition,
@@ -984,8 +996,10 @@ final class IOSPlaybackController: ObservableObject {
     assignIfChanged(&upNext, card)
     // The countdown ran out in the credits before the file ended: the next episode starts, and
     // this one counts as watched.
-    if let card, card.duringCredits, card.seconds == 0, isPlaying, position < duration {
-      playNextNow()
+    if let card, card.duringCredits, card.seconds == 0, isPlaying, position < duration,
+      !asksStillWatching
+    {
+      continueByItself { [weak self] in self?.playNextNow() }
     }
   }
 
@@ -1080,16 +1094,48 @@ final class IOSPlaybackController: ObservableObject {
     }
   }
 
+  /// The next title starts by itself, unless two already did while nobody touched the player.
+  private func continueByItself(_ start: @escaping () -> Void) {
+    guard IOSStillWatching.due(unattendedTitles: unattendedTitles) else {
+      unattendedTitles += 1
+      start()
+      return
+    }
+    if isPlaying { engine.pause() }
+    upNext = nil
+    controlsVisible = true
+    stillWatchingContinuation = start
+    asksStillWatching = true
+  }
+
+  /// "Continue Watching" in "Still watching?".
+  func continueWatching() {
+    unattendedTitles = 0
+    asksStillWatching = false
+    let start = stillWatchingContinuation
+    stillWatchingContinuation = nil
+    start?()
+  }
+
+  /// Subtitles › Earlier, Later or Reset Timing (`step` 0), kept on this device for this title.
+  func moveSubtitles(by step: Double) {
+    subtitleTiming = step == 0 ? 0 : IOSSubtitleTiming.moved(subtitleTiming, by: step)
+    IOSSubtitleTiming.store(subtitleTiming, for: mediaID)
+    engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
+  }
+
   private func continueAfterEnd() {
     if sleepTimer != .endOfEpisode, preferences.automaticallyPlayNextEpisode,
       !autoplayCancelled, let next = queue.first
     {
-      advanceTask = Task { [weak self] in await self?.advance(to: next) }
+      continueByItself { [weak self] in
+        self?.advanceTask = Task { [weak self] in await self?.advance(to: next) }
+      }
     } else if sleepTimer != .endOfEpisode, queue.isEmpty, let first = suggestions.first {
       // After a movie or a series' last episode: only the viewer's own setting starts the
       // suggestion; otherwise the end screen offers it with two more.
       if preferences.playSuggestionsAutomatically, !autoplayCancelled {
-        suggestionToStart = first.item
+        continueByItself { [weak self] in self?.suggestionToStart = first.item }
       } else {
         controlsVisible = false
         showsSuggestionEndScreen = true
@@ -1229,6 +1275,7 @@ final class IOSPlaybackController: ObservableObject {
     guard let actualPosition = engine.progressPosition else { return nil }
     let knownDuration = max(engine.duration, duration)
     guard knownDuration > 0, actualPosition > 0 else { return nil }
+    if finished || self.finished { finishedTitles.insert(mediaID) }
     return IOSProgressSnapshot(
       position: min(actualPosition, knownDuration), duration: knownDuration,
       finished: finished || self.finished)
