@@ -81,6 +81,15 @@ who fell asleep keeps their place and the server can rest. In the subtitle menu,
 that title; **Reset Timing** puts them back.
 Search shows this profile's last five searches on this Apple TV while its field is empty.
 
+**Settings › Playback** also has separate Skip Back and Skip Forward steps, 18 default languages,
+the subtitle look (size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow
+or no edge, and Raised above text in the picture; from the next title), **Show Time Left** for
+the time right of the timeline, and **Night Sound at Set Hours**: titles started in those hours
+play with Sleep leveling while the setting stays. **Settings › Interface** (in the Profile tab)
+chooses the start screen, whether rows show watched titles, the poster size, which rows Home
+shows and in which order (**Customize Home**), and after how many months untouched titles leave
+Continue Watching; all per profile on this Apple TV.
+
 The profile page opens **Watch History** (grouped by day; press and hold a title to remove it, or
 clear it all) and **Statistics and Wrapped**: watch time, streaks, the last weeks as a chart, top
 titles and genres, a year in review and Wrapped as full-screen slides (right and left move,

@@ -72,6 +72,23 @@ struct TVPlaybackSettingsView: View {
           row("Dialogue Boost", value: value.dialogueBoost.title, id: "settings-dialogue-boost") {
             value.dialogueBoost = Self.next(after: value.dialogueBoost, in: DialogueBoost.allCases)
           }
+          row(
+            "Night Sound at Set Hours",
+            value: value.nightSoundAtHours
+              ? String(format: "%02d:00–%02d:00", value.nightSoundFrom, value.nightSoundUntil)
+              : "Off",
+            id: "settings-night-sound"
+          ) { value.nightSoundAtHours.toggle() }
+          if value.nightSoundAtHours {
+            row(
+              "Night Sound From", value: String(format: "%02d:00", value.nightSoundFrom),
+              id: "settings-night-sound-from"
+            ) { value.nightSoundFrom = (value.nightSoundFrom + 1) % 24 }
+            row(
+              "Night Sound Until", value: String(format: "%02d:00", value.nightSoundUntil),
+              id: "settings-night-sound-until"
+            ) { value.nightSoundUntil = (value.nightSoundUntil + 1) % 24 }
+          }
           row("Volume Leveling", value: value.volumeLeveling.title, id: "settings-volume-leveling")
           {
             value.volumeLeveling = Self.next(
@@ -114,8 +131,22 @@ struct TVPlaybackSettingsView: View {
             value.subtitleBackground = Self.next(
               after: value.subtitleBackground, in: TVSubtitleBackground.allCases)
           }
+          row("Subtitle Color", value: value.subtitleColor.title, id: "settings-subtitle-color") {
+            value.subtitleColor = Self.next(
+              after: value.subtitleColor, in: TVSubtitleColor.allCases)
+          }
+          row("Subtitle Edge", value: value.subtitleEdge.title, id: "settings-subtitle-edge") {
+            value.subtitleEdge = Self.next(after: value.subtitleEdge, in: TVSubtitleEdge.allCases)
+          }
+          row(
+            "Subtitle Position", value: value.subtitlePosition.title,
+            id: "settings-subtitle-position"
+          ) {
+            value.subtitlePosition = Self.next(
+              after: value.subtitlePosition, in: TVSubtitlePosition.allCases)
+          }
           Text(
-            "The default languages apply until you choose tracks in the player; a series keeps its own choice. Subtitle size and background apply from the next title."
+            "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title; Raised keeps subtitles clear of text in the picture."
           )
           .font(.system(size: 22)).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
@@ -131,7 +162,15 @@ struct TVPlaybackSettingsView: View {
             "Controls Auto-Hide Delay", value: "\(Int(value.controlsDelay)) seconds",
             id: "settings-delay"
           ) { value.controlsDelay = Self.next(after: value.controlsDelay, in: [2.0, 4, 6, 8]) }
-          row("Seek Interval", value: "\(value.seekInterval) seconds", id: "settings-seek") {
+          row("Skip Back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
+            value.seekBackInterval = Self.next(
+              after: value.seekBackInterval, in: [5, 10, 15, 30, 60])
+          }
+          row(
+            "Show Time Left", value: value.showRemainingTime ? "On" : "Off",
+            id: "settings-show-remaining-time"
+          ) { value.showRemainingTime.toggle() }
+          row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
             value.seekInterval = Self.next(after: value.seekInterval, in: [5, 10, 15, 30, 60])
           }
           Spacer().frame(height: 18)

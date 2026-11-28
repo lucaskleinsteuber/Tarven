@@ -2,7 +2,7 @@ import Foundation
 
 /// How large subtitles are (Settings › Playback), as on the Mac, in Linux and in the browser.
 enum TVSubtitleSize: String, Codable, CaseIterable, Identifiable, Sendable {
-  case small, medium, large
+  case small, medium, large, extraLarge
 
   var id: String { rawValue }
   var title: String {
@@ -10,6 +10,7 @@ enum TVSubtitleSize: String, Codable, CaseIterable, Identifiable, Sendable {
     case .small: "Small"
     case .medium: "Medium"
     case .large: "Large"
+    case .extraLarge: "Extra Large"
     }
   }
   /// VLC's text scale in percent.
@@ -18,6 +19,7 @@ enum TVSubtitleSize: String, Codable, CaseIterable, Identifiable, Sendable {
     case .small: 70
     case .medium: 100
     case .large: 140
+    case .extraLarge: 180
     }
   }
 }
@@ -48,38 +50,91 @@ enum TVSubtitleBackground: String, Codable, CaseIterable, Identifiable, Sendable
 /// for every title: a change applies from the next title. Medium on a transparent background is
 /// VLC's own look and adds nothing.
 enum TVSubtitleAppearance {
-  static func vlcOptions(size: TVSubtitleSize, background: TVSubtitleBackground) -> [String] {
-    guard size != .medium || background != .transparent else { return [] }
-    return [
-      "--sub-text-scale=\(size.textScale)",
-      "--freetype-background-opacity=\(background.opacity)",
-      "--freetype-background-color=0",
-    ]
+  static func vlcOptions(
+    size: TVSubtitleSize, background: TVSubtitleBackground, color: TVSubtitleColor = .white,
+    edge: TVSubtitleEdge = .outline, position: TVSubtitlePosition = .bottom
+  ) -> [String] {
+    var options: [String] = []
+    if size != .medium || background != .transparent {
+      options += [
+        "--sub-text-scale=\(size.textScale)",
+        "--freetype-background-opacity=\(background.opacity)",
+        "--freetype-background-color=0",
+      ]
+    }
+    if color != .white { options.append("--freetype-color=\(color.rgb)") }
+    switch edge {
+    case .outline: break
+    case .shadow:
+      options += [
+        "--freetype-outline-thickness=0", "--freetype-shadow-opacity=255",
+        "--freetype-shadow-distance=0.08",
+      ]
+    case .none: options += ["--freetype-outline-thickness=0", "--freetype-shadow-opacity=0"]
+    }
+    if position == .raised { options.append("--sub-margin=110") }
+    return options
   }
+}
+
+/// The color of the subtitle text (Settings › Playback), as in every Tarven app.
+enum TVSubtitleColor: String, Codable, CaseIterable, Identifiable, Sendable {
+  case white, yellow
+
+  var id: String { rawValue }
+  var title: String { self == .white ? "White" : "Yellow" }
+  /// VLC's text color as 0xRRGGBB.
+  var rgb: Int { self == .white ? 0xFFFFFF : 0xFFE34D }
+}
+
+/// What sets the letters apart from the picture: VLC's outline, a drop shadow, or nothing.
+enum TVSubtitleEdge: String, Codable, CaseIterable, Identifiable, Sendable {
+  case outline, shadow, none
+
+  var id: String { rawValue }
+  var title: String {
+    switch self {
+    case .outline: "Outline"
+    case .shadow: "Drop Shadow"
+    case .none: "None"
+    }
+  }
+}
+
+/// Raised subtitles sit higher, clear of text that is part of the picture.
+enum TVSubtitlePosition: String, Codable, CaseIterable, Identifiable, Sendable {
+  case bottom, raised
+
+  var id: String { rawValue }
+  var title: String { self == .bottom ? "Bottom" : "Raised" }
 }
 
 /// The default languages of Settings › Playback, matched against VLC's "[eng]" track tags. They
 /// apply until a track is chosen for a series or anywhere on this profile, as on the Mac.
 enum TVPlaybackLanguage {
-  static let choices = ["en", "de", "fr", "es", "it", "ja"]
+  static let choices = [
+    "en", "de", "fr", "es", "it", "nl", "pt", "pl", "sv", "da", "no", "fi", "tr", "ru", "ja", "ko",
+    "zh", "ar",
+  ]
   static let original = "original"
   static let off = "off"
   private static let aliases: [String: Set<String>] = [
     "en": ["en", "eng"], "de": ["de", "deu", "ger"], "fr": ["fr", "fra", "fre"],
-    "es": ["es", "spa"], "it": ["it", "ita"], "ja": ["ja", "jpn"],
+    "es": ["es", "spa"], "it": ["it", "ita"], "ja": ["ja", "jpn"], "nl": ["nl", "nld", "dut"],
+    "pt": ["pt", "por"], "pl": ["pl", "pol"], "sv": ["sv", "swe"], "da": ["da", "dan"],
+    "no": ["no", "nor", "nb", "nob", "nn", "nno"], "fi": ["fi", "fin"], "tr": ["tr", "tur"],
+    "ru": ["ru", "rus"], "ko": ["ko", "kor"], "zh": ["zh", "zho", "chi"], "ar": ["ar", "ara"],
+  ]
+  private static let names: [String: String] = [
+    "en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian",
+    "nl": "Dutch", "pt": "Portuguese", "pl": "Polish", "sv": "Swedish", "da": "Danish",
+    "no": "Norwegian", "fi": "Finnish", "tr": "Turkish", "ru": "Russian", "ja": "Japanese",
+    "ko": "Korean", "zh": "Chinese", "ar": "Arabic",
   ]
 
   static func title(_ language: String) -> String {
-    switch language {
-    case "en": "English"
-    case "de": "German"
-    case "fr": "French"
-    case "es": "Spanish"
-    case "it": "Italian"
-    case "ja": "Japanese"
-    case off: "Off"
-    default: "Original"
-    }
+    if language == off { return "Off" }
+    return names[language] ?? "Original"
   }
 
   static func normalized(_ value: String, fallback: String) -> String {

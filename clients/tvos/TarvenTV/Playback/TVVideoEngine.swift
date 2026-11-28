@@ -71,7 +71,9 @@ final class TVVideoEngine: TVPlaybackEngine {
     player = Self.makePlayer(
       leveling: preferences.volumeLeveling,
       subtitles: TVSubtitleAppearance.vlcOptions(
-        size: preferences.subtitleSize, background: preferences.subtitleBackground))
+        size: preferences.subtitleSize, background: preferences.subtitleBackground,
+        color: preferences.subtitleColor, edge: preferences.subtitleEdge,
+        position: preferences.subtitlePosition))
     let processing = AudioProcessing(
       dialogue: preferences.dialogueBoost, leveling: preferences.volumeLeveling)
     audioProcessingError = nil

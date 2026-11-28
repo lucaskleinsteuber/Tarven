@@ -46,21 +46,8 @@ struct TVHomeView: View {
               .padding(.horizontal, TVDesign.pagePadding).padding(.top, 170)
           }
           if let newly = model.wishSummary?.newlyFulfilledCount, newly > 0 { wishHere(newly) }
-          // Same order as the Mac Home page.
-          shelf("Continue Watching", items: home.continueWatching, section: .continueWatching)
-          ForEach(home.becauseYouWatched ?? []) { rail in
-            genreShelf(
-              TVHomeGenreRow(
-                genre: "Because You Watched \(rail.sourceTitle)",
-                items: rail.suggestions.map(\.item)))
-          }
-          if model.supportsWatchlist && !model.watchlistItems.isEmpty {
-            shelf("Watchlist", items: model.watchlistItems, section: .watchlist)
-          }
-          ForEach(model.homeGenres) { row in genreShelf(row) }
-          shelf("Favorites", items: home.favorites, section: .favorites)
-          if !home.collections.isEmpty { collections(home.collections) }
-          shelf("Recently Added", items: home.recentlyAdded, section: .recentlyAdded)
+          // The Mac Home page's order, unless Settings › Interface › Customize Home changed it.
+          ForEach(model.interface.shownRows) { row in homeRow(row, home: home) }
           if home.continueWatching.isEmpty && model.watchlistItems.isEmpty && home.favorites.isEmpty
             && home.recentlyAdded.isEmpty
           {
@@ -219,6 +206,50 @@ struct TVHomeView: View {
   }
 
   @ViewBuilder
+  private func homeRow(_ row: TVHomeRow, home: TVHome) -> some View {
+    let showWatched = model.interface.showWatchedInRows
+    switch row {
+    case .continueWatching:
+      shelf(
+        "Continue Watching",
+        items: TVHomeFilter.recentlyContinued(
+          home.continueWatching, months: model.interface.continueWatchingMonths),
+        section: .continueWatching)
+    case .becauseYouWatched:
+      ForEach(home.becauseYouWatched ?? []) { rail in
+        genreShelf(
+          TVHomeGenreRow(
+            genre: "Because You Watched \(rail.sourceTitle)",
+            items: TVHomeFilter.visible(rail.suggestions.map(\.item), showWatched: showWatched)))
+      }
+    case .watchlist:
+      if model.supportsWatchlist && !model.watchlistItems.isEmpty {
+        shelf("Watchlist", items: model.watchlistItems, section: .watchlist)
+      }
+    case .genres:
+      ForEach(model.homeGenres) { row in
+        genreShelf(
+          TVHomeGenreRow(
+            genre: row.genre, items: TVHomeFilter.visible(row.items, showWatched: showWatched)))
+      }
+    case .favorites:
+      shelf(
+        "Favorites", items: TVHomeFilter.visible(home.favorites, showWatched: showWatched),
+        section: .favorites)
+    case .collections:
+      if !home.collections.isEmpty { collections(home.collections) }
+    case .recentlyAdded:
+      shelf(
+        "Recently Added",
+        items: TVHomeFilter.visible(home.recentlyAdded, showWatched: showWatched),
+        section: .recentlyAdded)
+    }
+  }
+
+  /// Settings › Interface › Poster Size.
+  private var posterWidth: CGFloat { TVDesign.posterWidth * model.interface.posterSize.scale }
+
+  @ViewBuilder
   private func shelf(_ title: String, items: [TVCatalogItem], section: TVBrowseSection)
     -> some View
   {
@@ -241,7 +272,7 @@ struct TVHomeView: View {
                   NavigationLink {
                     TVDetailView(id: item.detailID, initial: item)
                   } label: {
-                    TVPosterLabel(item: item).frame(width: TVDesign.posterWidth)
+                    TVPosterLabel(item: item).frame(width: posterWidth)
                   }
                 }
               }
@@ -279,7 +310,7 @@ struct TVHomeView: View {
             NavigationLink {
               TVDetailView(id: item.detailID, initial: item)
             } label: {
-              TVPosterLabel(item: item).frame(width: TVDesign.posterWidth)
+              TVPosterLabel(item: item).frame(width: posterWidth)
             }.buttonStyle(.borderless)
               .accessibilityIdentifier("home-genre-\(row.genre)-\(item.id)")
               .contextMenu { TVMediaContextActions(item: item, actions: actions) }

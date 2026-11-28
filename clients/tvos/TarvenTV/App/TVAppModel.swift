@@ -7,7 +7,26 @@ final class TVAppModel: ObservableObject {
   enum Phase { case connection, trust, pairing, profiles, library }
   @Published private(set) var phase: Phase = .connection
   @Published private(set) var connection: TVStoredConnection?
-  @Published private(set) var session: TVProfileSession?
+  @Published private(set) var session: TVProfileSession? {
+    didSet { if session?.user.id != oldValue?.user.id { reloadInterface() } }
+  }
+  /// Settings › Interface of the open profile on this device.
+  @Published private(set) var interface = TVInterfacePreferences()
+  private let interfaceStore = TVInterfacePreferencesStore()
+
+  private func reloadInterface() {
+    guard let server = connection?.serverID, let profile = session?.user.id else {
+      interface = TVInterfacePreferences()
+      return
+    }
+    interface = interfaceStore.load(serverID: server, profileID: profile)
+  }
+
+  func saveInterface(_ value: TVInterfacePreferences) {
+    interface = value.normalized
+    guard let server = connection?.serverID, let profile = session?.user.id else { return }
+    interfaceStore.save(interface, serverID: server, profileID: profile)
+  }
   @Published private(set) var inspected: TVInspectedServer?
   @Published private(set) var pairing: TVPairingStart?
   @Published private(set) var profiles: [TVWatchingProfile] = []

@@ -408,6 +408,15 @@ final class TVPlaybackController: ObservableObject {
   }
 
   var seekInterval: Int64 { Int64(preferences.seekInterval) * 1_000 }
+  /// Skip Back's own step (Settings › Playback).
+  var seekBackInterval: Int64 { Int64(preferences.seekBackInterval) * 1_000 }
+  var showsRemainingTime: Bool { preferences.showRemainingTime }
+
+  /// Switches the time right of the timeline between the length and what is left; it is kept.
+  func toggleRemainingTime() {
+    preferences.showRemainingTime.toggle()
+    persistPreferences()
+  }
   var hasNextEpisode: Bool { !queue.isEmpty }
 
   func setPlaybackRate(_ rate: Double) {
@@ -437,7 +446,13 @@ final class TVPlaybackController: ObservableObject {
 
   var nightMode: Bool { preferences.nightMode }
   var dialogueBoost: DialogueBoost { preferences.dialogueBoost }
-  var volumeLeveling: VolumeLeveling { preferences.volumeLeveling }
+  /// The leveling this player uses: a choice made here, the night hours' Sleep, or the setting.
+  var volumeLeveling: VolumeLeveling {
+    levelingChosenInPlayer ?? TVNightSound.leveling(for: preferences, now: openedAt)
+  }
+  /// Volume Leveling chosen in this player; it wins over the night hours. Not saved as such.
+  private var levelingChosenInPlayer: VolumeLeveling?
+  private let openedAt = Date()
 
   func setNightMode(_ enabled: Bool) { setVolumeLeveling(enabled ? .standard : .off) }
 
@@ -458,7 +473,8 @@ final class TVPlaybackController: ObservableObject {
   }
 
   func setVolumeLeveling(_ mode: VolumeLeveling) {
-    guard !closed, preferences.volumeLeveling != mode else { return }
+    guard !closed, volumeLeveling != mode else { return }
+    levelingChosenInPlayer = mode
     preferences.volumeLeveling = mode
     persistPreferences()
     trackMenu = nil
@@ -475,6 +491,7 @@ final class TVPlaybackController: ObservableObject {
           seriesID: $0, serverID: connection.serverID, profileID: session.user.id)
       })
     value.streamingQuality = value.streamingQuality.effective(serverSupports: adaptiveStreaming)
+    value.volumeLeveling = volumeLeveling
     return value
   }
 

@@ -9,6 +9,16 @@ struct TVRootView: View {
   @StateObject private var securityAlerts = TVSecurityAlertCenter()
 
   private var guide: TVSetupGuide { model.setupGuide }
+
+  /// Settings › Interface › Start Screen.
+  private var startTab: TVLibraryTab {
+    switch model.interface.startScreen {
+    case .home: .home
+    case .movies: .movies
+    case .shows: .shows
+    case .search: .search
+    }
+  }
   private var tabIndex: Binding<Int> {
     let order: [TVLibraryTab] = [.home, .movies, .shows, .search, .profile]
     return Binding(
@@ -32,7 +42,7 @@ struct TVRootView: View {
     .onReceive(NotificationCenter.default.publisher(for: .tvShowIntroduction)) { _ in
       introductionReplay = true
     }
-    .onChange(of: model.session?.sessionId) { _, _ in tab = .home }
+    .onChange(of: model.session?.sessionId) { _, _ in tab = startTab }
     .alert(
       "Playback Progress",
       isPresented: Binding(
@@ -399,6 +409,11 @@ struct TVConnectionMenu: View {
           } label: {
             Label("Playback Settings", systemImage: "play.rectangle").frame(width: 560)
           }.accessibilityIdentifier("profile-playback-settings")
+          NavigationLink {
+            TVInterfaceSettingsView()
+          } label: {
+            Label("Interface", systemImage: "rectangle.3.group").frame(width: 560)
+          }.accessibilityIdentifier("profile-interface-settings")
           NavigationLink {
             TVChangePINView()
           } label: {

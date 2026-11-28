@@ -66,7 +66,7 @@ struct TVPlayerView: View {
           // Left and right skip like the Apple TV player; up and down only reveal.
           .onMoveCommand { direction in
             switch direction {
-            case .left where controller.canSeek: skip(by: -controller.seekInterval)
+            case .left where controller.canSeek: skip(by: -controller.seekBackInterval)
             case .right where controller.canSeek: skip(by: controller.seekInterval)
             default: controller.userInteracted()
             }
@@ -278,8 +278,9 @@ struct TVPlayerView: View {
         Spacer()
         HStack(spacing: 22) {
           icon(
-            "Back \(controller.seekInterval / 1_000) Seconds", symbol: "gobackward", id: .backward
-          ) { controller.seek(by: -controller.seekInterval) }.disabled(!controller.canSeek)
+            "Back \(controller.seekBackInterval / 1_000) Seconds", symbol: "gobackward",
+            id: .backward
+          ) { controller.seek(by: -controller.seekBackInterval) }.disabled(!controller.canSeek)
           Button {
             controller.togglePlayPause()
           } label: {
@@ -420,7 +421,11 @@ struct TVPlayerView: View {
             Text(endsAt).accessibilityIdentifier("player-ends-at")
             Spacer()
           }
-          Text(TVPlayerPolicy.timeLabel(milliseconds: controller.duration))
+          // The length, or what is left (Settings › Playback › Show Time Left).
+          Text(
+            TVHomeFilter.endLabel(
+              position: controller.scrubPosition ?? controller.position,
+              duration: controller.duration, remaining: controller.showsRemainingTime))
         }.font(.system(size: 22).monospacedDigit()).foregroundStyle(.secondary)
       }.padding(.vertical, 16).contentShape(Rectangle())
     }.buttonStyle(TVContentButtonStyle()).focusEffectDisabled().focused($focus, equals: .timeline)
@@ -440,7 +445,7 @@ struct TVPlayerView: View {
       .accessibilityAdjustableAction { direction in
         switch direction {
         case .increment: controller.seek(by: controller.seekInterval)
-        case .decrement: controller.seek(by: -controller.seekInterval)
+        case .decrement: controller.seek(by: -controller.seekBackInterval)
         @unknown default: break
         }
       }
