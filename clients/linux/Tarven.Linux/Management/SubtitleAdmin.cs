@@ -205,6 +205,7 @@ public sealed class SubtitlePanel : StackPanel
         Children.Add(search);
         Children.Add(message);
         if (scope.Client.Library.Supports(ServerFeatures.ServerSpeech)) Children.Add(new SpeechPanel(scope, mediaId, () => LoadAsync()));
+        if (scope.Client.Library.Supports(ServerFeatures.SubtitleTranslation)) Children.Add(new TranslationPanel(scope, mediaId, () => LoadAsync()));
         Loading = LoadAsync();
     }
 

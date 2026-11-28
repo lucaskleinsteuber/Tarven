@@ -145,10 +145,9 @@ public sealed class SpeechPanel : StackPanel
 /// <summary>Server › Speech Recognition for the owner: whisper.cpp, the model to download or remove, and jobs.</summary>
 public static class ServerSpeechSection
 {
-    /// <summary>How to add whisper.cpp with the server computer's own package manager.</summary>
+    /// <summary>What to do on a server that has no whisper.cpp beside it yet.</summary>
     internal const string WhisperInstallHint =
-        "Install it with the server computer's package manager: Debian or Ubuntu sudo apt install whisper.cpp, "
-        + "Fedora sudo dnf install whisper-cpp, Arch or CachyOS the whisper.cpp package from the AUR.";
+        "Servers from now on bring their own whisper.cpp; an older one can use your own speech service in Server › Speech Recognition.";
 
     public static async Task<Control> BuildAsync(AdminScope scope)
     {
@@ -157,7 +156,7 @@ public static class ServerSpeechSection
         await scope.RunAsync(async () => settings = await scope.Client.ServerSpeechAsync(), problem);
         if (settings is null) return Section("Speech Recognition", Block(problem));
         var panel = Block();
-        var choice = "small";
+        var choice = "large-v3-turbo-q5_0";
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         async Task Act(Func<Task<ServerSpeechSettings>> action)
         {
@@ -169,9 +168,13 @@ public static class ServerSpeechSection
             settings = value;
             panel.Children.Clear();
             panel.Children.Add(Note("The server writes subtitles from what is said and moves existing subtitles onto the speech, with whisper.cpp. Sound stays in memory; only the finished subtitles are kept."));
-            if (!value.Available)
+            if (value.Service is { Mode: AiEngineMode.Service } service)
             {
-                panel.Children.Add(Note("whisper.cpp isn't installed on this server. " + WhisperInstallHint));
+                panel.Children.Add(new TextBlock { Text = $"Using your own speech service at {service.Address}{(service.Model is { } name ? " · " + name : "")}.", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            }
+            else if (!value.Available)
+            {
+                panel.Children.Add(Note("whisper.cpp isn't beside this server. " + WhisperInstallHint));
             }
             else if (value.Downloading is { } download)
             {
@@ -181,7 +184,7 @@ public static class ServerSpeechSection
             }
             else if (value.Model is { } model)
             {
-                var label = value.Models.FirstOrDefault(entry => entry.Name == model)?.Label ?? model;
+                var label = model == "own" ? "Your own model file" : value.Models.FirstOrDefault(entry => entry.Name == model)?.Label ?? model;
                 panel.Children.Add(new TextBlock { Text = $"Model: {label} · {SpeechText.Bytes(value.ModelBytes)}" });
                 var remove = Button("Remove Model", async () =>
                 {
@@ -204,6 +207,15 @@ public static class ServerSpeechSection
                 panel.Children.Add(Buttons(start));
             }
             if (value.DownloadError is { } error) panel.Children.Add(Note(error));
+            if (value.Service is { } own)
+            {
+                if (value.Available && own.Mode == AiEngineMode.BuiltIn && value.Downloading is null)
+                    panel.Children.Add(AiForms.OwnModel("The address of a whisper.cpp model file (ggml-….bin), such as one from Hugging Face.",
+                        address => Act(() => scope.Client.DownloadOwnSpeechModelAsync(address))));
+                panel.Children.Add(AiForms.Service(own,
+                    "An OpenAI-compatible speech service such as faster-whisper-server or a whisper.cpp server, at an address in your home network. It gets the sound in memory, never the file.",
+                    "whisper-1", request => Act(() => scope.Client.SaveSpeechServiceAsync(request))));
+            }
             foreach (var job in value.Jobs.Where(SpeechText.Running))
             {
                 var cancel = Button("Cancel", async () =>

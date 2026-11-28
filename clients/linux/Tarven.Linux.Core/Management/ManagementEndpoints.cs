@@ -53,6 +53,32 @@ public sealed partial class ManagementClient
 
     public Task<ServerSpeechSettings> RemoveSpeechModelAsync() => SendAsync<ServerSpeechSettings>(HttpMethod.Delete, "/api/v1/server/speech/model", null);
 
+    // Own speech models and services ("speech-own-model-v1").
+    public Task<ServerSpeechSettings> DownloadOwnSpeechModelAsync(string address) =>
+        SendAsync<ServerSpeechSettings>(HttpMethod.Post, "/api/v1/server/speech/model", new DownloadSpeechModelRequest("own", address));
+
+    public Task<ServerSpeechSettings> SaveSpeechServiceAsync(UpdateAiServiceRequest request) =>
+        SendAsync<ServerSpeechSettings>(HttpMethod.Put, "/api/v1/server/speech/service", request);
+
+    // Translated subtitles ("subtitle-translation-v1").
+    public Task<ServerTranslationSettings> ServerTranslationAsync() => GetAsync<ServerTranslationSettings>("/api/v1/server/translation");
+
+    public Task<ServerTranslationSettings> DownloadTranslationModelAsync(string? name, string? address = null) =>
+        SendAsync<ServerTranslationSettings>(HttpMethod.Post, "/api/v1/server/translation/model", new DownloadModelRequest(address is null ? name : null, address));
+
+    public Task<ServerTranslationSettings> RemoveTranslationModelAsync() =>
+        SendAsync<ServerTranslationSettings>(HttpMethod.Delete, "/api/v1/server/translation/model", null);
+
+    public Task<ServerTranslationSettings> SaveTranslationServiceAsync(UpdateAiServiceRequest request) =>
+        SendAsync<ServerTranslationSettings>(HttpMethod.Put, "/api/v1/server/translation/service", request);
+
+    public Task<MediaTranslationResponse> MediaTranslationAsync(Guid mediaId) => GetAsync<MediaTranslationResponse>($"/api/v1/media/{mediaId}/translation");
+
+    public Task<MediaTranslationResponse> StartTranslationAsync(Guid mediaId, StartTranslationRequest request) =>
+        SendAsync<MediaTranslationResponse>(HttpMethod.Post, $"/api/v1/media/{mediaId}/translation", request);
+
+    public Task CancelTranslationAsync(Guid mediaId) => SendAsync<JsonNode>(HttpMethod.Delete, $"/api/v1/media/{mediaId}/translation", null);
+
     // Intro and credits ("media-segments-v2").
     public Task<MediaSegmentsResponse> MediaSegmentsAsync(Guid mediaId) => GetAsync<MediaSegmentsResponse>($"/api/v1/media/{mediaId}/segments");
 

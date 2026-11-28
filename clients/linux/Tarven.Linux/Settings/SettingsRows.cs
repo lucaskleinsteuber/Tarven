@@ -59,7 +59,7 @@ internal static class SettingsRows
     {
         "Playing" => "IconPlay",
         "Sound and Controls" => "IconVolume",
-        "Languages" or "Subtitle Downloads" or "Speech Recognition" => "IconSubtitles",
+        "Languages" or "Subtitle Downloads" or "Speech Recognition" or "Translation" => "IconSubtitles",
         "Motion and Appearance" or "What's New in This Version" or "Getting Started" => "IconSparkle",
         "Movie & TV Information" or "Trailer Reviews" => "IconSparkle",
         "Library" or "Storage Locations" or "Library Maintenance" or "Library Health & Maintenance" or "Catalog Visibility" => "IconLibrary",
