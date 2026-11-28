@@ -15,6 +15,10 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Mac, Linux, browser, iPhone & iPad and Apple TV: Customize Home. Settings › General (Settings › Interface on iPhone, iPad and Apple TV) shows or hides Home's rows and puts them in any order, with Reset Home to Defaults, and Remove from Continue Watching After (Never, 1, 3 or 6 months) lets titles nobody played for that long leave the row; their progress stays.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: more ways to set subtitles and the player in Settings › Playback: Extra Large subtitles, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture; separate Skip Back and Skip Forward steps; 18 default audio and subtitle languages instead of 6; Show Time Left (a click or tap on the time right of the timeline switches it too); and Night Sound at Set Hours, which plays titles started between two chosen hours (22:00 to 07:00 at first) with Sleep leveling while the setting stays.
+- Mac, Linux and browser: Settings › Playback › Open Player in Full Screen.
+- iPhone & iPad and Apple TV: Settings › Interface with the start screen (Home, Movies, TV Shows or Search), Show Watched Titles in Rows and Poster Size (iPad and Apple TV), kept per profile on the device.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: "Still watching?". After two episodes (or suggestions) that started by themselves without anyone touching the player or the remote, the next one waits for Continue Watching or Stop, so someone who fell asleep keeps their place and the server can rest.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: the subtitle menu has Earlier and Later, moving a title's subtitles by half a second (up to 30 seconds), and Reset Timing. The timing is kept on the device for that title.
 - Mac, Linux and iPhone & iPad: Settings › Playback › Remove Watched Downloads (off unless turned on) removes a download watched to the end when the player closes; one watched offline stays until its progress has reached the server.
