@@ -29,11 +29,11 @@ The repository holds:
 | `clients/ios` | Tarven for iPhone and iPad | Swift / SwiftUI |
 | `packaging` | Linux server packages and Docker | Shell |
 | `scripts` | Building, testing and releasing | Shell |
-| `tests` | Server and browser app tests | C# / JavaScript |
+| `tests` | Server, browser app and website tests | C# / JavaScript |
+| `website` | The download page (private, see [docs/WEBSITE.md](docs/WEBSITE.md)) | HTML / CSS / JavaScript |
 
-[`CLAUDE.md`](CLAUDE.md) holds the full project rules for the repository; [`SUBAGENTS.md`](SUBAGENTS.md)
-(referenced by [`AGENTS.md`](AGENTS.md)) holds the rules for other AI coding assistants.
-The most important ones:
+[`AGENTS.md`](AGENTS.md) holds the full project rules for the repository, for people and AI coding
+assistants alike. The most important ones:
 
 - Media files are only ever read. Never write next to them, and never store converted video.
 - Use invented test data only; never real libraries, credentials or personal logs.
