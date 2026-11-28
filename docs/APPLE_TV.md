@@ -74,6 +74,13 @@ the focus: Select skips, Back lets the intro play. When the credits begin, Up Ne
 with **Watch Credits**. Settings › Playback › Intros and Offer Next Episode When Credits Begin
 choose how.
 
+**Still watching?** After two episodes that started by themselves without anyone touching the
+remote, the next one waits: **Continue Watching** goes on, **Stop** closes the player, so someone
+who fell asleep keeps their place and the server can rest. In the subtitle menu, **Earlier** and
+**Later** move a title's subtitles by half a second (up to 30 seconds), kept on this Apple TV for
+that title; **Reset Timing** puts them back.
+Search shows this profile's last five searches on this Apple TV while its field is empty.
+
 The profile page opens **Watch History** (grouped by day; press and hold a title to remove it, or
 clear it all) and **Statistics and Wrapped**: watch time, streaks, the last weeks as a chart, top
 titles and genres, a year in review and Wrapped as full-screen slides (right and left move,

@@ -181,7 +181,11 @@ stills above the playhead. While an episode's intro plays, **Skip Intro** jumps 
 (Return or S does too), and when its credits begin *Up Next* counts down to the next one with
 **Watch Credits**; without known credits it appears in the last 20 seconds. Settings › Playback ›
 Intros chooses Don’t Offer, Show Skip Intro or Skip Automatically, and Offer Next Episode When
-Credits Begin can be turned off. Scene notes are private to the profile, as on the Mac. Mark a Moment or a
+Credits Begin can be turned off. After two episodes that started by themselves without anyone
+touching the player, **Still watching?** waits for Continue Watching or Stop. The subtitle menu's
+**Earlier** and **Later** move a title's subtitles by half a second, kept in this browser for that
+title, and Search shows this profile's last five searches while its field is empty.
+Scene notes are private to the profile, as on the Mac. Mark a Moment or a
 Time Range, edit Start and End as m:ss or h:mm:ss (optional milliseconds), or use the current
 position. Reload updates the list while preserving an unsaved draft. Load, remove and revision
 conflict failures remain visible; a conflict never replaces another device’s edit automatically.

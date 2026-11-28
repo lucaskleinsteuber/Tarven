@@ -40,6 +40,10 @@ its screens are its own:
   sleep timer behave as on the Apple TV. A file's **chapters** appear as a menu and as marks on
   the timeline, and **scene notes** are listed, added at the current moment or as a range,
   edited, deleted with a swipe and shown at their moment, private to the profile.
+  **Still watching?** waits after two episodes that started by themselves without anyone touching
+  the player; the subtitle menu's **Earlier** and **Later** move a title's subtitles by half a
+  second, kept on this device for that title. Search offers this profile's last five searches
+  while its field is empty.
   Settings › Playback › Audio & Subtitles sets the default audio and subtitle languages (until
   you choose tracks; a series keeps its own choice) and the subtitles' size and background (from
   the next title). The lock screen and Control Center show the title with its poster, and play,
@@ -148,7 +152,9 @@ Good to know:
   scrub previews, the sleep timer and Up Next for the next downloaded episode.
 - Downloads live in Tarven's own storage on the device, are left out of iCloud backups and
   are never written next to your media or on the server. Swipe a download in Settings ›
-  Downloads to remove it; deleting the app removes all of them.
+  Downloads to remove it; deleting the app removes all of them. **Settings › Playback › Remove
+  Watched Downloads** (off unless turned on) removes a download watched to the end when the
+  player closes, once its progress has reached the server.
 - One copy per title and device: a title another profile downloaded on the same device shows
   as already downloaded.
 - Tarven keeps 1 GB free and refuses a download that would leave less.

@@ -182,7 +182,9 @@ first week. `Core/Playback/WrappedStory.cs` holds the rules.
 2.20 or newer it can be a smaller copy (1080p, 720p or 480p, with its size and how long the
 server needs): **Settings › Playback › Download Quality** asks every time or always uses one. The
 server converts the copy while it downloads and stores nothing; `Core/Playback/ConvertedDownloads.cs`
-holds the rules.
+holds the rules. **Settings › Playback › Remove Watched Downloads** (off unless turned on) removes
+a download watched to the end when the player closes; one watched offline waits until its progress
+has reached the server.
 
 ## Settings
 
@@ -372,6 +374,12 @@ server's playlists and segments. Server management shows the server's **Video Co
   server with `media-segments-v2`) or in the last seconds of the countdown, and the next episode
   starts at the natural end unless the card was cancelled. In the credits its second button is
   **Watch Credits**, and the countdown starting the next episode counts this one as watched.
+- **Still watching?** After two titles that started by themselves while nobody moved the pointer,
+  clicked or pressed a key, the next one waits for Continue Watching or Stop
+  (`Core/Playback/PlayerComfort.cs`). The subtitle menu's **Earlier** and **Later** move a title's
+  subtitles by half a second through libVLC's subtitle delay, kept in the app's settings per title.
+- Search keeps this profile's last five searches on this PC and shows them while the field is
+  empty and selected (`Core/Library/RecentSearches.cs`).
 - Edit Metadata › **Intro and Credits** and the server page's **Intros and Credits** work as on
   the Mac: typed corrections, Reset to Detected, Re-analyze, the trim editor (its own ticket,
   relay and decoder, a film strip of the server's stills, yellow handles, Play Selection in a

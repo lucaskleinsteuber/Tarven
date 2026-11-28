@@ -104,13 +104,23 @@ server's live conversion: Automatic picks the best quality the connection carrie
 and the like cap it. That helps away from home over a VPN; the original stays the default. The
 converted stream is played through the same local relay and is never stored.
 
+**Still watching?** After two episodes that started by themselves without anyone touching the
+player, the next one waits: **Continue Watching** goes on, **Stop** closes the player, so someone
+who fell asleep keeps their place and the server can rest. In the subtitle menu, **Earlier** and
+**Later** move a title's subtitles by half a second (up to 30 seconds), kept on this Mac for that
+title; **Reset Timing** puts them back.
+
+Search shows this profile's last five searches on this Mac while its field is empty and selected.
+
 ## Downloads and the offline mode
 
 On a movie or episode, choose **Download** to keep a copy on this Mac. It is the original file,
 streamed through the usual secure connection and kept in the app's own data folder; its size is
 shown and **Remove Download** deletes it. Downloads belong to the profile that made them.
 **Download Season** in a series' season menu loads all its episodes, one after another; the
-Downloads page shows the ones still waiting.
+Downloads page shows the ones still waiting. **Settings › Playback › Remove Watched Downloads**
+(off unless you turn it on) removes a download you watched to the end when the player closes;
+what you watched offline reaches the server first.
 
 With Tarven Server 2.20 or newer a download can be a smaller copy instead (1080p, 720p or 480p,
 with its size and how long the server needs): **Settings › Playback › Download Quality** asks
