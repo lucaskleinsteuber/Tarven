@@ -33,20 +33,45 @@ public sealed record PlaybackPreferences(
     // Settings › Playback › Remove Watched Downloads (off unless turned on).
     bool RemoveWatchedDownloads = false,
     string SubtitleSize = SubtitleAppearance.Medium,
-    string SubtitleBackground = SubtitleAppearance.Transparent)
+    string SubtitleBackground = SubtitleAppearance.Transparent,
+    string SubtitleColor = SubtitleAppearance.White,
+    string SubtitleEdge = SubtitleAppearance.Outline,
+    string SubtitlePosition = SubtitleAppearance.Bottom,
+    // Skip Back has its own step since 28.11.2026; saved settings without it use Skip Forward's.
+    int? SeekBackIntervalSeconds = null,
+    bool ShowRemainingTime = false,
+    bool OpensFullScreen = false,
+    // A title started in these hours plays with Sleep leveling; the setting itself stays.
+    bool NightSoundAtHours = false,
+    int NightSoundFrom = 22,
+    int NightSoundUntil = 7)
 {
     [JsonIgnore]
     public VolumeLeveling EffectiveLeveling => VolumeLeveling ?? (NightMode ? Playback.VolumeLeveling.Standard : Playback.VolumeLeveling.Off);
     [JsonIgnore]
     public AudioProcessing AudioProcessing => new(DialogueBoost, EffectiveLeveling);
     [JsonIgnore]
-    public SubtitleAppearance Subtitles => new SubtitleAppearance(SubtitleSize, SubtitleBackground).Normalized();
+    public SubtitleAppearance Subtitles => new SubtitleAppearance(SubtitleSize, SubtitleBackground, SubtitleColor, SubtitleEdge, SubtitlePosition).Normalized();
+    [JsonIgnore]
+    public int SeekBackSeconds => SeekBackIntervalSeconds ?? SeekIntervalSeconds;
+
+    /// <summary>The leveling a title starts with: Sleep in the night hours when that is on, else the setting.</summary>
+    public VolumeLeveling StartingLeveling(DateTime now) =>
+        NightSoundAtHours && NightSound.Within(now.Hour, NightSoundFrom, NightSoundUntil) ? Playback.VolumeLeveling.Sleep : EffectiveLeveling;
 
     public const string Key = "playback.preferences.v1";
     public static readonly int[] Countdowns = [5, 10, 15, 20, 30];
     public static readonly int[] ResumeThresholds = [0, 30, 60, 120];
     public static readonly int[] HideDelays = [2, 3, 5, 8];
-    public static readonly string[] Languages = ["en", "de", "fr", "es", "it", "ja"];
+    /// <summary>The default audio and subtitle languages, with their English names, as in every Tarven app.</summary>
+    public static readonly (string Code, string Label)[] LanguageChoices =
+    [
+        ("en", "English"), ("de", "German"), ("fr", "French"), ("es", "Spanish"), ("it", "Italian"),
+        ("nl", "Dutch"), ("pt", "Portuguese"), ("pl", "Polish"), ("sv", "Swedish"), ("da", "Danish"),
+        ("no", "Norwegian"), ("fi", "Finnish"), ("tr", "Turkish"), ("ru", "Russian"), ("ja", "Japanese"),
+        ("ko", "Korean"), ("zh", "Chinese"), ("ar", "Arabic"),
+    ];
+    public static readonly string[] Languages = [.. LanguageChoices.Select(choice => choice.Code)];
 
     /// <summary>Values outside the allowed choices fall back to the defaults, as on the Mac.</summary>
     public PlaybackPreferences Normalized()
@@ -66,11 +91,17 @@ public sealed record PlaybackPreferences(
             DefaultVolume = Math.Clamp(DefaultVolume, 0, 1),
             ControlsHideDelaySeconds = HideDelays.Contains(ControlsHideDelaySeconds) ? ControlsHideDelaySeconds : 2,
             SeekIntervalSeconds = Math.Clamp(SeekIntervalSeconds / 5 * 5, 5, 60),
+            SeekBackIntervalSeconds = Math.Clamp(SeekBackSeconds / 5 * 5, 5, 60),
+            NightSoundFrom = Math.Clamp(NightSoundFrom, 0, 23),
+            NightSoundUntil = Math.Clamp(NightSoundUntil, 0, 23),
             DefaultAudioLanguage = DefaultAudioLanguage == "original" || Languages.Contains(DefaultAudioLanguage) ? DefaultAudioLanguage : "original",
             DefaultSubtitleLanguage = DefaultSubtitleLanguage == "off" || Languages.Contains(DefaultSubtitleLanguage) ? DefaultSubtitleLanguage : "off",
             DownloadQuality = ConvertedDownloads.Choices.Any(choice => choice.Value == DownloadQuality) ? DownloadQuality : ConvertedDownloads.Ask,
             SubtitleSize = Subtitles.Size,
             SubtitleBackground = Subtitles.Background,
+            SubtitleColor = Subtitles.Color,
+            SubtitleEdge = Subtitles.Edge,
+            SubtitlePosition = Subtitles.Position,
         };
     }
 
@@ -172,8 +203,28 @@ public sealed class TrackMemory(ISettingsStore store, Guid profileId)
         "spa" or "es" or "spanish" => "es",
         "ita" or "it" or "italian" => "it",
         "jpn" or "ja" or "japanese" => "ja",
-        var other => other,
+        "nld" or "dut" or "nl" or "dutch" => "nl",
+        "por" or "pt" or "portuguese" => "pt",
+        "pol" or "pl" or "polish" => "pl",
+        "swe" or "sv" or "swedish" => "sv",
+        "dan" or "da" or "danish" => "da",
+        "nor" or "nob" or "nno" or "nb" or "nn" or "no" or "norwegian" => "no",
+        "fin" or "fi" or "finnish" => "fi",
+        "tur" or "tr" or "turkish" => "tr",
+        "rus" or "ru" or "russian" => "ru",
+        "kor" or "ko" or "korean" => "ko",
+        "zho" or "chi" or "zh" or "chinese" => "zh",
+        "ara" or "ar" or "arabic" => "ar",
+        var other => other.Split('-', '_')[0],
     };
+}
+
+/// <summary>Night Sound at Set Hours: whether an hour lies in the night window, across midnight too.</summary>
+public static class NightSound
+{
+    /// <summary>Equal hours mean never.</summary>
+    public static bool Within(int hour, int from, int until) =>
+        from != until && (from < until ? hour >= from && hour < until : hour >= from || hour < until);
 }
 
 /// <summary>What the player does while an episode's intro plays (Mac: IntroSkipping).</summary>

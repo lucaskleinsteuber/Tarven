@@ -23,6 +23,9 @@ public sealed class GeneralPreferences(ISettingsStore store)
     public const string RestMinutesKey = "restMinutes";
     public const string ActivityPageKey = "settingsActivityPage";
     public const string WishNotificationsEnabledKey = "wishNotificationsEnabled";
+    public const string HomeRowOrderKey = "homeRowOrder";
+    public const string HiddenHomeRowsKey = "hiddenHomeRows";
+    public const string ContinueWatchingMonthsKey = "continueWatchingMonths";
     public static readonly int[] RestMinuteChoices = [5, 10, 15, 30, 60];
 
     public ISettingsStore Store { get; } = store;
@@ -131,6 +134,29 @@ public sealed class GeneralPreferences(ISettingsStore store)
     {
         Store.Write(SidebarOrderKey, SidebarLayout.FormatOrder(layout.Order));
         foreach (var destination in SidebarLayout.DefaultOrder) Store.Write("sidebarShow." + destination.Identifier(), !layout.Hidden.Contains(destination));
+    }
+
+    public HomeRowsLayout HomeRows() =>
+        new(HomeRowsLayout.ParseOrder(Store.Read<string>(HomeRowOrderKey)), HomeRowsLayout.ParseHidden(Store.Read<string>(HiddenHomeRowsKey)));
+
+    public void SaveHomeRows(HomeRowsLayout layout)
+    {
+        Store.Write(HomeRowOrderKey, HomeRowsLayout.Format(layout.Order));
+        Store.Write(HiddenHomeRowsKey, HomeRowsLayout.Format(layout.Hidden.OrderBy(row => row)));
+    }
+
+    public void ResetHomeRows()
+    {
+        Store.Remove(HomeRowOrderKey);
+        Store.Remove(HiddenHomeRowsKey);
+        Store.Remove(ContinueWatchingMonthsKey);
+    }
+
+    /// <summary>"Remove from Continue Watching After": 0 (never), 1, 3 or 6 months.</summary>
+    public int ContinueWatchingMonths
+    {
+        get => Store.Read<int?>(ContinueWatchingMonthsKey) is { } months && HomeRowsLayout.ContinueWatchingMonthChoices.Contains(months) ? months : 0;
+        set => Store.Write(ContinueWatchingMonthsKey, HomeRowsLayout.ContinueWatchingMonthChoices.Contains(value) ? value : 0);
     }
 
     public void ResetSidebar()

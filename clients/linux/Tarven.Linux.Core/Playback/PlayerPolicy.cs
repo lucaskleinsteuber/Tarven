@@ -10,6 +10,10 @@ public static class PlayerPolicy
     public const long SkipMilliseconds = 10_000;
     public static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(15);
 
+    /// <summary>The time right of the timeline: the title's length, or "−12:34" left.</summary>
+    public static string EndLabel(long position, long duration, bool remaining) =>
+        duration <= 0 ? "0:00" : remaining ? "−" + TimeLabel(Math.Max(0, duration - position)) : TimeLabel(duration);
+
     public static string TimeLabel(long milliseconds)
     {
         var seconds = Math.Max(0, milliseconds) / 1000;

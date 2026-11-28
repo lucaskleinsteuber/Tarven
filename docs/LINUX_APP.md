@@ -191,12 +191,16 @@ has reached the server.
 Settings open with Ctrl+, or the gear next to the profile, inside the main window over the
 library (Done or Esc returns), with a search field (`Settings/SettingsView.cs`):
 
-- General: start screen, poster size, watched titles in rows, Reduce Motion, and "Let the Server
-  Rest When Unused" with its minutes.
+- General: start screen, poster size, watched titles in rows, **Home** (which rows Home shows, their
+  order, and after how many months untouched titles leave Continue Watching), Reduce Motion, and
+  "Let the Server Rest When Unused" with its minutes.
 - Sidebar: the pages, their order and visibility (one always stays), and the startup screen.
 - Activity: statistics (with Wrapped) and history.
-- Playback: all twelve player settings with the Mac app's choices, Subtitle Size and Subtitle
-  Background (from the next title), Download Quality, the good-night screen when the sleep timer
+- Playback: the player settings with the Mac app's choices, separate Skip Back and Skip Forward
+  steps, Show Time Left (clicking the time right of the timeline switches it too), Open Player in
+  Full Screen, Night Sound at Set Hours (Sleep leveling for titles started in those hours; the
+  setting stays), 18 default languages, Subtitle Size (up to Extra Large), Background, Color,
+  Edge and Position (Raised sits above text in the picture; all from the next title), Download Quality, the good-night screen when the sleep timer
   ends, "Forget Track Choices" and "Restore Playback Defaults".
 - Profiles and Devices: the open profile, switching profiles, and changing, turning on or removing
   the own PIN (owners and administrators always keep one); a PIN change locks the profile.

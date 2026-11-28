@@ -74,6 +74,7 @@ internal static class SettingsRows
         "File Watch" => "IconCheck",
         "Diagnostics" or "Scan Activity" or "Performance" or "Server Health" or "Last 12 Weeks" => "IconStatistics",
         "Continue Watching" or "Recently Added" => "IconRecentlyAdded",
+        "Home" => "IconHome",
         "Screen Time" => "IconHistory",
         "Favorites" => "IconFavorite",
         "Collections" or "Franchises in Library" => "IconCollections",

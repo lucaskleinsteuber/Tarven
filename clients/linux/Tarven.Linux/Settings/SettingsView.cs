@@ -51,10 +51,10 @@ public sealed class SettingsView : UserControl
 {
     private static readonly Dictionary<SettingsCategory, string[]> Keywords = new()
     {
-        [SettingsCategory.General] = ["start", "screen", "poster", "size", "watched", "motion", "rest", "sleep", "server", "appearance", "wish", "wishes", "notification", "notifications"],
+        [SettingsCategory.General] = ["start", "screen", "poster", "size", "watched", "motion", "rest", "sleep", "server", "appearance", "wish", "wishes", "notification", "notifications", "home", "rows", "continue watching", "months"],
         [SettingsCategory.Sidebar] = ["sidebar", "order", "pages", "hide", "show", "reset"],
         [SettingsCategory.Activity] = ["history", "statistics", "watch time", "streak", "year"],
-        [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "audio", "subtitle", "language", "track", "controls"],
+        [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "skip", "back", "forward", "time left", "full screen", "audio", "subtitle", "language", "track", "controls", "color", "edge", "position", "hours"],
         [SettingsCategory.Library] = ["storage", "location", "folder", "scan", "import", "health", "duplicate", "offline", "reset", "monitor"],
         [SettingsCategory.Metadata] = ["tmdb", "metadata", "artwork", "match", "review", "enrich", "token"],
         [SettingsCategory.ProfilesAndDevices] = ["profile", "pin", "lock", "switch", "device", "pair", "code", "apple tv", "browser", "revoke"],
@@ -364,6 +364,7 @@ public sealed class SettingsView : UserControl
                 prefs.PosterSize, value => { prefs.PosterSize = value; Refresh(); }),
             Toggle("Show Watched Titles in Rows", "Rows on Home also list titles you finished.", prefs.ShowWatchedInRows, value => { prefs.ShowWatchedInRows = value; Refresh(); }),
             Row("Sidebar", "Choose the sidebar's pages and their order.", Action("Configure Sidebar…", () => Category = SettingsCategory.Sidebar))));
+        HomeRows(page);
         page.Children.Add(Section("Motion and Appearance",
             Toggle("Reduce Motion", "Fewer animations when pages change.", prefs.ReduceMotion, value => prefs.ReduceMotion = value),
             Value("Appearance", "Dark Cinema")));
@@ -381,6 +382,72 @@ public sealed class SettingsView : UserControl
                     "Show desktop notifications when someone sends a wish or a wish is added to the library.",
                     prefs.WishNotificationsEnabled, value => prefs.WishNotificationsEnabled = value)));
         }
+    }
+
+    /// <summary>Settings › General › Home: which rows Home shows, their order, and Continue Watching's cleanup.</summary>
+    private void HomeRows(StackPanel page)
+    {
+        var prefs = Prefs;
+        var layout = prefs.HomeRows();
+        var order = layout.Order.ToList();
+        var rows = new List<Control>();
+        void SaveHome(IReadOnlyList<HomeShelf> newOrder, IReadOnlySet<HomeShelf> hidden)
+        {
+            prefs.SaveHomeRows(new HomeRowsLayout(newOrder, hidden));
+            Refresh();
+            ShowSelected();
+        }
+        for (var index = 0; index < order.Count; index++)
+        {
+            var homeRow = order[index];
+            var position = index;
+            var title = HomeRowsLayout.Title(homeRow);
+            var up = new Button { Content = "↑", IsEnabled = position > 0, Classes = { "cardAction" } };
+            AutomationProperties.SetName(up, $"Move {title} Up");
+            up.Click += (_, _) => SaveHome(MoveRow(order, position, position - 1), layout.Hidden);
+            var down = new Button { Content = "↓", IsEnabled = position < order.Count - 1, Classes = { "cardAction" } };
+            AutomationProperties.SetName(down, $"Move {title} Down");
+            down.Click += (_, _) => SaveHome(MoveRow(order, position, position + 1), layout.Hidden);
+            var show = new ToggleSwitch { IsChecked = !layout.Hidden.Contains(homeRow), OnContent = "", OffContent = "" };
+            AutomationProperties.SetName(show, "Show " + title + " on Home");
+            show.IsCheckedChanged += (_, _) =>
+            {
+                var hidden = new HashSet<HomeShelf>(layout.Hidden);
+                if (show.IsChecked == true) hidden.Remove(homeRow);
+                else hidden.Add(homeRow);
+                SaveHome(order, hidden);
+            };
+            rows.Add(new DockPanel
+            {
+                Margin = new Thickness(16, 6),
+                Children =
+                {
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { up, down, show } }.Also(p => DockPanel.SetDock(p, Dock.Right)),
+                    new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center },
+                },
+            });
+        }
+        rows.Add(Choice("Remove from Continue Watching After", "A title nobody played for this long leaves the row. Its progress stays, and it comes back when you play it.",
+            [.. HomeRowsLayout.ContinueWatchingMonthChoices.Select(months => (months, months switch { 0 => "Never", 1 => "1 Month", _ => $"{months} Months" }))],
+            prefs.ContinueWatchingMonths, value => { prefs.ContinueWatchingMonths = value; Refresh(); }));
+        page.Children.Add(Section("Home", [.. rows]));
+        page.Children.Add(Action("Reset Home to Defaults", () =>
+        {
+            prefs.ResetHomeRows();
+            Refresh();
+            ShowSelected();
+        }));
+    }
+
+    /// <summary>The order with the row at <paramref name="from"/> moved to <paramref name="to"/>.</summary>
+    internal static List<HomeShelf> MoveRow(IReadOnlyList<HomeShelf> order, int from, int to)
+    {
+        var list = order.ToList();
+        if (from < 0 || from >= list.Count || to < 0 || to >= list.Count) return list;
+        var row = list[from];
+        list.RemoveAt(from);
+        list.Insert(to, row);
+        return list;
     }
 
     private void Sidebar(StackPanel page)
@@ -601,18 +668,31 @@ public sealed class SettingsView : UserControl
         };
         var seek = new NumericUpDown { Minimum = 5, Maximum = 60, Increment = 5, Value = current.SeekIntervalSeconds, Width = 140, FormatString = "0 s" };
         seek.ValueChanged += (_, _) => Save(PlaybackPreferences.Load(Prefs.Store) with { SeekIntervalSeconds = (int)(seek.Value ?? 10) });
+        var seekBack = new NumericUpDown { Minimum = 5, Maximum = 60, Increment = 5, Value = current.SeekBackSeconds, Width = 140, FormatString = "0 s" };
+        seekBack.ValueChanged += (_, _) => Save(PlaybackPreferences.Load(Prefs.Store) with { SeekBackIntervalSeconds = (int)(seekBack.Value ?? 10) });
+        var hours = Enumerable.Range(0, 24).Select(hour => (hour, $"{hour:00}:00")).ToList();
         page.Children.Add(Section("Sound and Controls",
             Choice("Dialogue Boost", "Emphasize speech locally.", [.. Enum.GetValues<DialogueBoost>().Select(value => (value, value.ToString()))],
                 current.DialogueBoost, value => Save(PlaybackPreferences.Load(Prefs.Store) with { DialogueBoost = value })),
             Choice("Volume Leveling", "Reduce loud/quiet differences; Sleep applies stronger leveling.", [.. Enum.GetValues<VolumeLeveling>().Select(value => (value, value.ToString()))],
                 current.EffectiveLeveling, value => Save(PlaybackPreferences.Load(Prefs.Store) with { VolumeLeveling = value, NightMode = value != VolumeLeveling.Off })),
+            Toggle("Night Sound at Set Hours", "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is.",
+                current.NightSoundAtHours, value => { Save(PlaybackPreferences.Load(Prefs.Store) with { NightSoundAtHours = value }); ShowSelected(); }),
+            Choice("Night Sound From", null, hours, current.NightSoundFrom, value => Save(PlaybackPreferences.Load(Prefs.Store) with { NightSoundFrom = value }))
+                .Also(row => row.IsVisible = current.NightSoundAtHours),
+            Choice("Night Sound Until", null, hours, current.NightSoundUntil, value => Save(PlaybackPreferences.Load(Prefs.Store) with { NightSoundUntil = value }))
+                .Also(row => row.IsVisible = current.NightSoundAtHours),
             Choice("Default Playback Rate", null, [.. PlayerPolicy.Rates.Select(r => (r, r == 1 ? "Standard" : r.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "×"))],
                 current.DefaultRate, value => Save(PlaybackPreferences.Load(Prefs.Store) with { DefaultRate = value })),
             Row("Default Volume", null, volume),
             Choice("Hide Controls After", null, [.. PlaybackPreferences.HideDelays.Select(s => (s, $"{s} Seconds"))],
                 current.ControlsHideDelaySeconds, value => Save(PlaybackPreferences.Load(Prefs.Store) with { ControlsHideDelaySeconds = value })),
-            Row("Seek Interval", "How far the arrow keys and skip buttons jump.", seek)));
-        var languages = new List<(string, string)> { ("en", "English"), ("de", "German"), ("fr", "French"), ("es", "Spanish"), ("it", "Italian"), ("ja", "Japanese") };
+            Row("Skip Back", "How far the Left key and the back button jump.", seekBack),
+            Row("Skip Forward", "How far the Right key and the forward button jump.", seek),
+            Toggle("Show Time Left", "The time right of the timeline shows what is left instead of the length. Clicking it in the player switches too.",
+                current.ShowRemainingTime, value => Save(PlaybackPreferences.Load(Prefs.Store) with { ShowRemainingTime = value })),
+            Toggle("Open Player in Full Screen", null, current.OpensFullScreen, value => Save(PlaybackPreferences.Load(Prefs.Store) with { OpensFullScreen = value }))));
+        var languages = PlaybackPreferences.LanguageChoices;
         page.Children.Add(Section("Languages",
             Choice("Default Audio Language", null, [("original", "Original"), .. languages], current.DefaultAudioLanguage,
                 value => Save(PlaybackPreferences.Load(Prefs.Store) with { DefaultAudioLanguage = value })),
@@ -621,7 +701,14 @@ public sealed class SettingsView : UserControl
             Choice("Subtitle Size", "Applies from the next title you open.", SubtitleAppearance.Sizes, current.Subtitles.Size,
                 value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleSize = value })),
             Choice("Subtitle Background", "Applies from the next title you open.", SubtitleAppearance.Backgrounds, current.Subtitles.Background,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleBackground = value }))));
+                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleBackground = value })),
+            Choice("Subtitle Color", "Applies from the next title you open.", SubtitleAppearance.Colors, current.Subtitles.Color,
+                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleColor = value })),
+            Choice("Subtitle Edge", "Applies from the next title you open.", SubtitleAppearance.Edges, current.Subtitles.Edge,
+                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleEdge = value })),
+            Choice("Subtitle Position", "Raised keeps subtitles clear of text that is part of the picture. Applies from the next title you open.",
+                SubtitleAppearance.Positions, current.Subtitles.Position,
+                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitlePosition = value }))));
         page.Children.Add(new StackPanel
         {
             Orientation = Orientation.Horizontal,

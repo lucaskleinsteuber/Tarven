@@ -69,32 +69,52 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
         if (store.Client.SupportsMonthlyWrapped && WrappedStory.MonthIsNew(DateTime.Now))
             page.Children.Add(MonthlyWrappedButton.Create(Context, Inset()));
         var posterWidth = prefs.PosterWidth;
-        if (home.ContinueWatching.Count > 0)
+        // Settings › General › Customize Home chooses the rows and their order.
+        foreach (var homeRow in prefs.HomeRows().VisibleRows)
         {
-            page.Children.Add(Section("Continue Watching",
-                Shelf("Continue Watching", home.ContinueWatching, item => MediaCards.Landscape(Context, item, 320, "CONTINUE WATCHING", plays: true)),
-                home.ContinueWatching.Count));
+            switch (homeRow)
+            {
+                case HomeShelf.ContinueWatching:
+                    var continuing = HomeRowsLayout.RecentlyContinued(home.ContinueWatching, prefs.ContinueWatchingMonths, DateTimeOffset.Now);
+                    if (continuing.Count > 0)
+                    {
+                        page.Children.Add(Section("Continue Watching",
+                            Shelf("Continue Watching", continuing, item => MediaCards.Landscape(Context, item, 320, "CONTINUE WATCHING", plays: true)),
+                            continuing.Count));
+                    }
+                    break;
+                case HomeShelf.BecauseYouWatched:
+                    // "Because You Watched …": the server's suggestions after the latest watched titles (2.11.0).
+                    foreach (var rail in home.BecauseYouWatched ?? [])
+                    {
+                        var suggested = Visible([.. rail.Suggestions.Select(suggestion => suggestion.Item)]);
+                        var heading = $"Because You Watched {rail.SourceTitle}";
+                        if (suggested.Count > 0)
+                            page.Children.Add(Section(heading, Shelf(heading, suggested, item => MediaCards.Poster(Context, item, posterWidth)), suggested.Count));
+                    }
+                    break;
+                case HomeShelf.Genres:
+                    foreach (var row in LibraryPresentation.GenreRows(Visible(store.Catalog.Where(item => item.Kind is MediaKind.Movie or MediaKind.Series))))
+                    {
+                        page.Children.Add(Section(row.Title, Shelf(row.Title, row.Items, item => MediaCards.Poster(Context, item, posterWidth)), row.Items.Count));
+                    }
+                    break;
+                case HomeShelf.Favorites:
+                    var favorites = Visible(home.Favorites);
+                    if (favorites.Count > 0)
+                        page.Children.Add(Section("Favorites", Shelf("Favorites", favorites, item => MediaCards.Poster(Context, item, posterWidth)), favorites.Count));
+                    break;
+                case HomeShelf.Collections:
+                    if (home.Collections.Count > 0)
+                        page.Children.Add(Section("Collections", Shelf("Collections", home.Collections, c => MediaCards.Collection(Context, c)), home.Collections.Count));
+                    break;
+                case HomeShelf.RecentlyAdded:
+                    var recent = Visible(home.RecentlyAdded);
+                    if (recent.Count > 0)
+                        page.Children.Add(Section("Recently Added", Shelf("Recently Added", recent, item => MediaCards.Poster(Context, item, posterWidth)), recent.Count));
+                    break;
+            }
         }
-        // "Because You Watched …": the server's suggestions after the latest watched titles (2.11.0).
-        foreach (var rail in home.BecauseYouWatched ?? [])
-        {
-            var suggested = Visible([.. rail.Suggestions.Select(suggestion => suggestion.Item)]);
-            var heading = $"Because You Watched {rail.SourceTitle}";
-            if (suggested.Count > 0)
-                page.Children.Add(Section(heading, Shelf(heading, suggested, item => MediaCards.Poster(Context, item, posterWidth)), suggested.Count));
-        }
-        foreach (var row in LibraryPresentation.GenreRows(Visible(store.Catalog.Where(item => item.Kind is MediaKind.Movie or MediaKind.Series))))
-        {
-            page.Children.Add(Section(row.Title, Shelf(row.Title, row.Items, item => MediaCards.Poster(Context, item, posterWidth)), row.Items.Count));
-        }
-        var favorites = Visible(home.Favorites);
-        if (favorites.Count > 0)
-            page.Children.Add(Section("Favorites", Shelf("Favorites", favorites, item => MediaCards.Poster(Context, item, posterWidth)), favorites.Count));
-        if (home.Collections.Count > 0)
-            page.Children.Add(Section("Collections", Shelf("Collections", home.Collections, c => MediaCards.Collection(Context, c)), home.Collections.Count));
-        var recent = Visible(home.RecentlyAdded);
-        if (recent.Count > 0)
-            page.Children.Add(Section("Recently Added", Shelf("Recently Added", recent, item => MediaCards.Poster(Context, item, posterWidth)), recent.Count));
         return page;
     }
 

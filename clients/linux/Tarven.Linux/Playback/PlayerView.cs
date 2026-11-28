@@ -154,10 +154,10 @@ public sealed class PlayerView : UserControl, IDisposable
         playPause.Classes.Add("playerPrimary");
         previous = Control("IconPreviousTrack", "Previous Episode (P)", () => _ = controller.PreviousAsync());
         next = Control("IconNextTrack", "Next Episode (N)", () => _ = controller.NextAsync());
-        var back10 = Control("IconBackward", $"Back {controller.Preferences.SeekIntervalSeconds} Seconds", () => controller.SeekBy(forward: false), size: 22);
+        var back10 = Control("IconBackward", $"Back {controller.Preferences.SeekBackSeconds} Seconds", () => controller.SeekBy(forward: false), size: 22);
         var forward10 = Control("IconForward", $"Forward {controller.Preferences.SeekIntervalSeconds} Seconds", () => controller.SeekBy(forward: true), size: 22);
         // A circling arrow with the seconds in it, like the Mac's skip buttons.
-        back10.Content = SkipSymbol(forward: false, controller.Preferences.SeekIntervalSeconds);
+        back10.Content = SkipSymbol(forward: false, controller.Preferences.SeekBackSeconds);
         forward10.Content = SkipSymbol(forward: true, controller.Preferences.SeekIntervalSeconds);
         transport = Capsule(previous, back10, playPause, forward10, next);
         transport.HorizontalAlignment = HorizontalAlignment.Center;
@@ -302,8 +302,19 @@ public sealed class PlayerView : UserControl, IDisposable
         PointerPressed += (_, _) => { controller.NoteViewerInput(); ShowControls(); };
         KeyDown += OnKeyDown;
         if (window is not null) window.PropertyChanged += OnWindowChanged;
+        // Clicking the time right of the timeline shows what is left instead (Settings › Playback).
+        total.Cursor = new Cursor(StandardCursorType.Hand);
+        ToolTip.SetTip(total, "Show Time Left or Length");
+        total.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            controller.ToggleRemainingTime();
+            Update();
+        };
         AttachedToVisualTree += (_, _) =>
         {
+            // Settings › Playback › Open Player in Full Screen.
+            if (controller.Preferences.OpensFullScreen && window is not null && window.WindowState != WindowState.FullScreen) ToggleFullScreen();
             Focus();
             ShowControls();
             _ = sceneNotes.LoadAsync();
@@ -410,7 +421,7 @@ public sealed class PlayerView : UserControl, IDisposable
             updatingTimeline = false;
         }
         elapsed.Text = PlayerPolicy.TimeLabel(controller.Position);
-        total.Text = PlayerPolicy.TimeLabel(controller.Duration);
+        total.Text = PlayerPolicy.EndLabel(controller.Position, controller.Duration, controller.Preferences.ShowRemainingTime);
         endsAt.Text = PlayerPolicy.EndTimeLabel(controller.Position, controller.Duration, controller.Rate, DateTimeOffset.Now) ?? "";
         endsAt.IsVisible = endsAt.Text.Length > 0;
         upNext.IsVisible = controller.UpNext is not null;
@@ -799,7 +810,7 @@ public sealed class PlayerView : UserControl, IDisposable
         items.Add(new Separator());
         items.Add(SectionTitle("Volume Leveling"));
         foreach (var mode in Enum.GetValues<VolumeLeveling>())
-            items.Add(Choice(mode.ToString(), controller.Preferences.EffectiveLeveling == mode, () => _ = controller.SetVolumeLevelingAsync(mode)));
+            items.Add(Choice(mode.ToString(), controller.Leveling == mode, () => _ = controller.SetVolumeLevelingAsync(mode)));
         return items;
     }
 

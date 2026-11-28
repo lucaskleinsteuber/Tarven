@@ -147,6 +147,8 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         this.system = system ?? new NoPlaybackSystem();
         memory = new TrackMemory(settings, client.Library.Profile.User.Id);
         Preferences = PlaybackPreferences.Load(settings);
+        // In the night hours (Settings › Playback) titles play with Sleep leveling; the setting stays.
+        Leveling = Preferences.StartingLeveling(time.GetLocalNow().DateTime);
         rate = Preferences.DefaultRate;
         volume = Preferences.DefaultVolume;
     }
@@ -155,6 +157,17 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     public event Action? Closed;
 
     public PlaybackPreferences Preferences { get; private set; }
+
+    /// <summary>The Volume Leveling this player uses: the night hours' Sleep, the setting, or a choice made in the player.</summary>
+    public VolumeLeveling Leveling { get; private set; }
+
+    /// <summary>Switches the time right of the timeline between the length and what is left, and keeps the choice.</summary>
+    public void ToggleRemainingTime()
+    {
+        Preferences = PlaybackPreferences.Load(settings) with { ShowRemainingTime = !Preferences.ShowRemainingTime };
+        Preferences.Save(settings);
+        OnPropertyChanged(nameof(Preferences));
+    }
 
     public PlaybackDiagnostics Diagnostics { get; }
 
@@ -581,7 +594,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>Seeks by the seek interval (Settings › Playback), forward or back.</summary>
-    public void SeekBy(bool forward) => SeekTo(Position + (forward ? 1 : -1) * Preferences.SeekIntervalSeconds * 1000L);
+    public void SeekBy(bool forward) => SeekTo(Position + (forward ? Preferences.SeekIntervalSeconds : -Preferences.SeekBackSeconds) * 1000L);
 
     public void SeekTo(long milliseconds)
     {
@@ -647,7 +660,8 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     /// <summary>Reopen with the other compressor, preserving pause, speed and remembered tracks.</summary>
     public async Task SetVolumeLevelingAsync(VolumeLeveling mode)
     {
-        if (Preferences.EffectiveLeveling == mode) return;
+        if (Leveling == mode) return;
+        Leveling = mode;
         Preferences = Preferences with { VolumeLeveling = mode, NightMode = mode != VolumeLeveling.Off };
         Preferences.Save(settings);
         OnPropertyChanged(nameof(Preferences));
@@ -810,7 +824,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
                 quality = StreamingQualities.Effective(Preferences.StreamingQuality, client.Library.SupportsAdaptiveStreaming);
                 url = StreamingQualities.PlaybackUrl(quality, relay.Start());
             }
-            engine = engines.Create(Preferences.AudioProcessing, Preferences.Subtitles);
+            engine = engines.Create(new AudioProcessing(Preferences.DialogueBoost, Leveling), Preferences.Subtitles);
             OnPropertyChanged(nameof(Engine));
             engine.Changed += OnEngineChanged;
             engine.Finished += OnEngineFinished;
