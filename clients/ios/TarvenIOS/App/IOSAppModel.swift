@@ -7,7 +7,26 @@ final class IOSAppModel: ObservableObject {
   enum Phase { case connection, trust, pairing, setup, profiles, library }
   @Published private(set) var phase: Phase = .connection
   @Published private(set) var connection: IOSStoredConnection?
-  @Published private(set) var session: IOSProfileSession?
+  @Published private(set) var session: IOSProfileSession? {
+    didSet { if session?.user.id != oldValue?.user.id { reloadInterface() } }
+  }
+  /// Settings › Interface of the open profile on this device.
+  @Published private(set) var interface = IOSInterfacePreferences()
+  private let interfaceStore = IOSInterfacePreferencesStore()
+
+  private func reloadInterface() {
+    guard let server = connection?.serverID, let profile = session?.user.id else {
+      interface = IOSInterfacePreferences()
+      return
+    }
+    interface = interfaceStore.load(serverID: server, profileID: profile)
+  }
+
+  func saveInterface(_ value: IOSInterfacePreferences) {
+    interface = value.normalized
+    guard let server = connection?.serverID, let profile = session?.user.id else { return }
+    interfaceStore.save(interface, serverID: server, profileID: profile)
+  }
   @Published private(set) var inspected: IOSInspectedServer?
   /// The inspected server has no owner yet and can be set up here (setup-code-v1).
   @Published private(set) var inspectedNeedsSetup = false

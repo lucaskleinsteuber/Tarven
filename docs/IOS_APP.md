@@ -44,9 +44,15 @@ its screens are its own:
   the player; the subtitle menu's **Earlier** and **Later** move a title's subtitles by half a
   second, kept on this device for that title. Search offers this profile's last five searches
   while its field is empty.
-  Settings › Playback › Audio & Subtitles sets the default audio and subtitle languages (until
-  you choose tracks; a series keeps its own choice) and the subtitles' size and background (from
-  the next title). The lock screen and Control Center show the title with its poster, and play,
+  Settings › Playback › Audio & Subtitles sets the default audio and subtitle languages (18 to
+  choose from, until you choose tracks; a series keeps its own choice) and the subtitles' size (up
+  to Extra Large), background, color, edge and position (Raised sits above text in the picture;
+  all from the next title). Skip Back and Skip Forward have their own steps, **Show Time Left**
+  (or a tap on the time right of the timeline) shows what is left, and **Night Sound at Set
+  Hours** plays titles started in those hours with Sleep leveling while the setting stays.
+  **Settings › Interface** chooses the start screen, whether rows on Home show watched titles, the
+  poster size (iPad), which rows Home shows and in which order (**Customize Home**), and after how
+  many months untouched titles leave Continue Watching; all per profile on this device. The lock screen and Control Center show the title with its poster, and play,
   pause, skip, seek and the next episode work from there.
 - **Picture in Picture and AirPlay**: VLC can't hand its picture to either, so tapping one moves
   the title to Apple's player at the same position, over the server's live conversion

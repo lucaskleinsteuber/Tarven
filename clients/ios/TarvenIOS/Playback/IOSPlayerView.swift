@@ -36,7 +36,7 @@ struct IOSPlayerView: View {
         .iosBackCommand { controller.back() }
         .iosMoveCommand { direction in
           switch direction {
-          case .left where controller.canSeek: skip(by: -controller.seekInterval)
+          case .left where controller.canSeek: skip(by: -controller.seekBackInterval)
           case .right where controller.canSeek: skip(by: controller.seekInterval)
           default: controller.userInteracted()
           }
@@ -320,9 +320,10 @@ struct IOSPlayerView: View {
   private var transport: some View {
     HStack(spacing: 48) {
       transportButton(
-        "Back \(controller.seekInterval / 1_000) Seconds", symbol: skipSymbol("gobackward"),
+        "Back \(controller.seekBackInterval / 1_000) Seconds",
+        symbol: skipSymbol("gobackward", interval: controller.seekBackInterval),
         size: 26, id: "backward"
-      ) { controller.seek(by: -controller.seekInterval) }.disabled(!controller.canSeek)
+      ) { controller.seek(by: -controller.seekBackInterval) }.disabled(!controller.canSeek)
       Button {
         controller.togglePlayPause()
       } label: {
@@ -342,7 +343,8 @@ struct IOSPlayerView: View {
       .disabled(controller.isLoading).accessibilityIdentifier("player-play")
       .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
       transportButton(
-        "Forward \(controller.seekInterval / 1_000) Seconds", symbol: skipSymbol("goforward"),
+        "Forward \(controller.seekInterval / 1_000) Seconds",
+        symbol: skipSymbol("goforward", interval: controller.seekInterval),
         size: 26, id: "forward"
       ) { controller.seek(by: controller.seekInterval) }.disabled(!controller.canSeek)
     }
@@ -466,7 +468,7 @@ struct IOSPlayerView: View {
               IOSPlayerPolicy.timeLabel(
                 milliseconds: controller.scrubPosition ?? controller.position))
             Spacer()
-            Text(IOSPlayerPolicy.timeLabel(milliseconds: controller.duration))
+            endTimeButton
           }
           if let endsAt {
             Text(endsAt).accessibilityIdentifier("player-ends-at")
@@ -483,7 +485,7 @@ struct IOSPlayerView: View {
             Text(endsAt).accessibilityIdentifier("player-ends-at")
             Spacer()
           }
-          Text(IOSPlayerPolicy.timeLabel(milliseconds: controller.duration))
+          endTimeButton
         }
         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
       }
@@ -497,7 +499,7 @@ struct IOSPlayerView: View {
     .accessibilityAdjustableAction { direction in
       switch direction {
       case .increment: controller.seek(by: controller.seekInterval)
-      case .decrement: controller.seek(by: -controller.seekInterval)
+      case .decrement: controller.seek(by: -controller.seekBackInterval)
       @unknown default: break
       }
     }
@@ -1051,10 +1053,25 @@ struct IOSPlayerView: View {
     }
   }
 
+  /// The length, or what is left; a tap switches it and the choice is kept (Settings › Playback).
+  private var endTimeButton: some View {
+    Button {
+      controller.toggleRemainingTime()
+      controller.userInteracted()
+    } label: {
+      Text(
+        IOSHomeFilter.endLabel(
+          position: controller.scrubPosition ?? controller.position,
+          duration: controller.duration, remaining: controller.showsRemainingTime))
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("player-end-time")
+  }
+
   private func rateTitle(_ rate: Double) -> String { String(format: "%gx", rate) }
   /// The skip arrows show their seconds where SF Symbols has that number.
-  private func skipSymbol(_ base: String) -> String {
-    let seconds = controller.seekInterval / 1_000
+  private func skipSymbol(_ base: String, interval: Int64) -> String {
+    let seconds = interval / 1_000
     return [5, 10, 15, 30, 45, 60, 75, 90].contains(seconds) ? "\(base).\(seconds)" : base
   }
 

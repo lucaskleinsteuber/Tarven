@@ -289,6 +289,7 @@ struct IOSSettingsDestination: View {
     switch page {
     case .nameAndPicture: IOSNameAndPictureView()
     case .playback: IOSPlaybackSettingsView()
+    case .interface: IOSInterfaceSettingsView()
     case .profilePIN: IOSProfilePINView()
     case .history: IOSWatchHistoryView()
     case .statistics: IOSStatisticsView()

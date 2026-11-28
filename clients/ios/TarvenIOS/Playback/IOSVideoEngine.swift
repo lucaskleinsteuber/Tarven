@@ -95,7 +95,9 @@ final class IOSVideoEngine: IOSPlaybackEngine {
     player = Self.makePlayer(
       leveling: preferences.volumeLeveling,
       subtitles: IOSSubtitleAppearance.vlcOptions(
-        size: preferences.subtitleSize, background: preferences.subtitleBackground))
+        size: preferences.subtitleSize, background: preferences.subtitleBackground,
+        color: preferences.subtitleColor, edge: preferences.subtitleEdge,
+        position: preferences.subtitlePosition))
     let processing = AudioProcessing(
       dialogue: preferences.dialogueBoost, leveling: preferences.volumeLeveling)
     audioProcessingError = nil

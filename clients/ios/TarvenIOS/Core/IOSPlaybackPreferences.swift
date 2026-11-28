@@ -75,6 +75,18 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
   var defaultSubtitleLanguage = IOSPlaybackLanguage.off
   var subtitleSize: IOSSubtitleSize = .medium
   var subtitleBackground: IOSSubtitleBackground = .transparent
+  var subtitleColor: IOSSubtitleColor = .white
+  var subtitleEdge: IOSSubtitleEdge = .outline
+  var subtitlePosition: IOSSubtitlePosition = .bottom
+  /// Skip Back's own step; `seekInterval` is Skip Forward. Saved settings from before 28.11.2026
+  /// start from that one step.
+  var seekBackInterval = 10
+  /// The time right of the timeline shows what is left instead of the length.
+  var showRemainingTime = false
+  /// A title that starts in these hours plays with Sleep leveling; the setting itself stays.
+  var nightSoundAtHours = false
+  var nightSoundFrom = 22
+  var nightSoundUntil = 7
   /// Softens loud scenes and lifts quiet dialogue.
   var dialogueBoost: DialogueBoost = .off
   var volumeLeveling: VolumeLeveling = .off
@@ -105,6 +117,9 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
     value.cinemaTrailers = min(max(value.cinemaTrailers, 0), 3)
     value.controlsDelay = value.controlsDelay.isFinite ? min(max(value.controlsDelay, 1), 10) : 4
     value.seekInterval = min(max(value.seekInterval, 5), 60)
+    value.seekBackInterval = min(max(value.seekBackInterval, 5), 60)
+    value.nightSoundFrom = min(max(value.nightSoundFrom, 0), 23)
+    value.nightSoundUntil = min(max(value.nightSoundUntil, 0), 23)
     value.defaultAudioLanguage = IOSPlaybackLanguage.normalized(
       value.defaultAudioLanguage, fallback: IOSPlaybackLanguage.original)
     value.defaultSubtitleLanguage = IOSPlaybackLanguage.normalized(
@@ -127,6 +142,8 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
       cinemaTrailers, playSuggestionsAutomatically, showGoodNightOnSleepTimer
     case subtitleTrackChosen, defaultAudioLanguage, defaultSubtitleLanguage, subtitleSize,
       subtitleBackground
+    case subtitleColor, subtitleEdge, subtitlePosition, seekBackInterval, showRemainingTime,
+      nightSoundAtHours, nightSoundFrom, nightSoundUntil
   }
 
   init(from decoder: Decoder) throws {
@@ -172,6 +189,20 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
     subtitleBackground =
       (try? values.decodeIfPresent(IOSSubtitleBackground.self, forKey: .subtitleBackground))
       ?? .transparent
+    subtitleColor =
+      (try? values.decodeIfPresent(IOSSubtitleColor.self, forKey: .subtitleColor)) ?? .white
+    subtitleEdge =
+      (try? values.decodeIfPresent(IOSSubtitleEdge.self, forKey: .subtitleEdge)) ?? .outline
+    subtitlePosition =
+      (try? values.decodeIfPresent(IOSSubtitlePosition.self, forKey: .subtitlePosition)) ?? .bottom
+    seekBackInterval =
+      (try? values.decodeIfPresent(Int.self, forKey: .seekBackInterval)) ?? seekInterval
+    showRemainingTime =
+      (try? values.decodeIfPresent(Bool.self, forKey: .showRemainingTime)) ?? false
+    nightSoundAtHours =
+      (try? values.decodeIfPresent(Bool.self, forKey: .nightSoundAtHours)) ?? false
+    nightSoundFrom = (try? values.decodeIfPresent(Int.self, forKey: .nightSoundFrom)) ?? 22
+    nightSoundUntil = (try? values.decodeIfPresent(Int.self, forKey: .nightSoundUntil)) ?? 7
   }
 
   func encode(to encoder: Encoder) throws {
@@ -199,6 +230,14 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
     try values.encode(defaultSubtitleLanguage, forKey: .defaultSubtitleLanguage)
     try values.encode(subtitleSize, forKey: .subtitleSize)
     try values.encode(subtitleBackground, forKey: .subtitleBackground)
+    try values.encode(subtitleColor, forKey: .subtitleColor)
+    try values.encode(subtitleEdge, forKey: .subtitleEdge)
+    try values.encode(subtitlePosition, forKey: .subtitlePosition)
+    try values.encode(seekBackInterval, forKey: .seekBackInterval)
+    try values.encode(showRemainingTime, forKey: .showRemainingTime)
+    try values.encode(nightSoundAtHours, forKey: .nightSoundAtHours)
+    try values.encode(nightSoundFrom, forKey: .nightSoundFrom)
+    try values.encode(nightSoundUntil, forKey: .nightSoundUntil)
   }
 
   /// These preferences with a series' own track choices, where it has them.

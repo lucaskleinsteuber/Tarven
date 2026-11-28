@@ -27,9 +27,12 @@ final class IOSNowPlayingCoordinator {
     unregisterAll()
     self.controller = controller
     generation = UUID()
-    let interval = NSNumber(value: Double(controller.seekInterval) / 1_000)
-    commands.skipBackwardCommand.preferredIntervals = [interval]
-    commands.skipForwardCommand.preferredIntervals = [interval]
+    commands.skipBackwardCommand.preferredIntervals = [
+      NSNumber(value: Double(controller.seekBackInterval) / 1_000)
+    ]
+    commands.skipForwardCommand.preferredIntervals = [
+      NSNumber(value: Double(controller.seekInterval) / 1_000)
+    ]
     for command in IOSNowPlayingCommand.allCases {
       let remote = remoteCommand(command)
       let handler = IOSNowPlayingCallbacks.handler(
@@ -103,7 +106,7 @@ final class IOSNowPlayingCoordinator {
     case .play: if !controller.isPlaying { controller.togglePlayPause() }
     case .pause: if controller.isPlaying { controller.togglePlayPause() }
     case .toggle: controller.togglePlayPause()
-    case .skipBackward: controller.seek(by: -controller.seekInterval, revealControls: false)
+    case .skipBackward: controller.seek(by: -controller.seekBackInterval, revealControls: false)
     case .skipForward: controller.seek(by: controller.seekInterval, revealControls: false)
     case .changePosition:
       if let position { controller.seek(to: Int64(position * 1_000)) }

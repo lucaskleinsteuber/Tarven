@@ -10,6 +10,16 @@ struct IOSRootView: View {
   @StateObject private var securityAlerts = IOSSecurityAlertCenter()
 
   private var guide: IOSSetupGuide { model.setupGuide }
+
+  /// Settings › Interface › Start Screen.
+  private var startTab: IOSLibraryTab {
+    switch model.interface.startScreen {
+    case .home: .home
+    case .movies: .movies
+    case .shows: .shows
+    case .search: .search
+    }
+  }
   private var tabIndex: Binding<Int> {
     let order: [IOSLibraryTab] = [.home, .movies, .shows, .search, .profile]
     return Binding(
@@ -38,7 +48,7 @@ struct IOSRootView: View {
     ) { _ in
       introductionReplay = true
     }
-    .onChange(of: model.session?.sessionId) { _, _ in tab = .home }
+    .onChange(of: model.session?.sessionId) { _, _ in tab = startTab }
     .alert(
       "Playback Progress",
       isPresented: Binding(

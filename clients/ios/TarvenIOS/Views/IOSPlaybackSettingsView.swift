@@ -32,6 +32,22 @@ struct IOSPlaybackSettingsView: View {
         )
       }
       Section {
+        Toggle("Night Sound at Set Hours", isOn: $value.nightSoundAtHours)
+          .accessibilityIdentifier("settings-night-sound")
+        if value.nightSoundAtHours {
+          Picker("From", selection: $value.nightSoundFrom) {
+            ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+          }.accessibilityIdentifier("settings-night-sound-from")
+          Picker("Until", selection: $value.nightSoundUntil) {
+            ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+          }.accessibilityIdentifier("settings-night-sound-until")
+        }
+      } footer: {
+        Text(
+          "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is."
+        )
+      }
+      Section {
         Picker("Intros", selection: $value.introSkipping) {
           ForEach(IOSIntroSkipping.allCases) { Text($0.title).tag($0) }
         }.accessibilityIdentifier("settings-intros")
@@ -119,11 +135,20 @@ struct IOSPlaybackSettingsView: View {
         Picker("Subtitle Background", selection: $value.subtitleBackground) {
           ForEach(IOSSubtitleBackground.allCases) { Text($0.title).tag($0) }
         }.accessibilityIdentifier("settings-subtitle-background")
+        Picker("Subtitle Color", selection: $value.subtitleColor) {
+          ForEach(IOSSubtitleColor.allCases) { Text($0.title).tag($0) }
+        }.accessibilityIdentifier("settings-subtitle-color")
+        Picker("Subtitle Edge", selection: $value.subtitleEdge) {
+          ForEach(IOSSubtitleEdge.allCases) { Text($0.title).tag($0) }
+        }.accessibilityIdentifier("settings-subtitle-edge")
+        Picker("Subtitle Position", selection: $value.subtitlePosition) {
+          ForEach(IOSSubtitlePosition.allCases) { Text($0.title).tag($0) }
+        }.accessibilityIdentifier("settings-subtitle-position")
       } header: {
         Text("Audio & Subtitles")
       } footer: {
         Text(
-          "The default languages apply until you choose tracks in the player; a series keeps its own choice. Subtitle size and background apply from the next title you open."
+          "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title you open; Raised keeps subtitles clear of text in the picture."
         )
       }
       Section {
@@ -132,9 +157,14 @@ struct IOSPlaybackSettingsView: View {
             Text(rate == 1 ? "Normal" : String(format: "%gx", rate)).tag(rate)
           }
         }.accessibilityIdentifier("settings-rate")
-        Picker("Skip Forward and Back", selection: $value.seekInterval) {
-          ForEach([5, 10, 15, 30, 60], id: \.self) { Text("\($0) seconds").tag($0) }
+        Picker("Skip Back", selection: $value.seekBackInterval) {
+          ForEach([5, 10, 15, 30, 45, 60], id: \.self) { Text("\($0) seconds").tag($0) }
+        }.accessibilityIdentifier("settings-seek-back")
+        Picker("Skip Forward", selection: $value.seekInterval) {
+          ForEach([5, 10, 15, 30, 45, 60], id: \.self) { Text("\($0) seconds").tag($0) }
         }.accessibilityIdentifier("settings-seek")
+        Toggle("Show Time Left", isOn: $value.showRemainingTime)
+          .accessibilityIdentifier("settings-show-remaining-time")
         Picker("Hide Controls After", selection: $value.controlsDelay) {
           ForEach([2.0, 4, 6, 8], id: \.self) { Text("\(Int($0)) seconds").tag($0) }
         }.accessibilityIdentifier("settings-delay")

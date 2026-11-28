@@ -4,7 +4,7 @@ import Foundation
 /// sidebar and the chosen one shows beside it. Every page says in one line what it is for.
 enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   // You
-  case nameAndPicture, playback, profilePIN, history, statistics, wishes, downloads
+  case nameAndPicture, playback, interface, profilePIN, history, statistics, wishes, downloads
   // Server (owner and administrators)
   case library, metadata, people, security, server, power, updates
   // This device
@@ -29,7 +29,9 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
 
   var group: Group {
     switch self {
-    case .nameAndPicture, .playback, .profilePIN, .history, .statistics, .wishes, .downloads: .you
+    case .nameAndPicture, .playback, .interface, .profilePIN, .history, .statistics, .wishes,
+      .downloads:
+      .you
     case .library, .metadata, .people, .security, .server, .power, .updates: .server
     case .device, .about: .device
     case .connection: .connection
@@ -40,6 +42,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     switch self {
     case .nameAndPicture: "Name and Picture"
     case .playback: "Playback"
+    case .interface: "Interface"
     case .profilePIN: "Profile PIN"
     case .history: "Watch History"
     case .statistics: "Statistics"
@@ -62,6 +65,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     switch self {
     case .nameAndPicture: "person.crop.circle"
     case .playback: "play.rectangle"
+    case .interface: "rectangle.3.group"
     case .profilePIN: "lock"
     case .history: "clock.arrow.circlepath"
     case .statistics: "chart.bar"
@@ -85,6 +89,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     switch self {
     case .nameAndPicture: "How your profile appears"
     case .playback: "Subtitles, audio, quality and skipping"
+    case .interface: "Start screen, Home rows and posters"
     case .profilePIN: "Who can open your profile"
     case .history: "What you watched and when"
     case .statistics: "Your viewing in numbers"
