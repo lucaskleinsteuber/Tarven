@@ -28,6 +28,19 @@ the server computer (*Create Code*, or `tarven pair`) and type it on the device 
 not know it. Compare the fingerprint the browser shows with the one in the app, then continue.
 [Tarven in a web browser](WEB_APP.md) explains it per browser.
 
+## After the rename to Tarven
+
+**An Aurelia app says "GitHub answered with an error (301)".** Aurelia is now Tarven, and older
+Aurelia apps don't follow the moved update address. Install Tarven once by hand; it takes your
+settings over. [Tarven used to be Aurelia](RENAMED.md) explains it for every device.
+
+**The server is still called Aurelia.** Update it (`sudo aurelia update`); from 3.1.1 on a server
+with the old default name is called Tarven. A name you gave it yourself stays and can be changed in
+the server settings.
+
+**iPhone, iPad or Apple TV shows no server.** Tarven is a new app on these devices: connect it once
+with a code from the server computer, then delete Aurelia.
+
 ## The server
 
 **It went to sleep and does not wake up.** Wake-on-LAN must be allowed in the computer's firmware

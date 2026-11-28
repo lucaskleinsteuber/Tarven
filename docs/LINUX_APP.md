@@ -481,14 +481,16 @@ package; settings in the home folder stay.
 Additional package checks run on Linux with invented state and no media:
 
 ```bash
-scripts/test-linux-app-install.sh <package-directory>
+scripts/test-linux-app-install.sh <package-directory> [<aurelia-package-directory>]
 scripts/test-linux-app-flatpak.sh <bundle.flatpak> '<version> (<build>)'
 scripts/test-linux-app-startup.sh --expected-version '<version> (<build>)' --verify-instance
 ```
 
-The first installs, launches, reinstalls and removes the native packages in rootless Podman
-containers for Ubuntu, Fedora and Arch, checking preserved synthetic settings and the packaged
-server. The second uses a disposable Flatpak installation, a private D-Bus and hidden home
+The first installs, launches, reinstalls and removes the native packages in rootless Podman (or
+Docker) containers for Ubuntu, Fedora and Arch, checking preserved synthetic settings and the
+packaged server. Given the packages from before the rename (`aurelia-desktop`, 2.16.0) as well, it
+installs those first and then Tarven with the updater's commands, and checks that Tarven replaces
+the package and takes the settings folder over. The second uses a disposable Flatpak installation, a private D-Bus and hidden home
 contents, and verifies the actual bundle, runtime encoders, packaged server and window mapping
 under headless X11 and Wayland. The third checks the installed native app under the laptop's
 Wayland and X11 session, with isolated XDG directories and a private D-Bus; it also checks that a

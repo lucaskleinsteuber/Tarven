@@ -13,9 +13,12 @@ allowed='
   scripts/promote-release.sh
   scripts/test-linux-server-takeover.sh
   scripts/test-linux-server-install.sh
+  scripts/test-linux-app-install.sh
   docs/README.md
   docs/DOCKER.md
   docs/RENAMED.md
+  docs/TROUBLESHOOTING.md
+  docs/LINUX_APP.md
   README.md
   AGENTS.md
   CHANGELOG.md

@@ -1,8 +1,14 @@
 # Tarven used to be Aurelia
 
 Tarven was called Aurelia until Server 3.0.0, Mac 2.30.0, Linux 2.16.0, Apple TV 2.13.0 and
-iPhone & iPad 2.23.0. The name changed because many other products are called Aurelia. Your library, profiles, progress and
-favorites stay as they are. This page says what happens on each device.
+iPhone & iPad 2.23.0. The name changed because many other products are called Aurelia. Your
+library, profiles, progress and favorites stay as they are. This page says what happens on each
+device.
+
+**"GitHub answered with an error (301)"** in an Aurelia app's update check means the app looks for
+updates under the old address and doesn't follow the move. Install Tarven by hand once, as
+described below for the [Mac](#mac) and the [Linux app](#linux-app); after that, updates work as
+before.
 
 ## Server on Linux
 
@@ -14,7 +20,9 @@ update. The installer takes the Aurelia installation over in place:
   database `aurelia.db` becomes `tarven.db`; nothing is copied;
 - the services are now `tarven.service`, `tarven-autosleep.timer` and so on, with the same power
   saving, update channel and settings;
-- the command is `tarven`; `aurelia` keeps working as another name for it.
+- the command is `tarven`; `aurelia` keeps working as another name for it;
+- a server that still has the old default name "Aurelia" is called "Tarven" (from 3.1.1 on); a
+  name you chose stays.
 
 The one-line installer also still works under its old address and does the same.
 
@@ -29,7 +37,7 @@ Settings named `AURELIA_OWNER`, `AURELIA_SERVER_NAME` and `AURELIA_DEVICE_NAME` 
 ## Mac
 
 Tarven is a new app to macOS, so Aurelia's updater can't install it in Aurelia's place. Aurelia
-2.30.0 says so in Check for Updates once Tarven is out.
+2.30.0 says so in Check for Updates once Tarven is out; older versions show the 301 error above.
 
 1. Download Tarven from the [releases](https://github.com/lucaskleinsteuber/Tarven/releases)
    (`Tarven-<version>-<build>-macOS-arm64.dmg` for Apple silicon, `-x64` for Intel).
@@ -43,6 +51,12 @@ Tarven is a new app to macOS, so Aurelia's updater can't install it in Aurelia's
 Updates offer Tarven like any update (from Aurelia 2.16.0 on). The `tarven-desktop` package
 replaces `aurelia-desktop`; settings, the server connection and a server hosted on this PC come
 along. The Flatpak `org.tarven.Tarven` copies the Aurelia Flatpak's settings and then removes it.
+
+With an Aurelia version before 2.16.0, download the Tarven package for your distribution from the
+[releases](https://github.com/lucaskleinsteuber/Tarven/releases) and install it over Aurelia, for
+example `sudo apt install ./Tarven-Desktop-…-amd64.deb`, `sudo dnf install ./Tarven-Desktop-…-x86_64.rpm`
+or `sudo pacman -U Tarven-Desktop-…-x86_64.pkg.tar.zst` (answer yes when pacman asks to remove
+`aurelia-desktop`). Quit Aurelia first; Tarven takes its settings over when it starts.
 
 ## iPhone, iPad and Apple TV
 

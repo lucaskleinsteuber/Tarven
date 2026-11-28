@@ -1,15 +1,23 @@
 #!/bin/bash
 # Installs, launches without media under Xvfb, reinstalls and removes Tarven in disposable
 # Ubuntu, Fedora and Arch containers. Only synthetic settings are created. No host home,
-# server data, credentials or media are mounted. Run on Linux with rootless Podman:
-#   scripts/test-linux-app-install.sh <directory containing the deb, rpm and Arch packages>
+# server data, credentials or media are mounted. Run on Linux with rootless Podman or Docker:
+#   scripts/test-linux-app-install.sh <directory containing the deb, rpm and Arch packages> [<legacy directory>]
+# With a second directory holding the Aurelia packages from before the rename (aurelia-desktop), each
+# container installs Aurelia first, then Tarven with the commands the app's updater uses, and checks
+# that the Aurelia package is replaced and its settings folder is taken over on Tarven's first start.
 set -euo pipefail
 repository_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$repository_root/scripts/workspace-paths.sh"
 /bin/sh "$repository_root/scripts/prune-workspace.sh" || true
-[ "$(uname -s)" = Linux ] || { echo "Run this check on Linux with Podman." >&2; exit 1; }
-command -v podman >/dev/null || { echo "Podman is required." >&2; exit 1; }
+[ "$(uname -s)" = Linux ] || { echo "Run this check on Linux with Podman or Docker." >&2; exit 1; }
+if command -v podman >/dev/null; then container=(podman)
+elif command -v docker >/dev/null; then
+  container=(docker); docker info >/dev/null 2>&1 || container=(sudo -n docker)
+else echo "Podman or Docker is required." >&2; exit 1; fi
 packages=$(CDPATH= cd -- "${1:?Provide the Linux app package directory.}" && pwd)
+legacy_packages=''
+[ -z "${2:-}" ] || legacy_packages=$(CDPATH= cd -- "$2" && pwd)
 run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 results="$other_root/Test Results/LinuxAppInstall-$run_id"
 mkdir -p "$results"
@@ -25,14 +33,51 @@ for distribution in $distributions; do
   mapfile -t candidates < <(find "$packages" -maxdepth 1 -type f -name "$pattern")
   [ "${#candidates[@]}" = 1 ] || { echo "Expected exactly one $pattern package." >&2; exit 1; }
   package=${candidates[0]##*/}
-  echo "Testing $distribution with $image"
-  podman pull "$image" 2>&1 | tee "$results/$distribution-pull.log"
-  podman image inspect "$image" --format '{{.Id}} {{.Digest}}' > "$results/$distribution-image.txt"
-  podman run --rm --interactive \
-    --volume "$packages:/packages:ro" --env DISTRIBUTION="$distribution" --env PACKAGE="$package" \
+  legacy_package=''
+  legacy_volume=()
+  if [ -n "$legacy_packages" ]; then
+    mapfile -t candidates < <(find "$legacy_packages" -maxdepth 1 -type f -name "$pattern")
+    [ "${#candidates[@]}" = 1 ] || { echo "Expected exactly one legacy $pattern package." >&2; exit 1; }
+    legacy_package=${candidates[0]##*/}
+    legacy_volume=(--volume "$legacy_packages:/legacy:ro")
+  fi
+  echo "Testing $distribution with $image${legacy_package:+, updating from $legacy_package}"
+  "${container[@]}" pull "$image" 2>&1 | tee "$results/$distribution-pull.log"
+  "${container[@]}" image inspect "$image" --format '{{.Id}} {{.RepoDigests}}' > "$results/$distribution-image.txt"
+  "${container[@]}" run --rm --interactive \
+    --volume "$packages:/packages:ro" "${legacy_volume[@]}" --env DISTRIBUTION="$distribution" --env PACKAGE="$package" \
+    --env LEGACY_PACKAGE="$legacy_package" \
     "$image" bash -s <<'CONTAINER' 2>&1 | tee "$results/$distribution.log"
 set -euo pipefail
 package="/packages/$PACKAGE"
+if [ -n "$LEGACY_PACKAGE" ]; then
+  # Aurelia from before the rename first, with a settings folder of its own.
+  case "$DISTRIBUTION" in
+    ubuntu) export DEBIAN_FRONTEND=noninteractive; apt-get update -qq
+      apt-get install -y --no-install-recommends "/legacy/$LEGACY_PACKAGE" ;;
+    fedora) dnf install -y --setopt=install_weak_deps=False shadow-utils util-linux "/legacy/$LEGACY_PACKAGE" ;;
+    arch) pacman -Syu --noconfirm; pacman -S --needed --noconfirm shadow util-linux
+      pacman -U --noconfirm "/legacy/$LEGACY_PACKAGE" ;;
+  esac
+  test -x /usr/bin/aurelia-desktop
+  useradd --create-home --home-dir /tmp/tarven-package-user tarven-package-test
+  runuser -u tarven-package-test -- bash -c 'mkdir -p "$HOME/.config/aurelia-desktop" &&
+    printf "Synthetic settings preservation marker\n" > "$HOME/.config/aurelia-desktop/package-test-marker"'
+  # Tarven over it with the commands the app's updater runs (without pkexec).
+  case "$DISTRIBUTION" in
+    ubuntu) apt-get install -y "$package" ;;
+    fedora) dnf install -y "$package" ;;
+    arch) pacman -U --noconfirm --ask 4 "$package" ;;
+  esac
+  case "$DISTRIBUTION" in
+    ubuntu) ! dpkg -s aurelia-desktop >/dev/null 2>&1 || { echo "aurelia-desktop is still installed" >&2; exit 1; } ;;
+    fedora) ! rpm -q aurelia-desktop >/dev/null 2>&1 || { echo "aurelia-desktop is still installed" >&2; exit 1; } ;;
+    # tarven-desktop provides the old name, and pacman -Q answers for providers too.
+    arch) [ "$(pacman -Qq aurelia-desktop 2>/dev/null)" != aurelia-desktop ] || { echo "aurelia-desktop is still installed" >&2; exit 1; } ;;
+  esac
+  test ! -e /usr/bin/aurelia-desktop
+  echo "PASS: Tarven replaced the Aurelia package."
+fi
 case "$DISTRIBUTION" in
   ubuntu)
     export DEBIAN_FRONTEND=noninteractive
@@ -68,13 +113,15 @@ for module in ['libcompressor_plugin.so', 'libequalizer_plugin.so']:
     assert any(path.is_file() for root in ['/usr/lib', '/usr/lib64']
                for path in pathlib.Path(root).glob('**/vlc/plugins/audio_filter/' + module)), module
 PYTHON
-useradd --create-home --home-dir /tmp/tarven-package-user tarven-package-test
-runuser -u tarven-package-test -- bash -s <<'LAUNCH'
+id tarven-package-test >/dev/null 2>&1 || useradd --create-home --home-dir /tmp/tarven-package-user tarven-package-test
+runuser -u tarven-package-test --whitelist-environment=LEGACY_PACKAGE -- bash -s <<'LAUNCH'
 set -euo pipefail
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
 export XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
-mkdir -p "$XDG_CONFIG_HOME/tarven-desktop"
-printf 'Synthetic settings preservation marker\n' > "$XDG_CONFIG_HOME/tarven-desktop/package-test-marker"
+if [ -z "${LEGACY_PACKAGE:-}" ]; then
+  mkdir -p "$XDG_CONFIG_HOME/tarven-desktop"
+  printf 'Synthetic settings preservation marker\n' > "$XDG_CONFIG_HOME/tarven-desktop/package-test-marker"
+fi
 dbus-run-session -- bash -s <<'DESKTOP'
 set -euo pipefail
 Xvfb :91 -screen 0 1280x800x24 -nolisten tcp > "$HOME/xvfb.log" 2>&1 &
@@ -92,6 +139,11 @@ wait "$app_pid" || [ "$?" -eq 143 ]
 app_pid=''
 cat "$HOME/app.log"
 DESKTOP
+if [ -n "${LEGACY_PACKAGE:-}" ]; then
+  test "$(cat "$XDG_CONFIG_HOME/tarven-desktop/package-test-marker")" = 'Synthetic settings preservation marker'
+  test ! -e "$XDG_CONFIG_HOME/aurelia-desktop"
+  echo "PASS: Tarven took the Aurelia settings folder over on its first start."
+fi
 python3 - <<'SERVER'
 import json, os, pathlib, ssl, subprocess, time, urllib.request
 
