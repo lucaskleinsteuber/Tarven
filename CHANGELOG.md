@@ -84,6 +84,7 @@ versioned commit, so their skipped numbers are preserved.
 ### Fixed
 
 - Server: a server that still carries the old default name Aurelia is called Tarven after the update; a name you chose stays.
+- Server: updating a server taken over from Aurelia removes the old copies of its power-saving and Wake-on-LAN helpers from `/opt/tarven`.
 - Mac and Linux: "Aurelia Is Resting" appears only when connected to another computer's server that actually has power saving turned on, never for a server with power saving off or on the same computer, and leaves rest automatically as soon as the server is reachable or you click, type or return to Aurelia.
 - Server: live conversion and converted-download capabilities appear in the initial server summary whenever ffmpeg can encode video, full backups now include watchlists, downloaded subtitles, manual collection artwork, security and subtitle settings and OpenSubtitles keys, duplicate merges carry over scene notes, title grants, continue-watching state, manual segments and watchlist entries, and active playback takes priority over background ffmpeg and speech jobs.
 - Mac: Manage Media › Storage Locations keeps storage names, kinds and buttons on two readable rows instead of crushing text in narrow sheets, checkboxes in profile title selection keep their leading click area, hosting allows macOS logout and shutdown cleanly without holding idle sleep, sidecar subtitles stay scoped to the active load and re-attach on audio changes, and Aurelia Test uses its own server folder and ports.

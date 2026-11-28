@@ -228,6 +228,8 @@ install -m 0644 "$package_root/tarven.service" "$unit"
 install -m 0755 "$package_root/tarven-autosleep" "$install_root/tarven-autosleep"
 install -m 0644 "$package_root/tarven-sleep-settings" "$install_root/tarven-sleep-settings"
 install -m 0755 "$package_root/tarven-wake-on-lan" "$install_root/tarven-wake-on-lan"
+# The same helpers under their names from before the rename to Tarven, moved here with /opt/aurelia.
+rm -f "$install_root/aurelia-autosleep" "$install_root/aurelia-sleep-settings" "$install_root/aurelia-wake-on-lan"
 for sleep_unit in tarven-autosleep.service tarven-autosleep.timer tarven-wake-on-lan.service \
   tarven-start.socket tarven-start.service tarven-update-request.path tarven-update-request.service \
   tarven-update-check.timer tarven-update-check.service tarven-power-request.path \

@@ -60,6 +60,10 @@ id tarven >/dev/null || fail "no tarven user"
 [ "$(id -u tarven)" = "$uid" ] || fail "the service user changed its number"
 ! id aurelia >/dev/null 2>&1 || fail "the aurelia user is still there"
 [ ! -e /var/lib/aurelia ] && [ ! -e /opt/aurelia ] && [ ! -e /etc/aurelia ] || fail "an old folder is left"
+! compgen -G "/opt/tarven/aurelia-*" >/dev/null || fail "old helper scripts are left in /opt/tarven"
+if [ -f /var/lib/tarven/server-settings.json ]; then
+  ! grep -q '"serverName":"Aurelia"' /var/lib/tarven/server-settings.json || fail "the server is still called Aurelia"
+fi
 [ "$(cat /var/lib/tarven/synthetic-marker)" = synthetic ] || fail "the data folder was not taken over"
 [ "$(stat -c %U /var/lib/tarven/synthetic-marker)" = tarven ] || fail "the data lost its owner"
 [ "$(cat /etc/tarven/update-channel)" = beta ] || fail "the update channel was lost"
