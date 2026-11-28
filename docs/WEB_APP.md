@@ -79,7 +79,9 @@ with the Server Password when it asks. The rules live in
 3. The browser then shows the profiles. Profiles with a PIN ask for it in a PIN field: a
    computer types it on its keyboard, a phone or tablet shows its own number keyboard. The
    field shows only the digits typed, never how long the PIN is. **Forgot PIN?** says how to get
-   a new one.
+   a new one. **Start with this profile** makes this browser open that profile at its PIN by
+   itself, with **Choose Another Profile** beneath it; a server with a single profile starts with
+   it anyway, and Switch Profile always shows every profile.
 
 The browser then appears under *Signed-In Devices* on the Mac and can be signed out there.
 *Sign Out of This Browser* in the profile menu does the same from the browser.

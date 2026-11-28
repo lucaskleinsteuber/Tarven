@@ -140,7 +140,10 @@ server, enters the eight-digit pairing code (`POST /api/v1/auth/pair`) and every
 accepts only that key (`Api/ServerTransport.cs`). "Who's watching?" follows: profiles without a PIN
 open at once, others take a four- to eight-digit PIN, and a server whose profiles were never set up
 asks for its password and the owner's new PIN. A profile closes after its server-given expiry, at
-most twelve hours, and the sidebar's profile button switches profiles.
+most twelve hours, and the sidebar's profile button switches profiles. **Start with this
+profile** under the PIN (or a profile's right-click menu) opens that profile by itself on this PC
+(`Core/Flow/DefaultProfile.cs`, kept in the app's settings, one per server); a server with a single
+profile starts with it anyway, and Switch Profile always shows every profile.
 
 ## Library
 

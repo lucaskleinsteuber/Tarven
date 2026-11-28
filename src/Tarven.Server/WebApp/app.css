@@ -305,6 +305,8 @@ img { display: block; }
 }
 .pin-submit:disabled { opacity: 0.28; }
 .pin-layout .error-text { margin-top: 12px; font-size: 13px; }
+.pin-start-with { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; cursor: pointer; }
+.pin-start-with input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .shake { animation: shake 0.36s; }
 @keyframes shake {
   20% { transform: translateX(-8px); }

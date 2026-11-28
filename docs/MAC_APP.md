@@ -46,6 +46,13 @@ zsh scripts/build-mac-app-yourself.sh
 The developer's own builds use `TARVEN_MAC_ARCH=arm64 zsh scripts/build-macos-release.sh` (or
 `x64`); [Building and verification](TRANSPORT_TESTING.md) lists every check.
 
+## Who's watching?
+
+Tick **Start with this profile** under a profile's PIN (or right-click a profile) and Tarven opens
+it by itself on this Mac: it starts at that profile's PIN, with **Choose Another Profile** beneath
+it. A server with a single profile starts with it anyway. After **Switch Profile** every profile is
+shown. The choice is kept on this Mac only, one profile per server.
+
 ## Hosting on the Mac
 
 With **Set Up This Mac** the server runs in a separate helper, *Tarven Server Host*, so the

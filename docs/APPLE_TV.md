@@ -47,6 +47,11 @@ third installs it. Reinstalling later replaces only the app; its server connecti
    (on a Linux server: `tarven pair`) and type the 8-digit code on the Apple TV.
 4. Choose your profile and enter its PIN.
 
+**Start with This Profile** under the PIN (or press and hold a profile) makes this Apple TV open
+that profile by itself: it starts at its PIN, with **Choose Another Profile** beneath it. A profile
+without a PIN, such as a children's profile, opens at once. A server with a single profile starts
+with it anyway; after Switch Profile every profile is shown.
+
 Settings › Playback › **Streaming Quality** (shown when the server offers adaptive streaming)
 plays the server's live conversion in the quality the connection carries instead of the original
 file, for a slow network. Original stays the default.

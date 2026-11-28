@@ -117,6 +117,12 @@ final class ProfileAndNotesUITests: XCTestCase {
       let app = profileApp()
       app.launchEnvironment["TARVEN_PROFILE_LAYOUT_UI_TESTS"] = fixture
       app.launch()
+      if fixture == "single" {
+        // A server's only profile opens by itself; Choose Another Profile shows the row.
+        let another = app.buttons["profile-choose-another"]
+        XCTAssertTrue(another.waitForExistence(timeout: 8))
+        another.click()
+      }
       let owner = app.buttons["watching-profile-70000000-0000-0000-0000-000000000001"]
       XCTAssertTrue(owner.waitForExistence(timeout: 8))
       assertCenteredProfileRows(app)

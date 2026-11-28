@@ -469,6 +469,27 @@ function showProfilesError(error) {
   )));
 }
 
+const STARTING_PROFILE_KEY = "tarven.defaultProfiles";
+// "Who’s watching?" opens the profile this browser starts with once per visit, never after Switch Profile.
+let startingProfileOffered = false;
+
+function startingProfileIds() {
+  try {
+    const saved = JSON.parse(safeStorage()?.getItem(STARTING_PROFILE_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function setStartingProfile(profile, isDefault, profiles) {
+  const ids = logic.choosingStartingProfile(profile, isDefault, profiles, startingProfileIds());
+  try {
+    if (ids.length) safeStorage()?.setItem(STARTING_PROFILE_KEY, JSON.stringify(ids));
+    else safeStorage()?.removeItem(STARTING_PROFILE_KEY);
+  } catch { /* Kept for this visit only. */ }
+}
+
 async function showProfiles(note) {
   catalog.close();
   settings.closeEditors();
@@ -489,12 +510,17 @@ async function showProfiles(note) {
   }
   if (token !== state.renderToken) return;
   const firstPin = picker.managementSetupRequired;
+  if (!startingProfileOffered && !firstPin && !note) {
+    startingProfileOffered = true;
+    const starting = logic.startingProfile(picker.profiles, startingProfileIds());
+    if (starting) return chooseProfile(starting, picker.profiles);
+  }
   const list = h("div", { class: "profile-grid" }, picker.profiles.map((profile) => {
     // Screen time closes a children's profile until its wake time ("Good night · back at 07:00").
     const asleep = closedLabel(profile);
     return h("button", { class: `profile-entry${asleep ? " asleep" : ""}`,
       onclick: () => asleep ? showProfiles(`${profile.name} is asleep. Tarven opens again at ${clockTime(profile.closedUntil)}.`)
-        : firstPin && profile.role === "owner" ? showFirstPin(profile) : chooseProfile(profile) },
+        : firstPin && profile.role === "owner" ? showFirstPin(profile) : chooseProfile(profile, picker.profiles) },
       profilePicture(profile, "large"),
       h("span", { class: "profile-name" }, profile.name, asleep ? icon("moonFill", { size: 14, label: "Good night" })
         : profile.pinProtectionEnabled ? icon("lock", { size: 14, label: "PIN protected" }) : null),
@@ -575,10 +601,10 @@ function updateProfile(user) {
   renderRoute({ quiet: true });
 }
 
-async function chooseProfile(profile) {
+async function chooseProfile(profile, profiles = [profile]) {
   if (profile.needsPinSetup) return showProfiles(`${profile.name} needs a PIN first. Set it up in Tarven on the Mac.`);
   if (!profile.pinProtectionEnabled) return unlock(profile, null).catch((error) => showProfiles(error.message));
-  showPin(profile);
+  showPin(profile, profiles);
 }
 
 async function unlock(profile, pin) {
@@ -592,7 +618,7 @@ async function unlock(profile, pin) {
   }
 }
 
-function showPin(profile) {
+function showPin(profile, profiles = [profile]) {
   state.renderToken += 1;
   let busy = false;
   // A real field: a computer's keyboard types into it, and a phone or tablet shows its own
@@ -663,7 +689,12 @@ function showPin(profile) {
     message,
     h("button", { class: "link-button", type: "button", onclick: () => openSheet({
       symbol: "lock", title: "Forgot PIN?", subtitle: logic.forgotPinMessage(profile.role), primary: "OK", cancel: null,
-    }) }, "Forgot PIN?"))));
+    }) }, "Forgot PIN?"),
+    h("label", { class: "pin-start-with muted", title: "Open this profile by itself when Tarven opens in this browser" },
+      h("input", { type: "checkbox", checked: startingProfileIds().includes(profile.id),
+        onchange: (event) => setStartingProfile(profile, event.target.checked, profiles) }),
+      "Start with this profile"),
+    h("button", { class: "link-button", type: "button", onclick: () => showProfiles() }, "Choose Another Profile"))));
   field.focus();
 }
 
@@ -802,6 +833,7 @@ async function signOut() {
 }
 
 async function switchProfile() {
+  startingProfileOffered = true;
   scrollMemory.clear();
   settings.closeEditors();
   stopSync();

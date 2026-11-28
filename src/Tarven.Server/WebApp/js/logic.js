@@ -18,6 +18,28 @@ export function forgotPinMessage(role) {
     : "Ask the server owner to set a new PIN for this profile in Settings › Profiles and Devices.";
 }
 
+/**
+ * "Start with this profile", as in the apps: the profile this browser opens by itself, so "Who’s
+ * watching?" goes straight to its PIN. A server with a single profile starts with it without being
+ * asked. `chosen` holds at most one profile of each server (a profile's ID belongs to one server).
+ */
+export function startingProfile(profiles, chosen) {
+  const list = Array.isArray(profiles) ? profiles : [];
+  const ids = Array.isArray(chosen) ? chosen : [];
+  const canStart = (profile) => !profile.needsPinSetup && !profile.closedUntil;
+  const picked = list.find((profile) => ids.includes(profile.id));
+  if (picked) return canStart(picked) ? picked : null;
+  return list.length === 1 && canStart(list[0]) ? list[0] : null;
+}
+
+/** The new list after turning "Start with this profile" on or off for one profile. */
+export function choosingStartingProfile(profile, isDefault, profiles, chosen) {
+  const sameServer = new Set([...(profiles ?? []).map((item) => item.id), profile.id]);
+  const kept = (Array.isArray(chosen) ? chosen : []).filter((id) => typeof id === "string" && !sameServer.has(id));
+  if (isDefault) kept.unshift(profile.id);
+  return kept.slice(0, 16);
+}
+
 /** Matches the server's owner-only settings and full-library storage policy. */
 export function managementPermissions(profile) {
   const owner = profile?.role === "owner";

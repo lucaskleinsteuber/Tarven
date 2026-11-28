@@ -9,6 +9,7 @@ struct ProfilePickerView: View {
   @State private var confirmation = ""
   @State private var recoveringOwner = false
   @State private var showingRecoveryHelp = false
+  @State private var defaultProfileIDs = DefaultProfile.chosen()
   @State private var validationError: String?
   @State private var unlockTask: Task<Void, Never>?
   @State private var unlockAttempt = UUID()
@@ -61,7 +62,11 @@ struct ProfilePickerView: View {
     #if DEBUG
       .onReceive(AuditRenderSignals.chooseProfile) { choice = $0 }
     #endif
-    .task { await reloadProfilesIfSafe() }
+    .task {
+      await reloadProfilesIfSafe()
+      offerStartingProfile()
+    }
+    .onChange(of: model.watchingProfiles) { _, _ in offerStartingProfile() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await reloadProfilesIfSafe() } }
     }
@@ -138,7 +143,40 @@ struct ProfilePickerView: View {
               ? "PIN setup required" : (profile.pinProtectionEnabled ? "PIN protected" : "No PIN"))
         )
         .accessibilityIdentifier("watching-profile-\(profile.id.uuidString)")
+        .contextMenu { startWithToggle(profile) }
       }
+    }
+  }
+
+  /// "Start with This Profile": this Mac opens the profile by itself when Tarven starts.
+  private func startWithToggle(_ profile: WatchingProfile) -> some View {
+    Toggle(
+      "Start with This Profile",
+      isOn: Binding(
+        get: { defaultProfileIDs.contains(profile.id) },
+        set: { setDefault(profile, $0) }))
+  }
+
+  private func setDefault(_ profile: WatchingProfile, _ isDefault: Bool) {
+    DefaultProfile.set(profile, isDefault: isDefault, among: model.watchingProfiles)
+    defaultProfileIDs = DefaultProfile.chosen()
+  }
+
+  /// When Tarven starts, go straight to the chosen profile (or the only one).
+  private func offerStartingProfile() {
+    guard !model.startingProfileOffered, choice == nil, !recoveringOwner,
+      !model.managementSetupRequired, !isSubmitting, model.connectionStatus == nil,
+      !model.watchingProfiles.isEmpty
+    else { return }
+    model.startingProfileOffered = true
+    guard
+      let profile = DefaultProfile.starting(
+        in: model.watchingProfiles, chosen: DefaultProfile.chosen())
+    else { return }
+    if profile.pinProtectionEnabled {
+      choice = profile
+    } else {
+      startUnlock(profile, submittedPIN: "")
     }
   }
 
@@ -210,6 +248,17 @@ struct ProfilePickerView: View {
             Text(ProfilePIN.forgotPinMessage(owner: choice.role == .owner))
           }
       }
+      VStack(spacing: 10) {
+        startWithToggle(choice)
+          .toggleStyle(.checkbox).font(.callout)
+          .help("Open this profile by itself when Tarven starts on this Mac")
+          .accessibilityIdentifier("profile-start-with")
+        Button("Choose Another Profile") { returnToProfiles() }
+          .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
+          .disabled(isSubmitting)
+          .accessibilityIdentifier("profile-choose-another")
+      }
+      .padding(.top, 6)
     }
     .task(id: choice.id) {
       await Task.yield()

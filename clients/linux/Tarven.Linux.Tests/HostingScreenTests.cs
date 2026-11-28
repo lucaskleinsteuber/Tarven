@@ -189,7 +189,9 @@ public sealed class HostingScreenTests
     {
         var host = new ScriptedHost(LocalServerState.Running);
         var window = Show(host, FakeLibrary.Create(pictures: false), new MemoryCredentialStore { Server = Saved() });
-        Click(Visible<Button>(window).Single(b => AutomationProperties.GetName(b) == "Lucas"));
+        // The server's only profile opens by itself: its PIN is asked at once.
+        Assert.True(Shows(window, "Enter your PIN"));
+        Assert.True(Shows(window, "Choose Another Profile"));
         Click(Button(window, "Forgot PIN?"));
         Assert.Equal(HostPhase.ResetPin, window.Hosting?.Phase);
         Assert.True(Shows(window, "Reset Owner PIN"));

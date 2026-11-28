@@ -45,6 +45,8 @@ final class AppModel: ObservableObject {
   private var activationObservation: AnyCancellable?
   @Published private(set) var deviceConnection: StoredServerProfile?
   @Published private(set) var watchingProfiles: [WatchingProfile] = []
+  /// "Who's watching?" opens the profile this Mac starts with only once, never after Switch Profile.
+  var startingProfileOffered = false
   @Published private(set) var managementSetupRequired = false
   @Published private(set) var profileSelectionError: String?
   @Published private(set) var isSelectingProfile = false
@@ -3688,6 +3690,7 @@ final class AppModel: ObservableObject {
 
   func switchWatchingProfile() async {
     guard let device = deviceConnection, !isSelectingProfile else { return }
+    startingProfileOffered = true
     let expected = UUID()
     isSelectingProfile = true
     isSwitchingProfile = true

@@ -22,6 +22,9 @@ final class TVAppModel: ObservableObject {
   /// it by opening Tarven, and this device doesn't try to wake it.
   var savedServerAppHost: String? { connection.flatMap { TVWakeOnLan.appHost(for: $0.serverID) } }
   @Published var selectedProfile: TVWatchingProfile?
+  /// "Who's watching?" opens the profile this Apple TV starts with only once, never after Switch Profile.
+  private var startingProfileOffered = false
+  @Published private(set) var defaultProfileIDs = TVDefaultProfile.chosen()
   /// Counts rejected PINs, so the entry clears and shakes even when the message repeats.
   @Published private(set) var pinRejections = 0
   @Published private(set) var detailRefresh = UUID()
@@ -411,6 +414,26 @@ final class TVAppModel: ObservableObject {
     }
   }
 
+  /// "Start with This Profile": this Apple TV opens the profile by itself when Tarven starts.
+  func setDefaultProfile(_ profile: TVWatchingProfile, _ isDefault: Bool) {
+    TVDefaultProfile.set(profile, isDefault: isDefault, among: profiles)
+    defaultProfileIDs = TVDefaultProfile.chosen()
+  }
+
+  private func offerStartingProfile() {
+    guard !startingProfileOffered, session == nil, selectedProfile == nil else { return }
+    startingProfileOffered = true
+    guard let profile = TVDefaultProfile.starting(in: profiles, chosen: defaultProfileIDs) else {
+      return
+    }
+    if profile.pinProtectionEnabled {
+      selectedProfile = profile
+    } else {
+      // Opens once the profile list's own work has finished.
+      Task { [weak self] in self?.openProfile(profile) }
+    }
+  }
+
   func cancelProfileSelection() {
     retireWork()
     selectedProfile = nil
@@ -418,6 +441,7 @@ final class TVAppModel: ObservableObject {
   }
 
   func switchProfile() async {
+    startingProfileOffered = true
     let old = client
     retireWork()
     clearPersonalState()
@@ -629,6 +653,7 @@ final class TVAppModel: ObservableObject {
     error = nil
     phase = .profiles
     browser.stop()
+    offerStartingProfile()
   }
 
   private func validate(_ capabilities: TVCapabilities) throws {

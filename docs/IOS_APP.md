@@ -26,6 +26,9 @@ its screens are its own:
   and people pages work like on the Apple TV.
   Forgot PIN? explains who can reset it (the owner on the server computer with the Server
   Password, everyone else through the owner); this screen never resets a PIN itself.
+  **Start with this profile** under the PIN (or touch and hold a profile) opens that profile by
+  itself on this device, at its PIN with **Choose Another Profile** beneath it; a server with a
+  single profile starts with it anyway, and Switch Profile always shows every profile.
 - **Reads the app makes by itself** (refreshing after a change elsewhere, polling scans, wishes
   and devices) carry `X-Tarven-Background: 1`, so they don't count as use and a server can still
   rest. Changes and pages the person opens always count.

@@ -598,3 +598,25 @@ test("Forgot PIN? sends the owner to the server's computer and everyone else to 
   assert.match(logic.forgotPinMessage("administrator"), /Ask the server owner/);
   assert.match(logic.forgotPinMessage(undefined), /Ask the server owner/);
 });
+
+test("the browser starts with the chosen profile or the only one", () => {
+  const anna = { id: "a", name: "Anna" };
+  const ben = { id: "b", name: "Ben" };
+  assert.equal(logic.startingProfile([anna, ben], []), null);
+  assert.equal(logic.startingProfile([anna, ben], ["b"]), ben);
+  assert.equal(logic.startingProfile([anna], []), anna);
+  assert.equal(logic.startingProfile([anna, ben], ["another server"]), null);
+  assert.equal(logic.startingProfile([{ ...anna, closedUntil: "2026-11-29T07:00:00Z" }, ben], ["a"]), null);
+  assert.equal(logic.startingProfile([{ ...anna, needsPinSetup: true }], []), null);
+  assert.equal(logic.startingProfile(undefined, undefined), null);
+});
+
+test("each server keeps one starting profile in the browser", () => {
+  const anna = { id: "a" };
+  const ben = { id: "b" };
+  let chosen = logic.choosingStartingProfile(anna, true, [anna, ben], ["other"]);
+  assert.deepEqual(chosen, ["a", "other"]);
+  chosen = logic.choosingStartingProfile(ben, true, [anna, ben], chosen);
+  assert.deepEqual(chosen, ["b", "other"]);
+  assert.deepEqual(logic.choosingStartingProfile(ben, false, [anna, ben], chosen), ["other"]);
+});

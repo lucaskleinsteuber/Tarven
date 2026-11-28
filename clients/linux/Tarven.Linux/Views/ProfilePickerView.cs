@@ -238,8 +238,19 @@ public sealed class ProfilePickerView : UserControl
             };
             AutomationProperties.SetName(button, profile.Name);
             button.Click += async (_, _) => await model.ChooseAsync(profile);
+            button.ContextMenu = StartWithMenu(profile);
             grid.Children.Add(button);
         }
+    }
+
+    /// <summary>"Start with This Profile": this PC opens the profile by itself when Tarven starts.</summary>
+    private ContextMenu StartWithMenu(WatchingProfile profile)
+    {
+        var item = new MenuItem { Header = "Start with This Profile", ToggleType = MenuItemToggleType.CheckBox };
+        var menu = new ContextMenu { Items = { item } };
+        menu.Opening += (_, _) => item.IsChecked = model.IsDefault(profile);
+        item.Click += (_, _) => model.SetDefault(profile, !model.IsDefault(profile));
+        return menu;
     }
 
     private void BuildPinEntry(WatchingProfile profile)
@@ -291,6 +302,19 @@ public sealed class ProfilePickerView : UserControl
             pinEntry.Children.Add(forgot);
             pinEntry.Children.Add(help);
         }
+        var startWith = new CheckBox
+        {
+            Content = "Start with this profile",
+            IsChecked = model.IsDefault(profile),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+        ToolTip.SetTip(startWith, "Open this profile by itself when Tarven starts on this PC");
+        startWith.IsCheckedChanged += (_, _) => model.SetDefault(profile, startWith.IsChecked == true);
+        var another = new Button { Content = "Choose Another Profile", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
+        another.Click += (_, _) => model.CancelPin();
+        pinEntry.Children.Add(startWith);
+        pinEntry.Children.Add(another);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => pin.Focus());
     }
 

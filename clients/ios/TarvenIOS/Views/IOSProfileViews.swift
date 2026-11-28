@@ -42,6 +42,13 @@ struct IOSProfilesView: View {
             // Screen time closes a children's profile until its wake time.
             .disabled(model.isBusy || profile.needsPinSetup || profile.closedUntil != nil)
             .opacity(profile.needsPinSetup || profile.closedUntil != nil ? 0.5 : 1)
+            .contextMenu {
+              Toggle(
+                "Start with This Profile",
+                isOn: Binding(
+                  get: { model.defaultProfileIDs.contains(profile.id) },
+                  set: { model.setDefaultProfile(profile, $0) }))
+            }
             .accessibilityIdentifier("profile-\(profile.id)")
             .accessibilityLabel(profile.name)
             .accessibilityValue(
@@ -380,6 +387,22 @@ struct IOSPINView: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityIdentifier("profile-forgot-pin")
+      Toggle(
+        "Start with this profile",
+        isOn: Binding(
+          get: { model.defaultProfileIDs.contains(profile.id) },
+          set: { model.setDefaultProfile(profile, $0) })
+      )
+      .font(.subheadline)
+      .tint(.accentColor)
+      .accessibilityHint("Opens this profile by itself when Tarven starts on this device")
+      .accessibilityIdentifier("profile-start-with")
+      Button("Choose Another Profile") { model.cancelProfileSelection() }
+        .font(.subheadline)
+        .tint(.white.opacity(0.8))
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("profile-choose-another")
     }
     .frame(maxWidth: 300)
   }

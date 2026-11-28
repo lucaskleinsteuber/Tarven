@@ -88,6 +88,15 @@ public sealed class ProfilePickerModel : ObservableObject
             NeedsSetup = response.ManagementSetupRequired;
             Profiles.Clear();
             foreach (var profile in response.Profiles) Profiles.Add(profile);
+            if (!NeedsSetup && !session.StartingProfileOffered && Selected is null)
+            {
+                session.StartingProfileOffered = true;
+                if (DefaultProfile.Starting(Profiles, DefaultProfile.Chosen(session.Preferences.Store)) is { } starting)
+                {
+                    IsLoading = false;
+                    await ChooseAsync(starting);
+                }
+            }
         }
         catch (TarvenApiException failure)
         {
@@ -126,6 +135,12 @@ public sealed class ProfilePickerModel : ObservableObject
         }
         await UnlockAsync(profile, null);
     }
+
+    /// <summary>Whether this PC opens the profile by itself when Tarven starts.</summary>
+    public bool IsDefault(WatchingProfile profile) => DefaultProfile.Chosen(session.Preferences.Store).Contains(profile.Id);
+
+    public void SetDefault(WatchingProfile profile, bool isDefault) =>
+        DefaultProfile.Set(session.Preferences.Store, profile, isDefault, Profiles);
 
     public Task SubmitPinAsync() => Selected is { } profile && ProfilePin.IsValid(Pin) ? UnlockAsync(profile, Pin) : Task.CompletedTask;
 

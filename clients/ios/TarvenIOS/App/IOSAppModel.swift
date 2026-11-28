@@ -23,6 +23,9 @@ final class IOSAppModel: ObservableObject {
   /// it by opening Tarven, and this device doesn't try to wake it.
   var savedServerAppHost: String? { connection.flatMap { IOSWakeOnLan.appHost(for: $0.serverID) } }
   @Published var selectedProfile: IOSWatchingProfile?
+  /// "Who's watching?" opens the profile this device starts with only once, never after Switch Profile.
+  private var startingProfileOffered = false
+  @Published private(set) var defaultProfileIDs = IOSDefaultProfile.chosen()
   /// Counts rejected PINs, so the entry clears and shakes even when the message repeats.
   @Published private(set) var pinRejections = 0
   @Published private(set) var detailRefresh = UUID()
@@ -587,6 +590,26 @@ final class IOSAppModel: ObservableObject {
     }
   }
 
+  /// "Start with This Profile": this device opens the profile by itself when Tarven starts.
+  func setDefaultProfile(_ profile: IOSWatchingProfile, _ isDefault: Bool) {
+    IOSDefaultProfile.set(profile, isDefault: isDefault, among: profiles)
+    defaultProfileIDs = IOSDefaultProfile.chosen()
+  }
+
+  private func offerStartingProfile() {
+    guard !startingProfileOffered, session == nil, selectedProfile == nil else { return }
+    startingProfileOffered = true
+    guard let profile = IOSDefaultProfile.starting(in: profiles, chosen: defaultProfileIDs) else {
+      return
+    }
+    if profile.pinProtectionEnabled {
+      selectedProfile = profile
+    } else {
+      // Opens once the profile list's own work has finished.
+      Task { [weak self] in self?.openProfile(profile) }
+    }
+  }
+
   func cancelProfileSelection() {
     retireWork()
     selectedProfile = nil
@@ -594,6 +617,7 @@ final class IOSAppModel: ObservableObject {
   }
 
   func switchProfile() async {
+    startingProfileOffered = true
     let old = client
     retireWork()
     clearPersonalState()
@@ -813,6 +837,7 @@ final class IOSAppModel: ObservableObject {
     error = nil
     phase = .profiles
     browser.stop()
+    offerStartingProfile()
   }
 
   private func validate(_ capabilities: IOSCapabilities) throws {

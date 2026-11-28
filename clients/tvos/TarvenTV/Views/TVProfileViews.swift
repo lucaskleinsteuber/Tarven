@@ -35,6 +35,16 @@ struct TVProfilesView: View {
           // Screen time closes a children's profile until its wake time.
           .disabled(model.isBusy || profile.needsPinSetup || profile.closedUntil != nil)
           .opacity(profile.closedUntil != nil ? 0.5 : 1)
+          .contextMenu {
+            let isDefault = model.defaultProfileIDs.contains(profile.id)
+            Button {
+              model.setDefaultProfile(profile, !isDefault)
+            } label: {
+              Label(
+                isDefault ? "Don’t Start with This Profile" : "Start with This Profile",
+                systemImage: isDefault ? "checkmark.circle.fill" : "circle")
+            }
+          }
           .accessibilityIdentifier("profile-\(profile.id)")
           .accessibilityLabel(profile.name)
           .accessibilityValue(
@@ -331,6 +341,20 @@ struct TVPINView: View {
         Button("Forgot PIN?") { showingRecovery = true }
           .buttonStyle(TVButtonStyle())
           .accessibilityIdentifier("profile-forgot-pin")
+        let isDefault = model.defaultProfileIDs.contains(profile.id)
+        Button {
+          model.setDefaultProfile(profile, !isDefault)
+        } label: {
+          Label(
+            "Start with This Profile",
+            systemImage: isDefault ? "checkmark.circle.fill" : "circle")
+        }
+        .buttonStyle(TVButtonStyle())
+        .accessibilityValue(isDefault ? "On" : "Off")
+        .accessibilityIdentifier("profile-start-with")
+        Button("Choose Another Profile") { model.cancelProfileSelection() }
+          .buttonStyle(TVButtonStyle())
+          .accessibilityIdentifier("profile-choose-another")
       }
       .frame(width: 560)
       Grid(horizontalSpacing: 28, verticalSpacing: 26) {

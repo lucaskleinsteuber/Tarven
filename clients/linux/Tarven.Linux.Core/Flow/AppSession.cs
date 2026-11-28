@@ -390,9 +390,13 @@ public sealed class AppSession : ObservableObject
         if (saved is not null) ServerForgotten?.Invoke(saved.ServerId);
     }
 
+    /// <summary>"Who's watching?" opens the profile this PC starts with only once, never after Switch Profile.</summary>
+    public bool StartingProfileOffered { get; set; }
+
     /// <summary>Ends the open profile on the server and returns to "Who's watching?".</summary>
     public async Task SwitchProfileAsync()
     {
+        StartingProfileOffered = true;
         CancelNetworkConfirmation();
         await EndProfileAsync();
         flow.Show(AppScreen.ProfilePicker);
