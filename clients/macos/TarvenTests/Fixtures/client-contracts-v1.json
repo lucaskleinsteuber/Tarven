@@ -86,7 +86,9 @@
       "power-now-v1",
       "file-checks-v1",
       "people-v1",
-      "setup-code-v1"
+      "setup-code-v1",
+      "subtitle-translation-v1",
+      "speech-own-model-v1"
     ]
   },
   "problem": {

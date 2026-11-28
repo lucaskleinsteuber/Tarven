@@ -22,8 +22,7 @@ public sealed partial class SpeechJobService : BackgroundService
     private readonly IServiceScopeFactory scopes;
     private readonly LiveConversionService live;
     private readonly ActiveStreamRegistry streams;
-    private readonly SubtitleDownloadService subtitles;
-    private readonly DownloadedSubtitleStore downloads;
+    private readonly SubtitleTrackText tracks;
     private readonly SpeechModelStore models;
     private readonly ISpeechRecognizer recognizer;
     private readonly ILogger<SpeechJobService> logger;
@@ -31,15 +30,15 @@ public sealed partial class SpeechJobService : BackgroundService
     private readonly ConcurrentQueue<Guid> queue = new();
     private readonly SemaphoreSlim signal = new(0, int.MaxValue);
 
+    // The scoped SubtitleDownloadService (with its database context) is taken from a new scope for
+    // each save instead of being held by this singleton for the server's lifetime.
     public SpeechJobService(IServiceScopeFactory scopes, LiveConversionService live, ActiveStreamRegistry streams,
-        SubtitleDownloadService subtitles, DownloadedSubtitleStore downloads, SpeechModelStore models, ISpeechRecognizer recognizer,
-        ILogger<SpeechJobService> logger)
+        SubtitleTrackText tracks, SpeechModelStore models, ISpeechRecognizer recognizer, ILogger<SpeechJobService> logger)
     {
         this.scopes = scopes;
         this.live = live;
         this.streams = streams;
-        this.subtitles = subtitles;
-        this.downloads = downloads;
+        this.tracks = tracks;
         this.models = models;
         this.recognizer = recognizer;
         this.logger = logger;
@@ -65,7 +64,8 @@ public sealed partial class SpeechJobService : BackgroundService
 
     public bool Available => recognizer.Available;
 
-    public bool ModelReady => models.Current is not null;
+    /// <summary>Whether a job can start: a model is downloaded, or the owner's own service needs none.</summary>
+    public bool ModelReady => !recognizer.NeedsModel || models.Current is not null;
 
     public bool HasActiveJobs => jobs.Values.Any(job => !job.Finished);
 
@@ -79,7 +79,7 @@ public sealed partial class SpeechJobService : BackgroundService
         ArgumentNullException.ThrowIfNull(request);
         if (!recognizer.Available)
             throw new MetadataException("speech_unavailable", "Speech recognition (whisper.cpp) isn't installed on this server.", StatusCodes.Status409Conflict);
-        if (models.Current is null)
+        if (!ModelReady)
             throw new MetadataException("speech_model_missing", "Download a speech model in the server settings first.", StatusCodes.Status409Conflict);
         if (!SidecarSubtitles.TryParseLanguage((request.Language ?? string.Empty).Trim(), out var language))
             throw new MetadataException("invalid_subtitle_language", "Choose the language that is spoken.", StatusCodes.Status400BadRequest);
@@ -176,7 +176,9 @@ public sealed partial class SpeechJobService : BackgroundService
         try
         {
             job.State = SpeechJobState.Listening;
-            var model = models.Current ?? throw new SpeechJobException("Download a speech model in the server settings first.");
+            var modelPath = recognizer.NeedsModel
+                ? (models.Current ?? throw new SpeechJobException("Download a speech model in the server settings first.")).Path
+                : "";
             var tools = await live.ToolsAsync() ?? throw new SpeechJobException("ffmpeg isn't installed on this server.");
             await using var scope = scopes.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
@@ -192,17 +194,17 @@ public sealed partial class SpeechJobService : BackgroundService
             IReadOnlyList<SubtitleCue>? original = null;
             if (job.Request.Kind == SpeechJobKind.Sync)
             {
-                original = SubtitleText.Cues(System.Text.Encoding.UTF8.GetString(await SubtitleTextAsync(tools, file, path, media.Id, job.Request.SubtitleIndex!.Value, token)));
+                original = SubtitleText.Cues(System.Text.Encoding.UTF8.GetString(await tracks.ReadAsync(tools, file, path, media.Id, job.Request.SubtitleIndex!.Value, token)));
                 if (original.Count == 0) throw new SpeechJobException("These subtitles have no text to sync.");
             }
-            var words = await ListenAsync(job, tools, file, path, track, probe.DurationSeconds ?? 0, model.Path, token);
+            var words = await ListenAsync(job, tools, file, path, track, probe.DurationSeconds ?? 0, modelPath, token);
             job.Progress = 1;
             job.State = SpeechJobState.Saving;
             if (job.Request.Kind == SpeechJobKind.Create)
             {
                 var cues = SubtitleCueBuilder.Cues(words);
                 if (cues.Count == 0) throw new SpeechJobException("Nobody could be heard speaking in this sound track.");
-                var saved = await subtitles.AddWrittenAsync(job.MediaId, job.Request.Language, SubtitleCueBuilder.SubRip(cues), SubtitleDownloadService.SpeechProviderName, token);
+                var saved = await SaveAsync(job.MediaId, job.Request.Language, SubtitleCueBuilder.SubRip(cues), SubtitleDownloadService.SpeechProviderName, token);
                 job.SubtitleId = saved.Id;
                 job.Message = $"{cues.Count} subtitles written from speech.";
                 job.State = SpeechJobState.Done;
@@ -219,7 +221,7 @@ public sealed partial class SpeechJobService : BackgroundService
                     return;
                 default:
                     var moved = result.Timing.Apply(original!);
-                    var synced = await subtitles.AddWrittenAsync(job.MediaId, job.Request.Language, SubtitleCueBuilder.SubRip(moved), SubtitleDownloadService.SyncedProviderName, token);
+                    var synced = await SaveAsync(job.MediaId, job.Request.Language, SubtitleCueBuilder.SubRip(moved), SubtitleDownloadService.SyncedProviderName, token);
                     job.SubtitleId = synced.Id;
                     job.Message = SubtitleSync.Summary(result);
                     job.State = SpeechJobState.Done;
@@ -311,26 +313,10 @@ public sealed partial class SpeechJobService : BackgroundService
         job.Paused = false;
     }
 
-    /// <summary>The WebVTT of a subtitle track as the stream lists it: embedded, 1000+ beside the video, 2000+ downloaded.</summary>
-    private async Task<byte[]> SubtitleTextAsync(FfmpegTools tools, OpenMediaFile file, string path, Guid mediaId, int index, CancellationToken token)
+    private async Task<DownloadedSubtitle> SaveAsync(Guid mediaId, string language, string text, string provider, CancellationToken token)
     {
-        if (index >= SubtitleDownloadService.DownloadedTrackBase)
-        {
-            var list = downloads.List(mediaId);
-            var position = index - SubtitleDownloadService.DownloadedTrackBase;
-            if (position >= list.Count || downloads.SubtitlePath(mediaId, list[position].Id) is not { } stored)
-                throw new SpeechJobException("The subtitles to sync were not found.");
-            return await SidecarSubtitles.ReadAsWebVttAsync(stored, token);
-        }
-        if (index >= 1000)
-        {
-            var sidecars = SidecarSubtitles.Discover(path);
-            var position = index - 1000;
-            if (position >= sidecars.Count || !sidecars[position].Supported) throw new SpeechJobException("The subtitles to sync were not found.");
-            return await SidecarSubtitles.ReadAsWebVttAsync(sidecars[position].FilePath, token);
-        }
-        file.Stream.Seek(0, SeekOrigin.Begin);
-        return await live.ExtractSubtitlesAsync(tools, file, path, index, token);
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SubtitleDownloadService>().AddWrittenAsync(mediaId, language, text, provider, token);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Speech job for {MediaId} failed: {Error}")]

@@ -12,6 +12,9 @@ public interface ISpeechRecognizer
     /// <summary>Whether recognition can run at all (the program is installed).</summary>
     bool Available { get; }
 
+    /// <summary>Whether a downloaded model is needed; the owner's own service brings its own.</summary>
+    bool NeedsModel => true;
+
     /// <summary>
     /// The words in <paramref name="samples"/> with times from its start. The sound is handed over
     /// in memory and never written to a file.
@@ -47,8 +50,8 @@ public sealed partial class WhisperRecognizer(ILogger<WhisperRecognizer> logger,
     public string? Program => program.Value;
 
     /// <summary>
-    /// The whisper.cpp program: the Mac app's own beside the server, then the distribution's
-    /// (Debian and Ubuntu package it as "whisper.cpp" with whisper-cli).
+    /// The whisper.cpp program: Tarven's own beside the server (the Mac app and the Linux packages
+    /// ship the same build), then one installed on the system.
     /// </summary>
     public static IEnumerable<string> Candidates()
     {

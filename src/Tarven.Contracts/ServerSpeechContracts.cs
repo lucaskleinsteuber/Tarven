@@ -1,7 +1,7 @@
 namespace Tarven.Contracts;
 
 /// <summary>A speech model the server can download for its recognizer (whisper.cpp).</summary>
-/// <param name="Name">"base", "small" or "medium".</param>
+/// <param name="Name">"base", "small", "medium", "large-v3-turbo-q5_0", a translation model, or "own".</param>
 /// <param name="Bytes">Its size on disk once downloaded.</param>
 public sealed record SpeechModelChoice(string Name, string Label, long Bytes, string Description);
 
@@ -22,9 +22,12 @@ public sealed record ServerSpeechSettings(
     SpeechModelDownload? Downloading,
     string? DownloadError,
     IReadOnlyList<SpeechModelChoice> Models,
-    IReadOnlyList<SpeechJobStatus> Jobs);
+    IReadOnlyList<SpeechJobStatus> Jobs,
+    AiServiceSettings? Service = null,
+    bool Ready = false);
 
-public sealed record DownloadSpeechModelRequest(string Name);
+/// <param name="Address">With "speech-own-model-v1": the owner's own whisper.cpp model file to download instead.</param>
+public sealed record DownloadSpeechModelRequest(string Name, string? Address = null);
 
 /// <summary>What a speech job does: write subtitles from speech, or move existing ones onto it.</summary>
 public enum SpeechJobKind

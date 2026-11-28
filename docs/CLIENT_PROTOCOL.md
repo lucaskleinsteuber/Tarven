@@ -393,6 +393,52 @@ pausing while anyone watches.
   (`{name: "base" | "small" | "medium"}`; one model is kept, in the data folder's
   `SpeechModels`) and removes it with `DELETE /api/v1/server/speech/model`.
 
+### Own speech models and services
+
+With `speech-own-model-v1` the speech settings also offer Large Turbo (`large-v3-turbo-q5_0`,
+pinned like the others) and the owner's own choices:
+
+- `POST /api/v1/server/speech/model` with `{name: "own", address}` downloads the owner's own
+  whisper.cpp model file (https anywhere, plain http only in the home network). It must be a GGML
+  file of at most 16 GB; Tarven doesn't check it further. It replaces any other model and is
+  listed as `model: "own"`.
+- `PUT /api/v1/server/speech/service` with `{mode: "builtIn" | "service", address, model, apiKey?,
+  removeKey?}` chooses the owner's own OpenAI-compatible speech service. Each stretch of sound is
+  posted as WAV in memory to `{address}/v1/audio/transcriptions` (`verbose_json` with word times;
+  segment times are spread over their words otherwise). The address must be in the home network:
+  loopback, 10/8, 172.16/12, 192.168/16, link-local, 100.64/10 (Tailscale) and IPv6 unique-local
+  or link-local; every connection checks the address it reaches. The key is kept in the server's
+  `Secrets/` folder and only `hasKey` is reported. `GET /api/v1/server/speech` adds `service`
+  (`{mode, address, model, hasKey}`) and `ready`.
+
+## Translated subtitles
+
+A server that reports `subtitle-translation-v1` translates one of a title's subtitle
+tracks into another language and saves the result beside the downloaded subtitles as "German ·
+Translated" (provider `Translated`); the original stays as it is and the times are the original's.
+The engine is Tarven's own llama.cpp (MIT), shipped beside the server on the Mac, on Linux and in
+Docker, with a small Qwen 3.5 model the owner downloads once, or the owner's own model file or
+OpenAI-compatible service in the home network (Ollama, LM Studio, llama.cpp's server). The built-in
+engine runs only during a translation, listens on 127.0.0.1, at idle priority, and is stopped
+while anyone watches; text exists only in memory. One title is translated at a time.
+
+- `GET /api/v1/server/translation` (owner) answers `{available, model, modelBytes, downloading,
+  downloadError, models, service, ready, jobs}`. `models` lists `qwen3.5-0.8b` (about 560 MB),
+  `qwen3.5-2b` (about 1.3 GB, the recommended one) and `qwen3.5-4b` (about 3 GB), each pinned to a
+  revision with its size and SHA-256.
+- `POST /api/v1/server/translation/model` with `{name}` downloads a built-in model, with
+  `{address}` the owner's own GGUF file (checked for being GGUF, at most 16 GB). One model is kept,
+  in the data folder's `TranslationModels`; `DELETE /api/v1/server/translation/model` removes it.
+- `PUT /api/v1/server/translation/service` takes `{mode, address, model, apiKey?, removeKey?}` like
+  the speech service; the service gets about twenty numbered subtitles at a time at
+  `{address}/v1/chat/completions` and must answer every number.
+- `GET /api/v1/media/{id}/translation` (administrators) answers `{available, ready, job}`.
+  `POST` with `{subtitleIndex, targetLanguage, sourceLanguage?}` starts a job (`subtitleIndex` as in
+  `{streamPath}/subtitles`); `job` is `{mediaId, title, subtitleIndex, targetLanguage, state,
+  progress, pausedForPlayback, message, subtitleId}` with `state` one of `waiting`,
+  `translating`, `saving`, `done`, `failed` and `cancelled`. `DELETE` stops it or clears a finished
+  one. Without an engine or a model the answer is `409`.
+
 ## Intro and credits
 
 A server from 2.8.0 reports `media-segments-v2`. It finds the intro and the credits of episodes

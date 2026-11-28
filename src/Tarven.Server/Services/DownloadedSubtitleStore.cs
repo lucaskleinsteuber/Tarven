@@ -162,6 +162,7 @@ public sealed class DownloadedSubtitleStore(ServerRuntimeOptions runtime)
         {
             SubtitleDownloadService.SpeechProviderName => " · From Speech",
             SubtitleDownloadService.SyncedProviderName => " · Synced",
+            SubtitleDownloadService.TranslatedProviderName => " · Translated",
             _ => " · Downloaded",
         };
     }

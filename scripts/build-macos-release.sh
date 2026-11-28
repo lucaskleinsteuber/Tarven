@@ -351,6 +351,13 @@ whisper_root=$("$repository_root/scripts/build-whisper-macos.sh" | tail -n 1)
 mkdir -p "$candidate/Contents/Resources/Server/whisper"
 /usr/bin/ditto "$whisper_root/whisper-cli" "$candidate/Contents/Resources/Server/whisper/whisper-cli"
 /usr/bin/ditto "$whisper_root/LICENSE" "$candidate/Contents/Resources/Server/whisper/LICENSE"
+# Translated subtitles use the app's own llama.cpp (MIT) beside the server, the same engine as on
+# Linux; its model is downloaded only when the owner asks for it.
+llama_root=$("$repository_root/scripts/build-llama-macos.sh" | tail -n 1)
+[[ -x "$llama_root/llama-server" ]] || { echo "The Mac llama.cpp build failed." >&2; exit 1; }
+mkdir -p "$candidate/Contents/Resources/Server/llama"
+/usr/bin/ditto "$llama_root/llama-server" "$candidate/Contents/Resources/Server/llama/llama-server"
+/usr/bin/ditto "$llama_root/LICENSE" "$candidate/Contents/Resources/Server/llama/LICENSE"
 # The audio filters are checked by loading VLCKit here, which needs this Mac's own slice and a
 # signature, so the check loads an ad-hoc signed copy of the universal framework before the app's
 # copy is thinned to the build's architecture.
@@ -360,10 +367,11 @@ mkdir -p "$vlc_check"
 codesign --force --sign - "$vlc_check/VLCKit.framework"
 python3 "$repository_root/scripts/verify-vlc-audio-filters.py" "$vlc_check/VLCKit.framework/VLCKit"
 rm -rf "$vlc_check"
-# ffmpeg (including its libav* libraries), whisper.cpp and VLCKit come universal; only this build's architecture stays in the app.
+# ffmpeg (including its libav* libraries), whisper.cpp, llama.cpp and VLCKit come universal; only this build's architecture stays in the app.
 for binary in "$candidate/Contents/Resources/Server/ffmpeg/ffmpeg" "$candidate/Contents/Resources/Server/ffmpeg/ffprobe" \
   "$candidate/Contents/Resources/Server/ffmpeg/"*.dylib(N.) \
   "$candidate/Contents/Resources/Server/whisper/whisper-cli" \
+  "$candidate/Contents/Resources/Server/llama/llama-server" \
   "$candidate/Contents/Frameworks/VLCKit.framework/Versions/A/VLCKit"; do
   if [[ "$(/usr/bin/lipo -archs "$binary")" == *" "* ]]; then
     /usr/bin/lipo "$binary" -thin "$xcode_arch" -output "$binary.thin"
@@ -443,6 +451,7 @@ for binary in "$candidate/Contents/MacOS/Tarven" \
   "$candidate/Contents/Resources/Server/ffmpeg/ffmpeg" "$candidate/Contents/Resources/Server/ffmpeg/ffprobe" \
   "$candidate/Contents/Resources/Server/ffmpeg/"*.dylib(N.) \
   "$candidate/Contents/Resources/Server/whisper/whisper-cli" \
+  "$candidate/Contents/Resources/Server/llama/llama-server" \
   "$candidate/Contents/Resources/Server/$server_runtime/Tarven.Server"; do
   [[ "$(/usr/bin/lipo -archs "$binary")" == "$xcode_arch" ]] \
     || { echo "${binary#$candidate/} is not built for $xcode_arch only." >&2; exit 1; }

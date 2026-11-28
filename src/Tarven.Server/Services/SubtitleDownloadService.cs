@@ -56,6 +56,8 @@ public sealed partial class SubtitleDownloadService(
     public const string SpeechProviderName = "Speech";
     /// <summary>A copy of one of the title's subtitles that a device moved to fit its speech.</summary>
     public const string SyncedProviderName = "Synced";
+    /// <summary>A copy of one of the title's subtitles that the server translated into another language.</summary>
+    public const string TranslatedProviderName = "Translated";
     public const string Attribution = "Subtitles from OpenSubtitles.com";
     public static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(7);
 
@@ -123,7 +125,7 @@ public sealed partial class SubtitleDownloadService(
     /// </summary>
     public async Task<DownloadedSubtitle> AddWrittenAsync(Guid mediaId, string language, string text, string provider, CancellationToken token)
     {
-        if (provider is not (SpeechProviderName or SyncedProviderName))
+        if (provider is not (SpeechProviderName or SyncedProviderName or TranslatedProviderName))
             throw new ArgumentOutOfRangeException(nameof(provider));
         await RequireTitleAsync(mediaId, token);
         if (!SidecarSubtitles.TryParseLanguage(language.Trim(), out var code))

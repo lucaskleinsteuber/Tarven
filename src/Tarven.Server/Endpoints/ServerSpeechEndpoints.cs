@@ -1,6 +1,7 @@
 using Tarven.Contracts;
 using Tarven.Server.Data;
 using Tarven.Server.Services;
+using Tarven.Server.Services.AiTools;
 using Tarven.Server.Services.Speech;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,17 +16,43 @@ public static class ServerSpeechEndpoints
     public static void MapServerSpeech(this WebApplication app)
     {
         var server = app.MapGroup("/api/v1/server/speech").RequireAuthorization("Owner");
-        server.MapGet(string.Empty, (SpeechJobService jobs, SpeechModelStore models) => Results.Ok(Settings(jobs, models)));
-        server.MapPost("/model", (DownloadSpeechModelRequest request, SpeechJobService jobs, SpeechModelStore models) =>
+        server.MapGet(string.Empty, (SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings) => Results.Ok(Settings(jobs, models, settings)));
+        server.MapPost("/model", (DownloadSpeechModelRequest request, SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings) =>
         {
-            if (SpeechModelStore.Choices.All(choice => choice.Name != request.Name))
-                return Results.Json(new ApiProblem("invalid_speech_model", "Choose base, small or medium."), statusCode: StatusCodes.Status400BadRequest);
-            if (jobs.HasActiveJobs && models.Current is { } activeModel && !string.Equals(activeModel.Name, request.Name, StringComparison.Ordinal))
+            var own = !string.IsNullOrWhiteSpace(request.Address);
+            if (!own && SpeechModelStore.Choices.All(choice => choice.Name != request.Name))
+                return Results.Json(new ApiProblem("invalid_speech_model", "Choose one of the offered models."), statusCode: StatusCodes.Status400BadRequest);
+            var wanted = own ? SpeechModelStore.OwnName : request.Name;
+            if (jobs.HasActiveJobs && (own || (models.Current is { } activeModel && !string.Equals(activeModel.Name, wanted, StringComparison.Ordinal))))
                 return Results.Json(new ApiProblem("speech_job_running", "Stop active speech jobs before changing the speech model."), statusCode: StatusCodes.Status409Conflict);
-            models.StartDownload(request.Name);
-            return Results.Ok(Settings(jobs, models));
+            if (own)
+            {
+                if (!HomeNetworkGuard.TryParse(request.Address, out var address))
+                    return Results.Json(new ApiProblem("invalid_model_address", "Enter the model file's address, starting with https://."), statusCode: StatusCodes.Status400BadRequest);
+                models.StartOwnDownload(address);
+            }
+            else
+            {
+                models.StartDownload(request.Name);
+            }
+            return Results.Ok(Settings(jobs, models, settings));
         });
-        server.MapDelete("/model", (SpeechJobService jobs, SpeechModelStore models) =>
+        server.MapPut("/service", async (UpdateAiServiceRequest request, SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings,
+            CancellationToken token) =>
+        {
+            if (jobs.HasActiveJobs)
+                return Results.Json(new ApiProblem("speech_job_running", "Stop active speech jobs before changing the speech service."), statusCode: StatusCodes.Status409Conflict);
+            try
+            {
+                await settings.SaveAsync(AiServiceSettingsStore.Speech, request, token);
+                return Results.Ok(Settings(jobs, models, settings));
+            }
+            catch (MetadataException exception)
+            {
+                return Results.Json(new ApiProblem(exception.Code, exception.Message), statusCode: exception.StatusCode);
+            }
+        });
+        server.MapDelete("/model", (SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings) =>
         {
             if (jobs.HasActiveJobs)
                 return Results.Json(new ApiProblem("speech_job_running", "Stop active speech jobs before removing the speech model."), statusCode: StatusCodes.Status409Conflict);
@@ -37,7 +64,7 @@ public static class ServerSpeechEndpoints
             {
                 return Results.Json(new ApiProblem("speech_model_remove_failed", "The speech model could not be removed right now."), statusCode: StatusCodes.Status500InternalServerError);
             }
-            return Results.Ok(Settings(jobs, models));
+            return Results.Ok(Settings(jobs, models, settings));
         });
 
         var media = app.MapGroup("/api/v1/media/{mediaId:guid}/speech").RequireAuthorization("Administrator");
@@ -62,10 +89,10 @@ public static class ServerSpeechEndpoints
             jobs.Cancel(mediaId) ? Results.Ok(new MediaSpeechResponse(jobs.Available, jobs.ModelReady, jobs.Status(mediaId))) : Results.NotFound());
     }
 
-    private static ServerSpeechSettings Settings(SpeechJobService jobs, SpeechModelStore models)
+    private static ServerSpeechSettings Settings(SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings)
     {
         var current = models.Current;
         return new ServerSpeechSettings(jobs.Available, current?.Name, current?.Bytes ?? 0, models.Download, models.DownloadError,
-            SpeechModelStore.Choices, jobs.Jobs);
+            SpeechModelStore.Choices, jobs.Jobs, settings.Load(AiServiceSettingsStore.Speech).Public, jobs.ModelReady && jobs.Available);
     }
 }

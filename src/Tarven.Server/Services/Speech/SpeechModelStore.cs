@@ -16,8 +16,12 @@ public sealed partial class SpeechModelStore
     [
         new("base", "Base", 147_951_465, "Fast, fine for clear dialogue. About 150 MB."),
         new("small", "Small", 487_601_967, "More accurate, a few times slower. About 490 MB."),
-        new("medium", "Medium", 1_533_763_059, "The most accurate here, slow on a small server. About 1.5 GB."),
+        new("medium", "Medium", 1_533_763_059, "Very accurate, slow on a small server. About 1.5 GB."),
+        new("large-v3-turbo-q5_0", "Large Turbo", 574_041_195, "Whisper's newest model, nearly as accurate as the largest at the speed of Small. About 570 MB."),
     ];
+
+    /// <summary>The owner's own whisper.cpp model, downloaded from their address ("speech-own-model-v1").</summary>
+    public const string OwnName = "own";
 
     /// <summary>
     /// A fixed revision of whisper.cpp's model repository, not "main", and each model's SHA-256 as
@@ -31,6 +35,7 @@ public sealed partial class SpeechModelStore
         ["base"] = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
         ["small"] = "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
         ["medium"] = "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208",
+        ["large-v3-turbo-q5_0"] = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
     };
 
     /// <summary>Whether a download is exactly the published model: its size and its SHA-256.</summary>
@@ -63,10 +68,10 @@ public sealed partial class SpeechModelStore
     {
         get
         {
-            foreach (var choice in Choices)
+            foreach (var name in Choices.Select(choice => choice.Name).Append(OwnName))
             {
-                var path = PathOf(choice.Name);
-                if (File.Exists(path)) return (choice.Name, path, new FileInfo(path).Length);
+                var path = PathOf(name);
+                if (File.Exists(path)) return (name, path, new FileInfo(path).Length);
             }
             return null;
         }
@@ -88,6 +93,63 @@ public sealed partial class SpeechModelStore
             DownloadError = null;
         }
         _ = Task.Run(() => DownloadAsync(choice, cancellation));
+    }
+
+    /// <summary>
+    /// Starts downloading the owner's own whisper.cpp model from <paramref name="address"/>: https
+    /// anywhere, plain http only in the home network. It is checked for being a GGML file, not more.
+    /// </summary>
+    public void StartOwnDownload(Uri address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        CancellationTokenSource cancellation;
+        lock (gate)
+        {
+            downloading?.Cancel();
+            downloading = cancellation = new CancellationTokenSource();
+            Download = new SpeechModelDownload(OwnName, 0, 0);
+            DownloadError = null;
+        }
+        _ = Task.Run(() => DownloadOwnAsync(address, cancellation));
+    }
+
+    private static readonly HttpClient HomeHttp = new(AiTools.HomeNetworkGuard.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+
+    private async Task DownloadOwnAsync(Uri address, CancellationTokenSource cancellation)
+    {
+        var target = PathOf(OwnName) + ".ready";
+        try
+        {
+            await AiTools.ModelDownloader.DownloadAsync(address.Scheme == Uri.UriSchemeHttps ? http : HomeHttp, address, target, null,
+                AiTools.ModelDownloader.IsGgml,
+                (received, total) => { lock (gate) if (downloading == cancellation) Download = new SpeechModelDownload(OwnName, received, total); },
+                readInactivityTimeout, cancellation.Token);
+            lock (gate)
+            {
+                if (downloading != cancellation)
+                {
+                    File.Delete(target);
+                    return;
+                }
+                foreach (var other in Directory.EnumerateFiles(folder, "ggml-*.bin")) File.Delete(other);
+                File.Move(target, PathOf(OwnName), overwrite: true);
+                Download = null;
+                downloading = null;
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or OperationCanceledException or TimeoutException or UnauthorizedAccessException)
+        {
+            lock (gate)
+            {
+                if (downloading == cancellation)
+                {
+                    Download = null;
+                    downloading = null;
+                    DownloadError = exception is OperationCanceledException && cancellation.IsCancellationRequested ? null : AiTools.ModelDownloader.Problem(exception);
+                }
+            }
+            if (exception is not OperationCanceledException || !cancellation.IsCancellationRequested) LogFailed(logger, exception.GetType().Name);
+        }
     }
 
     /// <summary>Removes the model and stops a download.</summary>
@@ -165,6 +227,7 @@ public sealed partial class SpeechModelStore
                 if (downloading != cancellation) return;
                 // One model at a time: the new one replaces any other.
                 foreach (var other in Choices.Where(candidate => candidate.Name != choice.Name)) File.Delete(PathOf(other.Name));
+                File.Delete(PathOf(OwnName));
                 File.Move(partial, PathOf(choice.Name), overwrite: true);
                 Download = null;
                 downloading = null;

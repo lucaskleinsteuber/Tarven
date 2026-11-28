@@ -226,7 +226,17 @@ builder.Services.Configure<HostOptions>(options =>
     options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 builder.Services.AddSingleton<SegmentAudioReader>();
 builder.Services.AddSingleton<Tarven.Server.Services.Speech.SpeechModelStore>();
-builder.Services.AddSingleton<Tarven.Server.Services.Speech.ISpeechRecognizer, Tarven.Server.Services.Speech.WhisperRecognizer>();
+builder.Services.AddSingleton<Tarven.Server.Services.AiTools.AiServiceSettingsStore>();
+builder.Services.AddSingleton<Tarven.Server.Services.AiTools.OpenAiCompatibleClient>(_ => new Tarven.Server.Services.AiTools.OpenAiCompatibleClient());
+builder.Services.AddSingleton<SubtitleTrackText>();
+builder.Services.AddSingleton<Tarven.Server.Services.Speech.WhisperRecognizer>();
+// whisper.cpp beside the server, or the owner's own speech service in the home network.
+builder.Services.AddSingleton<Tarven.Server.Services.Speech.ISpeechRecognizer, Tarven.Server.Services.Speech.ChoosingSpeechRecognizer>();
+builder.Services.AddSingleton<Tarven.Server.Services.Translation.TranslationModelStore>();
+builder.Services.AddSingleton<Tarven.Server.Services.Translation.ITranslationEngineHost, Tarven.Server.Services.Translation.LlamaServerHost>();
+builder.Services.AddSingleton<Tarven.Server.Services.Translation.SubtitleTranslationService>();
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService(services => services.GetRequiredService<Tarven.Server.Services.Translation.SubtitleTranslationService>());
 builder.Services.AddSingleton<Tarven.Server.Services.Speech.SpeechJobService>();
 if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddHostedService(services => services.GetRequiredService<Tarven.Server.Services.Speech.SpeechJobService>());
@@ -621,6 +631,7 @@ app.MapRemotePlayback();
 app.MapSubtitleDownloads();
 app.MapSpeechSubtitles();
 app.MapServerSpeech();
+app.MapServerTranslation();
 app.MapWishes();
 app.MapSecurityEndpoints();
 

@@ -97,8 +97,21 @@ earlier habit suggests:
   anyone watches). Sound and recognized words exist only in memory and reach whisper.cpp through
   its standard input; only the finished subtitles are stored, beside downloaded ones. The speech
   model is downloaded once when the owner asks for it and kept in the server's data folder
-  (`SpeechModels`), with its size shown and removable. Linux and Docker use the distribution's
-  whisper.cpp; the Mac app ships its own MIT-licensed build.
+  (`SpeechModels`), with its size shown and removable. Tarven ships its own MIT-licensed
+  whisper.cpp build on every system (owner, 28.11.2026: the same engine and models on the Mac,
+  Linux and in Docker, not the distribution's); a whisper.cpp installed on the system is only a
+  fallback. The owner may instead use an own whisper.cpp model file or an own speech service, which
+  then gets the sound in memory over HTTP, in the home network only.
+- Translated subtitles (owner, 28.11.2026): the server may translate a title's subtitle track with
+  llama.cpp (MIT, shipped by Tarven on every system like whisper.cpp) and a small Qwen 3.5 model
+  (Apache 2.0), run like ffmpeg (no shell, idle priority, listening on 127.0.0.1 only and only
+  during a translation, stopped while anyone watches). Subtitle text exists only in memory; only
+  the finished subtitles are stored, beside downloaded ones, as "Translated". The model is
+  downloaded once when the owner asks for it and kept in the data folder (`TranslationModels`),
+  with its size shown and removable. The owner may instead use an own GGUF model file or an own
+  OpenAI-compatible service (Ollama, LM Studio, llama.cpp's server); own services are allowed only
+  in the home network (`HomeNetworkGuard`: loopback, private, link-local, Tailscale addresses),
+  their keys stay in `Secrets/` and are never sent to a client.
 - File watch (owner, 15.11.2026): the server may read every media file in full in the
   background (off until the owner turns it on), keep its SHA-256 and a short finding without
   paths in the database (`MediaFileChecks`), and let ffmpeg read every packet or decode the file

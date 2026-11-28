@@ -11,7 +11,21 @@ public static class ServerFeatures
         "catalog-pages-500-v1", PreviewStreams, WebApp, ProfilePersonalization, AgeLimits,
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
+        SubtitleTranslation, SpeechOwnModel,
     });
+
+    /// <summary>
+    /// Subtitles translated on the server ("subtitle-translation-v1", docs/CLIENT_PROTOCOL.md):
+    /// a small Qwen model through llama.cpp, the owner's own model file, or an own service in the
+    /// home network. Saved as "German · Translated".
+    /// </summary>
+    public const string SubtitleTranslation = "subtitle-translation-v1";
+
+    /// <summary>
+    /// Speech recognition with the owner's own whisper.cpp model file or own service in the home
+    /// network, and the Large v3 Turbo model ("speech-own-model-v1").
+    /// </summary>
+    public const string SpeechOwnModel = "speech-own-model-v1";
 
     /// <summary>
     /// Intro and credits times found by the server come with the playback ticket and can be
