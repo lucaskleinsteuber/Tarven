@@ -35,8 +35,39 @@ The Mac app's server includes `whisper-cli` from **whisper.cpp 1.8.3** (with `gg
 `870ba21409cdf66697dc4db15ebdb13bc67037d76c7cc63756c81471d8f1731a`) by
 `scripts/build-whisper-macos.sh`, is licensed under the MIT License, and carries its complete
 license text beside the binary at `Contents/Resources/Server/whisper/LICENSE`. The Linux server
-and the Docker image use the distribution's own `whisper.cpp` package, which Tarven does not
-distribute. Source and license information: <https://github.com/ggml-org/whisper.cpp>
+packages, the Linux app and the Docker image carry the same whisper.cpp 1.8.3, built for Linux x64
+and arm64 by `scripts/build-ai-tools-linux.sh`, in `whisper/` with its `LICENSE` (and in the
+notices as `whisper.cpp-LICENSE.txt`). Source and license information:
+<https://github.com/ggml-org/whisper.cpp>
+
+## Translated subtitles
+
+The servers include `llama-server` from **llama.cpp 1.1.0** (with `ggml`) for translating
+subtitles, built from the pinned official source
+(<https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.0.tar.gz>, SHA-256
+`370603b8d973f4c02cd68ff2b815859c0f71878a57075cf2758015ceb7fc7990`) by
+`scripts/build-llama-macos.sh` (Mac, in `Contents/Resources/Server/llama`) and
+`scripts/build-ai-tools-linux.sh` (Linux x64 and arm64, in `llama/`), without its web page. It is
+licensed under the MIT License and carries its license text beside the binary (and in the Linux
+notices as `llama.cpp-LICENSE.txt`). Source and license information:
+<https://github.com/ggml-org/llama.cpp>
+
+## Models the server downloads on request
+
+Tarven does not include or distribute any speech or translation model. When the owner chooses one
+in Settings › Server, the server downloads that one file from Hugging Face, pinned to a fixed
+revision and checked against its published size and SHA-256. Each choice names its maker and
+license in the settings.
+
+- **Whisper** Base, Small, Medium and Large v3 Turbo by OpenAI, MIT License, in the GGML form
+  published by the whisper.cpp project: <https://huggingface.co/ggerganov/whisper.cpp>
+- **Qwen 3.5** 0.8B, 2B and 4B by the Qwen team at Alibaba Cloud, Apache License 2.0
+  (<https://huggingface.co/Qwen>). The Qwen team publishes no GGUF files, so the 4-bit GGUF
+  conversions come from ggml-org (0.8B and 4B, <https://huggingface.co/ggml-org>) and unsloth (2B,
+  <https://huggingface.co/unsloth/Qwen3.5-2B-GGUF>), under the same license.
+
+A model file the owner adds from their own address, or a service of their own, is under whatever
+license its maker chose; Tarven neither provides nor checks it.
 
 ## Server and Linux app
 

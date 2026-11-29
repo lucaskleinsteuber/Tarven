@@ -14,11 +14,17 @@ public sealed partial class SpeechModelStore
     /// <summary>The models offered, from whisper.cpp's own model repository.</summary>
     public static readonly IReadOnlyList<SpeechModelChoice> Choices =
     [
-        new("base", "Base", 147_951_465, "Fast, fine for clear dialogue. About 150 MB."),
-        new("small", "Small", 487_601_967, "More accurate, a few times slower. About 490 MB."),
-        new("medium", "Medium", 1_533_763_059, "Very accurate, slow on a small server. About 1.5 GB."),
-        new("large-v3-turbo-q5_0", "Large Turbo", 574_041_195, "Whisper's newest model, nearly as accurate as the largest at the speed of Small. About 570 MB."),
+        new("base", "Base", 147_951_465, "Fast, fine for clear dialogue. About 150 MB. " + Attribution),
+        new("small", "Small", 487_601_967, "More accurate, a few times slower. About 490 MB. " + Attribution),
+        new("medium", "Medium", 1_533_763_059, "Very accurate, slow on a small server. About 1.5 GB. " + Attribution),
+        new("large-v3-turbo-q5_0", "Large Turbo", 574_041_195, "Whisper's newest model, nearly as accurate as the largest at the speed of Small. About 570 MB. " + Attribution),
     ];
+
+    /// <summary>
+    /// Who made the built-in models and under which license: OpenAI's Whisper (MIT), converted by
+    /// whisper.cpp's authors and downloaded from their Hugging Face page only when the owner asks.
+    /// </summary>
+    public const string Attribution = "Whisper by OpenAI, MIT License, downloaded from Hugging Face.";
 
     /// <summary>The owner's own whisper.cpp model, downloaded from their address ("speech-own-model-v1").</summary>
     public const string OwnName = "own";

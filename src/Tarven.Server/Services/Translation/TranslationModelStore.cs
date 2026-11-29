@@ -14,9 +14,16 @@ public sealed partial class TranslationModelStore
     public const string FolderName = "TranslationModels";
     public const string OwnName = "own";
 
+    /// <summary>Who made the built-in models and under which license, shown with each choice.</summary>
+    public const string Attribution = "By the Qwen team at Alibaba Cloud, Apache 2.0, downloaded from Hugging Face.";
+
     /// <summary>
-    /// Qwen 3.5 (Apache 2.0) in llama.cpp's GGUF form, each at a fixed revision with its size and
-    /// SHA-256 as published: llama.cpp reads the file as native code, so a swapped file is never kept.
+    /// Qwen 3.5 by the Qwen team at Alibaba Cloud (Apache 2.0) in llama.cpp's GGUF form, each at a
+    /// fixed revision with its size and SHA-256 as published: llama.cpp reads the file as native
+    /// code, so a swapped file is never kept. The Qwen team publishes the models but no GGUF files;
+    /// 0.8B and 4B come from ggml-org (the makers of llama.cpp), 2B from unsloth, each a 4-bit
+    /// conversion of the official Qwen/Qwen3.5 model under the same license. The server downloads
+    /// a file from Hugging Face only when the owner asks; Tarven doesn't distribute the models.
     /// </summary>
     public static readonly IReadOnlyList<PinnedModel> Pinned =
     [
@@ -33,9 +40,9 @@ public sealed partial class TranslationModelStore
 
     public static readonly IReadOnlyList<SpeechModelChoice> Choices =
     [
-        new("qwen3.5-0.8b", "Qwen 3.5 Small", 563_036_064, "Fast and light, fine for simple dialogue. About 560 MB."),
-        new("qwen3.5-2b", "Qwen 3.5 Standard", 1_280_835_840, "Good translations at a fair speed; the best choice for most servers. About 1.3 GB."),
-        new("qwen3.5-4b", "Qwen 3.5 Large", 3_032_091_584, "The best translations here, slow on a small server. About 3 GB."),
+        new("qwen3.5-0.8b", "Qwen 3.5 Small", 563_036_064, "Fast and light, fine for simple dialogue. About 560 MB. " + Attribution),
+        new("qwen3.5-2b", "Qwen 3.5 Standard", 1_280_835_840, "Good translations at a fair speed; the best choice for most servers. About 1.3 GB. " + Attribution),
+        new("qwen3.5-4b", "Qwen 3.5 Large", 3_032_091_584, "The best translations here, slow on a small server. About 3 GB. " + Attribution),
     ];
 
     private readonly string folder;

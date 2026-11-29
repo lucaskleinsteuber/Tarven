@@ -12,4 +12,10 @@ The native deb, rpm and Arch packages use the distribution's libVLC and plugins,
 package manager installs. The Flatpak includes its own pinned libVLC and codec libraries;
 their versions, source links and complete licenses are in `Flatpak.md` and the folders beside it.
 
+The server for "Set Up This PC" brings whisper.cpp 1.8.3 and llama.cpp 1.1.0 (both MIT License,
+`whisper.cpp-LICENSE.txt` and `llama.cpp-LICENSE.txt`) for subtitles from speech and translated
+subtitles. Tarven includes no speech or translation model: the server downloads one only when the
+owner chooses it, from Hugging Face (Whisper by OpenAI, MIT License; Qwen 3.5 by the Qwen team at
+Alibaba Cloud, Apache License 2.0).
+
 These notices do not choose a license for Tarven's own source.

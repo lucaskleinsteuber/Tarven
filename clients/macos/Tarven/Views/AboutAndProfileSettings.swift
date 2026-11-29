@@ -174,6 +174,11 @@ struct MacLicense: Identifiable {
           title: "whisper.cpp (MIT)", file: $0.appendingPathComponent("Server/whisper/LICENSE"),
           source: URL(string: "https://github.com/ggml-org/whisper.cpp"))
       },
+      resources.map {
+        MacLicense(
+          title: "llama.cpp (MIT)", file: $0.appendingPathComponent("Server/llama/LICENSE"),
+          source: URL(string: "https://github.com/ggml-org/llama.cpp"))
+      },
     ].compactMap { $0 }.filter { FileManager.default.fileExists(atPath: $0.file.path) }
   }
 
