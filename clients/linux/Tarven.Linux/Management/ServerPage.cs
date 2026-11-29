@@ -108,6 +108,7 @@ public sealed class ServerPage : StackPanel
         if (scope.IsOwner && Client.Library.Supports(ServerFeatures.MediaSegments)) Children.Add(await ServerSegmentsSection.BuildAsync(scope));
         if (scope.IsOwner && Client.Library.Supports(ServerFeatures.ServerSpeech)) Children.Add(await ServerSpeechSection.BuildAsync(scope));
         if (scope.IsOwner && Client.Library.Supports(ServerFeatures.SubtitleTranslation)) Children.Add(await ServerTranslationSection.BuildAsync(scope));
+        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.AiHelper)) Children.Add(await AiPlacesSection.BuildAsync(scope));
         if (scope.IsOwner && Client.Library.Supports(ServerFeatures.FileChecks)) Children.Add(await ServerFileWatchSection.BuildAsync(scope));
         if (await VideoConversionAsync() is { } conversion) Children.Add(conversion);
         if (scope.IsOwner) Children.Add(new ServerMoveSection(scope, status?.NetworkAddresses));

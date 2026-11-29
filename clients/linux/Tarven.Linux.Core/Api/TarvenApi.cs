@@ -90,10 +90,7 @@ public sealed partial class TarvenApi : IDisposable
         if (name.Length is 0 or > 128) name = "Linux PC";
         var credential = await SendAsync<AuthenticationResponse>(Pinned(server.Address, server.Fingerprint), HttpMethod.Post,
             "/api/v1/auth/pair", null, new RedeemPairingCodeRequest(digits, name), inspecting: false, cancellation);
-        if (!IsValidSecret(credential.Token)) throw TarvenApiException.InvalidResponse();
-        return new StoredServer(server.Info.ServerId, server.Info.Name, server.Address, server.Fingerprint, credential.Token,
-            credential.SessionId, credential.ExpiresAt, credential.User, WakeOnLanAddresses: server.Info.WakeOnLanAddresses,
-            Hosting: server.Info.Hosting, PowerSavingEnabled: server.Info.PowerSavingEnabled);
+        return Paired(server, credential);
     }
 
     /// <summary>GET /api/v1/profiles with the device credential.</summary>

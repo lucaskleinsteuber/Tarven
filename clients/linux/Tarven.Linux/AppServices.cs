@@ -28,7 +28,9 @@ public sealed record AppServices(
     IHostingSystem? HostingSystem = null,
     AppUpdater? Updater = null,
     OfflineDownloads? Downloads = null,
-    IDesktopNotificationService? Notifications = null)
+    IDesktopNotificationService? Notifications = null,
+    string? AiModelsDirectory = null,
+    Core.AiHelper.IPowerSupply? PowerSupply = null)
 {
     public static AppServices CreateDefault()
     {
@@ -54,7 +56,10 @@ public sealed record AppServices(
                 auditPath: Path.Combine(paths.CacheDirectory, "updates", "public-test-audit.jsonl")), new LinuxPackageInstaller(), settings, paths.CacheDirectory, AppInfo.CurrentVersion, AppInfo.Build),
             // Downloads stay in this app's data folder, never next to the media.
             new OfflineDownloads(Path.Combine(paths.DataDirectory ?? paths.StateDirectory, "Offline Titles")),
-            new FreedesktopNotificationService());
+            new FreedesktopNotificationService(),
+            // The AI helper's models stay in this app's data folder too.
+            Path.Combine(paths.DataDirectory ?? paths.StateDirectory, "AIModels"),
+            new Core.AiHelper.SysPowerSupply());
     }
 
     /// <summary>Services that touch nothing outside the process, for tests.</summary>

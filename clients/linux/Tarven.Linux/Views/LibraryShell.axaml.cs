@@ -47,6 +47,11 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     private AppSession? session;
     /// <summary>Stops the owner's security notes for the profile that was open.</summary>
     private Action? stopSecurityAlerts;
+    /// <summary>Stops asking for devices waiting to be let in.</summary>
+    private Action? stopDeviceRequests;
+
+    /// <summary>The banner's waiting devices while an owner profile is open on a server that lists them.</summary>
+    internal DeviceApprovalBanner? DeviceApprovalBanner { get; private set; }
     private LibraryContext? context;
 
     /// <summary>The connected server's library client, for settings that depend on what the server offers.</summary>
@@ -60,6 +65,16 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     public LibraryShell()
     {
         InitializeComponent();
+        // A closed window asks for no more waiting devices; shown again, it asks again.
+        DetachedFromVisualTree += (_, _) =>
+        {
+            stopDeviceRequests?.Invoke();
+            stopDeviceRequests = null;
+        };
+        AttachedToVisualTree += (_, _) =>
+        {
+            if (stopDeviceRequests is null && context is { } open) StartDeviceRequests(open.Store);
+        };
         SidebarBackdrop.Source = PageLayer;
         sidebarWidth = Sidebar.Width;
         BuildSidebar(SidebarLayout.Default, supportsWatchlist: true);
@@ -425,6 +440,7 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     {
         stopSecurityAlerts?.Invoke();
         stopSecurityAlerts = null;
+        StartDeviceRequests(store);
         // The owner hears about devices that sign in for the first time.
         if (store is not null && session is not null && store.Client.Profile.User.Role == UserRole.Owner
             && session.Capabilities.Contains(ServerFeatures.Security))
@@ -444,6 +460,21 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
         }
         ShowCurrentPage();
         UpdateError();
+    }
+
+    /// <summary>The owner allows new devices here, comparing the code each one shows ("device-requests-v1").</summary>
+    private void StartDeviceRequests(LibraryStore? store)
+    {
+        stopDeviceRequests?.Invoke();
+        stopDeviceRequests = null;
+        DeviceApprovalBanner = null;
+        if (store is null || session is not { } open || store.Client.Profile.User.Role != UserRole.Owner
+            || !open.Capabilities.Contains(ServerFeatures.DeviceRequests)) return;
+        var banner = new DeviceApprovalBanner(new AdminScope(open, Sheets), DeviceRequests,
+            () => Avalonia.Threading.Dispatcher.UIThread.CheckAccess() && TopLevel.GetTopLevel(this) is Window { IsActive: true }
+                && open.Profile?.User.Role == UserRole.Owner);
+        DeviceApprovalBanner = banner;
+        stopDeviceRequests = banner.Dispose;
     }
 
     private void OnStoreChanged(object? sender, PropertyChangedEventArgs e)

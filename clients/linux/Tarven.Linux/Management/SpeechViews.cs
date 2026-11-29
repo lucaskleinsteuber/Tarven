@@ -156,7 +156,7 @@ public static class ServerSpeechSection
         await scope.RunAsync(async () => settings = await scope.Client.ServerSpeechAsync(), problem);
         if (settings is null) return Section("Speech Recognition", Block(problem));
         var panel = Block();
-        var choice = "large-v3-turbo-q5_0";
+        var choice = ModelChoiceText.Preselected(settings.Models, "large-v3-turbo-q5_0");
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         async Task Act(Func<Task<ServerSpeechSettings>> action)
         {
@@ -168,6 +168,7 @@ public static class ServerSpeechSection
             settings = value;
             panel.Children.Clear();
             panel.Children.Add(Note("The server writes subtitles from what is said and moves existing subtitles onto the speech, with whisper.cpp. Sound stays in memory; only the finished subtitles are kept."));
+            AiForms.Hardware(panel, value.Hardware, value.Advice, summary: true);
             if (value.Service is { Mode: AiEngineMode.Service } service)
             {
                 panel.Children.Add(new TextBlock { Text = $"Using your own speech service at {service.Address}{(service.Model is { } name ? " · " + name : "")}.", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
@@ -197,11 +198,7 @@ public static class ServerSpeechSection
             else
             {
                 foreach (var entry in value.Models)
-                {
-                    var radio = new RadioButton { GroupName = "speech-model", Content = $"{entry.Label} · {entry.Description}", IsChecked = entry.Name == choice };
-                    radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true) choice = entry.Name; };
-                    panel.Children.Add(radio);
-                }
+                    panel.Children.Add(AiForms.ModelChoice(entry, "speech-model", entry.Name == choice, () => choice = entry.Name));
                 var start = Button("Download Model", () => Act(() => scope.Client.DownloadSpeechModelAsync(choice)), "primary");
                 ToolTip.SetTip(start, "Downloads the chosen model once from whisper.cpp's model page into the server's data folder.");
                 panel.Children.Add(Buttons(start));

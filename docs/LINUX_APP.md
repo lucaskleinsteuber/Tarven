@@ -132,13 +132,24 @@ another key is never used; the start screen says so ("Server Moved") and asks to
 silent new computer is waited for like a sleeping server. This PC's own hosted server is not
 followed when it moves away; its owner can still undo the move in Settings › Server.
 
+The first page looks for a server at once (`Flow/NearbyServers.cs`): when one is announced it
+says "Tarven found … in your network" with Connect first, beside "Set Up This PC as a Server" and
+"Show Me Around First"; otherwise connecting by address (shown right away) and setting up this PC
+are offered alike, and the server's card appears as soon as one shows up.
+
 The connection screen lists servers announced on the network (`_tarven._tcp` and the older
 `_aurelia-home._tcp`, TLS only) or takes a typed address (HTTPS, port 43111 by default). Starting
 offline leaves discovery empty and keeps manual entry available; network address changes retry
 unavailable discovery browsers. On first
 contact the client reads the server's P-256 key fingerprint from the TLS handshake and checks it
 against the one the server reports; the person compares it with the fingerprint shown on the
-server, enters the eight-digit pairing code (`POST /api/v1/auth/pair`) and every later connection
+server (its setup page, the installation output or `tarven status`, or Settings › Advanced ›
+Server Connection in the Tarven app that hosts it). A server with `device-requests-v1` then lets
+this PC ask (`Flow/DeviceRequestModel.cs`, `POST /api/v1/auth/device-pairings`): the code shows
+large, the owner allows it on tarven.local or in another Tarven app, and the credential is saved
+and acknowledged; an expired request (five minutes) is replaced by a new one. "Enter a Code
+Instead", and older servers, take the eight-digit pairing code (`POST /api/v1/auth/pair`). Every
+later connection
 accepts only that key (`Api/ServerTransport.cs`). "Who's watching?" follows: profiles without a PIN
 open at once, others take a four- to eight-digit PIN, and a server whose profiles were never set up
 asks for its password and the owner's new PIN. A profile closes after its server-given expiry, at
@@ -208,6 +219,18 @@ library (Done or Esc returns), with a search field (`Settings/SettingsView.cs`):
   the own PIN (owners and administrators always keep one); a PIN change locks the profile.
 - Updates: the installed version, daily automatic checks, release notes and a confirmed package update.
 - Advanced: the server connection (name, address, fingerprint, profile) and "Disconnect This PC".
+  With `ai-helper-v1`, AI Helper (`Core/AiHelper`): "Let the Server Use This PC for AI Subtitles"
+  (off by default) and "Only While Plugged In" (laptops only, read from `/sys/class/power_supply`).
+  While a profile is open the helper sends a heartbeat every 30 seconds (not accepting on battery
+  or while Tarven plays here), long-polls for work, and runs the bundled llama-server (127.0.0.1,
+  a free port, stopped after two idle minutes) or whisper-cli (WAV on standard input) without a
+  shell, with an empty environment, at nice 19 and idle disk priority. Sound and text stay in
+  memory. Its models are the server's pinned files in `$XDG_DATA_HOME/tarven-desktop/AIModels`,
+  checked by exact size and SHA-256, with their size shown and removable; on Linux the smaller
+  ones are recommended (processor only).
+
+A PC without a playback language of its own starts with the household's languages
+(`household-languages-v1`, `Playback/HouseholdLanguageDefaults.cs`), once.
 
 When nothing plays and nobody used Tarven for the chosen minutes, Tarven lets go of a server on
 another computer that has power saving enabled so it can sleep: the sync stops, idle connections
@@ -260,14 +283,20 @@ and they fail.
   While a Linux package server sleeps or turns off, the Wake-on-LAN Check says whether waking it
   can work (cable, network card, real sleep) and which firmware settings waking from off needs.
 - Server: summary with state, facts and Restart Server; health; Performance (response times per endpoint and slow database queries, measured by the server); for a Linux package server its
-  updates; new devices and automatic backups with Back Up Now; scrub previews; and
+  updates; new devices and automatic backups with Back Up Now; scrub previews; speech recognition
+  and translation with what the server runs on, its advice, "Recommended here" and a time per
+  episode for each model (a too-big one warned); Where AI Runs (`ai-helper-v1`: the server or a
+  Mac or Linux PC, which one, the helpers with their models, and the server's fallback after a
+  day); and
   under Advanced Settings the details, network (a reversible trial for desktop-hosted servers;
   a standalone Linux server is set up with `sudo tarven setup`), sign-in and streaming limits, library maintenance and job queue, backups
   (retention, verify, encrypted export, restore with a passphrase) and diagnostics. Server settings
   are edited as JSON, so fields this app does not know are saved back unchanged.
 - Profiles and Devices (owner): every profile with role, PIN and access, the profile editor (role,
   enabled, PIN, entire library or selected titles), deleting a profile (never the last owner),
-  approving an Apple TV or browser code, the browser address, a pairing code for another computer
+  the devices waiting to be let in with the code each one shows (`device-requests-v1`; also a
+  banner over the library, read every six seconds while the window is in front; a code the
+  restarted server no longer knows is typed and looked up), the browser address, a pairing code for another computer
   with its countdown, and signing out devices. Edit Profile › Screen Time sets bedtimes and daily
   limits for children's profiles (see [Screen time](SCREEN_TIME.md)).
 - Move to a New Server (owner, Settings › Server, `Management/ServerMoveViews.cs`): over the
@@ -317,7 +346,11 @@ opens that owner profile immediately, followed by “Choose Storage Locations”
 still requires reviewing and confirming its import preview; choosing “Not Now” opens the empty
 library. An existing server with no saved local credential shows “Welcome Back”. “Forgot PIN?”
 on the local profile picker resets the owner PIN with the Server Password, then returns to the
-picker. Passwords and device credentials are kept out of settings and logs.
+picker. Passwords and device credentials are kept out of settings and logs. In the guided setup,
+short skippable steps follow Your Media (`Views/SetupFinishSteps.cs`): Power (while Tarven is open,
+or also when it is closed), Languages (`PUT /api/v1/server/languages`, also this PC's playback
+default) and AI Subtitles (what the server runs on, its advice, and "Download the Recommended
+Models" or "Not Now"); the last two only where the server offers them.
 
 Settings → Server → “When the Server Runs” chooses whether closing the window stops the server
 or keeps Tarven in the notification area. The tray offers reopening and quitting. Start at sign-in

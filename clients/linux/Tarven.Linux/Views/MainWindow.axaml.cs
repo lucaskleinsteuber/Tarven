@@ -62,12 +62,17 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         ProfileAvatar.PhotoSource = (id, revision, cancellation) => Session.Server is { } server
             ? Session.Api.ProfilePhotoAsync(server, id, revision, cancellation)
             : Task.FromException<byte[]>(new InvalidOperationException("No server is connected."));
+        // The AI helper: this PC does the server's AI subtitles while a profile is open and it is turned on.
+        if (services.AiModelsDirectory is { } modelFolder)
+            AiHelper = new Core.AiHelper.AiHelperHost(services.Settings, new Core.AiHelper.AiModelStore(modelFolder),
+                services.PowerSupply ?? new Core.AiHelper.SysPowerSupply(), () => Player is not null);
         Session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AppSession.IsResting)) SyncRestView();
             if (e.PropertyName != nameof(AppSession.Library)) return;
             AttachWishNotifications(Session.Library);
             StartPlayOn();
+            AiHelper?.Attach(Session.Library?.Client);
         };
         // The offline mode remembers each profile that opens with the server (with only a PIN check
         // value), and forgets a server's profiles when this computer leaves it.
@@ -125,6 +130,9 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
     }
 
     public AppFlow Flow { get; }
+
+    /// <summary>The AI helper, where this app keeps models; null in tests without a model folder.</summary>
+    internal Core.AiHelper.AiHelperHost? AiHelper { get; }
 
     public AppSession Session { get; }
 
@@ -212,8 +220,12 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         Control screen = Flow.Screen switch
         {
             AppScreen.Starting => new StartingView(Session, Session.EnterOffline, () => CanOfferOffline),
-            AppScreen.Introduction => new IntroductionView(Flow),
-            AppScreen.Welcome => new WelcomeView(Flow),
+            AppScreen.Introduction => Introduction(),
+            AppScreen.Welcome => new WelcomeView(Flow, Nearby(), ConnectTo, ConnectToAddress, () =>
+            {
+                introductionStart = IntroductionView.Page.HowItWorks;
+                Flow.Show(AppScreen.Introduction);
+            }),
             AppScreen.HostSetup => HostSetup(),
             AppScreen.Connection => Connection(),
             AppScreen.InitialLibrarySetup => new InitialLibrarySetupView(Session),
@@ -221,11 +233,11 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
                 CanOfferOffline ? Session.EnterOffline : null),
             AppScreen.Offline => OfflineScreen(),
             AppScreen.ProfilePicker => ProfilePicker(),
-            _ when guiding => new SetupFinishView(Session, Flow, FinishSetup),
+            _ when guiding => new SetupFinishView(Session, Flow, FinishSetup, services.Settings, services.HostingSystem),
             _ => shell ??= NewShell(),
         };
         ScreenHost.Content = guiding && StepFor(Flow.Screen) is { } step
-            ? new Panel { Tag = "guided", Children = { screen, new SetupStepBar(Flow, step) } }
+            ? new Panel { Tag = "guided", Children = { screen, new SetupStepBar(Flow, step, Session.Server is null ? null : Session.Capabilities) } }
             : screen;
         StartTourIfReady();
     }
@@ -392,8 +404,41 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         {
             model.Address = address;
             connectionAddress = null;
+            if (connectNow) _ = model.ConnectAsync();
         }
+        if (connectionTarget is { } target) _ = model.ChooseAsync(target);
+        connectionTarget = null;
+        connectNow = false;
         return new ConnectionView(model, Flow);
+    }
+
+    private DiscoveredServer? connectionTarget;
+    private bool connectNow;
+    private IntroductionView.Page introductionStart = IntroductionView.Page.Welcome;
+
+    /// <summary>Servers announced at home, for the first page; looking starts as it opens.</summary>
+    private NearbyServers Nearby() => new(services.CreateDiscovery(), action => Dispatcher.UIThread.Post(action));
+
+    private IntroductionView Introduction()
+    {
+        var start = introductionStart;
+        introductionStart = IntroductionView.Page.Welcome;
+        return new IntroductionView(Flow, nearby: Nearby(), connect: ConnectTo, start: start);
+    }
+
+    /// <summary>"Connect" on the first page: the server found at home, straight to its fingerprint.</summary>
+    private void ConnectTo(DiscoveredServer server)
+    {
+        connectionTarget = server;
+        Flow.ChooseMode(OperatingMode.Client);
+    }
+
+    /// <summary>"Connect" with an address typed on the first page.</summary>
+    private void ConnectToAddress(string address)
+    {
+        connectionAddress = address;
+        connectNow = address.Length > 0;
+        Flow.ChooseMode(OperatingMode.Client);
     }
 
     private LibraryShell NewShell()
@@ -433,7 +478,7 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
             open.Category = category;
             return open;
         }
-        var created = new Settings.SettingsView(Session, shell, services, category) { InstallUpdate = InstallUpdateAsync, QuitAfterUpdate = Quit, RestartAfterUpdate = RestartAfterUpdate };
+        var created = new Settings.SettingsView(Session, shell, services, category) { InstallUpdate = InstallUpdateAsync, QuitAfterUpdate = Quit, RestartAfterUpdate = RestartAfterUpdate, AiHelper = AiHelper };
         settings = created;
         created.Closed += (_, _) =>
         {
@@ -556,6 +601,7 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
             observedLibrary = null;
         }
         restCheck.Stop();
+        AiHelper?.Dispose();
         services.Updater?.Dispose();
         playOn?.Cancel();
         playOn?.Dispose();

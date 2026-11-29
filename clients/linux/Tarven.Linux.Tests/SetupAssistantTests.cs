@@ -35,7 +35,11 @@ public sealed class SetupAssistantTests
         flow.StartGuidedSetup(OperatingMode.Host);
         Assert.True(flow.Guide.IsGuiding);
         Assert.Equal(AppScreen.HostSetup, flow.Screen);
-        Assert.Equal([SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.People, SetupStep.Done], flow.Guide.Steps(OperatingMode.Host));
+        Assert.Equal([SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.Power, SetupStep.Languages, SetupStep.AiSubtitles,
+            SetupStep.People, SetupStep.Done], flow.Guide.Steps(OperatingMode.Host));
+        // Steps the server doesn't offer are left out; Power always stays for a PC that hosts.
+        Assert.Equal([SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.Power, SetupStep.People, SetupStep.Done],
+            flow.Guide.Steps(OperatingMode.Host, ["library-state-v1"]));
         Assert.Equal([SetupStep.Choose, SetupStep.Connect, SetupStep.Profile, SetupStep.Done], flow.Guide.Steps(OperatingMode.Client));
 
         // After a restart the guidance and the answers continue.
@@ -133,6 +137,11 @@ public sealed class SetupAssistantTests
         FakeLibrary.Pump(() => false, rounds: 5);
 
         var finish = Assert.IsType<SetupFinishView>(window.CurrentScreen);
+        // A PC that hosts the server chooses when it runs first; a server without languages or AI skips those steps.
+        Assert.Equal(SetupStep.Power, finish.Step);
+        Assert.True(Shows(window, "When Should the Server Run?"));
+        Snapshot(window, "assistant-power");
+        Click(Button(window, "Skip for Now"));
         Assert.True(finish.ShowsPeople);
         Snapshot(window, "assistant-people");
         Click(Button(window, "Add Person"));

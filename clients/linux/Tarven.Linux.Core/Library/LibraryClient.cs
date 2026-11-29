@@ -382,6 +382,39 @@ public sealed class LibraryClient(TarvenApi api, StoredServer server, ProfileSes
         _ => "title",
     };
 
+    /// <summary>GET /api/v1/household/languages: the audio and subtitles a new app starts with ("household-languages-v1").</summary>
+    public Task<HouseholdLanguages> HouseholdLanguagesAsync(CancellationToken cancellation) =>
+        Get<HouseholdLanguages>("/api/v1/household/languages", cancellation, TimeSpan.FromSeconds(10));
+
+    // The AI helper ("ai-helper-v1"): this PC fetches the server's AI work over its own connection.
+
+    /// <summary>POST /api/v1/ai/helper/heartbeat: what this PC has and whether it takes work now.</summary>
+    public Task<AiHelperStatus> AiHeartbeatAsync(AiHelperHeartbeat beat, CancellationToken cancellation) =>
+        Send<AiHelperStatus>(HttpMethod.Post, "/api/v1/ai/helper/heartbeat", beat, cancellation);
+
+    /// <summary>POST /api/v1/ai/helper/poll: waits up to <paramref name="waitSeconds"/> for work; null when there is none.</summary>
+    public async Task<AiHelperWork?> AiPollAsync(int waitSeconds, CancellationToken cancellation)
+    {
+        var raw = await Send<byte[]>(HttpMethod.Post, $"/api/v1/ai/helper/poll?waitSeconds={waitSeconds.ToString(CultureInfo.InvariantCulture)}", null, cancellation);
+        if (raw.Length == 0) return null;
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<AiHelperWork>(raw, TarvenJson.Options);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw TarvenApiException.InvalidResponse();
+        }
+    }
+
+    /// <summary>GET /api/v1/ai/helper/work/{id}/audio: 16 kHz mono 16-bit sound, kept in memory only.</summary>
+    public Task<byte[]> AiAudioAsync(Guid workId, CancellationToken cancellation) =>
+        Send<byte[]>(HttpMethod.Get, $"/api/v1/ai/helper/work/{workId}/audio", null, cancellation);
+
+    /// <summary>POST /api/v1/ai/helper/work/{id}/result: the reply, the heard words or why it failed.</summary>
+    public Task AiResultAsync(Guid workId, AiHelperResult result, CancellationToken cancellation) =>
+        Send<byte[]>(HttpMethod.Post, $"/api/v1/ai/helper/work/{workId}/result", result, cancellation);
+
     private Task<T> Get<T>(string path, CancellationToken cancellation, TimeSpan? timeout = null) => Send<T>(HttpMethod.Get, path, null, cancellation, timeout);
 
     private async Task<T> Send<T>(HttpMethod method, string path, object? body, CancellationToken cancellation, TimeSpan? timeout = null)

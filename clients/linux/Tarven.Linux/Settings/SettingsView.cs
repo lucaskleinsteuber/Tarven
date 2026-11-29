@@ -61,7 +61,7 @@ public sealed class SettingsView : UserControl
         [SettingsCategory.Server] = ["server", "health", "backup", "restore", "update", "restart", "diagnostics", "network", "limits", "scrub", "preview", "maintenance"],
         [SettingsCategory.Power] = ["power", "sleep", "shut down", "turn off", "wake", "lan", "unused", "idle", "awake", "energy", "keep running", "login"],
         [SettingsCategory.Updates] = ["update", "version", "release"],
-        [SettingsCategory.Advanced] = ["server", "address", "fingerprint", "connection", "disconnect", "pair"],
+        [SettingsCategory.Advanced] = ["server", "address", "fingerprint", "connection", "disconnect", "pair", "ai", "helper", "speech", "translation", "model"],
         [SettingsCategory.About] = ["about", "version", "build", "license", "legal", "copyright", "github", "what's new", "changes", "introduction", "tour", "assistant", "getting started"],
     };
 
@@ -74,6 +74,19 @@ public sealed class SettingsView : UserControl
     private System.Action? detachUpdater;
 
     public Func<Task<bool>>? InstallUpdate { get; set; }
+
+    /// <summary>The window's AI helper, for Settings › Advanced › AI Helper.</summary>
+    public Core.AiHelper.AiHelperHost? AiHelper
+    {
+        get => aiHelper;
+        set
+        {
+            aiHelper = value;
+            if (Category == SettingsCategory.Advanced) ShowSelected();
+        }
+    }
+
+    private Core.AiHelper.AiHelperHost? aiHelper;
 
     public System.Action? QuitAfterUpdate { get; set; }
 
@@ -1088,6 +1101,8 @@ public sealed class SettingsView : UserControl
             await session.DisconnectAsync();
         };
         page.Children.Add(disconnect);
+        // The server may use this PC for its AI subtitles ("ai-helper-v1").
+        if (AiHelper is { } helper && session.Capabilities.Contains(ServerFeatures.AiHelper)) page.Children.Add(AiHelperSection.Build(helper));
     }
 
     private void Refresh() => shell?.RebuildPages();

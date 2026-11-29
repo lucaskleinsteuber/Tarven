@@ -16,10 +16,12 @@ using Avalonia.Media;
 namespace Tarven.Linux.Views;
 
 /// <summary>
-/// The guided setup's last steps, once the library is ready: the people who watch too (when the owner said
-/// "Several People"), then "You're All Set" with what was done and how to connect the other devices.
+/// The guided setup's last steps, once the library is ready: on a PC that hosts the server, when it runs,
+/// the household's languages and the AI subtitle models (each skippable); the people who watch too (when
+/// the owner said "Several People"), then "You're All Set" with what was done and how to connect the
+/// other devices.
 /// </summary>
-public sealed class SetupFinishView : UserControl
+public sealed partial class SetupFinishView : UserControl
 {
     private readonly AppSession session;
     private readonly AppFlow flow;
@@ -31,11 +33,16 @@ public sealed class SetupFinishView : UserControl
     private readonly List<UserSummary> added = [];
 
     /// <param name="finished">Called with true when the owner wants to see the device settings next.</param>
-    public SetupFinishView(AppSession session, AppFlow flow, Action<bool> finished)
+    /// <param name="settings">This PC's settings, for when the server runs and the playback languages.</param>
+    /// <param name="hosting">Starting at login and running in the background, for the Power step.</param>
+    public SetupFinishView(AppSession session, AppFlow flow, Action<bool> finished, Core.Settings.ISettingsStore? settings = null,
+        Core.Platform.IHostingSystem? hosting = null)
     {
         this.session = session;
         this.flow = flow;
         this.finished = finished;
+        this.settings = settings;
+        this.hosting = hosting;
         scope = new AdminScope(session, sheets);
         Content = new Panel
         {
@@ -55,8 +62,7 @@ public sealed class SetupFinishView : UserControl
                 sheets,
             },
         };
-        if (OffersPeople) ShowPeople();
-        else ShowDone();
+        After(SetupStep.Media);
     }
 
     internal SheetHost Sheets => sheets;
@@ -70,8 +76,9 @@ public sealed class SetupFinishView : UserControl
 
     private void Show(Control page, SetupStep step)
     {
+        Step = step;
         host.Content = page;
-        bar.Child = new SetupStepBar(flow, step);
+        bar.Child = new SetupStepBar(flow, step, session.Capabilities);
         Motion.Appear(page, rise: 12, fromScale: 0.99);
     }
 
@@ -138,10 +145,10 @@ public sealed class SetupFinishView : UserControl
         };
         var next = new Button { Content = "Continue", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 180, IsVisible = added.Count > 0 };
         AutomationProperties.SetName(next, "Continue");
-        next.Click += (_, _) => ShowDone();
+        next.Click += (_, _) => After(SetupStep.People);
         // One way on: Skip for Now until someone is added, then Continue.
         var skip = new Button { Content = "Skip for Now", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = added.Count == 0 };
-        skip.Click += (_, _) => ShowDone();
+        skip.Click += (_, _) => After(SetupStep.People);
         var problem = AdminScope.Message();
         var add = new Button { Content = "Add Person", Classes = { "primary" } };
         AutomationProperties.SetName(add, "Add Person");
@@ -265,15 +272,13 @@ public sealed class SetupFinishView : UserControl
         if (added.Count > 0) checks.Children.Add(Check(added.Count == 1 ? "One more person can watch." : $"{added.Count} more people can watch."));
         var cards = new StackPanel { Spacing = 12 };
         var devices = flow.Mode == OperatingMode.Host ? flow.Guide.Devices : SetupDevices.None;
+        // New devices ask and show a code; the owner allows them here. Or this PC creates a code to type there.
         if (devices.HasFlag(SetupDevices.AppleTv))
-            cards.Children.Add(DeviceCard("IconTvShows", "Apple TV", "Open Tarven on the Apple TV.", $"Choose {serverName}.",
-                "It shows a code: enter it here in Settings › Profiles and Devices."));
+            cards.Children.Add(DeviceCard("IconTvShows", "Apple TV", "Open Tarven on the Apple TV.", $"Choose {serverName}.", AllowHint));
         if (devices.HasFlag(SetupDevices.PhoneOrTablet))
-            cards.Children.Add(DeviceCard("IconPerson", "iPhone or iPad", "Open Tarven on the iPhone or iPad.", $"Choose {serverName}.",
-                "It shows a code: enter it here in Settings › Profiles and Devices."));
+            cards.Children.Add(DeviceCard("IconPerson", "iPhone or iPad", "Open Tarven on the iPhone or iPad.", $"Choose {serverName}.", AllowHint));
         if (devices.HasFlag(SetupDevices.Computer))
-            cards.Children.Add(DeviceCard("IconComputer", "Another Computer", "Install Tarven on it and choose Connect to an Existing Server.", $"Pick {serverName}.",
-                "Create its pairing code here in Settings › Profiles and Devices › Pair a Computer."));
+            cards.Children.Add(DeviceCard("IconComputer", "Another Computer", "Install Tarven on it and open it.", $"Choose {serverName} and compare its fingerprint.", AllowHint));
         if (devices.HasFlag(SetupDevices.WebBrowser) && session.Server is { } server)
         {
             // The address other devices reach, once the server said it is open to the home network
@@ -285,7 +290,7 @@ public sealed class SetupFinishView : UserControl
             }
             var address = BrowserAddress.Resolve(server.Address, hostInfo?.LanAccessEnabled, hostInfo?.LanHttpsPort).Url.ToString().TrimEnd('/');
             cards.Children.Add(DeviceCard("IconNetwork", "Web Browser", $"Open {address} in a browser at home.", "Accept the security notice once: it is your own server.",
-                "Enter the code it shows here in Settings › Profiles and Devices."));
+                AllowHint));
         }
         var start = new Button { Content = "Start Watching", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 200, IsDefault = true };
         AutomationProperties.SetName(start, "Start Watching");
@@ -311,6 +316,13 @@ public sealed class SetupFinishView : UserControl
         children.Children.Add(start);
         Show(children, SetupStep.Done);
     }
+
+    /// <summary>
+    /// Which way a code goes: the new device shows one and Tarven here asks to allow it; or Settings ›
+    /// Profiles and Devices › Add a Device creates a code here that is typed on the new device.
+    /// </summary>
+    internal const string AllowHint =
+        "It shows a code and asks to be let in. Allow it here when Tarven asks, only if the codes match. Or create a code in Settings › Profiles and Devices › Add a Device and type it there.";
 
     private static StackPanel Check(string text, bool done = true) => new()
     {
@@ -350,7 +362,10 @@ public sealed class SetupFinishView : UserControl
         {
             return;
         }
-        if (hostInfo.LanAccessEnabled) Avalonia.Threading.Dispatcher.UIThread.Post(ShowDone);
+        if (hostInfo.LanAccessEnabled) Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (Step == SetupStep.Done) ShowDone();
+        });
     }
 
     private static Border DeviceCard(string symbol, string title, params string[] steps)

@@ -27,6 +27,12 @@ public enum SetupStep
     Secure,
     Pin,
     Media,
+    /// <summary>When the server runs (hosting on this PC).</summary>
+    Power,
+    /// <summary>The household's audio and subtitles ("household-languages-v1").</summary>
+    Languages,
+    /// <summary>The models for subtitles from speech and translations, by what the server runs on.</summary>
+    AiSubtitles,
     People,
     Connect,
     Profile,
@@ -124,12 +130,21 @@ public sealed class SetupGuide : ObservableObject
 
     public void TourShown() => TourPending = false;
 
-    /// <summary>The steps of the step bar: hosting on this computer, or connecting to a server elsewhere.</summary>
-    public IReadOnlyList<SetupStep> Steps(OperatingMode? mode) => mode == OperatingMode.Client
-        ? [SetupStep.Choose, SetupStep.Connect, SetupStep.Profile, SetupStep.Done]
-        : Audience == SetupAudience.SeveralPeople
-            ? [SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.People, SetupStep.Done]
-            : [SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.Done];
+    /// <summary>
+    /// The steps of the step bar: hosting on this computer, or connecting to a server elsewhere. After
+    /// Your Media, hosting has short steps for power, languages and AI subtitles, each skippable; the
+    /// last two only where the server offers them (<paramref name="capabilities"/>, all when unknown).
+    /// </summary>
+    public IReadOnlyList<SetupStep> Steps(OperatingMode? mode, IReadOnlyCollection<string>? capabilities = null)
+    {
+        if (mode == OperatingMode.Client) return [SetupStep.Choose, SetupStep.Connect, SetupStep.Profile, SetupStep.Done];
+        var steps = new List<SetupStep> { SetupStep.Choose, SetupStep.Secure, SetupStep.Pin, SetupStep.Media, SetupStep.Power };
+        if (capabilities is null || capabilities.Contains(Tarven.Contracts.ServerFeatures.HouseholdLanguages)) steps.Add(SetupStep.Languages);
+        if (capabilities is null || capabilities.Contains(Tarven.Contracts.ServerFeatures.SubtitleTranslation)) steps.Add(SetupStep.AiSubtitles);
+        if (Audience == SetupAudience.SeveralPeople) steps.Add(SetupStep.People);
+        steps.Add(SetupStep.Done);
+        return steps;
+    }
 
     public static string Title(SetupStep step) => step switch
     {
@@ -137,6 +152,9 @@ public sealed class SetupGuide : ObservableObject
         SetupStep.Secure => "Secure",
         SetupStep.Pin => "Your PIN",
         SetupStep.Media => "Your Media",
+        SetupStep.Power => "Power",
+        SetupStep.Languages => "Languages",
+        SetupStep.AiSubtitles => "AI Subtitles",
         SetupStep.People => "People",
         SetupStep.Connect => "Connect",
         SetupStep.Profile => "Profile",

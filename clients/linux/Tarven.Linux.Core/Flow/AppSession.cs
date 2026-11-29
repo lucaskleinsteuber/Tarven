@@ -555,6 +555,8 @@ public sealed class AppSession : ObservableObject
 
     private async Task StartLibraryAsync(LibraryStore store, CancellationToken cancellation)
     {
+        // A PC without a playback language of its own starts with the household's.
+        _ = Playback.HouseholdLanguageDefaults.ApplyAsync(store.Client, Preferences.Store, cancellation);
         await store.RefreshAsync();
         if (!cancellation.IsCancellationRequested)
             await Task.WhenAll(new LibrarySync(store, Preferences.Store, time).RunAsync(cancellation),

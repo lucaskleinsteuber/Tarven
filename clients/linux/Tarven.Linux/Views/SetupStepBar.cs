@@ -13,7 +13,8 @@ namespace Tarven.Linux.Views;
 /// </summary>
 public sealed class SetupStepBar : Border
 {
-    public SetupStepBar(AppFlow flow, SetupStep current)
+    /// <param name="capabilities">The server's features, so steps it doesn't offer are left out.</param>
+    public SetupStepBar(AppFlow flow, SetupStep current, IReadOnlyCollection<string>? capabilities = null)
     {
         Current = current;
         HorizontalAlignment = HorizontalAlignment.Center;
@@ -25,7 +26,7 @@ public sealed class SetupStepBar : Border
         BorderBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
         BorderThickness = new Thickness(1);
         AutomationProperties.SetName(this, "Setup Progress");
-        var steps = flow.Guide.Steps(flow.Mode);
+        var steps = flow.Guide.Steps(flow.Mode, capabilities);
         var index = Math.Max(0, IndexOf(steps, current));
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         for (var position = 0; position < steps.Count; position++)

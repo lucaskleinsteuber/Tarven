@@ -13,6 +13,34 @@ namespace Tarven.Linux.Management;
 /// <summary>The owner's own model file and own home-network service, for speech and translation.</summary>
 public static class AiForms
 {
+    /// <summary>What the server runs on and a hint when it is slow for this ("server-hardware-v1").</summary>
+    public static void Hardware(StackPanel panel, ServerHardwareInfo? hardware, string? advice, bool summary)
+    {
+        if (summary && hardware is not null)
+            panel.Children.Add(new TextBlock { Text = "This server: " + hardware.Summary, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        if (!string.IsNullOrWhiteSpace(advice)) panel.Children.Add(Note(advice));
+    }
+
+    /// <summary>One model to choose, marked "Recommended here", with its time per episode and a warning when too big.</summary>
+    public static RadioButton ModelChoice(SpeechModelChoice entry, string group, bool chosen, Action select)
+    {
+        var text = new StackPanel
+        {
+            Spacing = 2,
+            Children =
+            {
+                new TextBlock { Text = ModelChoiceText.Heading(entry), FontWeight = ModelChoiceText.IsRecommended(entry) ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = entry.Description, Classes = { "subdued" }, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+            },
+        };
+        if (ModelChoiceText.Warning(entry) is { } warning)
+            text.Children.Add(new TextBlock { Text = warning, Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FFB36B")), FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        var radio = new RadioButton { GroupName = group, Content = text, IsChecked = chosen };
+        AutomationProperties.SetName(radio, entry.Label);
+        radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true) select(); };
+        return radio;
+    }
+
     public static Expander OwnModel(string hint, Func<string, Task> download)
     {
         var address = new TextBox { PlaceholderText = "https://huggingface.co/…", MinWidth = 320 };
@@ -93,7 +121,7 @@ public static class ServerTranslationSection
         await scope.RunAsync(async () => settings = await scope.Client.ServerTranslationAsync(), problem);
         if (settings is null) return Section("Translation", Block(problem));
         var panel = Block();
-        var choice = "qwen3.5-2b";
+        var choice = ModelChoiceText.Preselected(settings.Models, "qwen3.5-2b");
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         async Task Act(Func<Task<ServerTranslationSettings>> action)
         {
@@ -105,6 +133,7 @@ public static class ServerTranslationSection
             settings = value;
             panel.Children.Clear();
             panel.Children.Add(Note("The server translates subtitles into another language with a small Qwen model and llama.cpp, the same on every system. Text stays in memory; only the finished subtitles are kept, as “Translated”."));
+            AiForms.Hardware(panel, value.Hardware, value.Advice, summary: !scope.Client.Library.Supports(ServerFeatures.ServerSpeech));
             if (value.Service.Mode == AiEngineMode.Service)
             {
                 panel.Children.Add(new TextBlock { Text = $"Using your own service at {value.Service.Address}{(value.Service.Model is { } name ? " · " + name : "")}.", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
@@ -132,11 +161,7 @@ public static class ServerTranslationSection
             else
             {
                 foreach (var entry in value.Models)
-                {
-                    var radio = new RadioButton { GroupName = "translation-model", Content = $"{entry.Label} · {entry.Description}", IsChecked = entry.Name == choice };
-                    radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true) choice = entry.Name; };
-                    panel.Children.Add(radio);
-                }
+                    panel.Children.Add(AiForms.ModelChoice(entry, "translation-model", entry.Name == choice, () => choice = entry.Name));
                 panel.Children.Add(Buttons(Button("Download Model", () => Act(() => scope.Client.DownloadTranslationModelAsync(choice)), "primary")));
             }
             if (value.DownloadError is { } error) panel.Children.Add(Note(error));

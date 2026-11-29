@@ -20,12 +20,18 @@ public sealed class ConnectionModel : ObservableObject, IDisposable
     private bool isBusy;
     private string? error;
     private bool showsAdvanced;
+    private bool entersCode;
+    private DeviceRequestModel? request;
+    private CancellationTokenSource? waiting;
+    private readonly Func<TimeSpan, CancellationToken, Task>? delay;
 
-    public ConnectionModel(AppSession session, IServerDiscovery discovery, Action<Action> post)
+    /// <param name="delay">Waits between checks of a device request; tests pass one that returns at once.</param>
+    public ConnectionModel(AppSession session, IServerDiscovery discovery, Action<Action> post, Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         this.session = session;
         this.discovery = discovery;
         this.post = post;
+        this.delay = delay;
         error = session.Message;
         discovery.Changed += OnDiscovered;
         discovery.Start();
@@ -43,10 +49,71 @@ public sealed class ConnectionModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsVerifying));
             OnPropertyChanged(nameof(DisplayFingerprint));
             OnPropertyChanged(nameof(CanPair));
+            OnPropertyChanged(nameof(SupportsDeviceRequests));
+            OnPropertyChanged(nameof(ShowsCodeEntry));
         }
     }
 
     public bool IsVerifying => Inspected is not null;
+
+    /// <summary>The server lets this PC ask and the owner allow it elsewhere ("device-requests-v1"); older servers need a code.</summary>
+    public bool SupportsDeviceRequests => Inspected?.Info.Capabilities?.Contains(Tarven.Contracts.ServerFeatures.DeviceRequests) == true;
+
+    /// <summary>The pairing code field shows: on older servers, or after "Enter a Code Instead".</summary>
+    public bool ShowsCodeEntry => Inspected is not null && (!SupportsDeviceRequests || entersCode);
+
+    /// <summary>The waiting screen's request while this PC waits to be allowed; null otherwise.</summary>
+    public DeviceRequestModel? Request
+    {
+        get => request;
+        private set
+        {
+            if (SetProperty(ref request, value)) OnPropertyChanged(nameof(IsWaiting));
+        }
+    }
+
+    public bool IsWaiting => Request is not null;
+
+    /// <summary>"Continue" once the fingerprints match: asks the server and shows the code to allow.</summary>
+    public void AskToJoin()
+    {
+        if (Inspected is not { } server || !FingerprintsMatch || !SupportsDeviceRequests) return;
+        StopWaiting();
+        Error = null;
+        var asking = new DeviceRequestModel(session.Api, server, session.DeviceName,
+            paired => session.CompletePairingAsync(paired, server.Info.Capabilities), delay);
+        var stop = new CancellationTokenSource();
+        waiting = stop;
+        Request = asking;
+        Running = asking.RunAsync(stop.Token);
+    }
+
+    /// <summary>The waiting loop, for tests.</summary>
+    internal Task Running { get; private set; } = Task.CompletedTask;
+
+    /// <summary>"Ask Again" after the owner said no.</summary>
+    public void AskAgain()
+    {
+        if (Request is not { } asking || waiting is null) return;
+        asking.Restart();
+        Running = asking.RunAsync(waiting.Token);
+    }
+
+    /// <summary>"Enter a Code Instead": today's pairing code, typed here.</summary>
+    public void EnterCodeInstead()
+    {
+        StopWaiting();
+        entersCode = true;
+        OnPropertyChanged(nameof(ShowsCodeEntry));
+    }
+
+    private void StopWaiting()
+    {
+        waiting?.Cancel();
+        waiting = null;
+        if (Request is { State: not (DeviceRequestState.Approved or DeviceRequestState.Cancelled) } open) _ = open.CancelAsync();
+        Request = null;
+    }
 
     /// <summary>
     /// Always computed from the key this computer saw in the TLS handshake, never the text the
@@ -142,6 +209,12 @@ public sealed class ConnectionModel : ObservableObject, IDisposable
     /// <summary>Back from verifying to the list of servers.</summary>
     public void Back()
     {
+        if (IsWaiting)
+        {
+            StopWaiting();
+            return;
+        }
+        entersCode = false;
         Inspected = null;
         Code = "";
         FingerprintsMatch = false;
@@ -150,6 +223,7 @@ public sealed class ConnectionModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        StopWaiting();
         discovery.Changed -= OnDiscovered;
         discovery.Halt();
     }
@@ -160,6 +234,7 @@ public sealed class ConnectionModel : ObservableObject, IDisposable
         Error = null;
         try
         {
+            entersCode = false;
             Inspected = await session.Api.InspectAsync(target, CancellationToken.None);
             FingerprintsMatch = false;
             Code = "";

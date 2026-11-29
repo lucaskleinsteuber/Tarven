@@ -94,6 +94,8 @@ public sealed class LinuxAuditFixTests
     [InlineData("Your Server")]
     [InlineData("Home")]
     [InlineData("Translation")]
+    [InlineData("Where AI Runs")]
+    [InlineData("AI Helper")]
     public void EverySettingsSectionHasASymbol(string title) => Assert.NotNull(SettingsRows.SectionIcon(title));
 
     [AvaloniaTheory]

@@ -48,7 +48,6 @@ public sealed class SetupScreenTests
 
         var connection = Assert.IsType<ConnectionView>(window.CurrentScreen);
         connection.Model.Address = "192.168.1.20";
-        OpenAdvanced(window);
         Click(Visible<Button>(window, b => b.Content as string == "Connect"));
         Assert.True(connection.Model.IsVerifying, connection.Model.Error);
         Assert.Contains(window.CurrentScreen!.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "A1B2-C3D4-E5F6-0718-293A-4B5C");
@@ -93,7 +92,6 @@ public sealed class SetupScreenTests
         Pump();
         var connection = Assert.IsType<ConnectionView>(window.CurrentScreen);
         connection.Model.Address = "http://insecure.example";
-        OpenAdvanced(window);
         Click(Visible<Button>(window, b => b.Content as string == "Connect"));
         Assert.Equal("Enter a server address such as 192.168.1.20.", connection.Model.Error);
         Assert.False(connection.Model.IsVerifying);
@@ -172,11 +170,6 @@ public sealed class SetupScreenTests
     private static T Visible<T>(MainWindow window, Func<T, bool> match) where T : Control =>
         window.CurrentScreen!.GetVisualDescendants().OfType<T>().Single(control => control.IsEffectivelyVisible && match(control));
 
-    private static void OpenAdvanced(MainWindow window)
-    {
-        Visible<Expander>(window, e => e.Header as string == "Advanced").IsExpanded = true;
-        Pump();
-    }
 
     private static void Click(Button button)
     {

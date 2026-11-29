@@ -164,9 +164,15 @@ public sealed class PeoplePage : StackPanel
     {
         devices.Children.Clear();
         var capabilities = scope.Session.Capabilities;
-        // Every device pairs the same way: this computer shows a code, the new device asks for it.
+        // A new device asks and shows a code; the owner allows it here, comparing the code.
+        if (scope.IsOwner && capabilities.Contains(ServerFeatures.DeviceRequests))
+        {
+            devices.Children.Add(new WaitingDevicesList(scope));
+            devices.Children.Add(Divider());
+        }
+        // Or this computer shows a code and the new device asks for it.
         devices.Children.Add(Heading("Add a Device"));
-        devices.Children.Add(Note("This computer shows the code; you type it on the new device: another Mac or Linux computer, an iPhone, iPad, Apple TV or a web browser."));
+        devices.Children.Add(Note("This computer shows a code; you type it on the new device: another Mac or Linux computer, an iPhone, iPad, Apple TV or a web browser."));
         devices.Children.Add(Note("1. Click Create Code.\n2. Open Tarven on the new device and choose this server.\n3. Type the code there. A code works once and for five minutes."));
         var code = new StackPanel { Spacing = 8 };
         var create = new Button { Content = "Create Code", Classes = { "primary" } };

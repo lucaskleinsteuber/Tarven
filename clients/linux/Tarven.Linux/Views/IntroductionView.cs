@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using Tarven.Linux.Core.Connection;
 using Tarven.Linux.Core.Flow;
 using Avalonia;
 using Avalonia.Automation;
@@ -10,7 +12,8 @@ namespace Tarven.Linux.Views;
 /// <summary>
 /// The setup assistant's start: "New to Tarven?", how Tarven works in one picture, then three quick
 /// questions that set up the rest: where the media lives, who watches, and which other devices follow.
-/// "I Know Tarven" or "Skip Introduction" lead to the plain welcome choice instead.
+/// "I Know Tarven" or "Skip Introduction" lead to the plain welcome choice instead. When a Tarven server
+/// already runs at home, the first page offers to connect to it before anything else.
 /// </summary>
 public sealed class IntroductionView : UserControl
 {
@@ -27,13 +30,21 @@ public sealed class IntroductionView : UserControl
     private readonly bool replay;
     private readonly ContentControl host = new();
     private readonly StackPanel dots = new() { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly NearbyServers? nearby;
+    private readonly Action<DiscoveredServer>? connect;
     private SetupDevices devices;
 
     /// <param name="replay">Settings › About › Show Introduction: only the explanation, then <paramref name="closed"/>.</param>
-    public IntroductionView(AppFlow flow, bool replay = false, Action? closed = null)
+    /// <param name="nearby">Servers announced at home; the first page offers the first one.</param>
+    /// <param name="connect">Connects to a server found at home.</param>
+    /// <param name="start">The page to begin with ("Show Me Around First" on the welcome choice starts with the explanation).</param>
+    public IntroductionView(AppFlow flow, bool replay = false, Action? closed = null, NearbyServers? nearby = null,
+        Action<DiscoveredServer>? connect = null, Page start = Page.Welcome)
     {
         this.flow = flow;
         this.replay = replay;
+        this.nearby = nearby;
+        this.connect = connect;
         Closed = closed;
         devices = flow.Guide.Devices;
         Content = ScreenParts.Backdrop(new ScrollViewer
@@ -47,7 +58,22 @@ public sealed class IntroductionView : UserControl
                 Children = { host, dots },
             },
         });
-        Show(replay ? Page.HowItWorks : Page.Welcome);
+        Show(replay ? Page.HowItWorks : start);
+        if (nearby is not null)
+        {
+            nearby.PropertyChanged += OnNearbyChanged;
+            DetachedFromVisualTree += (_, _) =>
+            {
+                nearby.PropertyChanged -= OnNearbyChanged;
+                nearby.Dispose();
+            };
+        }
+    }
+
+    private void OnNearbyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // A server that shows up while the first page is open appears on it at once.
+        if (e.PropertyName == nameof(NearbyServers.State) && Current == Page.Welcome) Show(Page.Welcome);
     }
 
     public Page Current { get; private set; }
@@ -82,6 +108,7 @@ public sealed class IntroductionView : UserControl
 
     private StackPanel WelcomePage()
     {
+        if (nearby?.First is { } found && connect is not null) return FoundPage(found);
         var guided = Primary("Show Me Around");
         guided.Click += (_, _) => Show(Page.HowItWorks);
         var skip = new Button { Content = "I Know Tarven", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
@@ -90,6 +117,28 @@ public sealed class IntroductionView : UserControl
             ScreenParts.Symbol("IconTarven", 64),
             Heading("Welcome to Tarven", "Your movies and shows, on every screen at home. New here? A few steps set everything up with you."),
             new StackPanel { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, Children = { guided, skip } });
+    }
+
+    /// <summary>A server already runs at home: connecting to it comes first, setting up this PC stays possible.</summary>
+    private StackPanel FoundPage(DiscoveredServer found)
+    {
+        var join = Primary("Connect");
+        AutomationProperties.SetName(join, "Connect to " + found.Name);
+        join.Click += (_, _) =>
+        {
+            flow.Guide.Start();
+            connect?.Invoke(found);
+        };
+        var host = WelcomeView.Choice("Set Up This PC as a Server", "For a library on this PC's own drives.", "IconComputer", recommended: false);
+        host.Click += (_, _) => Show(Page.Audience);
+        var around = new Button { Content = "Show Me Around First", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
+        around.Click += (_, _) => Show(Page.HowItWorks);
+        return Column(
+            ScreenParts.Symbol("IconServer", 58),
+            Heading(NearbyServers.FoundTitle(found), "Connect this PC to watch your library here. You compare the server's fingerprint and allow this PC once."),
+            Center(join),
+            host,
+            around);
     }
 
     private StackPanel HowItWorksPage()
@@ -113,6 +162,22 @@ public sealed class IntroductionView : UserControl
 
     private StackPanel MediaPage()
     {
+        if (nearby?.First is { } found && connect is not null)
+        {
+            // The server found at home is the one this PC connects to.
+            var join = WelcomeView.Choice("On " + found.Name, "Tarven found it in your network. This PC connects to it.", "IconServer", recommended: true);
+            join.Click += (_, _) =>
+            {
+                flow.Guide.Start();
+                connect(found);
+            };
+            var self = WelcomeView.Choice("On This Computer", "This PC becomes your server instead.", "IconComputer", recommended: false);
+            self.Click += (_, _) => Show(Page.Audience);
+            return Column(
+                Heading("Where Are Your Movies and Shows?", "Tarven runs where your files are."),
+                new StackPanel { Spacing = 14, Children = { join, self } },
+                Back(Page.HowItWorks));
+        }
         var here = WelcomeView.Choice("On This Computer", "This PC becomes your server. Recommended when the files are on its drives.", "IconComputer", recommended: true);
         here.Click += (_, _) => Show(Page.Audience);
         var elsewhere = WelcomeView.Choice("On Another Computer", "A Tarven Server already runs there. This PC connects to it.", "IconNetwork", recommended: false);

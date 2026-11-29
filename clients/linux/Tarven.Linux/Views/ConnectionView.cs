@@ -14,7 +14,9 @@ namespace Tarven.Linux.Views;
 
 /// <summary>
 /// Connect to a server, as on the Mac: servers nearby or a typed address, then compare the key
-/// fingerprint with the one the server shows and enter the eight-digit pairing code.
+/// fingerprint with the one the server shows. A server with "device-requests-v1" then lets this PC
+/// ask: it shows a code and the owner allows it elsewhere; older servers, or "Enter a Code Instead",
+/// take the eight-digit pairing code.
 /// </summary>
 public sealed class ConnectionView : UserControl
 {
@@ -23,6 +25,7 @@ public sealed class ConnectionView : UserControl
     private readonly TextBlock searching = new() { Text = "Looking for servers on your network…", Classes = { "subdued" }, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly Control chooser;
     private readonly Control verifier;
+    private readonly StackPanel waiting = new() { Spacing = 18 };
     private readonly TextBlock error = new() { Foreground = new SolidColorBrush(Color.Parse("#FF6B6B")), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
 
     public ConnectionView(ConnectionModel model, AppFlow flow)
@@ -39,7 +42,7 @@ public sealed class ConnectionView : UserControl
                 Margin = new Thickness(40, 70, 40, 40),
                 MaxWidth = 560,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { chooser, verifier, error },
+                Children = { chooser, verifier, waiting, error },
             },
         });
         model.PropertyChanged += OnModelChanged;
@@ -48,6 +51,7 @@ public sealed class ConnectionView : UserControl
         {
             model.PropertyChanged -= OnModelChanged;
             model.Nearby.CollectionChanged -= OnNearbyChanged;
+            if (watched is not null) watched.PropertyChanged -= OnRequestChanged;
             model.Dispose();
         };
         RebuildNearby();
@@ -62,23 +66,20 @@ public sealed class ConnectionView : UserControl
         address[!TextBox.TextProperty] = new Binding(nameof(ConnectionModel.Address)) { Mode = BindingMode.TwoWay };
         AutomationProperties.SetName(address, "Server Address");
         var connect = new Button { Content = "Connect", Classes = { "primary" } };
+        AutomationProperties.SetName(connect, "Connect to Address");
         connect.Click += async (_, _) => await model.ConnectAsync();
         address.KeyDown += async (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter) await model.ConnectAsync();
         };
-        var advanced = new Expander
+        // The address shows right away: a server that doesn't announce itself is as easy to reach.
+        var typed = new StackPanel
         {
-            Header = "Advanced",
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel
+            Spacing = 10,
+            Children =
             {
-                Spacing = 10,
-                Children =
-                {
-                    new TextBlock { Text = "Enter the address of a server that is not listed.", Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap },
-                    new DockPanel { Children = { connect.Also(c => { DockPanel.SetDock(c, Dock.Right); c.Margin = new Thickness(10, 0, 0, 0); }), address } },
-                },
+                new TextBlock { Text = "OR ENTER ITS ADDRESS", Classes = { "eyebrow", "subdued" } },
+                new DockPanel { Children = { connect.Also(c => { DockPanel.SetDock(c, Dock.Right); c.Margin = new Thickness(10, 0, 0, 0); }), address } },
             },
         };
         var back = new Button { Content = "Back", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
@@ -93,11 +94,19 @@ public sealed class ConnectionView : UserControl
                 new TextBlock { Text = "SERVERS NEARBY", Classes = { "eyebrow", "subdued" } },
                 searching,
                 nearby,
-                advanced,
+                typed,
                 back,
             },
         };
     }
+
+    /// <summary>Where the fingerprint to compare shows, wherever the server runs.</summary>
+    internal const string FingerprintHint =
+        "It must match the fingerprint the server shows: on its setup page in a browser, in the output of its installation or “tarven status” on a Linux server, or in Tarven on the Mac or Linux PC that is the server, under Settings › Advanced › Server Connection.";
+
+    /// <summary>Where a pairing code comes from, for the code typed here.</summary>
+    internal const string CodeHint =
+        "Create the code on a device that is already connected: in Tarven under Settings › Profiles and Devices › Add a Device › Create Code, in Tarven in a browser, or with “sudo tarven pair” on a Linux server. A code works once and for five minutes.";
 
     private StackPanel Verifier()
     {
@@ -110,18 +119,43 @@ public sealed class ConnectionView : UserControl
         AutomationProperties.SetName(fingerprint, "Server Fingerprint");
         var matches = new CheckBox { Content = "The fingerprints match", HorizontalAlignment = HorizontalAlignment.Center };
         matches[!ToggleButton.IsCheckedProperty] = new Binding(nameof(ConnectionModel.FingerprintsMatch)) { Mode = BindingMode.TwoWay };
-        var code = new TextBox { PlaceholderText = "Pairing code", MaxLength = 8, FontSize = 22, HorizontalContentAlignment = HorizontalAlignment.Center, Width = 220, HorizontalAlignment = HorizontalAlignment.Center };
+        var code = new TextBox { PlaceholderText = "Pairing code", MaxLength = 9, FontSize = 22, HorizontalContentAlignment = HorizontalAlignment.Center, Width = 220, HorizontalAlignment = HorizontalAlignment.Center };
         code[!TextBox.TextProperty] = new Binding(nameof(ConnectionModel.Code)) { Mode = BindingMode.TwoWay };
         AutomationProperties.SetName(code, "Pairing Code");
         var pair = new Button { Content = "Pair This PC", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center };
         pair[!IsEnabledProperty] = new Binding(nameof(ConnectionModel.CanPair));
+        pair[!IsVisibleProperty] = new Binding(nameof(ConnectionModel.ShowsCodeEntry));
         pair.Click += async (_, _) => await model.PairAsync();
         code.KeyDown += async (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter) await model.PairAsync();
         };
+        // With "device-requests-v1" the next step asks the server; the owner allows this PC elsewhere.
+        var ask = new Button { Content = "Continue", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 180 };
+        AutomationProperties.SetName(ask, "Continue");
+        ask[!IsEnabledProperty] = new Binding(nameof(ConnectionModel.FingerprintsMatch));
+        ask.Click += (_, _) => model.AskToJoin();
+        var codeEntry = new StackPanel
+        {
+            Spacing = 12,
+            Children =
+            {
+                new Separator { Margin = new Thickness(0, 6) },
+                new TextBlock { Text = "2. Enter the pairing code", FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = CodeHint, Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap },
+                code,
+            },
+        };
+        codeEntry[!IsVisibleProperty] = new Binding(nameof(ConnectionModel.ShowsCodeEntry));
         var back = new Button { Content = "Back", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
         back.Click += (_, _) => model.Back();
+        var asking = new StackPanel { Spacing = 0, Children = { ask } };
+        void ShowAsk() => asking.IsVisible = model.SupportsDeviceRequests && !model.ShowsCodeEntry;
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ConnectionModel.ShowsCodeEntry) or nameof(ConnectionModel.SupportsDeviceRequests)) ShowAsk();
+        };
+        ShowAsk();
         return new StackPanel
         {
             Spacing = 16,
@@ -139,31 +173,99 @@ public sealed class ConnectionView : UserControl
                         Children =
                         {
                             new TextBlock { Text = "1. Compare the fingerprint", FontWeight = FontWeight.SemiBold },
-                            new TextBlock
-                            {
-                                Text = "It must match the fingerprint the server shows: in Tarven on the Mac under Settings › Advanced, or with “tarven status” on a Linux server.",
-                                Classes = { "subdued" },
-                                TextWrapping = TextWrapping.Wrap,
-                            },
+                            new TextBlock { Text = FingerprintHint, Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap },
                             fingerprint,
                             matches,
-                            new Separator { Margin = new Thickness(0, 6) },
-                            new TextBlock { Text = "2. Enter the pairing code", FontWeight = FontWeight.SemiBold },
-                            new TextBlock
-                            {
-                                Text = "The main computer shows the code, you type it here: in Tarven on the Mac or Linux computer under Settings › Profiles and Devices › Create Code, or with “sudo tarven pair” on a Linux server.",
-                                Classes = { "subdued" },
-                                TextWrapping = TextWrapping.Wrap,
-                            },
-                            code,
+                            codeEntry,
                         },
                     },
                 },
+                asking,
                 pair,
                 back,
             },
         };
     }
+
+    /// <summary>The waiting screen: the code large, where to allow this PC, and the way back to typing a code.</summary>
+    private void FillWaiting()
+    {
+        waiting.Children.Clear();
+        if (model.Request is not { } request) return;
+        var code = new SelectableTextBlock
+        {
+            Text = request.Code.Length > 0 ? request.Code : "…",
+            FontSize = 44,
+            FontWeight = FontWeight.Bold,
+            FontFamily = new FontFamily("monospace"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        AutomationProperties.SetName(code, "Device Code");
+        waiting.Children.Add(ScreenParts.Symbol("IconComputer", 46));
+        waiting.Children.Add(new StackPanel
+        {
+            Spacing = 8,
+            Children = { ScreenParts.Title("Allow This PC"), ScreenParts.Detail($"{request.ServerName} needs to let this PC in once.") },
+        });
+        waiting.Children.Add(new Border
+        {
+            Classes = { "card" },
+            Padding = new Thickness(24),
+            Child = new StackPanel
+            {
+                Spacing = 14,
+                Children =
+                {
+                    code,
+                    new TextBlock
+                    {
+                        Text = "Allow this PC on tarven.local or in another Tarven app. Allow it only where this code shows.",
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = TextAlignment.Center,
+                    },
+                    new TextBlock
+                    {
+                        Text = request.State switch
+                        {
+                            DeviceRequestState.Starting => "Asking the server…",
+                            DeviceRequestState.Denied => request.Message ?? "The server didn't allow this PC.",
+                            DeviceRequestState.Retrying => request.Message ?? "The server can't be asked right now. Tarven tries again.",
+                            _ => "Waiting for the owner… A new code follows after five minutes.",
+                        },
+                        Classes = { "subdued" },
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = TextAlignment.Center,
+                    },
+                },
+            },
+        });
+        if (request.State == DeviceRequestState.Denied)
+        {
+            var again = new Button { Content = "Ask Again", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center };
+            again.Click += (_, _) => model.AskAgain();
+            waiting.Children.Add(again);
+        }
+        var instead = new Button { Content = "Enter a Code Instead", Classes = { "chip" }, HorizontalAlignment = HorizontalAlignment.Center };
+        AutomationProperties.SetName(instead, "Enter a Code Instead");
+        instead.Click += (_, _) => model.EnterCodeInstead();
+        var back = new Button { Content = "Back", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Center };
+        back.Click += (_, _) => model.Back();
+        waiting.Children.Add(instead);
+        waiting.Children.Add(back);
+    }
+
+    private DeviceRequestModel? watched;
+
+    private void WatchRequest()
+    {
+        if (ReferenceEquals(watched, model.Request)) return;
+        if (watched is not null) watched.PropertyChanged -= OnRequestChanged;
+        watched = model.Request;
+        if (watched is not null) watched.PropertyChanged += OnRequestChanged;
+        FillWaiting();
+    }
+
+    private void OnRequestChanged(object? sender, PropertyChangedEventArgs e) => FillWaiting();
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e) => Update();
 
@@ -171,8 +273,10 @@ public sealed class ConnectionView : UserControl
 
     private void Update()
     {
+        WatchRequest();
         chooser.IsVisible = !model.IsVerifying;
-        verifier.IsVisible = model.IsVerifying;
+        verifier.IsVisible = model.IsVerifying && !model.IsWaiting;
+        waiting.IsVisible = model.IsWaiting;
         error.Text = model.Error;
         error.IsVisible = model.Error is not null;
         IsEnabled = true;

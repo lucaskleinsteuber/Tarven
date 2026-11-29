@@ -2,6 +2,8 @@
   <!-- App logic without any UI toolkit, so it can be tested on its own. -->
   <PropertyGroup>
     <RootNamespace>Tarven.Linux.Core</RootNamespace>
+    <!-- The AI helper's programs get the idle disk priority through one system call (LibraryImport). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Haukcode.Mdns" />

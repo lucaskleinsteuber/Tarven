@@ -61,6 +61,7 @@ internal static class SettingsRows
         "Sound and Controls" => "IconVolume",
         "Languages" or "Subtitle Downloads" or "Speech Recognition" or "Translation" => "IconSubtitles",
         "Motion and Appearance" or "What's New in This Version" or "Getting Started" => "IconSparkle",
+        "Where AI Runs" or "AI Helper" => "IconSparkle",
         "Movie & TV Information" or "Trailer Reviews" => "IconSparkle",
         "Library" or "Storage Locations" or "Library Maintenance" or "Library Health & Maintenance" or "Catalog Visibility" => "IconLibrary",
         "Server" or "Server Details" or "Server Connection" or "Hosting" or "When the Server Runs" or "Move to a New Server" or "Your Server" => "IconServer",

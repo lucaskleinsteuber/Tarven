@@ -26,8 +26,10 @@ public sealed class WindowTests
         Click(introduction.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "I Know Tarven"));
         Assert.IsType<WelcomeView>(window.CurrentScreen);
         var choices = window.CurrentScreen!.GetVisualDescendants().OfType<Button>().Select(AutomationProperties.GetName).ToList();
+        // Without a server at home, connecting by address and setting up this PC are offered alike.
         Assert.Contains("Set Up This PC", choices);
-        Assert.Contains("Connect to an Existing Server", choices);
+        Assert.Contains("Connect to Address", choices);
+        Assert.Contains(window.CurrentScreen!.GetVisualDescendants().OfType<TextBox>(), t => t.IsEffectivelyVisible && AutomationProperties.GetName(t) == "Server Address");
         using var frame = window.CaptureRenderedFrame()!;
         TestWindows.SaveSnapshot(frame, "welcome");
     }
@@ -39,7 +41,7 @@ public sealed class WindowTests
         window.Flow.SkipIntroduction();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
-        Click(window.CurrentScreen!.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Connect to an Existing Server"));
+        Click(window.CurrentScreen!.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Connect to Address"));
         Assert.Equal(AppScreen.Connection, window.Flow.Screen);
         Assert.IsType<ConnectionView>(window.CurrentScreen);
 

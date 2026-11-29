@@ -38,6 +38,15 @@ public sealed partial class ManagementClient
 
     public Task<TranscodingStatusResponse> TranscodingAsync() => GetAsync<TranscodingStatusResponse>("/api/v1/server/transcoding");
 
+    /// <summary>The household's audio and subtitles, for every new app ("household-languages-v1").</summary>
+    public Task<HouseholdLanguages> SaveHouseholdLanguagesAsync(HouseholdLanguages languages) =>
+        SendAsync<HouseholdLanguages>(HttpMethod.Put, "/api/v1/server/languages", languages);
+
+    /// <summary>Where AI subtitles run and the PCs that offered to help ("ai-helper-v1").</summary>
+    public Task<AiPlaceSettings> AiPlacesAsync() => GetAsync<AiPlaceSettings>("/api/v1/server/ai");
+
+    public Task<AiPlaceSettings> SaveAiPlacesAsync(UpdateAiPlaceRequest request) => SendAsync<AiPlaceSettings>(HttpMethod.Put, "/api/v1/server/ai", request);
+
     // Speech recognition on the server ("server-speech-v1").
     public Task<MediaSpeechResponse> MediaSpeechAsync(Guid mediaId) => GetAsync<MediaSpeechResponse>($"/api/v1/media/{mediaId}/speech");
 
@@ -168,6 +177,10 @@ public sealed partial class ManagementClient
 
     public Task<DeviceAuthorizationPreview> LookUpDeviceAsync(string code) =>
         SendAsync<DeviceAuthorizationPreview>(HttpMethod.Post, "/api/v1/server/device-pairings/lookup", new DeviceAuthorizationLookupRequest(code));
+
+    /// <summary>Devices waiting to be let in ("device-requests-v1"), with the code each one shows.</summary>
+    public Task<IReadOnlyList<DeviceAuthorizationPendingRequest>> PendingDevicesAsync(CancellationToken cancellation = default) =>
+        GetAsync<IReadOnlyList<DeviceAuthorizationPendingRequest>>("/api/v1/server/device-pairings", cancellation);
 
     public Task<JsonNode> AnswerDeviceAsync(Guid id, bool approve) =>
         SendAsync<JsonNode>(HttpMethod.Post, $"/api/v1/server/device-pairings/{id}/{(approve ? "approve" : "deny")}", null);
