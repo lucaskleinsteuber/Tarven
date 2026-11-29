@@ -22,6 +22,9 @@ repository=${repository#git@github.com:}
 repository=${repository#ssh://git@github.com/}
 repository=${repository%.git}
 [[ "$origin" == *github.com* && "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || repository=""
+# Tarven's own whisper.cpp and llama.cpp go into every package, the same on every distribution
+# (built on the owner's Linux server by build-ai-tools-linux.sh and cached in Local/).
+ai_tools=$(zsh "$repository_root/scripts/build-ai-tools-linux.sh" | tail -n 1)
 rm -rf "$output"
 mkdir -p "$output"
 source_commit=$(git -C "$repository_root" rev-parse HEAD)
@@ -43,12 +46,16 @@ for arch in x64 arm64; do
   zsh "$repository_root/scripts/collect-third-party-notices.sh" \
     "$stage/server/Tarven.Server.deps.json" "$assets_path" "$stage/notices"
   cp "$repository_root/LICENSE" "$stage/notices/Tarven-LICENSE.txt"
+  cp -R "$ai_tools/$arch/whisper" "$stage/whisper"
+  cp -R "$ai_tools/$arch/llama" "$stage/llama"
+  cp "$stage/whisper/LICENSE" "$stage/notices/whisper.cpp-LICENSE.txt"
+  cp "$stage/llama/LICENSE" "$stage/notices/llama.cpp-LICENSE.txt"
   while IFS= read -r file; do
     [ -n "$file" ] || continue
     cp "$repository_root/packaging/linux/$file" "$stage/"
   done < "$repository_root/packaging/linux/PACKAGE_FILES"
   chmod 0755 "$stage/install.sh" "$stage/tarven" "$stage/tarven-autosleep" "$stage/tarven-wake-on-lan" \
-    "$stage/server/Tarven.Server"
+    "$stage/server/Tarven.Server" "$stage/whisper/whisper-cli" "$stage/llama/llama-server"
   printf '%s (%s)\n' "$version" "$build" > "$stage/VERSION"
   printf '%s\n' "$arch" > "$stage/ARCHITECTURE"
   [ -z "$repository" ] || printf '%s\n' "$repository" > "$stage/REPOSITORY"

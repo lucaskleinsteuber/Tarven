@@ -84,6 +84,8 @@ package="$work/package/$folder"
   || { echo "The download is not Tarven Server $version ($build) for $arch." >&2; exit 1; }
 install -d /opt/tarven
 cp -R "$package/server" "$package/notices" /opt/tarven/
+# Tarven's own whisper.cpp and llama.cpp, in packages that have them (the same as on any Linux).
+for tool in whisper llama; do [ -d "$package/$tool" ] && cp -R "$package/$tool" /opt/tarven/; done
 install -m 0644 "$package/VERSION" /opt/tarven/VERSION
 chmod -R u=rwX,go=rX /opt/tarven
 chmod 0755 /opt/tarven/server/Tarven.Server

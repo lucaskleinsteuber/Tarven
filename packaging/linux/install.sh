@@ -130,12 +130,9 @@ if ! ldconfig -p 2>/dev/null | grep -F 'libicuuc.so' >/dev/null; then
   apt-get install -y "$icu" >/dev/null
 fi
 
-# Subtitles from speech use the distribution's whisper.cpp when it has one (Debian, Ubuntu). It
-# is optional; the model is downloaded later, only when the owner asks for it in Settings.
-if [ ! -x /usr/bin/whisper-cli ] && command -v apt-get >/dev/null 2>&1; then
-  apt-get install -y whisper.cpp >/dev/null 2>&1 \
-    || echo "whisper.cpp isn't available here; subtitles from speech stay off until it is installed." >&2
-fi
+# Subtitles from speech and translated subtitles use Tarven's own whisper.cpp and llama.cpp from
+# this package, the same on every distribution; their models are downloaded later, only when the
+# owner asks for them in Settings.
 
 # Web browsers play MKV and other files through live conversion with the system's ffmpeg. The
 # server works without it; browsers then play only files they open themselves.
@@ -213,6 +210,17 @@ rm -rf "$install_root/server.old" "$install_root/VERSION.old"
 [ -f "$install_root/VERSION" ] && cp -p "$install_root/VERSION" "$install_root/VERSION.old"
 mv "$install_root/server.new" "$install_root/server"
 
+for tool in whisper llama; do
+  if [ -d "$package_root/$tool" ]; then
+    rm -rf "$install_root/$tool.new"
+    cp -R "$package_root/$tool" "$install_root/$tool.new"
+    chown -R root:root "$install_root/$tool.new"
+    chmod -R u=rwX,go=rX "$install_root/$tool.new"
+    rm -rf "$install_root/$tool"
+    mv "$install_root/$tool.new" "$install_root/$tool"
+  fi
+done
+chmod 0755 "$install_root/whisper/whisper-cli" "$install_root/llama/llama-server" 2>/dev/null || true
 rm -rf "$install_root/notices"
 cp -R "$package_root/notices" "$install_root/notices"
 install -m 0644 "$package_root/VERSION" "$install_root/VERSION"

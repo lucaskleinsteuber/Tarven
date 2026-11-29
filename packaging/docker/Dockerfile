@@ -12,7 +12,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl jq openssl libicu76 ffmpeg mesa-va-drivers \
     && if [ "${TARGETARCH:-$(dpkg --print-architecture)}" = amd64 ]; then \
          apt-get install -y --no-install-recommends intel-media-va-driver i965-va-driver; fi \
-    && (apt-get install -y --no-install-recommends whisper.cpp || echo "whisper.cpp is not in this Debian; subtitles from speech stay off.") \
+    # Releases bring Tarven's own whisper.cpp and llama.cpp; Debian's whisper.cpp is only a fallback for older ones.
+    && (apt-get install -y --no-install-recommends whisper.cpp || echo "whisper.cpp is not in this Debian.") \
     && rm -rf /var/lib/apt/lists/*
 
 COPY fetch-server.sh /tmp/fetch-server.sh
