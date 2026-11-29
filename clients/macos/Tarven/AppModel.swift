@@ -39,6 +39,10 @@ final class AppModel: ObservableObject {
     }
   }
   @Published private(set) var inspectedServer: InspectedServer?
+  /// Devices waiting for the owner to let them in ("device-requests-v1").
+  let pendingDeviceRequests = PendingDeviceRequests()
+  /// This Mac doing the server's AI subtitles while the owner turned it on ("ai-helper-v1").
+  let aiHelper = AIHelperController()
   /// The setup assistant: introduction, guided setup and the library tour.
   let setupGuide: SetupGuide
   private var setupGuideObservation: AnyCancellable?
@@ -550,6 +554,12 @@ final class AppModel: ObservableObject {
 
   /// Profile photos are read with the paired device's credential, so the picker shows them before
   /// a profile is unlocked.
+  /// The AI helper works with the paired device's own session, never a watching profile's.
+  var aiHelperConnection: StoredServerProfile? {
+    guard !Self.isTestProcess else { return nil }
+    return photoConnection
+  }
+
   private var photoConnection: StoredServerProfile? {
     if let deviceConnection { return deviceConnection }
     if let profile, !profile.isViewingSession { return profile }
@@ -1925,9 +1935,11 @@ final class AppModel: ObservableObject {
       profile = paired
       serverPowerSavingEnabled = paired.powerSavingEnabled
       generation = connectionGeneration
+      let capabilities = inspectedServer.info.capabilities ?? []
       self.inspectedServer = nil
       try await refresh()
       startSync()
+      await adoptHouseholdLanguages(capabilities: capabilities)
       return true
     } catch {
       if connectionGeneration == generation, !Task.isCancelled {
@@ -1935,6 +1947,86 @@ final class AppModel: ObservableObject {
       }
       return false
     }
+  }
+
+  /// The owner allowed this Mac's request ("device-requests-v1"): its credential is stored like
+  /// after a pairing code. The library loads in `finishDeviceRequest`, after the server was told.
+  func adoptDeviceRequest(_ authentication: AuthenticationResponse, inspected: InspectedServer)
+    throws
+  {
+    guard inspectedServer?.info.serverId == inspected.info.serverId else {
+      throw CancellationError()
+    }
+    let paired = APIClient.profile(authentication: authentication, inspected: inspected)
+    try store.save(paired)
+    deviceConnection = paired
+    profile = paired
+    serverPowerSavingEnabled = paired.powerSavingEnabled
+    errorMessage = nil
+  }
+
+  /// Loads the library of the server that let this Mac in.
+  func finishDeviceRequest(inspected: InspectedServer) async {
+    guard profile?.serverId == inspected.info.serverId else { return }
+    let generation = connectionGeneration
+    inspectedServer = nil
+    isWorking = true
+    defer { isWorking = false }
+    do {
+      try await refresh()
+      startSync()
+      await adoptHouseholdLanguages(capabilities: inspected.info.capabilities ?? [])
+    } catch {
+      if connectionGeneration == generation, !Task.isCancelled {
+        errorMessage = failureMessage(error)
+      }
+    }
+  }
+
+  /// Whether this Mac looks for devices waiting to be let in now (the owner, a server that
+  /// lists them, Tarven in front).
+  var pollsDeviceRequests: Bool {
+    DeviceRequestNotice.shouldPoll(
+      capabilities: libraryCapabilities, role: profile?.user?.role,
+      appActive: NSApplication.shared.isActive)
+  }
+
+  /// Reads the waiting devices every few seconds while Tarven is in front, for the owner's notice
+  /// and Settings' list. Runs until cancelled (another profile, server or session).
+  func watchDeviceRequests() async {
+    pendingDeviceRequests.clear()
+    while !Task.isCancelled {
+      if pollsDeviceRequests, let profile, !isResting {
+        let client = APIClient(profile: profile)
+        await pendingDeviceRequests.reload { try await client.pendingDeviceAuthorizations() }
+      }
+      do { try await Task.sleep(for: PendingDeviceRequests.interval) } catch { return }
+    }
+  }
+
+  /// Allow or Deny for a waiting device, with the owner's management unlock when needed.
+  func decidePendingDevice(_ request: DeviceAuthorizationPendingRequest, approve: Bool) async {
+    guard let profile, profile.user?.role == .owner else { return }
+    let client = APIClient(profile: profile)
+    await pendingDeviceRequests.decide(request, approve: approve) { id, approve in
+      _ = try await self.currentAdministration {
+        try await client.decideDeviceAuthorization(id: id, approve: approve)
+      }
+    }
+    if approve { await reloadDevices() }
+  }
+
+  /// Right after connecting, a Mac without language choices of its own starts with the
+  /// household's ("household-languages-v1").
+  func adoptHouseholdLanguages(capabilities: [String]) async {
+    guard capabilities.contains(ServerFeatureNames.householdLanguages),
+      PlaybackPreferencesStore.shared.takesHouseholdLanguages,
+      let connection = deviceConnection ?? profile
+    else { return }
+    guard let languages = try? await APIClient(profile: connection).householdLanguages() else {
+      return
+    }
+    PlaybackPreferencesStore.shared.adoptHouseholdLanguages(languages)
   }
 
   func refresh(requireCompleteSnapshot: Bool = false) async throws {

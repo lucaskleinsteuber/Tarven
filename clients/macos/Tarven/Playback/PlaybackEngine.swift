@@ -671,6 +671,34 @@ final class PlaybackPreferencesStore: ObservableObject {
     preferences = .defaultValue
   }
 
+  /// Set once this Mac took the household's languages or the owner chose them while setting up,
+  /// so a later connection never overwrites a choice.
+  static let householdLanguagesKey = "playback.householdLanguagesAdopted.v1"
+
+  /// Whether the household's languages ("household-languages-v1") still become this Mac's
+  /// defaults: only while it has no language choice of its own.
+  var takesHouseholdLanguages: Bool {
+    HouseholdLanguages.shouldAdopt(
+      audio: preferences.defaultAudioLanguage, subtitles: preferences.defaultSubtitleLanguage,
+      alreadyAdopted: defaults.bool(forKey: Self.householdLanguagesKey))
+  }
+
+  /// The household's languages as this Mac's defaults, once; false when it keeps its own.
+  @discardableResult
+  func adoptHouseholdLanguages(_ languages: HouseholdLanguages) -> Bool {
+    guard takesHouseholdLanguages else { return false }
+    let chosen = languages.playbackDefaults
+    chooseLanguages(audio: chosen.audio, subtitles: chosen.subtitles)
+    return true
+  }
+
+  /// Languages chosen while setting up this Mac's server: they are this Mac's defaults too.
+  func chooseLanguages(audio: String, subtitles: String) {
+    preferences.defaultAudioLanguage = audio
+    preferences.defaultSubtitleLanguage = subtitles
+    defaults.set(true, forKey: Self.householdLanguagesKey)
+  }
+
   private func save(_ value: PlaybackPreferences) {
     guard let data = try? JSONEncoder().encode(value) else { return }
     defaults.set(data, forKey: key)

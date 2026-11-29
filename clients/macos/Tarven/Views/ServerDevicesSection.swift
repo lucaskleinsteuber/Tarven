@@ -10,10 +10,15 @@ struct ServerDevicesSection: View {
     TarvenSettingsSection(
       "Devices",
       symbol: "laptopcomputer.and.iphone",
-      description:
-        "Let a new device use this server, and sign out devices you no longer use. Every new device asks once for an 8-digit code that this Mac shows."
+      description: listsRequests
+        ? "Let a new device use this server, and sign out devices you no longer use. A new device asks to connect and shows a code; allow it here when the codes match."
+        : "Let a new device use this server, and sign out devices you no longer use. Every new device asks once for an 8-digit code that this Mac shows."
     ) {
       VStack(alignment: .leading, spacing: 18) {
+        if listsRequests {
+          PendingDeviceRequestsList(requests: model.pendingDeviceRequests)
+          Divider()
+        }
         macPairing
         Divider()
         browserAccess
@@ -66,6 +71,12 @@ struct ServerDevicesSection: View {
     } message: {
       Text("It needs a new code to use Tarven again.")
     }
+  }
+
+  /// Devices waiting to be let in, listed for the owner ("device-requests-v1").
+  private var listsRequests: Bool {
+    model.libraryCapabilities.contains(ServerFeatureNames.deviceRequests)
+      && model.profile?.user?.role == .owner
   }
 
   /// The owner's Security section lists the same devices with Sign Out and Block, so the page
@@ -137,6 +148,12 @@ struct ServerDevicesSection: View {
       PairingDirection(
         from: ("laptopcomputer", "This Mac shows the code"),
         to: ("appletv", "You type it on the new device"))
+      if listsRequests {
+        Text(
+          "For a device that can't ask by itself, such as an older Tarven app, make a code instead:"
+        )
+        .font(.callout).foregroundStyle(.secondary)
+      }
       PairingSteps(steps: [
         "Click Create Code below.",
         "Open Tarven on the new device (Mac, Linux computer, iPhone, iPad, Apple TV or browser) and choose \(serverName).",

@@ -2122,6 +2122,10 @@ struct SpeechModelChoice: Codable, Equatable, Sendable, Identifiable {
   let label: String
   let bytes: Int64
   let description: String
+  /// With "server-hardware-v1": "recommended", "fits" or "tooBig" on this server.
+  var fit: String? = nil
+  /// With "server-hardware-v1": a rough time per episode, such as "About 10 minutes per episode".
+  var estimate: String? = nil
   var id: String { name }
 }
 
@@ -2141,6 +2145,10 @@ struct ServerSpeechSettings: Codable, Equatable, Sendable {
   let jobs: [ServerSpeechJob]
   /// With "speech-own-model-v1": the owner's own speech service.
   var service: AIServiceSettings? = nil
+  /// With "server-hardware-v1": what the server runs on.
+  var hardware: ServerHardwareInfo? = nil
+  /// With "server-hardware-v1": a hint when another computer would do this better.
+  var advice: String? = nil
 }
 
 // MARK: Own models and services, translated subtitles ("subtitle-translation-v1")
@@ -2190,6 +2198,10 @@ struct ServerTranslationSettings: Codable, Equatable, Sendable {
   let service: AIServiceSettings
   let ready: Bool
   let jobs: [TranslationJob]
+  /// With "server-hardware-v1": what the server runs on.
+  var hardware: ServerHardwareInfo? = nil
+  /// With "server-hardware-v1": a hint when another computer would do this better.
+  var advice: String? = nil
 }
 
 struct MediaTranslationInfo: Codable, Equatable, Sendable {

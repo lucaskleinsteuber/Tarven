@@ -19,6 +19,7 @@ struct ServerSpeechEditor: View {
             "The server writes subtitles from what is said, and moves existing subtitles so they fit the speech, with whisper.cpp on the server. Sound stays in memory; only the finished subtitles are kept."
         ) {
           VStack(alignment: .leading, spacing: 12) {
+            ServerHardwareNote(hardware: settings.hardware, advice: settings.advice)
             if settings.service?.mode == .service {
               Text(
                 "Using your own speech service at \(settings.service?.address ?? "")\(settings.service?.model.map { " · \($0)" } ?? "")."
@@ -54,7 +55,7 @@ struct ServerSpeechEditor: View {
             } else {
               Picker("Model", selection: $choice) {
                 ForEach(settings.models) { option in
-                  Text("\(option.label) · \(option.description)").tag(option.name)
+                  ModelChoiceText.text(option).tag(option.name)
                 }
               }
               .pickerStyle(.radioGroup)
@@ -115,7 +116,14 @@ struct ServerSpeechEditor: View {
 
   private func load() async {
     do {
-      settings = try await model.currentAdministration { try await client.serverSpeech() }
+      let loaded = try await model.currentAdministration { try await client.serverSpeech() }
+      // The model that suits this server is chosen until the owner picks another.
+      if settings == nil, loaded.model == nil,
+        let recommended = SpeechModelChoice.recommended(in: loaded.models)
+      {
+        choice = recommended.name
+      }
+      settings = loaded
       message = nil
     } catch is CancellationError {
     } catch {

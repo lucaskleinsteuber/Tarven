@@ -26,7 +26,7 @@ struct SetupDevices: OptionSet, Sendable, Hashable {
 
 /// A step of the guided setup, shown in the step bar above each setup screen.
 enum SetupStep: String, Sendable, CaseIterable {
-  case choose, secure, pin, media, people, connect, profile, done
+  case choose, secure, pin, media, power, languages, ai, people, connect, profile, done
 
   var title: String {
     switch self {
@@ -34,6 +34,9 @@ enum SetupStep: String, Sendable, CaseIterable {
     case .secure: "Secure"
     case .pin: "Your PIN"
     case .media: "Your Media"
+    case .power: "Power"
+    case .languages: "Languages"
+    case .ai: "AI Subtitles"
     case .people: "People"
     case .connect: "Connect"
     case .profile: "Profile"
@@ -53,12 +56,15 @@ final class SetupGuide: ObservableObject {
   static let audienceKey = "TarvenSetupGuide.audience"
   static let devicesKey = "TarvenSetupGuide.devices"
   static let tourPendingKey = "TarvenSetupGuide.tourPending"
+  static let hostExtrasDoneKey = "TarvenSetupGuide.hostExtrasDone"
 
   private let defaults: UserDefaults
 
   @Published private(set) var introSeen: Bool
   @Published private(set) var isGuiding: Bool
   @Published private(set) var tourPending: Bool
+  /// Power, Languages and AI Subtitles were answered or skipped while this Mac's server was set up.
+  @Published private(set) var hostExtrasDone: Bool
   @Published var audience: SetupAudience {
     didSet { defaults.set(audience.rawValue, forKey: Self.audienceKey) }
   }
@@ -74,6 +80,7 @@ final class SetupGuide: ObservableObject {
     introSeen = defaults.bool(forKey: Self.introSeenKey)
     isGuiding = defaults.bool(forKey: Self.guidingKey)
     tourPending = defaults.bool(forKey: Self.tourPendingKey)
+    hostExtrasDone = defaults.bool(forKey: Self.hostExtrasDoneKey)
     audience =
       defaults.string(forKey: Self.audienceKey).flatMap(SetupAudience.init(rawValue:)) ?? .justMe
     devices = SetupDevices(rawValue: defaults.integer(forKey: Self.devicesKey))
@@ -98,6 +105,18 @@ final class SetupGuide: ObservableObject {
     defaults.set(false, forKey: Self.guidingKey)
   }
 
+  /// The short steps after Your Media on a Mac that hosts the server are done or skipped.
+  func finishHostExtras() {
+    hostExtrasDone = true
+    defaults.set(true, forKey: Self.hostExtrasDoneKey)
+  }
+
+  /// Whether the Power, Languages and AI Subtitles steps show now: while guiding the setup of
+  /// this Mac's own server, for its owner, once its media step is behind.
+  func showsHostExtras(hosting: Bool, isOwner: Bool) -> Bool {
+    isGuiding && hosting && isOwner && !hostExtrasDone
+  }
+
   /// "Start Watching" on the last page: the guidance ends and the library tour follows.
   func finish() {
     isGuiding = false
@@ -120,8 +139,8 @@ final class SetupGuide: ObservableObject {
   func steps(hosting: Bool) -> [SetupStep] {
     if hosting {
       return audience == .severalPeople
-        ? [.choose, .secure, .pin, .media, .people, .done]
-        : [.choose, .secure, .pin, .media, .done]
+        ? [.choose, .secure, .pin, .media, .power, .languages, .ai, .people, .done]
+        : [.choose, .secure, .pin, .media, .power, .languages, .ai, .done]
     }
     return [.choose, .connect, .profile, .done]
   }
@@ -131,7 +150,8 @@ final class SetupGuide: ObservableObject {
     introSeen = false
     isGuiding = false
     tourPending = false
-    for key in [Self.introSeenKey, Self.guidingKey, Self.tourPendingKey] {
+    hostExtrasDone = false
+    for key in [Self.introSeenKey, Self.guidingKey, Self.tourPendingKey, Self.hostExtrasDoneKey] {
       defaults.removeObject(forKey: key)
     }
   }
@@ -139,5 +159,48 @@ final class SetupGuide: ObservableObject {
   private func markIntroSeen() {
     introSeen = true
     defaults.set(true, forKey: Self.introSeenKey)
+  }
+}
+
+/// The first page's state while Tarven looks for servers in the network: still looking, found
+/// one or more, or none yet (the search keeps running and a found server still appears).
+enum SetupWelcomeState: Equatable, Sendable {
+  case searching
+  case found([DiscoveredServer])
+  case none
+
+  /// How long the first page says it is looking before it offers both choices plainly.
+  static let searchSeconds: TimeInterval = 4
+
+  static func resolve(servers: [DiscoveredServer], searchedFor seconds: TimeInterval)
+    -> SetupWelcomeState
+  {
+    if !servers.isEmpty { return .found(servers) }
+    return seconds < searchSeconds ? .searching : .none
+  }
+
+  /// "Tarven found Living Room in your network", or how many it found.
+  var headline: String {
+    switch self {
+    case .found(let servers) where servers.count == 1:
+      "Tarven found \(servers[0].name) in your network"
+    case .found(let servers):
+      "Tarven found \(servers.count) servers in your network"
+    case .searching, .none:
+      "Welcome to Tarven"
+    }
+  }
+
+  var detail: String {
+    switch self {
+    case .found(let servers) where servers.count == 1:
+      "Connect this Mac to it to watch your movies and shows here."
+    case .found:
+      "Choose the one with your movies and shows."
+    case .searching:
+      "Looking for a Tarven server in your network…"
+    case .none:
+      "Connect to the server you already have, or make this Mac your server."
+    }
   }
 }

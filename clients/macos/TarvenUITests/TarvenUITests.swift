@@ -294,9 +294,8 @@ final class TarvenUITests: XCTestCase {
     defer { app.terminate() }
 
     XCTAssertTrue(app.staticTexts["Connect to Tarven"].waitForExistence(timeout: 8))
-    XCTAssertFalse(app.textFields["manual-server-address"].exists)
+    // The address field is shown at once, not under Advanced.
     XCTAssertTrue(app.buttons["connection-set-up-this-mac"].exists)
-    app.buttons["connection-advanced"].click()
     XCTAssertTrue(app.textFields["manual-server-address"].exists)
     XCTAssertTrue(app.buttons["connect-manually"].exists)
     XCTAssertFalse(app.webViews.firstMatch.exists)

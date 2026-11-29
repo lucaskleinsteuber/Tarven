@@ -6,7 +6,12 @@ struct ConnectionView: View {
   @State private var manualAddress = ""
   @State private var fingerprintMatches = false
   @State private var pairingCode = ""
-  @State private var showsAdvancedConnection = false
+  /// After the fingerprint: this Mac asks to be let in ("device-requests-v1"), or a code is typed.
+  @State private var stage: Stage = .verify
+  @State private var request: DeviceRequestController?
+  @State private var requestTask: Task<Void, Never>?
+
+  private enum Stage { case verify, waiting, code }
 
   var body: some View {
     ScrollView {
@@ -45,8 +50,53 @@ struct ConnectionView: View {
       .padding(.horizontal, 32)
     }
     .onAppear { browser.start() }
-    .onDisappear { browser.stop() }
+    .onDisappear {
+      browser.stop()
+      // Once allowed, the server is still told the credential arrived.
+      if request?.phase != .approved { stopRequest() }
+    }
+    .onChange(of: model.inspectedServer?.info.serverId) { _, _ in
+      if model.inspectedServer == nil { resetStages() }
+    }
     .background(TarvenBackdrop())
+  }
+
+  private func resetStages() {
+    stopRequest()
+    stage = .verify
+    fingerprintMatches = false
+    pairingCode = ""
+  }
+
+  private func stopRequest() {
+    requestTask?.cancel()
+    requestTask = nil
+    if let request {
+      Task { await request.cancel() }
+    }
+    request = nil
+  }
+
+  private func supportsDeviceRequests(_ inspected: InspectedServer) -> Bool {
+    inspected.info.capabilities?.contains(ServerFeatureNames.deviceRequests) == true
+  }
+
+  /// Asks the verified server to let this Mac in, and waits for the owner.
+  private func startRequest(_ inspected: InspectedServer) {
+    stopRequest()
+    let controller = DeviceRequestController(
+      transport: PinnedDeviceRequestTransport(inspected: inspected),
+      deviceName: TarvenDeviceName.current)
+    request = controller
+    stage = .waiting
+    requestTask = Task { @MainActor in
+      await controller.run { authentication in
+        try model.adoptDeviceRequest(authentication, inspected: inspected)
+      }
+      guard controller.phase == .approved else { return }
+      // Not a child of this screen's task: the library loads after the screen is gone.
+      Task { @MainActor in await model.finishDeviceRequest(inspected: inspected) }
+    }
   }
 
   private var discoveryCard: some View {
@@ -117,39 +167,21 @@ struct ConnectionView: View {
 
       Divider()
 
-      Button {
-        showsAdvancedConnection.toggle()
-      } label: {
-        HStack {
-          Text("Advanced")
-          Spacer()
-          Image(systemName: "chevron.right")
-            .rotationEffect(.degrees(showsAdvancedConnection ? 90 : 0))
-            .foregroundStyle(.secondary)
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Connect by Address").font(.subheadline.weight(.semibold))
+        HStack(spacing: 10) {
+          TextField("192.168.1.20 or tarven.local", text: $manualAddress)
+            .textFieldStyle(.roundedBorder)
+            .onSubmit { connectManually() }
+            .accessibilityIdentifier("manual-server-address")
+          Button("Connect") { connectManually() }
+            .buttonStyle(TarvenPrimaryActionButtonStyle())
+            .disabled(
+              manualAddress.trimmingCharacters(in: .whitespaces).isEmpty
+                || model.isWorking
+            )
+            .accessibilityIdentifier("connect-manually")
         }
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(TarvenPressableButtonStyle())
-      .accessibilityIdentifier("connection-advanced")
-
-      if showsAdvancedConnection {
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Manual Address").font(.subheadline.weight(.semibold))
-          HStack(spacing: 10) {
-            TextField("192.168.1.20 or tarven.local", text: $manualAddress)
-              .textFieldStyle(.roundedBorder)
-              .onSubmit { connectManually() }
-              .accessibilityIdentifier("manual-server-address")
-            Button("Connect") { connectManually() }
-              .buttonStyle(TarvenPrimaryActionButtonStyle())
-              .disabled(
-                manualAddress.trimmingCharacters(in: .whitespaces).isEmpty
-                  || model.isWorking
-              )
-              .accessibilityIdentifier("connect-manually")
-          }
-        }
-        .padding(.top, 8)
       }
     }
     .padding(22)
@@ -167,8 +199,7 @@ struct ConnectionView: View {
     VStack(alignment: .leading, spacing: 18) {
       HStack {
         Button {
-          fingerprintMatches = false
-          pairingCode = ""
+          resetStages()
           model.cancelInspection()
         } label: {
           Label("Back", systemImage: "chevron.left")
@@ -202,45 +233,41 @@ struct ConnectionView: View {
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
           )
           .accessibilityIdentifier("server-fingerprint")
-        Text(
-          "It must match the server's fingerprint: Tarven Settings on a Mac server, or tarven status on a Linux server."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        Text(FingerprintHint.text)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
         Toggle("The fingerprints match", isOn: $fingerprintMatches)
           .accessibilityIdentifier("fingerprint-matches")
+          .disabled(stage == .waiting)
       }
 
-      VStack(alignment: .leading, spacing: 8) {
-        Text("2. Enter a Pairing Code")
-          .font(.subheadline.weight(.semibold))
-        TextField("8-digit pairing code", text: $pairingCode)
-          .textFieldStyle(.roundedBorder)
-          .accessibilityIdentifier("pairing-code")
-        Text(
-          "The server shows it, you type it here. On the Mac that runs the server, open Settings › Profiles and Devices › Another Mac or Linux Computer and click Create Code; on a Linux server, run tarven pair."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      }
-
-      Button {
-        Task { _ = await model.pair(code: pairingCode) }
-      } label: {
-        if model.isWorking {
-          ProgressView()
-            .controlSize(.small)
+      if supportsDeviceRequests(inspected) && stage != .code {
+        if stage == .waiting, let request {
+          DeviceRequestWaitingView(
+            controller: request, serverName: inspected.info.name,
+            retry: { startRequest(inspected) },
+            enterCode: {
+              stopRequest()
+              stage = .code
+            })
         } else {
-          Text("Pair This Mac")
-            .frame(maxWidth: .infinity)
+          Button {
+            startRequest(inspected)
+          } label: {
+            Text("Continue").frame(maxWidth: .infinity)
+          }
+          .buttonStyle(TarvenPrimaryActionButtonStyle())
+          .keyboardShortcut(.defaultAction)
+          .disabled(!fingerprintMatches)
+          .accessibilityIdentifier("device-request-continue")
+          Button("Enter a Code Instead") { stage = .code }
+            .buttonStyle(.link)
+            .accessibilityIdentifier("device-request-enter-code")
         }
+      } else {
+        codeEntry(inspected)
       }
-      .buttonStyle(TarvenPrimaryActionButtonStyle())
-      .disabled(
-        !fingerprintMatches || pairingCode.filter(\.isNumber).count != 8
-          || model.isWorking
-      )
-      .accessibilityIdentifier("pair-this-mac")
     }
     .padding(22)
     .background(
@@ -250,6 +277,48 @@ struct ConnectionView: View {
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
         .stroke(TarvenDesign.hairline, lineWidth: 1)
+    }
+  }
+
+  /// Today's way in: the owner makes a code and it is typed here.
+  @ViewBuilder
+  private func codeEntry(_ inspected: InspectedServer) -> some View {
+
+    VStack(alignment: .leading, spacing: 8) {
+      Text("2. Enter a Pairing Code")
+        .font(.subheadline.weight(.semibold))
+      TextField("8-digit pairing code", text: $pairingCode)
+        .textFieldStyle(.roundedBorder)
+        .accessibilityIdentifier("pairing-code")
+      Text(
+        "The server shows it, you type it here. On the Mac that runs the server, open Settings › Profiles and Devices › Add a Device and click Create Code; on a Linux server, run tarven pair."
+      )
+      .font(.caption)
+      .foregroundStyle(.secondary)
+    }
+
+    Button {
+      Task { _ = await model.pair(code: pairingCode) }
+    } label: {
+      if model.isWorking {
+        ProgressView()
+          .controlSize(.small)
+      } else {
+        Text("Pair This Mac")
+          .frame(maxWidth: .infinity)
+      }
+    }
+    .buttonStyle(TarvenPrimaryActionButtonStyle())
+    .disabled(
+      !fingerprintMatches || pairingCode.filter(\.isNumber).count != 8
+        || model.isWorking
+    )
+    .accessibilityIdentifier("pair-this-mac")
+    if supportsDeviceRequests(inspected) {
+      Button("Ask the Owner Instead") {
+        stage = .verify
+      }
+      .buttonStyle(.link)
     }
   }
 

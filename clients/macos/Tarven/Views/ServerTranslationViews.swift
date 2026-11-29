@@ -107,6 +107,7 @@ struct ServerTranslationEditor: View {
             "The server translates subtitles into another language with a small Qwen model and llama.cpp, the same on every system. Text stays in memory; only the finished subtitles are kept, as “Translated”."
         ) {
           VStack(alignment: .leading, spacing: 12) {
+            ServerHardwareNote(hardware: settings.hardware, advice: settings.advice)
             content(settings)
             if let error = settings.downloadError { ErrorBanner(message: error, inline: true) }
             if settings.available, settings.service.mode == .builtIn, settings.downloading == nil {
@@ -188,7 +189,7 @@ struct ServerTranslationEditor: View {
     } else {
       Picker("Model", selection: $choice) {
         ForEach(settings.models) { option in
-          Text("\(option.label) · \(option.description)").tag(option.name)
+          ModelChoiceText.text(option).tag(option.name)
         }
       }
       .pickerStyle(.radioGroup)
@@ -202,7 +203,14 @@ struct ServerTranslationEditor: View {
 
   private func load() async {
     do {
-      settings = try await model.currentAdministration { try await client.serverTranslation() }
+      let loaded = try await model.currentAdministration { try await client.serverTranslation() }
+      // The model that suits this server is chosen until the owner picks another.
+      if settings == nil, loaded.model == nil,
+        let recommended = SpeechModelChoice.recommended(in: loaded.models)
+      {
+        choice = recommended.name
+      }
+      settings = loaded
       message = nil
     } catch is CancellationError {
     } catch {
@@ -379,6 +387,44 @@ struct SubtitleTranslationPanel: View {
       info = try await client.mediaTranslation(mediaId: mediaId)
     } catch {
       errorText = error.localizedDescription
+    }
+  }
+}
+
+/// A model's line in the server's lists: what it is, and with "server-hardware-v1" whether it is
+/// the one that suits this server and how long it takes there (a warning color when too big).
+enum ModelChoiceText {
+  static func text(_ option: SpeechModelChoice) -> Text {
+    let base = Text("\(option.label) · \(option.description)")
+    guard let summary = option.fitSummary else { return base }
+    let note = Text("\n\(summary)").font(.caption)
+      .foregroundStyle(option.modelFit == .tooBig ? Color.orange : Color.secondary)
+    return Text("\(base)\(note)")
+  }
+}
+
+/// What the server runs on, and the hint when a Mac or Linux PC would do AI subtitles better.
+struct ServerHardwareNote: View {
+  let hardware: ServerHardwareInfo?
+  let advice: String?
+
+  var body: some View {
+    if hardware != nil || advice != nil {
+      VStack(alignment: .leading, spacing: 6) {
+        if let hardware {
+          Label(
+            hardware.summary, systemImage: hardware.acceleration == "metal" ? "cpu.fill" : "cpu"
+          )
+          .font(.callout)
+          .accessibilityIdentifier("server-hardware-summary")
+        }
+        if let advice {
+          Label(advice, systemImage: "lightbulb")
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("server-hardware-advice")
+        }
+      }
     }
   }
 }

@@ -11,6 +11,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case profilesAndDevices = "Profiles and Devices"
   case server = "Server"
   case power = "Power"
+  case aiHelper = "AI Helper"
   case updates = "Updates"
   case advanced = "Advanced"
   case about = "About"
@@ -28,6 +29,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .profilesAndDevices: "person.2.fill"
     case .server: "server.rack"
     case .power: "bolt.fill"
+    case .aiHelper: "cpu"
     case .updates: "arrow.down.circle.fill"
     case .advanced: "slider.horizontal.3"
     case .about: "info.circle.fill"
@@ -297,6 +299,8 @@ struct AppSettingsView: View {
       return model.canManageMedia
     case .power:
       return model.profile?.user?.role == .owner
+    case .aiHelper:
+      return model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
     }
   }
 
@@ -403,6 +407,8 @@ struct AppSettingsView: View {
     case .power:
       ServerManagementView(.power)
       ServerPowerNowSection()
+    case .aiHelper:
+      AIHelperSettingsSections(helper: model.aiHelper)
     case .updates:
       updatesSections
     case .advanced:
@@ -534,6 +540,13 @@ struct AppSettingsView: View {
         "updates check new version mac app server release notes token github pat private beta test pre-release"
       ) {
         updatesSections
+        let _ = { foundAny = true }()
+      }
+      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
+        && queryMatches(
+          query, "ai helper subtitles speech translation whisper llama qwen models battery")
+      {
+        AIHelperSettingsSections(helper: model.aiHelper)
         let _ = { foundAny = true }()
       }
       if queryMatches(query, "connection address fingerprint disconnect restart host") {

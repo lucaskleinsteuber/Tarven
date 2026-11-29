@@ -7,6 +7,13 @@ struct RootView: View {
 
   private var guide: SetupGuide { model.setupGuide }
 
+  /// Power, Languages and AI Subtitles follow Your Media while this Mac's server is set up.
+  private var showsHostExtras: Bool {
+    model.profile != nil
+      && guide.showsHostExtras(
+        hosting: model.isLocalHost, isOwner: model.profile?.user?.role == .owner)
+  }
+
   /// Which of the screens below is showing; a change fades from one to the next.
   private var phase: String {
     if model.isImportPreviewUITest { return "fixture" }
@@ -17,6 +24,7 @@ struct RootView: View {
     if model.isSwitchingProfile { return "switching" }
     if model.requiresProfileSelection { return "profiles" }
     if model.needsInitialLibrarySetup, model.canManageStorage { return "first-library" }
+    if showsHostExtras { return "host-extras" }
     if model.profile == nil { return "connect" }
     if guide.isGuiding { return "finish" }
     return "library"
@@ -69,6 +77,8 @@ struct RootView: View {
               model.isLocalHost ? .pin : .profile, guide: guide, hosting: model.isLocalHost)
         } else if model.needsInitialLibrarySetup, model.canManageStorage {
           InitialLibrarySetupView().setupStep(.media, guide: guide, hosting: true)
+        } else if showsHostExtras {
+          HostSetupExtrasView(guide: guide)
         } else if model.profile == nil {
           ConnectionView().setupStep(.connect, guide: guide, hosting: false)
         } else if guide.isGuiding {
@@ -126,6 +136,17 @@ struct RootView: View {
           .zIndex(10)
       }
 
+      if model.profile != nil, model.playback == nil, !model.requiresProfileSelection,
+        model.offlineMode == nil
+      {
+        DeviceRequestBanner(requests: model.pendingDeviceRequests)
+          .padding(.horizontal, 24)
+          .padding(.bottom, 24)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .zIndex(8)
+      }
+
       if model.isResting || model.isLeavingRest {
         TarvenRestView()
           .transition(.opacity)
@@ -178,6 +199,43 @@ struct RootView: View {
       }
     }
     .task { await model.resumeIdleHost() }
+    // The owner sees devices waiting to be let in ("device-requests-v1").
+    .task(id: deviceRequestWatch) {
+      guard deviceRequestWatch != nil else {
+        model.pendingDeviceRequests.clear()
+        return
+      }
+      await model.watchDeviceRequests()
+    }
+    // This Mac does the server's AI subtitles while the owner turned it on ("ai-helper-v1").
+    .task(id: aiHelperRun) {
+      guard aiHelperRun != nil, let device = model.aiHelperConnection else { return }
+      await model.aiHelper.run(
+        transport: ServerAIHelperTransport(client: APIClient(profile: device))
+      ) {
+        AIHelperController.Conditions(
+          power: .current(),
+          onlyWhilePluggedIn: UserDefaults.standard.object(
+            forKey: AIHelperController.onlyWhilePluggedInKey) as? Bool ?? true,
+          playing: model.playback != nil)
+      }
+    }
+  }
+
+  @AppStorage(AIHelperController.enabledKey) private var aiHelperEnabled = false
+
+  private var deviceRequestWatch: String? {
+    guard let profile = model.profile, profile.user?.role == .owner,
+      model.libraryCapabilities.contains(ServerFeatureNames.deviceRequests)
+    else { return nil }
+    return "\(profile.serverId)/\(profile.sessionId)"
+  }
+
+  private var aiHelperRun: String? {
+    guard aiHelperEnabled, model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
+      let device = model.aiHelperConnection
+    else { return nil }
+    return "\(device.serverId)/\(device.sessionId)"
   }
 }
 

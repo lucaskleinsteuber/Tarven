@@ -147,6 +147,11 @@ struct ServerManagementView: View {
       if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
         ServerTranslationEditor(client: client)
       }
+      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
+        model.profile?.user?.role == .owner
+      {
+        ServerAIPlaceEditor(client: client)
+      }
       if model.libraryCapabilities.contains(ServerFeatureNames.fileChecks) {
         ServerFileWatchEditor(client: client)
       }

@@ -18,6 +18,10 @@ struct SetupIntroductionView: View {
   @State private var page: Page = .welcome
   @State private var devices: SetupDevices = []
   @State private var showsHelp = false
+  /// Looking for servers starts at once, so a server at home is offered on the first page.
+  @StateObject private var browser = BonjourBrowser()
+  @State private var searchTimedOut = false
+  @State private var address = ""
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenContrast) private var contrast
 
@@ -50,26 +54,188 @@ struct SetupIntroductionView: View {
     .onAppear {
       devices = guide.devices
       page = replay ? .howItWorks : startPage
+      if !replay { browser.start() }
+    }
+    .onDisappear { browser.stop() }
+    .task {
+      guard !replay else { return }
+      try? await Task.sleep(for: .seconds(SetupWelcomeState.searchSeconds))
+      searchTimedOut = true
     }
   }
 
+  private var welcomeState: SetupWelcomeState {
+    SetupWelcomeState.resolve(
+      servers: browser.servers, searchedFor: searchTimedOut ? SetupWelcomeState.searchSeconds : 0)
+  }
+
   private var welcome: some View {
-    VStack(spacing: 26) {
-      Image(systemName: "play.rectangle.on.rectangle.fill")
-        .font(.system(size: 58, weight: .medium))
-        .symbolRenderingMode(.hierarchical)
-      heading(
-        "Welcome to Tarven",
-        "Your movies and shows, on every screen at home. New here? A few steps set everything up with you."
+    let state = welcomeState
+    return VStack(spacing: 26) {
+      Image(
+        systemName: {
+          if case .found = state { return "house.lodge.fill" }
+          return "play.rectangle.on.rectangle.fill"
+        }()
       )
-      VStack(spacing: 12) {
-        primary("Show Me Around") { page = .howItWorks }
-          .accessibilityIdentifier("setup-show-me-around")
-        Button("I Know Tarven") { guide.skipIntroduction() }
-          .buttonStyle(.link)
-          .accessibilityIdentifier("setup-i-know-tarven")
+      .font(.system(size: 58, weight: .medium))
+      .symbolRenderingMode(.hierarchical)
+      heading(state.headline, state.detail)
+      switch state {
+      case .found(let servers): foundChoices(servers)
+      case .searching, .none: plainChoices(searching: state == .searching)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("setup-welcome")
+  }
+
+  /// A server answered in the network: connecting to it comes first.
+  private func foundChoices(_ servers: [DiscoveredServer]) -> some View {
+    VStack(spacing: 18) {
+      VStack(spacing: 10) {
+        ForEach(servers) { server in
+          serverCard(server, primary: servers.count == 1)
+        }
+      }
+      if servers.count == 1, let server = servers.first {
+        primary("Connect") { connect(to: server) }
+          .accessibilityIdentifier("setup-connect-found")
+      }
+      VStack(spacing: 10) {
+        Button("Set Up This Mac as a Server") { page = .audience }
+          .buttonStyle(.bordered)
+          .controlSize(.large)
+          .accessibilityIdentifier("setup-host-instead")
+        Button("Show Me Around First") { page = .howItWorks }
+          .buttonStyle(.link)
+          .accessibilityIdentifier("setup-show-me-around")
+      }
+    }
+  }
+
+  /// No server answered (yet): connecting by address and setting up this Mac are equal choices,
+  /// and the search keeps running underneath.
+  private func plainChoices(searching: Bool) -> some View {
+    VStack(spacing: 20) {
+      HStack(alignment: .top, spacing: 14) {
+        choiceCard("Connect to a Server", symbol: "network") {
+          Text("Enter its address, such as tarven.local or 192.168.1.20.")
+            .font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+          TextField("tarven.local or 192.168.1.20", text: $address)
+            .textFieldStyle(.roundedBorder)
+            .onSubmit { connect(address: address) }
+            .accessibilityIdentifier("setup-server-address")
+          Button("Connect") { connect(address: address) }
+            .buttonStyle(.bordered)
+            .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+            .accessibilityIdentifier("setup-connect-address")
+        }
+        choiceCard("Set Up This Mac", symbol: "macstudio.fill") {
+          Text(
+            "This Mac becomes your server. Recommended when the movies and shows are on its drives."
+          )
+          .font(.callout).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 0)
+          Button("Set Up This Mac") { page = .audience }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("setup-host-choice")
+        }
+      }
+      HStack(spacing: 8) {
+        ProgressView().controlSize(.small)
+        Text(
+          searching
+            ? "Looking for servers in your network…"
+            : "No server found yet. Tarven keeps looking and shows one as soon as it answers."
+        )
+        .font(.caption).foregroundStyle(.secondary)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("setup-searching")
+      Button("Show Me Around First") { page = .howItWorks }
+        .buttonStyle(.link)
+        .accessibilityIdentifier("setup-show-me-around")
+    }
+  }
+
+  private func serverCard(_ server: DiscoveredServer, primary: Bool) -> some View {
+    Button {
+      connect(to: server)
+    } label: {
+      HStack(spacing: 14) {
+        Image(systemName: "server.rack")
+          .font(.system(size: 21, weight: .semibold))
+          .frame(width: 44, height: 44)
+          .background(
+            TarvenDesign.raisedSurface,
+            in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+        VStack(alignment: .leading, spacing: 3) {
+          Text(server.name).font(.headline)
+          Text(server.baseURL.host ?? "In your network")
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 12)
+        if !primary {
+          Text("Connect").font(.callout.weight(.medium)).foregroundStyle(.secondary)
+        }
+        Image(systemName: "chevron.right").font(.callout.weight(.semibold))
+          .foregroundStyle(.tertiary)
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        TarvenDesign.surface,
+        in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+          .stroke(
+            TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast)
+          )
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TarvenPressableButtonStyle())
+    .accessibilityLabel("Connect to \(server.name)")
+    .accessibilityIdentifier("setup-found-server-\(server.id)")
+  }
+
+  private func choiceCard<Content: View>(
+    _ title: String, symbol: String, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Label(title, systemImage: symbol).font(.headline)
+      content()
+    }
+    .padding(18)
+    .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+    .background(
+      TarvenDesign.surface,
+      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        .stroke(
+          TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast))
+    }
+  }
+
+  /// Connecting from the first page: the guided steps follow, starting with the fingerprint.
+  private func connect(to server: DiscoveredServer) {
+    guide.start()
+    model.selectClientMode()
+    Task { await model.inspect(discovered: server) }
+  }
+
+  private func connect(address: String) {
+    let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    guide.start()
+    model.selectClientMode()
+    Task { await model.inspect(address: trimmed) }
   }
 
   private var howItWorks: some View {
@@ -306,6 +472,8 @@ struct SetupStepBar: View {
     !isFinalStep(steps: steps, current: current)
   }
 
+  static func isCompact(stepCount: Int) -> Bool { stepCount > 6 }
+
   static func isStepDone(position: Int, currentIndex: Int, stepCount: Int) -> Bool {
     position < currentIndex || (position == currentIndex && currentIndex == stepCount - 1)
   }
@@ -334,9 +502,12 @@ struct SetupStepBar: View {
           }
           .foregroundStyle(.white)
           .frame(width: 20, height: 20)
-          Text(step.title)
-            .font(.system(size: 12, weight: position == index ? .semibold : .regular))
-            .opacity(position == index ? 1 : (contrast == .increased ? 0.9 : 0.7))
+          // With many steps only the current one is named, so the bar fits the window.
+          if !Self.isCompact(stepCount: steps.count) || position == index {
+            Text(step.title)
+              .font(.system(size: 12, weight: position == index ? .semibold : .regular))
+              .opacity(position == index ? 1 : (contrast == .increased ? 0.9 : 0.7))
+          }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
@@ -651,27 +822,24 @@ struct SetupFinishView: View {
           if guide.devices.contains(.appleTV) {
             deviceCard(
               "appletv.fill", "Apple TV", "Open Tarven on the Apple TV.", "Choose \(serverName).",
-              "It shows a code: enter it here in Settings › Profiles and Devices.")
+              letInStep)
           }
           if guide.devices.contains(.phoneOrTablet) {
             deviceCard(
               "iphone", "iPhone or iPad", "Open Tarven on the iPhone or iPad.",
-              "Choose \(serverName).",
-              "It shows a code: enter it here in Settings › Profiles and Devices.")
+              "Choose \(serverName).", letInStep)
           }
           if guide.devices.contains(.computer) {
             deviceCard(
               "desktopcomputer", "Another Computer",
-              "Install Tarven on it and choose Connect to an Existing Server.",
-              "Pick \(serverName).",
-              "Create its pairing code here in Settings › Profiles and Devices › Pair a Mac.")
+              "Install Tarven on it and choose Connect to a Server.",
+              "Pick \(serverName).", letInStep)
           }
           if guide.devices.contains(.webBrowser) {
             deviceCard(
               "safari.fill", "Web Browser",
               "Open \(browserAddress) in a browser at home.",
-              "Accept the security notice once: it is your own server.",
-              "Enter the code it shows here in Settings › Profiles and Devices.")
+              "Accept the security notice once: it is your own server.", letInStep)
           }
         }
       }
@@ -693,6 +861,14 @@ struct SetupFinishView: View {
         }
       }
     }
+  }
+
+  /// How a new device gets in: with device requests it asks and this Mac allows it; otherwise
+  /// this Mac makes a code that is typed there.
+  private var letInStep: String {
+    model.libraryCapabilities.contains(ServerFeatureNames.deviceRequests)
+      ? "It asks to connect and shows a code. Allow it when the request appears on this Mac, or in Settings › Profiles and Devices."
+      : "Click Create Code in Settings › Profiles and Devices › Add a Device here, then type the code there."
   }
 
   private var browserAddress: String {

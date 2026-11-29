@@ -159,4 +159,12 @@ enum ServerFeatureNames {
   static let wishes = "wishes-v1"
   /// People in the sidebar and a person's life and other titles from TMDB.
   static let people = "people-v1"
+  /// Devices waiting to be let in are listed for the owner, and a new device asks without a code.
+  static let deviceRequests = "device-requests-v1"
+  /// What the server runs on, which models suit it and how long they take there.
+  static let serverHardware = "server-hardware-v1"
+  /// The household's audio and subtitle languages, the start for a new app.
+  static let householdLanguages = "household-languages-v1"
+  /// A Mac or Linux PC with Tarven does the server's speech recognition and translation.
+  static let aiHelper = "ai-helper-v1"
 }

@@ -32,3 +32,23 @@ struct DeviceAuthorizationStatusResponse: Decodable, Sendable {
   let authentication: AuthenticationResponse?
   let acknowledged: Bool
 }
+
+/// A device waiting to be let in, for the owner ("device-requests-v1"). `code` is the code the
+/// device shows, to compare; nil after the server restarted, when the code has to be typed.
+struct DeviceAuthorizationPendingRequest: Codable, Equatable, Sendable, Identifiable {
+  let id: UUID
+  let deviceName: String
+  let code: String?
+  let platform: String?
+  let createdAt: String
+  let expiresAt: String
+}
+
+/// Device codes are shown in two groups of four, "1234 5678", like on the device itself.
+enum DeviceCodeText {
+  static func grouped(_ code: String) -> String {
+    let digits = code.filter(\.isNumber)
+    guard digits.count == 8 else { return code }
+    return "\(digits.prefix(4)) \(digits.suffix(4))"
+  }
+}

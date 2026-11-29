@@ -231,6 +231,57 @@ struct APIClient: Sendable {
       powerSavingEnabled: inspected.info.powerSavingEnabled ?? false)
   }
 
+  // MARK: A new device asks to be let in ("device-requests-v1")
+
+  /// Asks the server to let this Mac in; the owner allows it on tarven.local or in another app.
+  static func startDeviceRequest(inspected: InspectedServer, deviceName: String) async throws
+    -> DeviceAuthorizationStartResponse
+  {
+    struct Request: Encodable { let deviceName: String }
+    let data = try await deviceRequest(
+      inspected: inspected, path: "/api/v1/auth/device-pairings",
+      body: JSONEncoder().encode(Request(deviceName: deviceName)))
+    return try decode(DeviceAuthorizationStartResponse.self, from: data)
+  }
+
+  static func deviceRequestStatus(inspected: InspectedServer, id: UUID, secret: String)
+    async throws -> DeviceAuthorizationStatusResponse
+  {
+    let data = try await deviceRequest(
+      inspected: inspected, path: deviceRequestPath(id, "status"), secret: secret)
+    return try decode(DeviceAuthorizationStatusResponse.self, from: data)
+  }
+
+  /// Says the credential is stored, so the server forgets it.
+  static func acknowledgeDeviceRequest(inspected: InspectedServer, id: UUID, secret: String)
+    async throws
+  {
+    _ = try await deviceRequest(
+      inspected: inspected, path: deviceRequestPath(id, "ack"), secret: secret)
+  }
+
+  static func cancelDeviceRequest(inspected: InspectedServer, id: UUID, secret: String)
+    async throws
+  {
+    _ = try await deviceRequest(
+      inspected: inspected, path: deviceRequestPath(id, "cancel"), secret: secret)
+  }
+
+  private static func deviceRequestPath(_ id: UUID, _ action: String) -> String {
+    "/api/v1/auth/device-pairings/\(id.uuidString.lowercased())/\(action)"
+  }
+
+  private static func deviceRequest(
+    inspected: InspectedServer, path: String, secret: String? = nil, body: Data? = nil
+  ) async throws -> Data {
+    struct Secret: Encodable { let secret: String }
+    let payload = try body ?? secret.map { try JSONEncoder().encode(Secret(secret: $0)) }
+    let (data, _, _) = try await request(
+      baseURL: inspected.baseURL, path: path, method: "POST", token: nil, body: payload,
+      trustMode: .pinned(inspected.publicKeyFingerprint))
+    return data
+  }
+
   func serverInfo() async throws -> ServerInfoResponse {
     try await get("/api/v1/server/info")
   }
@@ -2158,6 +2209,60 @@ struct APIClient: Sendable {
     }
     return response
   }
+  /// Devices waiting to be let in, for the owner ("device-requests-v1").
+  func pendingDeviceAuthorizations() async throws -> [DeviceAuthorizationPendingRequest] {
+    try await get("/api/v1/server/device-pairings")
+  }
+
+  // MARK: The household's languages ("household-languages-v1")
+
+  func householdLanguages() async throws -> HouseholdLanguages {
+    try await get("/api/v1/household/languages")
+  }
+
+  func saveHouseholdLanguages(_ languages: HouseholdLanguages) async throws -> HouseholdLanguages {
+    let data = try await perform(
+      path: "/api/v1/server/languages", method: "PUT", body: JSONEncoder().encode(languages))
+    return data.isEmpty ? languages : try Self.decode(HouseholdLanguages.self, from: data)
+  }
+
+  // MARK: Where AI runs and the AI helper ("ai-helper-v1")
+
+  func aiPlaces() async throws -> AIPlaceSettings { try await get("/api/v1/server/ai") }
+
+  func saveAIPlaces(_ request: UpdateAIPlaceRequest) async throws -> AIPlaceSettings {
+    let data = try await perform(
+      path: "/api/v1/server/ai", method: "PUT", body: JSONEncoder().encode(request))
+    return try Self.decode(AIPlaceSettings.self, from: data)
+  }
+
+  func aiHelperHeartbeat(_ beat: AIHelperHeartbeat) async throws -> AIHelperStatus {
+    let data = try await perform(
+      path: "/api/v1/ai/helper/heartbeat", method: "POST", body: JSONEncoder().encode(beat))
+    return try Self.decode(AIHelperStatus.self, from: data)
+  }
+
+  /// Waits up to `waitSeconds` for a piece of work; nil when there is none (204).
+  func aiHelperPoll(waitSeconds: Int) async throws -> AIHelperWork? {
+    let wait = min(max(waitSeconds, 0), 25)
+    let data = try await perform(
+      path: "/api/v1/ai/helper/poll?waitSeconds=\(wait)", method: "POST",
+      timeout: TimeInterval(wait + 20))
+    return data.isEmpty ? nil : try Self.decode(AIHelperWork.self, from: data)
+  }
+
+  /// A speech piece's sound: 16 kHz mono 16-bit PCM, little-endian, kept in memory only.
+  func aiHelperAudio(workId: UUID) async throws -> Data {
+    try await perform(
+      path: "/api/v1/ai/helper/work/\(workId.uuidString.lowercased())/audio", timeout: 120)
+  }
+
+  func aiHelperSubmit(workId: UUID, result: AIHelperResult) async throws {
+    _ = try await perform(
+      path: "/api/v1/ai/helper/work/\(workId.uuidString.lowercased())/result", method: "POST",
+      body: JSONEncoder().encode(result), timeout: 60)
+  }
+
   func serverBackups() async throws -> [ServerBackupSummary] {
     try Self.decode([ServerBackupSummary].self, from: await perform(path: "/api/v1/server/backups"))
   }

@@ -30,7 +30,10 @@ struct SetupAssistantTests {
     guide.devices = [.appleTV, .webBrowser]
     guide.start()
     #expect(guide.isGuiding)
-    #expect(guide.steps(hosting: true) == [.choose, .secure, .pin, .media, .people, .done])
+    #expect(
+      guide.steps(hosting: true) == [
+        .choose, .secure, .pin, .media, .power, .languages, .ai, .people, .done,
+      ])
     #expect(guide.steps(hosting: false) == [.choose, .connect, .profile, .done])
 
     let restarted = SetupGuide(defaults: defaults, alreadySetUp: false)
@@ -48,7 +51,11 @@ struct SetupAssistantTests {
   @Test func justMeSkipsThePeopleStepAndSkippingDropsGuidanceAndTour() {
     let guide = SetupGuide(defaults: freshDefaults(), alreadySetUp: false)
     guide.audience = .justMe
-    #expect(guide.steps(hosting: true) == [.choose, .secure, .pin, .media, .done])
+    #expect(
+      guide.steps(hosting: true) == [
+        .choose, .secure, .pin, .media, .power, .languages, .ai, .done,
+      ]
+    )
     guide.start()
     guide.skip()
     #expect(guide.introSeen)
