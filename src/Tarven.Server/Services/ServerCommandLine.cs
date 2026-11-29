@@ -42,6 +42,8 @@ public sealed record ServerCommandLine(
 
     private static readonly HashSet<string> SetupBrowserOptions = new(StringComparer.OrdinalIgnoreCase)
     {
+        // The installer asks on every new installation; a server with an owner stays as it is.
+        "--if-new",
         "--data-dir",
         "--urls",
         "--lan-port",

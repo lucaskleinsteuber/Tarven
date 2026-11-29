@@ -26,6 +26,15 @@ public sealed class SetupWithoutCommandsTests : IDisposable
         parent, false, pagePort);
 
     [Fact]
+    public void TheInstallerMaySetUpOnlyANewServer()
+    {
+        var line = ServerCommandLine.Parse(["setup-browser", "--if-new", "--data-dir", "/var/lib/tarven"]);
+        Assert.Null(line.Error);
+        Assert.True(line.HasFlag("--if-new"));
+        Assert.Equal("/var/lib/tarven", line.Option("--data-dir"));
+    }
+
+    [Fact]
     public void TheFirstServerIsTarvenTheNextOnesAreNumbered()
     {
         Assert.Equal("tarven", LocalWebName.Choose([], null));
