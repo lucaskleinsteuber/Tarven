@@ -11,8 +11,15 @@ public static class ServerFeatures
         "catalog-pages-500-v1", PreviewStreams, WebApp, ProfilePersonalization, AgeLimits,
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
-        SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant,
+        SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant, AiHelper,
     });
+
+    /// <summary>
+    /// A Mac or Linux PC with Tarven does the server's speech recognition and translation
+    /// ("ai-helper-v1"): GET/PUT /api/v1/server/ai for the owner; the helper app sends
+    /// /api/v1/ai/helper/heartbeat, long-polls /poll, fetches /work/{id}/audio and posts /work/{id}/result.
+    /// </summary>
+    public const string AiHelper = "ai-helper-v1";
 
     /// <summary>
     /// The household's audio and subtitle languages ("household-languages-v1"):

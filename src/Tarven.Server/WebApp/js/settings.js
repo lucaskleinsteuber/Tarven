@@ -13,7 +13,7 @@ import {
   TOP_BAR_SECTIONS, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
   powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft,
   performanceDuration, performanceRoute, performanceSummary,
-  HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel,
+  HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel, AI_HELPER_FEATURE,
 } from "./logic.js";
 import { loadPreferences, savePreferences } from "./player.js";
 import { applyAppearance, loadGeneral, saveGeneral } from "./preferences.js";
@@ -24,7 +24,7 @@ import { createMoveTools } from "./server-move-view.js";
 import { createImportPreview } from "./import-preview.js";
 import { cropPhoto, PHOTO_UNREADABLE } from "./photo-crop.js";
 import { serverSegmentsSection, SEGMENTS_FEATURE } from "./segments-view.js";
-import { serverSpeechSection, serverTranslationSection } from "./speech-view.js";
+import { serverAiPlaceSection, serverSpeechSection, serverTranslationSection } from "./speech-view.js";
 import { supportsFileChecks } from "./file-checks.js";
 import { renderDrives, renderFileProblems, serverFileChecksSection } from "./file-checks-view.js";
 import { deviceConfirmationMessage, supportsSecurity } from "./security.js";
@@ -815,6 +815,7 @@ export function createSettings(app) {
 
       permissions.owner && state.server?.capabilities?.includes(SEGMENTS_FEATURE) ? serverSegmentsSection({ api, section, row, toggle }) : null,
 
+      permissions.owner && state.server?.capabilities?.includes(AI_HELPER_FEATURE) ? serverAiPlaceSection({ api, section }) : null,
       permissions.owner && state.server?.capabilities?.includes("server-speech-v1") ? serverSpeechSection({ api, section }) : null,
       permissions.owner && state.server?.capabilities?.includes("subtitle-translation-v1") ? serverTranslationSection({ api, section }) : null,
 

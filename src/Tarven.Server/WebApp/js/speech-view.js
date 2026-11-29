@@ -112,6 +112,9 @@ function engineSection({ api, section, kind, ownModels }) {
   function render(settings) {
     clear(body);
     const service = settings.service?.mode === "service";
+    // What the server runs on, and a hint when a PC would do it better ("server-hardware-v1").
+    if (settings.hardware) body.append(h("p", { class: "muted small" }, settings.hardware.summary));
+    if (settings.advice && !service) body.append(h("p", { class: "setup-advice small" }, settings.advice));
     if (service) {
       body.append(h("p", {}, `Using your own service at ${settings.service.address}${settings.service.model ? ` · ${settings.service.model}` : ""}.`));
     } else if (!settings.available) {
@@ -129,11 +132,16 @@ function engineSection({ api, section, kind, ownModels }) {
             .then((done) => { if (done) act(() => kind.remove(api)); }) }, "Remove Model…"));
     } else {
       const options = h("div", { class: "settings-choice-list", role: "radiogroup", "aria-label": "Model" });
+      const recommended = settings.models.find((entry) => entry.fit === "recommended")?.name;
+      if (recommended && !editing) choice = recommended;
       if (!settings.models.some((entry) => entry.name === choice)) choice = settings.models[0]?.name;
       for (const entry of settings.models) {
         const radio = h("input", { type: "radio", name: `${kind.title}-model`, value: entry.name, checked: entry.name === choice });
-        radio.addEventListener("change", () => { choice = entry.name; });
-        options.append(h("label", { class: "inline-control" }, radio, h("span", {}, `${entry.label} · ${entry.description}`)));
+        radio.addEventListener("change", () => { choice = entry.name; editing = true; });
+        options.append(h("label", { class: "inline-control" }, radio, h("span", {},
+          entry.fit === "recommended" ? h("strong", {}, "Recommended here · ") : null,
+          `${entry.label} · ${entry.description}`,
+          entry.estimate ? h("span", { class: entry.fit === "tooBig" ? "error-text small" : "muted small" }, ` ${entry.estimate}`) : null)));
       }
       body.append(options, h("button", { type: "button", class: "primary-button", title: "Downloads the chosen model once into the server’s data folder.",
         onclick: () => act(() => kind.download(api, choice)) }, "Download Model"));
@@ -166,5 +174,53 @@ function engineSection({ api, section, kind, ownModels }) {
     if (polling()) setTimeout(tick, busy ? 2000 : 10000);
   };
   tick();
+  return element;
+}
+
+/**
+ * Settings › Server › Where AI Runs ("ai-helper-v1"): the server itself, or a Mac or Linux PC with
+ * Tarven that turned on AI Helper, which fetches the work while it is on.
+ */
+export function serverAiPlaceSection({ api, section }) {
+  const body = h("div", { class: "settings-rows" }, h("p", { class: "muted small" }, "Loading…"));
+  const message = h("p", { class: "muted small", role: "status", "aria-live": "polite" });
+  const element = section("Where AI Runs", "tv", "Speech recognition and translation can run on this server or on a Mac or Linux PC with Tarven, which is often much faster. Text and sound stay in memory there too.", body, message);
+  const save = async (settings, change) => {
+    try {
+      render(await api.saveAiPlaces({ speechPlace: settings.speechPlace, translationPlace: settings.translationPlace,
+        helperDeviceId: settings.helperDeviceId ?? null, serverFallback: settings.serverFallback, ...change }));
+      message.textContent = "";
+    } catch (error) { message.textContent = error.message; }
+  };
+  const placeSelect = (label, value, onChange) => {
+    const select = h("select", { class: "text-field", "aria-label": label },
+      h("option", { value: "server", selected: value === "server" }, "This Server"),
+      h("option", { value: "helper", selected: value === "helper" }, "A Mac or Linux PC"));
+    select.addEventListener("change", () => onChange(select.value));
+    return h("label", { class: "settings-row" }, h("span", {}, label), select);
+  };
+  function render(settings) {
+    clear(body);
+    body.append(
+      placeSelect("Speech Recognition", settings.speechPlace, (value) => save(settings, { speechPlace: value })),
+      placeSelect("Translation", settings.translationPlace, (value) => save(settings, { translationPlace: value })));
+    const helpers = settings.helpers ?? [];
+    if (!helpers.length) {
+      body.append(h("p", { class: "muted small" }, "No Mac or Linux PC has offered to help yet. In Tarven on that computer, open Settings › AI Helper and turn it on."));
+    } else {
+      const device = h("select", { class: "text-field", "aria-label": "Which computer" },
+        h("option", { value: "", selected: !settings.helperDeviceId }, "Any That Is On"),
+        helpers.map((helper) => h("option", { value: helper.deviceId, selected: helper.deviceId === settings.helperDeviceId }, helper.name)));
+      device.addEventListener("change", () => save(settings, { helperDeviceId: device.value || null }));
+      body.append(h("label", { class: "settings-row" }, h("span", {}, "Computer"), device));
+      for (const helper of helpers) body.append(h("p", { class: "muted small" },
+        `${helper.name}: ${helper.online ? "on" : "away"}${helper.acceleration === "metal" ? " · graphics chip" : ""} · `
+        + `${helper.translationModels.length ? "translates" : "no translation model"} · ${helper.speechModels.length ? "listens" : "no speech model"}`));
+    }
+    const fallback = h("input", { type: "checkbox", class: "switch", checked: Boolean(settings.serverFallback), "aria-label": "Server takes over" });
+    fallback.addEventListener("change", () => save(settings, { serverFallback: fallback.checked }));
+    body.append(h("label", { class: "settings-row" }, h("span", {}, "If the computer is away for a day, the server does it"), fallback));
+  }
+  api.aiPlaces().then(render).catch((error) => { message.textContent = error.message; });
   return element;
 }

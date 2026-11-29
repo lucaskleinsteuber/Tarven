@@ -24,6 +24,7 @@ public sealed partial class SubtitleTranslationService : BackgroundService
     private readonly AiServiceSettingsStore settings;
     private readonly OpenAiCompatibleClient client;
     private readonly ITranslationEngineHost host;
+    private readonly AiHelperHub helpers;
     private readonly ILogger<SubtitleTranslationService> logger;
     private readonly ConcurrentDictionary<Guid, Job> jobs = new();
     private readonly ConcurrentQueue<Guid> queue = new();
@@ -31,8 +32,9 @@ public sealed partial class SubtitleTranslationService : BackgroundService
 
     public SubtitleTranslationService(IServiceScopeFactory scopes, LiveConversionService live, ActiveStreamRegistry streams, SubtitleTrackText tracks,
         TranslationModelStore models, AiServiceSettingsStore settings, OpenAiCompatibleClient client, ITranslationEngineHost host,
-        ILogger<SubtitleTranslationService> logger)
+        ILogger<SubtitleTranslationService> logger, AiHelperHub helpers)
     {
+        this.helpers = helpers;
         this.scopes = scopes;
         this.live = live;
         this.streams = streams;
@@ -64,11 +66,15 @@ public sealed partial class SubtitleTranslationService : BackgroundService
 
     private AiServiceConfiguration Service => settings.Load(AiServiceSettingsStore.Translation);
 
-    /// <summary>Whether this server can translate at all: llama.cpp beside it, or the owner's own service.</summary>
-    public bool Available => host.Available || Service.UsesService;
+    /// <summary>Whether this server can translate at all: llama.cpp beside it, the owner's own service, or an AI helper.</summary>
+    public bool Available => host.Available || Service.UsesService || OnHelper;
 
-    /// <summary>Whether a translation can start now.</summary>
-    public bool Ready => Service.UsesService || (host.Available && models.Current is not null);
+    /// <summary>Whether a translation can start now; with an AI helper it waits for the helper.</summary>
+    public bool Ready => Service.UsesService || OnHelper || ServerCan;
+
+    private bool OnHelper => helpers.UsesHelper(AiHelperHub.Translation);
+
+    private bool ServerCan => host.Available && models.Current is not null;
 
     public bool HasActiveJobs => jobs.Values.Any(job => !job.Finished);
 
@@ -174,11 +180,19 @@ public sealed partial class SubtitleTranslationService : BackgroundService
             Uri address;
             string? model = null;
             string? key = null;
+            Func<string, string, CancellationToken, Task<string>>? ask = null;
             if (service.UsesService)
             {
                 address = service.Address!;
                 model = service.Model;
                 key = service.ApiKey;
+            }
+            else if (OnHelper && await helpers.WaitForHelperAsync(AiHelperHub.Translation, () => ServerCan,
+                waiting => { job.Message = waiting; job.State = waiting is null ? TranslationJobState.Translating : TranslationJobState.Waiting; }, token))
+            {
+                // A Mac or Linux PC with Tarven translates; the server only hands it the lines.
+                address = new Uri("http://127.0.0.1/");
+                ask = (system, user, cancel) => helpers.ChatAsync(system, user, cancel);
             }
             else
             {
@@ -188,7 +202,7 @@ public sealed partial class SubtitleTranslationService : BackgroundService
                 address = engine.Address;
             }
             var translated = await SubtitleTranslator.TranslateAsync(cues, job.Request.SourceLanguage, job.Request.TargetLanguage,
-                (system, user, cancel) => AskAsync(address, model, key, system, user, cancel),
+                ask ?? ((system, user, cancel) => AskAsync(address, model, key, system, user, cancel)),
                 cancel => WaitWhilePlaybackAsync(job, engine, cancel),
                 share => job.Progress = Math.Min(0.99, share), token);
             if (engine is not null)

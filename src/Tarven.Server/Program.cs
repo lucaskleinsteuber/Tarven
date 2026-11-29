@@ -229,6 +229,7 @@ builder.Services.Configure<HostOptions>(options =>
 builder.Services.AddSingleton<SegmentAudioReader>();
 builder.Services.AddSingleton<Tarven.Server.Services.Speech.SpeechModelStore>();
 builder.Services.AddSingleton<Tarven.Server.Services.AiTools.AiServiceSettingsStore>();
+builder.Services.AddSingleton<Tarven.Server.Services.AiTools.AiHelperHub>();
 builder.Services.AddSingleton<Tarven.Server.Services.AiTools.OpenAiCompatibleClient>(_ => new Tarven.Server.Services.AiTools.OpenAiCompatibleClient());
 builder.Services.AddSingleton<SubtitleTrackText>();
 builder.Services.AddSingleton<Tarven.Server.Services.Speech.WhisperRecognizer>();
@@ -636,6 +637,7 @@ app.MapSubtitleDownloads();
 app.MapSpeechSubtitles();
 app.MapServerSpeech();
 app.MapServerTranslation();
+app.MapAiHelper();
 app.MapWishes();
 app.MapSecurityEndpoints();
 

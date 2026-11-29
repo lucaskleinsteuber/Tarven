@@ -372,6 +372,14 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
     saveHouseholdLanguages: (body) => request("/api/v1/server/languages", { method: "PUT", body }),
     // Beta Versions on or off on a Linux package server ("setup-assistant-v1").
     setUpdateChannel: (channel) => request("/api/v1/server/updates/channel", { method: "PUT", body: { channel } }),
+    // Where AI subtitles run: the server or a Mac or Linux PC with Tarven ("ai-helper-v1").
+    aiPlaces: (options = {}) => request("/api/v1/server/ai", options),
+    saveAiPlaces: (body) => request("/api/v1/server/ai", { method: "PUT", body }),
+    saveAiPlace: async (place) => {
+      const current = await request("/api/v1/server/ai");
+      return request("/api/v1/server/ai", { method: "PUT", body: { speechPlace: place, translationPlace: place,
+        helperDeviceId: current?.helperDeviceId ?? null, serverFallback: current?.serverFallback ?? false } });
+    },
     userSessions: (userId, options = {}) => request(`/api/v1/server/sessions/${id(userId)}`, options),
     revokeUserSession: (sessionId) => request(`/api/v1/server/sessions/${id(sessionId)}`, { method: "DELETE" }),
     revokeAllUserSessions: (userId) => request(`/api/v1/users/${id(userId)}/sessions`, { method: "DELETE" }),

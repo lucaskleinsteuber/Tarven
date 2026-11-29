@@ -8,13 +8,17 @@ namespace Tarven.Server.Services.Speech;
 /// service in the home network ("speech-own-model-v1"), which gets each stretch of sound as WAV in
 /// memory over an OpenAI-compatible "/v1/audio/transcriptions".
 /// </summary>
-public sealed class ChoosingSpeechRecognizer(WhisperRecognizer whisper, AiServiceSettingsStore settings, OpenAiCompatibleClient client) : ISpeechRecognizer
+public sealed class ChoosingSpeechRecognizer(WhisperRecognizer whisper, AiServiceSettingsStore settings, OpenAiCompatibleClient client,
+    AiHelperHub helpers, SpeechModelStore models) : ISpeechRecognizer
 {
     private AiServiceConfiguration Service => settings.Load(AiServiceSettingsStore.Speech);
 
-    public bool Available => Service.UsesService || whisper.Available;
+    private bool OnHelper => !Service.UsesService && helpers.UsesHelper(AiHelperHub.Speech);
 
-    public bool NeedsModel => !Service.UsesService;
+    public bool Available => Service.UsesService || OnHelper || whisper.Available;
+
+    /// <summary>The own service and an AI helper bring their own models.</summary>
+    public bool NeedsModel => !Service.UsesService && !OnHelper;
 
     public Task<IReadOnlyList<SpeechWord>> RecognizeAsync(short[] samples, string language, string modelPath, CancellationToken cancellationToken) =>
         RecognizeAsync(samples, language, modelPath, null, null, cancellationToken);
@@ -23,6 +27,13 @@ public sealed class ChoosingSpeechRecognizer(WhisperRecognizer whisper, AiServic
         Action<bool>? onPausedChanged, CancellationToken cancellationToken)
     {
         var service = Service;
+        if (OnHelper)
+        {
+            // A Mac or Linux PC with Tarven listens; the server only hands it the sound, in memory.
+            if (await helpers.WaitForHelperAsync(AiHelperHub.Speech, () => whisper.Available && models.Current is not null, _ => { }, cancellationToken))
+                return await helpers.RecognizeAsync(samples, language, cancellationToken);
+            return await whisper.RecognizeAsync(samples, language, models.Current!.Value.Path, shouldPause, onPausedChanged, cancellationToken);
+        }
         if (!service.UsesService)
             return await whisper.RecognizeAsync(samples, language, modelPath, shouldPause, onPausedChanged, cancellationToken);
         try

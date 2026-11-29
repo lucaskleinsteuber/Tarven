@@ -276,7 +276,7 @@ const STEPS = {
     const choices = [
       ["server", "On This Server", `Tarven downloads the models that suit it. ${serverText}`.trim()],
       helperOffered ? ["helper", "On a Mac or Linux PC with Tarven", "Faster and more accurate. Open Tarven on that computer, connect it, and turn on Settings › AI Helper there; it picks up the work while it is on."] : null,
-      ["off", "Not Now", "Turn it on later in Settings › Server › AI."],
+      ["off", "Not Now", "Turn it on later in Settings › Server."],
     ].filter(Boolean);
     const draw = () => {
       clear(list);

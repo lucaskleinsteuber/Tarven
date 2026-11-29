@@ -125,6 +125,6 @@ public static class AiModelAdvice
         var recommended = RecommendedName(choices, hardware);
         var smallest = choices.OrderBy(choice => choice.Bytes).FirstOrDefault()?.Name;
         if (recommended is not null && recommended != smallest && Minutes(recommended, hardware) <= GoodMinutes) return null;
-        return $"This server is slow for {work}. A Mac or Linux PC with Tarven can do it faster and more accurately; choose it under Where It Runs.";
+        return $"This server is slow for {work}. A Mac or Linux PC with Tarven can do it faster and more accurately; choose it under Settings › Server › Where AI Runs.";
     }
 }

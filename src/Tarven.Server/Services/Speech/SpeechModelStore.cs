@@ -36,6 +36,9 @@ public sealed partial class SpeechModelStore
     /// </summary>
     private static readonly Uri Source = new("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/");
 
+    /// <summary>Where a built-in model is downloaded from, for the server and for an AI helper.</summary>
+    internal static Uri SourceOf(string name) => new(Source, $"ggml-{name}.bin");
+
     internal static readonly IReadOnlyDictionary<string, string> PublishedSha256 = new Dictionary<string, string>
     {
         ["base"] = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
@@ -184,7 +187,7 @@ public sealed partial class SpeechModelStore
                 connectTimeout.CancelAfter(readInactivityTimeout);
                 try
                 {
-                    response = await http.GetAsync(new Uri(Source, $"ggml-{choice.Name}.bin"), HttpCompletionOption.ResponseHeadersRead, connectTimeout.Token);
+                    response = await http.GetAsync(SourceOf(choice.Name), HttpCompletionOption.ResponseHeadersRead, connectTimeout.Token);
                 }
                 catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
                 {

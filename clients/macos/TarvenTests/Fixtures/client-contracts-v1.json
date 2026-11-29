@@ -92,7 +92,8 @@
       "device-requests-v1",
       "server-hardware-v1",
       "household-languages-v1",
-      "setup-assistant-v1"
+      "setup-assistant-v1",
+      "ai-helper-v1"
     ]
   },
   "problem": {
