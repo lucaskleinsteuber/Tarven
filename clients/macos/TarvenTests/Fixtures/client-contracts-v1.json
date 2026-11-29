@@ -90,7 +90,9 @@
       "subtitle-translation-v1",
       "speech-own-model-v1",
       "device-requests-v1",
-      "server-hardware-v1"
+      "server-hardware-v1",
+      "household-languages-v1",
+      "setup-assistant-v1"
     ]
   },
   "problem": {

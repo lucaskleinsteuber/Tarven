@@ -1,10 +1,11 @@
 [Unit]
-Description=Notice an update or update check requested in Tarven on a Mac
+Description=Notice an update, update check or beta choice requested in a Tarven app or browser
 
 [Path]
 # Tarven Server leaves these files in its data folder; the service removes them.
 PathExists=/var/lib/tarven/update-requested
 PathExists=/var/lib/tarven/update-check-requested
+PathExists=/var/lib/tarven/update-channel-requested
 Unit=tarven-update-request.service
 
 [Install]

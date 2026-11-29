@@ -1775,6 +1775,57 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .welcome-body p { margin: 4px 0 12px; }
 .welcome-finish { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; }
 
+/* The setup assistant: a row of steps on top, one step at a time below. */
+.setup-assistant { max-width: 780px; margin: 0 auto; padding: clamp(24px, 5vw, 56px) var(--gutter) 64px; display: flex; flex-direction: column; gap: 22px; }
+.setup-steps ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.setup-steps li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--secondary-text, rgba(255, 255, 255, 0.6)); background: rgba(255, 255, 255, 0.05); }
+.setup-steps li.done { color: var(--text); }
+.setup-steps li.done svg { color: var(--accent); }
+.setup-steps li.current { color: #fff; background: var(--accent); }
+.setup-step { display: flex; flex-direction: column; gap: 14px; padding: clamp(22px, 4vw, 34px); border-radius: 22px; background: var(--surface); border: 1px solid var(--hairline); animation: rise-in 0.45s var(--spring) both; }
+.setup-step h1 { font-size: clamp(28px, 4.4vw, 40px); font-weight: 850; letter-spacing: -0.02em; outline: none; }
+.setup-step h2 { font-size: 17px; margin-top: 8px; }
+.setup-progress { margin: 0; }
+.setup-intro { font-size: 16px; max-width: 62ch; margin: 0; }
+.setup-body { display: flex; flex-direction: column; gap: 12px; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.setup-list li { display: grid; grid-template-columns: 20px minmax(0, auto) 1fr; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.setup-list li > :last-child { justify-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-add-person { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.setup-add-person .text-field { min-width: 0; height: 38px; }
+@media (max-width: 600px) { .setup-add-person { grid-template-columns: 1fr; } }
+.setup-choices { display: flex; flex-direction: column; gap: 8px; }
+.setup-choice { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(0, 0, 0, 0.16); cursor: pointer; }
+.setup-choice:hover { border-color: rgba(255, 255, 255, 0.22); }
+.setup-choice.selected { border-color: var(--accent); background: rgba(0, 0, 0, 0.26); }
+.setup-choice input { margin-top: 3px; accent-color: var(--accent); }
+.setup-choice:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.setup-choice-text { display: flex; flex-direction: column; gap: 4px; }
+.setup-badge { align-self: flex-start; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.1); }
+.setup-toggle { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.setup-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+.setup-toggle .switch { margin-top: 3px; }
+.setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.setup-grid select.text-field, .setup-step .setup-field .text-field { width: 100%; height: 40px; flex: none; }
+.setup-hardware, .setup-advice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.setup-advice { background: rgba(255, 196, 0, 0.1); }
+.setup-summary { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.setup-summary dt { font-weight: 700; }
+.setup-summary dd { margin: 0; color: var(--secondary-text, rgba(255, 255, 255, 0.7)); }
+.setup-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+@media (max-width: 600px) { .setup-steps li span { display: none; } .setup-steps li.current span { display: inline; } }
+
+/* A device asking to connect: a banner on every page for the owner, and the setup's last step. */
+.device-request-banner { position: fixed; right: 20px; bottom: 20px; z-index: 60; width: min(440px, calc(100vw - 40px)); padding: 16px; border-radius: 18px; background: rgba(40, 44, 49, 0.96); border: 1px solid var(--hairline); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); animation: sheet-in var(--motion-page) var(--ease-out); }
+.device-request { display: grid; grid-template-columns: 24px 1fr; gap: 6px 12px; align-items: start; }
+.device-request > .button-row { grid-column: 2; justify-content: flex-end; }
+.device-request-text { display: flex; flex-direction: column; gap: 4px; }
+.device-request-text .text-field { max-width: 160px; }
+.device-request-code { font: 700 17px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em; }
+.device-request-list { display: flex; flex-direction: column; gap: 10px; }
+.device-request-list .device-request { padding: 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.18); }
+@media (prefers-reduced-motion: reduce) { .setup-step, .device-request-banner { animation: none; } }
+
 /* The profile photo's crop is a circle, like the picture it becomes. */
 .crop-frame.round { border-radius: 50%; }
 

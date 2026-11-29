@@ -501,11 +501,11 @@ test("the Wake-on-LAN check says what the server found and what only a test show
     ["info: Network card not checked yet", "info: Try it once"]);
 });
 
-test("welcome screen step count matches whether power control is available", async (t) => {
+test("the setup assistant has a power step only where the server can change it", async (t) => {
   const { createSettings } = await import("../../src/Tarven.Server/WebApp/js/settings.js");
   const { installDOM } = await import("./dom-fixture.mjs");
   installDOM(t);
-  for (const [available, expected] of [[false, /Two steps/], [true, /Three steps/]]) {
+  for (const [available, expected] of [[false, /Step 1 of 4/], [true, /Step 1 of 5/]]) {
     const settings = createSettings({
       api: {
         libraries: async () => [],
@@ -519,6 +519,8 @@ test("welcome screen step count matches whether power control is available", asy
     });
     const screen = await settings.welcomeScreen();
     assert.match(screen.textContent, expected);
+    assert.match(screen.textContent, /Who Watches/);
+    assert.equal(screen.textContent.includes("Power & Updates"), available);
   }
 });
 

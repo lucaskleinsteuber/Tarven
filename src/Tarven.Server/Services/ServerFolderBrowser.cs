@@ -55,8 +55,23 @@ public static class ServerFolderBrowser
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
         {
-            throw new LibraryException("folder_unreadable", "Tarven Server may not read this folder.", StatusCodes.Status403Forbidden);
+            throw new LibraryException("folder_unreadable", UnreadableHelp(full), StatusCodes.Status403Forbidden);
         }
+    }
+
+    /// <summary>
+    /// Why a folder can't be read here and what lets Tarven read it, for this kind of server. The
+    /// server can't fix it itself: that takes root, or the system's own privacy settings.
+    /// </summary>
+    internal static string UnreadableHelp(string folder)
+    {
+        if (OperatingSystem.IsMacOS())
+            return "macOS keeps this folder private. Allow Tarven in System Settings › Privacy & Security › Files and Folders, or Full Disk Access, then try again.";
+        if (Environment.GetEnvironmentVariable("TARVEN_DOCKER") == "1")
+            return "In Docker, Tarven sees only the folders compose.yaml gives it. Add this one under volumes, read-only (:ro), then run docker compose up -d.";
+        if (LinuxPackage.IsInstalled)
+            return $"Tarven runs as the user “tarven”, which may not read this folder. On the server, let it read once with: sudo setfacl -R -m u:tarven:rX \"{folder}\". That only adds read permission for Tarven; the files themselves stay as they are.";
+        return "Tarven Server may not read this folder. Give the user it runs as read access, then try again.";
     }
 
     /// <summary>Where drives and media usually are on this kind of computer.</summary>

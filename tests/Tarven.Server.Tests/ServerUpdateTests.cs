@@ -11,7 +11,7 @@ public sealed class ServerUpdateTests
     public void ANewerReleaseCanBeRequestedAndIsReportedInstalledOnceTheBuildMatches()
     {
         using var fixture = new Fixture(build: 91);
-        Assert.Equal(new ServerUpdateStatus(true, "1.8.7 (91)", null, false, "idle", null, null), fixture.Store.Read());
+        Assert.Equal(new ServerUpdateStatus(true, "1.8.7 (91)", null, false, "idle", null, null, Channel: "stable"), fixture.Store.Read());
         var installRefused = Assert.Throws<AccountException>(() => fixture.Store.RequestInstall());
         Assert.Equal(409, installRefused.StatusCode);
 
@@ -38,8 +38,26 @@ public sealed class ServerUpdateTests
         Assert.Equal("installing", midInstall.State);
         Assert.Equal(54, midInstall.ProgressPercent);
         Assert.Equal("downloading", midInstall.Phase);
-        var updated = new ServerUpdateStore(fixture.Runtime, fixture.Clock, true, "1.8.8", 92).Read();
-        Assert.Equal(new ServerUpdateStatus(true, "1.8.8 (92)", "1.8.8 (92)", false, "idle", null, null), updated);
+        var updated = new ServerUpdateStore(fixture.Runtime, fixture.Clock, true, "1.8.8", 92, fixture.PathOf("update-channel")).Read();
+        Assert.Equal(new ServerUpdateStatus(true, "1.8.8 (92)", "1.8.8 (92)", false, "idle", null, null, Channel: "stable"), updated);
+    }
+
+    [Fact]
+    public void BetaVersionsAreChosenInTheBrowserAndSetByRoot()
+    {
+        using var fixture = new Fixture(build: 91);
+        Assert.Equal("stable", fixture.Store.Read().Channel);
+        Assert.Equal("beta", fixture.Store.RequestChannel("beta").Channel);
+        Assert.Equal("beta\n", File.ReadAllText(fixture.PathOf(ServerUpdateStore.ChannelRequestFileName)));
+        // Root's tarven-update-request.path takes the request and writes its own file.
+        File.Delete(fixture.PathOf(ServerUpdateStore.ChannelRequestFileName));
+        File.WriteAllText(fixture.PathOf("update-channel"), "beta\n");
+        Assert.Equal("beta", fixture.Store.Read().Channel);
+        Assert.Equal("stable", fixture.Store.RequestChannel("stable").Channel);
+        Assert.Equal(400, Assert.Throws<AccountException>(() => fixture.Store.RequestChannel("nightly")).StatusCode);
+        using var elsewhere = new Fixture(build: 91, available: false);
+        Assert.Equal(409, Assert.Throws<AccountException>(() => elsewhere.Store.RequestChannel("beta")).StatusCode);
+        Assert.Null(elsewhere.Store.Read().Channel);
     }
 
     [Fact]
@@ -61,7 +79,7 @@ public sealed class ServerUpdateTests
     {
         using var fixture = new Fixture(build: 91);
         fixture.WriteStatus("STATE=rebooting", "NEWEST_VERSION=$(id)", "NEWEST_BUILD=92a", "MESSAGE=\u001b[31mred", "PATH=/tmp");
-        Assert.Equal(new ServerUpdateStatus(true, "1.8.7 (91)", null, false, "idle", null, null), fixture.Store.Read());
+        Assert.Equal(new ServerUpdateStatus(true, "1.8.7 (91)", null, false, "idle", null, null, Channel: "stable"), fixture.Store.Read());
     }
 
     [Fact]
@@ -105,7 +123,7 @@ public sealed class ServerUpdateTests
         {
             Runtime = new ServerRuntimeOptions(root.FullName, Path.Combine(root.FullName, "unused.db"),
                 "http://127.0.0.1:43110", "Synthetic", false, 43111, "", "", null);
-            Store = new ServerUpdateStore(Runtime, Clock, available, "1.8.7", build);
+            Store = new ServerUpdateStore(Runtime, Clock, available, "1.8.7", build, PathOf("update-channel"));
         }
 
         public string PathOf(string name) => Path.Combine(root.FullName, name);

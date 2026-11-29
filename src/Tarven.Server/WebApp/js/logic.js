@@ -2326,3 +2326,94 @@ export function segmentRemaining(seconds) {
   const rest = minutes % 60;
   return `About ${hours} h${rest ? ` ${rest} min` : ""} left`;
 }
+
+// MARK: Setting up a new server, step by step (setup-assistant-v1)
+
+export const SETUP_ASSISTANT_FEATURE = "setup-assistant-v1";
+export const HOUSEHOLD_LANGUAGES_FEATURE = "household-languages-v1";
+export const DEVICE_REQUESTS_FEATURE = "device-requests-v1";
+
+/** The steps after the owner and the PIN; each one can be skipped and is also in Settings. */
+export const SETUP_STEPS = Object.freeze([
+  { id: "people", title: "Who Watches", symbol: "people" },
+  { id: "media", title: "Your Media", symbol: "library" },
+  { id: "power", title: "Power & Updates", symbol: "power" },
+  { id: "languages", title: "Language & Info", symbol: "audio" },
+  { id: "ai", title: "AI Subtitles", symbol: "captions" },
+  { id: "done", title: "Done", symbol: "check" },
+]);
+
+/**
+ * The steps this server has: Power & Updates only where the server can change either (the Linux
+ * package, or an app hosting it), AI Subtitles only where it writes or translates subtitles.
+ */
+export function setupSteps({ power, updates, features } = {}) {
+  const has = (feature) => (features ?? []).includes(feature);
+  return SETUP_STEPS.filter((step) =>
+    (step.id !== "power" || power?.available || updates?.available)
+    && (step.id !== "ai" || has(TRANSLATION_FEATURE) || has("server-speech-v1")));
+}
+
+/** The next and the previous step; null at either end or for an unknown step. */
+export function setupStepAfter(steps, id) {
+  const index = (steps ?? []).findIndex((step) => step.id === id);
+  return index >= 0 && index + 1 < steps.length ? steps[index + 1].id : null;
+}
+
+export function setupStepBefore(steps, id) {
+  const index = (steps ?? []).findIndex((step) => step.id === id);
+  return index > 0 ? steps[index - 1].id : null;
+}
+
+/** "Step 2 of 6". */
+export function setupProgress(steps, id) {
+  const index = (steps ?? []).findIndex((step) => step.id === id);
+  return index < 0 ? "" : `Step ${index + 1} of ${steps.length}`;
+}
+
+/**
+ * What the server does when unused, preselected in the assistant: a home server that can be woken
+ * sleeps (the usual best choice); one whose network card can't wake it only stops Tarven; a Mac or
+ * Linux PC hosting Tarven keeps what it has, as its owner wakes it. A choice made before stays.
+ */
+export function setupPowerDefault(power) {
+  if (!power?.available) return null;
+  if (hostedByApp(power.hosting)) return power.mode ?? "off";
+  if (power.mode && power.mode !== "off") return power.mode;
+  return String(power.wakeSupport ?? "").includes("g") ? "sleep" : "stop";
+}
+
+/** The browser's playback languages from the household's, for a browser that has none of its own yet. */
+export function playbackFromHousehold(preferences, languages) {
+  return {
+    ...preferences,
+    defaultAudioLanguage: /^[a-z]{2}$/.test(languages?.audio ?? "") ? languages.audio : "original",
+    defaultSubtitleLanguage: /^([a-z]{2}|off)$/.test(languages?.subtitles ?? "") ? languages.subtitles : "off",
+  };
+}
+
+/** The household's languages from the assistant's choices: "original" and "off" are kept as none. */
+export function householdLanguages(audio, subtitles) {
+  return {
+    audio: /^[a-z]{2}$/.test(audio ?? "") ? audio : null,
+    subtitles: /^([a-z]{2}|off)$/.test(subtitles ?? "") ? subtitles : null,
+  };
+}
+
+/** The model the server recommends for its hardware ("server-hardware-v1"), or null. */
+export function recommendedModel(settings) {
+  return (settings?.models ?? []).find((model) => model.fit === "recommended")?.name ?? null;
+}
+
+/**
+ * Where AI subtitles run, preselected: on a PC when the server says it is slow for them, else on
+ * the server itself. A choice made before stays.
+ */
+export function setupAiPlaceDefault(translation, speech) {
+  const current = translation?.place ?? speech?.place;
+  if (current) return current;
+  return translation?.advice || speech?.advice ? "helper" : "server";
+}
+
+/** A Mac or Linux PC with Tarven does the server's AI subtitles ("ai-helper-v1"). */
+export const AI_HELPER_FEATURE = "ai-helper-v1";

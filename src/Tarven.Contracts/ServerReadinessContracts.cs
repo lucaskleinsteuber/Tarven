@@ -33,8 +33,22 @@ public sealed record ServerStatusResponse(
 /// (0–100) and Phase ("starting", "checking", "verifying", "downloading", "unpacking", "restarting")
 /// report progress while checking or installing.
 /// </summary>
+/// <param name="Channel">"beta" when the server also installs test versions, else "stable"; null
+/// where updates aren't offered (servers after 3.1.1; older ones only set it with tarven update --beta).</param>
 public sealed record ServerUpdateStatus(bool Available, string Installed, string? Newest, bool UpdateAvailable,
-    string State, DateTimeOffset? CheckedAt, string? Message, int? ProgressPercent = null, string? Phase = null);
+    string State, DateTimeOffset? CheckedAt, string? Message, int? ProgressPercent = null, string? Phase = null,
+    string? Channel = null);
+
+/// <summary>
+/// The household's languages, chosen while setting the server up ("household-languages-v1"): the
+/// audio and subtitles a new app starts with before it has a choice of its own.
+/// </summary>
+/// <param name="Audio">Two letters such as "de"; null keeps each title's original sound.</param>
+/// <param name="Subtitles">Two letters, "off", or null for automatic (only when the sound is in another language).</param>
+public sealed record HouseholdLanguages(string? Audio, string? Subtitles);
+
+/// <summary>Beta Versions on or off from the browser or an app: "beta" or "stable".</summary>
+public sealed record UpdateChannelRequest(string Channel);
 
 public sealed record ServerHealthResponse(
     double UptimeSeconds,

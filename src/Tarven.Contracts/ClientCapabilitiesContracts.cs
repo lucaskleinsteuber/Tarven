@@ -11,8 +11,21 @@ public static class ServerFeatures
         "catalog-pages-500-v1", PreviewStreams, WebApp, ProfilePersonalization, AgeLimits,
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
-        SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware,
+        SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant,
     });
+
+    /// <summary>
+    /// The household's audio and subtitle languages ("household-languages-v1"):
+    /// GET /api/v1/household/languages for every signed-in device, PUT /api/v1/server/languages
+    /// for the owner. A new app starts with them.
+    /// </summary>
+    public const string HouseholdLanguages = "household-languages-v1";
+
+    /// <summary>
+    /// The browser's setup assistant can choose power, updates (Beta Versions:
+    /// PUT /api/v1/server/updates/channel), languages and where AI subtitles run ("setup-assistant-v1").
+    /// </summary>
+    public const string SetupAssistant = "setup-assistant-v1";
 
     /// <summary>
     /// The owner sees what the server runs on and which speech and translation models suit it

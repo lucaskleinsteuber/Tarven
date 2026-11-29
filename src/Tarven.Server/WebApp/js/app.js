@@ -12,7 +12,7 @@ import { supportsSecurity } from "./security.js";
 import { createSecurityAlerts } from "./security-view.js";
 import { describeWishError, formatWishNotification, supportsWishes, wishBadgeCount, wishPosterUrl } from "./wishes.js";
 import { openWrapped, readyMonth, readyMonths, wrappedYears, monthIsNew, MONTHS } from "./wrapped.js";
-import { Player, loadPreferences, seekGlyph } from "./player.js";
+import { Player, loadPreferences, savePreferences, seekGlyph } from "./player.js";
 import { clockTime, closedLabel } from "./screen-time.js";
 import { LIVE_FEATURE } from "./live-logic.js";
 import { ADAPTIVE_FEATURE } from "./hls-logic.js";
@@ -22,6 +22,7 @@ import { movedDestination } from "./server-move.js";
 import { adScene, cinemaActs, cinemaWanted, comingUp, curtain, nextAd, AD_SECONDS, CURTAIN_EARLIEST, CURTAIN_LONGEST_WAIT, CURTAIN_OPENING, LAST_AD_KEY, TRAILER_LONGEST_SECONDS, TRAILER_START_SECONDS } from "./cinema.js";
 import { applyAppearance, loadGeneral, motionAllowed, sidebarShows, startPath, visibleTitles } from "./preferences.js";
 import { confirmSheet, openSheet } from "./sheet.js";
+import { createDeviceRequests } from "./device-requests.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -192,7 +193,8 @@ function showServerOff() {
 }
 
 // Settings needs these app functions; they are declarations, so they exist already.
-const settings = createSettings({ api, state, navigate, toast, handleError, profilePicture, switchProfile, confirmSignOut, closeSettings: () => closeSettings(),
+const deviceRequests = createDeviceRequests({ api, app: { state, toast } });
+const settings = createSettings({ api, state, navigate, toast, handleError, profilePicture, switchProfile, confirmSignOut, closeSettings: () => closeSettings(), deviceRequests,
   rememberPhoto, updateProfile, pictureAddress, startTour: () => { navigate({ name: "home" }); setTimeout(() => startTour(), 400); } });
 
 const catalog = createCatalogView({ api, navigate, artwork: (...args) => artwork(...args), progressBar: (progress) => progressBar(progress), posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
@@ -396,7 +398,7 @@ function showServerSetup() {
       if (token !== state.renderToken) return;
       if (error instanceof ApiError && error.offline) return showServerOff();
       message.textContent = error.code === "setup_code_invalid"
-        ? "That code is not right. On the server computer, run: sudo tarven setup --browser"
+        ? "That code is not right. The installation showed it; on the server computer, sudo tarven setup-code shows it again (Docker: docker compose logs tarven)."
         : error.code === "server_already_setup" ? "This server already has an owner. Ask them for a code to sign in." : error.message;
       if (error.code === "server_already_setup") return setTimeout(() => showPairing(), 2500);
     } finally {
@@ -406,11 +408,10 @@ function showServerSetup() {
   } },
     h("img", { class: "brand-mark", src: "/web/icon.svg", alt: "" }),
     h("h1", {}, "Set Up Your Tarven Server"),
-    h("p", {}, `“${state.server?.name ?? "Tarven"}” has no owner yet. The server computer shows a one-time code; with it, this browser creates the owner.`),
-    h("ol", { class: "pairing-steps" },
-      h("li", {}, "On the server computer, run: sudo tarven setup --browser"),
-      h("li", {}, "In Docker: docker compose exec tarven tarven setup-code"),
-      h("li", {}, "Type the code below and choose the owner’s name and Server Password.")),
+    h("p", {}, `“${state.server?.name ?? "Tarven"}” has no owner yet. Type the one-time setup code, then choose your name and a Server Password. A few short steps follow: who watches, your media, power, languages and AI subtitles.`),
+    h("p", { class: "muted small" }, "The code was shown when Tarven was installed. In Docker, docker compose logs tarven shows it."),
+    // The installer shows the same fingerprint, so the owner knows this page is their server.
+    state.server?.displayFingerprint ? h("p", { class: "muted small" }, "Fingerprint: ", h("span", { class: "mono" }, state.server.displayFingerprint)) : null,
     field("Setup Code", code),
     field("Owner Name", owner, "The owner manages the server. You choose a viewing PIN next."),
     field("Server Password", password, "At least 12 characters. It protects server changes like removing titles or restoring backups."),
@@ -775,8 +776,19 @@ async function enterProfile(user) {
     if (state.profile?.id === user.id) state.watchlistIds = new Set(response?.mediaIds ?? []);
   }).catch(() => {});
   void refreshWishSummary();
+  void adoptHouseholdLanguages();
   startSync();
   renderRoute();
+}
+
+/** A browser with no sound and subtitle choice of its own starts with the household's. */
+async function adoptHouseholdLanguages() {
+  if (!state.server?.capabilities?.includes(logic.HOUSEHOLD_LANGUAGES_FEATURE)) return;
+  try {
+    if (localStorage.getItem("tarven.playback") !== null) return;
+    const languages = await api.householdLanguages();
+    if (languages?.audio || languages?.subtitles) savePreferences(logic.playbackFromHousehold(loadPreferences(), languages));
+  } catch { /* It stays with the defaults; Settings › Playback has the choice. */ }
 }
 
 function confirmSignOut() {
@@ -1404,7 +1416,7 @@ async function homeScreen() {
         empty.text,
         h("div", { class: "button-row" },
           h("a", { class: "primary-button", href: "/settings/library", "data-route": true }, "Add Storage Location…"),
-          h("a", { class: "secondary-button", href: "/welcome", "data-route": true }, "Setup Checklist")),
+          h("a", { class: "secondary-button", href: "/welcome", "data-route": true }, "Setup Assistant")),
       )
       : emptyState("search", empty.title, empty.text);
   }
@@ -2658,6 +2670,8 @@ function startSync() {
   state.sync = controller;
   // The owner hears about devices that sign in for the first time.
   if (logic.managementPermissions(state.profile).owner && supportsSecurity(state.server)) securityAlerts.start();
+  // The owner allows new devices from any page.
+  deviceRequests.start();
   (async () => {
     let after = 0;
     let generation;
@@ -2698,6 +2712,7 @@ function stopSync() {
   state.sync?.abort();
   state.sync = null;
   securityAlerts.stop();
+  deviceRequests.stop();
 }
 
 function refreshSoon({ forget = false } = {}) {

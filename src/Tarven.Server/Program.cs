@@ -158,6 +158,7 @@ builder.Services.AddSingleton(tlsIdentity);
 builder.Services.AddSingleton<BootstrapSetupAuthorizer>();
 builder.Services.AddSingleton<BrowserSetup>();
 builder.Services.AddSingleton<LocalWebName>();
+builder.Services.AddSingleton<HouseholdLanguagesStore>();
 builder.Services.AddDataProtection()
     .SetApplicationName("Aurelia.Server")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionDirectory));

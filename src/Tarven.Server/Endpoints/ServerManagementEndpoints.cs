@@ -35,6 +35,8 @@ public static class ServerManagementEndpoints
         server.MapGet("/updates", (ServerUpdateStore updates) => updates.Read());
         server.MapPost("/updates/check", (ServerUpdateStore updates) => updates.RequestCheck());
         server.MapPost("/updates/install", (ServerUpdateStore updates) => updates.RequestInstall());
+        server.MapPut("/updates/channel", (UpdateChannelRequest request, ServerUpdateStore updates) => updates.RequestChannel(request.Channel));
+        server.MapPut("/languages", (HouseholdLanguages request, HouseholdLanguagesStore languages) => languages.Update(request));
         server.MapPut("/power", (UpdateServerPowerSettingsRequest request, ServerPowerSettingsStore power) => power.Update(request));
         // Sleep, Turn Off or Stop Now (Settings › Power, "power-now-v1").
         server.MapGet("/power/now", (PowerNowService power) => new PowerNowOptions(power.Actions));

@@ -629,6 +629,18 @@ case "$command" in
     # Consume app trigger files before checking the lock so systemd's path unit does not loop (audit LNX-PKG-009).
     from_app_kind=""
     if $from_app; then
+      # Beta Versions on or off, chosen in the browser or an app: only "beta" or "stable" from a
+      # plain file is taken (like the setup code, never through a link).
+      channel_request="$data_dir/update-channel-requested"
+      if [ -e "$channel_request" ] || [ -L "$channel_request" ]; then
+        wanted=""
+        [ -f "$channel_request" ] && [ ! -L "$channel_request" ] && wanted=$(head -c 16 "$channel_request" 2>/dev/null | tr -cd 'a-z')
+        rm -rf -- "$channel_request"
+        case "$wanted" in
+          beta) install -d -m 0755 "$(dirname "$channel_file")"; printf 'beta\n' > "$channel_file"; chmod 0644 "$channel_file" ;;
+          stable) rm -f "$channel_file" ;;
+        esac
+      fi
       if [ -e "$data_dir/update-requested" ]; then
         from_app_kind=install
       elif [ -e "$data_dir/update-check-requested" ]; then

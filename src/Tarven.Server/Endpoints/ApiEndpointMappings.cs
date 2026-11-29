@@ -38,6 +38,9 @@ public static class ApiEndpointMappings
             .RequireAuthorization();
         authentication.MapGet("/sessions", ListSessionsAsync)
             .RequireAuthorization();
+        // Where a new app starts: the household's languages chosen while setting the server up.
+        api.MapGet("/household/languages", (HouseholdLanguagesStore languages) => languages.Read())
+            .RequireAuthorization();
         authentication.MapDelete("/sessions/{sessionId:guid}", RevokeSessionAsync)
             .RequireAuthorization();
         authentication.MapPost("/pairings", CreatePairingCodeAsync)

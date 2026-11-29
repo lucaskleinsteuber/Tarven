@@ -12,8 +12,12 @@ namespace Tarven.Server.Services;
 /// which are only parsed here, never trusted beyond their expected form.
 /// </summary>
 public sealed partial class ServerUpdateStore(ServerRuntimeOptions runtime, TimeProvider clock, bool? available = null,
-    string? installedVersion = null, int? installedBuild = null)
+    string? installedVersion = null, int? installedBuild = null, string? channelFile = null)
 {
+    /// <summary>Left for root's tarven-update-request.path with "beta" or "stable"; it sets the channel.</summary>
+    public const string ChannelRequestFileName = "update-channel-requested";
+    /// <summary>Root's choice, which tarven update reads ("beta" offers test versions too).</summary>
+    public const string ChannelFile = "/etc/tarven/update-channel";
     public const string StatusFileName = "update-status";
     public const string InstallRequestFileName = "update-requested";
     public const string CheckRequestFileName = "update-check-requested";
@@ -64,7 +68,7 @@ public sealed partial class ServerUpdateStore(ServerRuntimeOptions runtime, Time
 
             if (state is "idle" or "failed")
                 (progress, phase) = (null, null);
-            return new(true, installed, newest, updateAvailable, state, checkedAt, message, progress, phase);
+            return new(true, installed, newest, updateAvailable, state, checkedAt, message, progress, phase, Channel());
         }
     }
 
@@ -85,6 +89,43 @@ public sealed partial class ServerUpdateStore(ServerRuntimeOptions runtime, Time
             throw new AccountException("no_update", "Tarven Server is already up to date. Check for updates first.", 409);
         lock (gate) Touch(InstallRequestFileName);
         return Read();
+    }
+
+    /// <summary>
+    /// Beta Versions on or off. The server can't change root's file itself, so it leaves the choice
+    /// for tarven-update-request.path, which applies it within a moment; until then it is shown as chosen.
+    /// </summary>
+    public ServerUpdateStatus RequestChannel(string channel)
+    {
+        RequireAvailable();
+        if (channel is not ("beta" or "stable"))
+            throw new AccountException("invalid_update_channel", "Choose beta or stable.", 400);
+        lock (gate)
+        {
+            PrivateFilePermissions.CreatePrivateDirectory(runtime.DataDirectory);
+            var path = PathOf(ChannelRequestFileName);
+            if (File.Exists(path)) File.Delete(path);
+            using var file = PrivateFilePermissions.OpenNewPrivateFile(path);
+            file.Write(System.Text.Encoding.ASCII.GetBytes(channel + "\n"));
+        }
+        return Read();
+    }
+
+    private string Channel()
+    {
+        try
+        {
+            var request = new FileInfo(PathOf(ChannelRequestFileName));
+            if (request.Exists && request.LinkTarget is null && request.Length <= 16)
+            {
+                var wanted = File.ReadAllText(request.FullName).Trim();
+                if (wanted is "beta" or "stable") return wanted;
+            }
+            var chosen = new FileInfo(channelFile ?? ChannelFile);
+            return chosen.Exists && chosen.Length <= 64 && File.ReadAllText(chosen.FullName).Trim() == "beta" ? "beta" : "stable";
+        }
+        catch (IOException) { return "stable"; }
+        catch (UnauthorizedAccessException) { return "stable"; }
     }
 
     private void RequireAvailable()
