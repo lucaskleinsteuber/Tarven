@@ -20,8 +20,8 @@ namespace Tarven.Linux.Playback;
 /// The player, laid out like the Mac app's: the picture full window under a soft shade; at the
 /// top the Back button and one capsule with the playback rate, audio (with Dialogue Boost and
 /// Volume Leveling), subtitles, sleep timer and scene notes; the play controls in a capsule in
-/// the middle; at the bottom the title, a capsule with chapters, volume, Fill Screen and full
-/// screen, and the timeline with preview pictures. Controls hide after the chosen delay while
+/// the middle; at the bottom the title, a capsule with chapters, volume and full screen, and the
+/// timeline with preview pictures. Controls hide after the chosen delay while
 /// playing and return with the pointer or a key. The picture fills the window without black
 /// bars.
 /// </summary>

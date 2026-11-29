@@ -64,16 +64,18 @@ public sealed class ProfilePickerView : UserControl
         pin[!TextBox.TextProperty] = new Binding(nameof(ProfilePickerModel.Pin)) { Mode = BindingMode.TwoWay };
         AutomationProperties.SetName(unlock, "Open Profile");
         ToolTip.SetTip(unlock, "Open Profile");
-        unlock.Content = new PathIcon { Data = Application.Current?.FindResource("IconArrowRight") as Geometry, Width = 15, Height = 15 };
+        unlock.Content = new PathIcon { Data = Application.Current?.FindResource("IconArrowRight") as Geometry, Width = 12, Height = 12 };
         unlock.Click += async (_, _) => await model.SubmitPinAsync();
+        // As in the Mac's login window: the arrow appears only once digits are typed; Enter submits too.
         pin.PropertyChanged += (_, e) =>
         {
-            if (e.Property == TextBox.TextProperty) unlock.IsEnabled = !string.IsNullOrEmpty(pin.Text);
+            if (e.Property == TextBox.TextProperty) unlock.IsVisible = !string.IsNullOrEmpty(pin.Text);
         };
-        unlock.IsEnabled = false;
+        unlock.IsVisible = false;
         pinCapsule.Child = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("44,*,44"),
+            // Equal room on both sides keeps the dots centred; the arrow sits 12 from the edge all round.
+            ColumnDefinitions = new ColumnDefinitions("52,*,52"),
             Children = { pin.Also(p => Grid.SetColumn(p, 1)), unlock.Also(u => Grid.SetColumn(u, 2)) },
         };
         pin.GotFocus += (_, _) => pinCapsule.Classes.Set("focused", true);

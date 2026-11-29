@@ -141,7 +141,7 @@ public sealed class OfflineModeView : UserControl
                 box.BorderThickness = new Thickness(0);
             }
         };
-        var unlock = new Button { Classes = { "pinArrow" }, IsEnabled = false, Content = new PathIcon { Data = Application.Current?.FindResource("IconArrowRight") as Geometry, Width = 15, Height = 15 } };
+        var unlock = new Button { Classes = { "pinArrow" }, IsVisible = false, Content = new PathIcon { Data = Application.Current?.FindResource("IconArrowRight") as Geometry, Width = 12, Height = 12 } };
         AutomationProperties.SetName(unlock, "Open Profile");
         var capsule = new Border
         {
@@ -151,7 +151,7 @@ public sealed class OfflineModeView : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             Child = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("44,*,44"),
+                ColumnDefinitions = new ColumnDefinitions("52,*,52"),
                 Children = { pin.Also(p => Grid.SetColumn(p, 1)), unlock.Also(u => Grid.SetColumn(u, 2)) },
             },
         };
@@ -159,7 +159,7 @@ public sealed class OfflineModeView : UserControl
         pin.LostFocus += (_, _) => capsule.Classes.Set("focused", false);
         pin.PropertyChanged += (_, e) =>
         {
-            if (e.Property == TextBox.TextProperty) unlock.IsEnabled = !string.IsNullOrEmpty(pin.Text);
+            if (e.Property == TextBox.TextProperty) unlock.IsVisible = !string.IsNullOrEmpty(pin.Text);
         };
         void Submit()
         {

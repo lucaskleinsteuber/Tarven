@@ -71,6 +71,9 @@ public sealed class SetupScreenTests
 
         Click(Visible<Button>(window, b => AutomationProperties.GetName(b) == "Lucas"));
         Assert.True(picker.Model.IsEnteringPin);
+        // The arrow appears only once digits are typed, as in the Mac's login window.
+        Assert.DoesNotContain(window.CurrentScreen!.GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Open Profile");
         Visible<TextBox>(window, t => AutomationProperties.GetName(t) == "PIN").Text = "1111";
         Click(Visible<Button>(window, b => AutomationProperties.GetName(b) == "Open Profile"));
         Assert.Equal("PIN is incorrect.", picker.Model.Error);

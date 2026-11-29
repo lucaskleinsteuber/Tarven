@@ -299,7 +299,8 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
-  <!-- The PIN as on the Mac's login window: a rounded glass field with an arrow that turns white. -->
+  <!-- The PIN as on the Mac's login window: a rounded glass field; a small white arrow appears inside
+       its trailing edge once digits are typed. -->
   <Style Selector="Border.pinCapsule">
     <Setter Property="CornerRadius" Value="26" />
     <Setter Property="Background" Value="#59101214" />
@@ -330,10 +331,12 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Button.pinArrow">
-    <Setter Property="Width" Value="36" />
-    <Setter Property="Height" Value="36" />
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="CornerRadius" Value="14" />
     <Setter Property="Background" Value="#FFFFFF" />
     <Setter Property="Foreground" Value="#000000" />
     <Setter Property="HorizontalAlignment" Value="Center" />
