@@ -6,8 +6,10 @@ updates from the app.
 
 The image is built on your own computer from the newest stable server release on GitHub; the
 download is checked against the release's `SHA256SUMS` and its minisign signature. ffmpeg, which lets browsers play MKV and
-other files, comes from Debian, and so does whisper.cpp for subtitles from speech where Debian has it (its model is
-downloaded into `/data` only when the owner asks). Intel/AMD (amd64) and ARM (arm64) are supported.
+other files, comes from Debian. Subtitles from speech and translated subtitles use Tarven's own
+whisper.cpp and llama.cpp from the release, the same as on any Linux and on the Mac (their models
+are downloaded into `/data` only when the owner asks; releases from before them fall back to
+Debian's whisper.cpp). Intel/AMD (amd64) and ARM (arm64) are supported.
 
 ## Start
 

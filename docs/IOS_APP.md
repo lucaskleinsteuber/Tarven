@@ -115,7 +115,11 @@ its screens are its own:
   approval of exactly that change. *Edit…* on a title's page changes one title: its metadata, cast
   and crew, a poster and backdrop chosen from Photos and cropped, another video file of its
   storage location, its subtitles (downloaded, from OpenSubtitles, or written by the server from
-  speech or synced to it) and its intro and credits times over a strip of pictures. The owner
+  speech or synced to it, or translated into another language by the server) and its intro and
+  credits times over a strip of pictures. Settings › Server › Speech Recognition and
+  **Translation** let the owner download the server's models, use an own model file, or use an
+  own OpenAI-compatible service in the home network (such as Ollama or LM Studio on a Mac); the
+  models always run on the server, never on the iPhone or iPad. The owner
   also finds *Move to a New Server* and, on a storage location, *Location Moved…*.
 - **Wake Server**: when the saved server doesn't answer, *Wake Server* sends a Wake-on-LAN packet
   now and every ten seconds for two minutes and connects as soon as it answers. Settings › Server

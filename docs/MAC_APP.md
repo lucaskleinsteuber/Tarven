@@ -175,6 +175,24 @@ macOS loads its speech model from Apple once. It needs macOS 26 on a Mac that su
 server 2.1.0 or newer (2.2.0 for syncing), and an administrator profile. Clear dialogue works best; songs, heavy
 accents and people talking over each other come out less well.
 
+
+### Translated subtitles
+
+A server that can translate (Settings › Server › **Translation**) turns a title's subtitles into
+another language: in **Edit Metadata › Subtitles**, under **Translate Subtitles**, pick the
+subtitles and the language, then **Translate**. The server works in the background with a small
+Qwen model and llama.cpp, the same on the Mac, on Linux and in Docker, pauses while anyone
+watches, and saves the result as "German · Translated" beside the original, with the original's
+times. The owner downloads the model once (Qwen 3.5 Small, Standard or Large) and can remove it
+any time.
+
+**Own models and services.** Instead of Tarven's models the owner can give the address of their
+own model file (a GGUF for translation, a whisper.cpp model for speech), or use their own
+OpenAI-compatible service such as Ollama or LM Studio on a Mac, with its address, model name and
+an optional key. Own services must be in the home network (this computer, another one at home,
+or one reached through Tailscale); the server refuses any other address, and the key stays on
+the server. Speech Recognition also offers **Large Turbo**, nearly as accurate as the largest
+whisper model at the speed of Small.
 ## People
 
 With a server that has `people-v1`, People in the sidebar lists everyone TMDB identified in the

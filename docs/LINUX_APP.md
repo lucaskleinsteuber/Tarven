@@ -285,8 +285,12 @@ and they fail.
   sample file needs a checkbox and a second question before it is sent with `force`.
 - Metadata: the owner's TMDB token, Enrich Library, the review queue, unused artwork and the
   running job. On every title, administrators find Edit Metadata (all fields, cast and crew,
-  poster and backdrop with upload and crop, the source file) and Remove from Library, and on the
-  detail page Find Metadata Match.
+  poster and backdrop with upload and crop, the source file, subtitles with Subtitles from Speech
+  and **Translate Subtitles**) and Remove from Library, and on the detail page Find Metadata Match.
+- Server › Speech Recognition and **Translation** (owner): the server's own models (Large Turbo
+  for speech; Qwen 3.5 Small, Standard or Large for translation), the owner's own model file by
+  address, or the owner's own OpenAI-compatible service in the home network (Ollama, LM Studio,
+  llama.cpp's server), whose key stays on the server.
 
 Requests go out as they are. Only when the server answers `approval_required` does the client ask
 `POST /api/v1/management/approval` for a one-use approval of exactly that request (method, path with

@@ -258,7 +258,11 @@ With a server that has whisper.cpp and a speech model (Settings › Server › *
 Recognition**, where the owner downloads one), Edit Metadata › Subtitles offers **Create
 Subtitles from Speech** in the spoken language and **Sync to Speech** for one of the title's
 subtitle tracks. The server does the listening in the background; the page shows how far it is
-and can stop it.
+and can stop it. With a server that translates (Settings › Server › **Translation**, a small Qwen
+model the owner downloads once, an own model file or an own service in the home network such as
+Ollama), **Translate Subtitles** there turns one of the title's subtitle tracks into another
+language, saved as "… · Translated" beside the original. Speech Recognition and Translation both
+take the owner's own model file or home-network service as well.
 
 Edit Profile has **Screen Time** for children's profiles, as on the Mac: a bedtime and a daily
 limit, today's exceptions, and a good-night screen in the player when time is up (see

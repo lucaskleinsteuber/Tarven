@@ -15,6 +15,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Server, Mac, Linux, browser and iPhone & iPad: translated subtitles. The server translates one of a title's subtitle tracks into another language with a small Qwen 3.5 model (Small, Standard or Large, downloaded once in Settings › Server › Translation) and llama.cpp, the same engine on the Mac, on Linux and in Docker. It works in the background, pauses while anyone watches and saves the result as "German · Translated" with the original's times; Edit Metadata › Subtitles has Translate Subtitles.
+- Server, Mac, Linux, browser and iPhone & iPad: own models. Speech Recognition and Translation take the owner's own model file by address, or the owner's own OpenAI-compatible service such as Ollama or LM Studio, only in the home network (this computer, another one at home or through Tailscale); its key stays on the server. Speech Recognition also offers Large Turbo.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: Customize Home. Settings › General (Settings › Interface on iPhone, iPad and Apple TV) shows or hides Home's rows and puts them in any order, with Reset Home to Defaults, and Remove from Continue Watching After (Never, 1, 3 or 6 months) lets titles nobody played for that long leave the row; their progress stays.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: more ways to set subtitles and the player in Settings › Playback: Extra Large subtitles, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture; separate Skip Back and Skip Forward steps; 18 default audio and subtitle languages instead of 6; Show Time Left (a click or tap on the time right of the timeline switches it too); and Night Sound at Set Hours, which plays titles started between two chosen hours (22:00 to 07:00 at first) with Sleep leveling while the setting stays.
 - Mac, Linux and browser: Settings › Playback › Open Player in Full Screen.
@@ -70,6 +72,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Server: Linux packages and the Docker image bring Tarven's own whisper.cpp and llama.cpp, so subtitles from speech and translation work the same on every distribution (before, only where Debian or Ubuntu had whisper.cpp).
 - Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
 - Mac: every Mac version is a beta, because the download starts only on Macs registered to the developer's Apple account; all earlier Mac releases on GitHub are now pre-releases and say so. Beta Updates is on from the start and Settings › Updates explains why; with it off, the app says there is no stable Mac version instead of an error.
 - Mac: anyone can build the Mac app with their own free Apple ID: `zsh scripts/build-mac-app-yourself.sh` checks Xcode, installs what is missing, finds the certificate and builds for the Mac's processor, and [Build Aurelia for Mac yourself](docs/BUILD_MAC_APP.md) explains every step for people who have never built an app. Such a build signs without a provisioning profile, so it runs for a year instead of seven days.
@@ -92,6 +95,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Server: the speech service no longer holds a database connection for the server's whole lifetime; each saved subtitle uses its own.
 - Server: a server that still carries the old default name Aurelia is called Tarven after the update; a name you chose stays.
 - Server: updating a server taken over from Aurelia removes the old copies of its power-saving and Wake-on-LAN helpers from `/opt/tarven`.
 - Server: an owner who forgot the viewing PIN or the Server Password on a server without a screen sets a new one on the server itself with `sudo tarven reset-pin` or `sudo tarven reset-password` (Docker: `docker compose run --rm tarven reset-pin` while stopped). Each asks for the new value twice, keeps every paired device signed in and leaves an entry in the security log. Until now only a server in the Mac or Linux app could do this.
