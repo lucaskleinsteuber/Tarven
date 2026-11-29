@@ -32,6 +32,12 @@ public static class DeviceAuthorizationEndpoints
         });
 
         var management = app.MapGroup("/api/v1/server/device-pairings").RequireAuthorization("Owner");
+        management.MapGet("", (DeviceAuthorizationService service, HttpContext context) =>
+        {
+            RequirePrivateTransport(context);
+            return ExecuteAsync(() => service.PendingAsync(context.User.RequireUserId(), context.User.RequireSessionId(),
+                context.User.RequireProfileSessionId(), context.RequestAborted));
+        });
         management.MapPost("/lookup", (DeviceAuthorizationLookupRequest request, DeviceAuthorizationService service, HttpContext context) =>
         {
             RequirePrivateTransport(context);

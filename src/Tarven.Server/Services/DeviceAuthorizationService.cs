@@ -74,7 +74,29 @@ public sealed class DeviceAuthorizationService(
             guard.ReleasePending(requestId);
             throw;
         }
+        guard.RememberCode(requestId, code, identity.Platform, expiresAt);
         return new(request.Id, code, secret, request.ExpiresAt, PollIntervalSeconds);
+    }
+
+    /// <summary>
+    /// The devices waiting to be let in, newest first, for the owner to allow or deny by id after
+    /// comparing the code each device shows ("device-requests-v1").
+    /// </summary>
+    public async Task<IReadOnlyList<DeviceAuthorizationPendingRequest>> PendingAsync(Guid ownerId, Guid deviceId, Guid profileId, CancellationToken token)
+    {
+        RequireEnabled();
+        using var lease = await guard.EnterAsync(token);
+        await RequireOwnerAsync(ownerId, deviceId, profileId, token);
+        var now = clock.GetUtcNow();
+        var waiting = await database.DeviceAuthorizationRequests.AsNoTracking()
+            .Where(request => request.State == DeviceAuthorizationState.Pending && request.ExpiresAt > now)
+            .Select(request => new { request.Id, request.DeviceName, request.CreatedAt, request.ExpiresAt })
+            .ToListAsync(token);
+        return waiting.OrderByDescending(request => request.CreatedAt).Take(20).Select(request =>
+        {
+            var (code, platform) = guard.Shown(request.Id);
+            return new DeviceAuthorizationPendingRequest(request.Id, request.DeviceName, code, platform, request.CreatedAt, request.ExpiresAt);
+        }).ToList();
     }
 
     public async Task<DeviceAuthorizationPreview> LookupAsync(string code, Guid ownerId, Guid deviceId, Guid profileId, string address, CancellationToken token)

@@ -72,6 +72,35 @@ public sealed class DeviceAuthorizationTests
     }
 
     [Fact]
+    public async Task TheOwnerSeesWaitingDevicesWithTheirCodeAndAllowsThemWithoutTypingIt()
+    {
+        var clock = new PairingClock();
+        using var factory = Factory(clock);
+        using var client = factory.CreateClient();
+        var owner = await ApiTestClient.SetupOwnerAsync(client);
+        using (var anonymous = await client.GetAsync("/api/v1/server/device-pairings"))
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        var pairing = await StartAsync(client);
+
+        var waiting = Assert.Single(await PendingAsync(client, owner));
+        Assert.Equal(pairing.Id, waiting.Id);
+        Assert.Equal("Living Room TV", waiting.DeviceName);
+        Assert.Equal(pairing.Code, waiting.Code);
+        // The database keeps milliseconds.
+        Assert.True((pairing.ExpiresAt - waiting.ExpiresAt).Duration() < TimeSpan.FromSeconds(1));
+
+        await DecideAsync(client, owner, pairing, true);
+        Assert.Empty(await PendingAsync(client, owner));
+        clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.NotNull((await StatusAsync(client, pairing)).Authentication);
+
+        // A request that ran out is gone from the list too.
+        var late = await StartAsync(client);
+        clock.Advance(TimeSpan.FromMinutes(6));
+        Assert.DoesNotContain(await PendingAsync(client, owner), request => request.Id == late.Id);
+    }
+
+    [Fact]
     public async Task PollingTooQuicklyOrWithWrongSecretsCannotReceiveOrCancelACredential()
     {
         var clock = new PairingClock();
@@ -430,6 +459,15 @@ public sealed class DeviceAuthorizationTests
         response.EnsureSuccessStatusCode();
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
         return await ApiTestClient.ReadAsync<DeviceAuthorizationStartResponse>(response);
+    }
+
+    private static async Task<List<DeviceAuthorizationPendingRequest>> PendingAsync(HttpClient client, AuthenticationResponse owner)
+    {
+        using var request = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/server/device-pairings", owner.Token);
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        Assert.Contains("no-store", response.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        return await ApiTestClient.ReadAsync<List<DeviceAuthorizationPendingRequest>>(response);
     }
 
     private static async Task<DeviceAuthorizationPreview> LookupAsync(HttpClient client, AuthenticationResponse owner, string code)

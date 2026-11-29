@@ -8,7 +8,29 @@ public sealed class DeviceAuthorizationGuard(TimeProvider clock) : IDisposable
     private readonly Dictionary<(string Operation, string Actor), (int Count, DateTimeOffset Start)> windows = [];
     private readonly Dictionary<string, List<(Guid Id, DateTimeOffset ExpiresAt)>> pendingByAddress = [];
     private readonly SemaphoreSlim mutations = new(1, 1);
+    // The codes of devices waiting now, so the owner's list can show them to compare. Only in
+    // memory and only while the request is pending: the database keeps just their hash.
+    private readonly Dictionary<Guid, (string Code, string? Platform, DateTimeOffset ExpiresAt)> shownCodes = [];
     public const int MaxPendingPerAddress = 20;
+
+    public void RememberCode(Guid id, string code, string? platform, DateTimeOffset expiresAt)
+    {
+        var now = clock.GetUtcNow();
+        lock (gate)
+        {
+            foreach (var stale in shownCodes.Where(pair => pair.Value.ExpiresAt <= now).Select(pair => pair.Key).ToArray())
+                shownCodes.Remove(stale);
+            if (shownCodes.Count < 4096) shownCodes[id] = (code, platform, expiresAt);
+        }
+    }
+
+    /// <summary>The code and platform a waiting device showed, or nulls after a restart or once it expired.</summary>
+    public (string? Code, string? Platform) Shown(Guid id)
+    {
+        lock (gate)
+            return shownCodes.TryGetValue(id, out var entry) && entry.ExpiresAt > clock.GetUtcNow()
+                ? (entry.Code, entry.Platform) : (null, null);
+    }
 
     public void ReservePending(string actor, Guid id, DateTimeOffset expiresAt)
     {
@@ -39,6 +61,7 @@ public sealed class DeviceAuthorizationGuard(TimeProvider clock) : IDisposable
     {
         lock (gate)
         {
+            shownCodes.Remove(id);
             foreach (var key in pendingByAddress.Keys.ToArray())
             {
                 var entries = pendingByAddress[key];

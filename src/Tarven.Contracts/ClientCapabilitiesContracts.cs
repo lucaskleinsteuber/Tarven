@@ -11,8 +11,15 @@ public static class ServerFeatures
         "catalog-pages-500-v1", PreviewStreams, WebApp, ProfilePersonalization, AgeLimits,
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
-        SubtitleTranslation, SpeechOwnModel,
+        SubtitleTranslation, SpeechOwnModel, DeviceRequests,
     });
+
+    /// <summary>
+    /// Devices waiting to be let in are listed for the owner ("device-requests-v1"):
+    /// GET /api/v1/server/device-pairings, then approve or deny by id. A new app asks and the owner
+    /// allows it in the browser or another app, comparing the code the device shows.
+    /// </summary>
+    public const string DeviceRequests = "device-requests-v1";
 
     /// <summary>
     /// Subtitles translated on the server ("subtitle-translation-v1", docs/CLIENT_PROTOCOL.md):

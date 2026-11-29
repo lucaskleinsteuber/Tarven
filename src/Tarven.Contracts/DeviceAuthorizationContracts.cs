@@ -30,6 +30,21 @@ public sealed record DeviceAuthorizationPreview(
     DeviceAuthorizationState State,
     DateTimeOffset ExpiresAt);
 
+/// <summary>
+/// A device waiting to be let in, for the owner's list ("device-requests-v1"): it is shown in the
+/// browser and the apps, so the owner allows it without typing its code. <paramref name="Code"/> is
+/// the code the device shows, to compare; null when the server restarted since the device asked
+/// (the code then has to be typed). <paramref name="Platform"/> is what the app said it is
+/// ("macos", "linux", "ios", "tvos", "web"), or null.
+/// </summary>
+public sealed record DeviceAuthorizationPendingRequest(
+    Guid Id,
+    string DeviceName,
+    string? Code,
+    string? Platform,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt);
+
 public sealed record DeviceAuthorizationStatusResponse(
     DeviceAuthorizationState State,
     DateTimeOffset ExpiresAt,
