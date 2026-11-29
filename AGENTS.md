@@ -112,6 +112,18 @@ earlier habit suggests:
   OpenAI-compatible service (Ollama, LM Studio, llama.cpp's server); own services are allowed only
   in the home network (`HomeNetworkGuard`: loopback, private, link-local, Tailscale addresses),
   their keys stay in `Secrets/` and are never sent to a client.
+- AI helper (owner, 29.11.2026): speech recognition and translation may instead run on a Mac or
+  Linux PC with Tarven that the owner signed in and that turned on Settings › AI Helper
+  (`AiHelperHub`). The helper fetches the work over its own signed-in connection (no open port on
+  the PC); sound and text exist only in memory there too; its models are downloaded from the same
+  pinned files into the app's own data folder, with their size shown and removable. The work waits
+  for the helper; the server takes over only when the owner turned that on and the helper has been
+  away for a day.
+- Setting up (owner, 29.11.2026): a new server is set up in a browser without commands. The Linux
+  installer opens network access for setup and shows the address and the one-time setup code;
+  Docker prints them in the container's output, never in the server log. The server announces
+  `tarven.local` over mDNS (not when an app hosts it), and on the Linux package systemd hands port
+  80 to a page that only points to the HTTPS address; the server gets no new rights for it.
 - File watch (owner, 15.11.2026): the server may read every media file in full in the
   background (off until the owner turns it on), keep its SHA-256 and a short finding without
   paths in the database (`MediaFileChecks`), and let ffmpeg read every packet or decode the file

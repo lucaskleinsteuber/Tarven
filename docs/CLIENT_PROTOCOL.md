@@ -439,6 +439,40 @@ while anyone watches; text exists only in memory. One title is translated at a t
   `translating`, `saving`, `done`, `failed` and `cancelled`. `DELETE` stops it or clears a finished
   one. Without an engine or a model the answer is `409`.
 
+### What the server runs on, and where AI runs
+
+With `server-hardware-v1`, `GET /api/v1/server/speech` and `GET /api/v1/server/translation` add
+`hardware` (`{machine, cores, memoryBytes, acceleration, summary}`; `machine` is `macApp`,
+`linuxApp`, `linuxServer`, `docker` or `server`, `acceleration` `metal` or `cpu`) and `advice`
+(a hint when the machine is slow for the work, else null). Each model in `models` gets `fit`
+(`recommended`, `fits` or `tooBig`) and `estimate` (a rough time per episode, or the memory it
+needs). The recommendation is the most accurate model that fits in memory and does an episode in
+about 20 minutes. On Apple Silicon llama.cpp runs the model on the graphics chip (`-ngl 99`).
+
+With `ai-helper-v1` a Mac or Linux PC with Tarven (the AI helper) can do the work instead:
+
+- `GET /api/v1/server/ai` (owner) answers `{speechPlace, translationPlace, helperDeviceId,
+  serverFallback, helpers}`; places are `server` or `helper`. `helperDeviceId` null lets any
+  helper that is on do it. `serverFallback` lets the server do the work itself once the helper has
+  been away for a day (and the server has a model). `helpers` lists the devices that offered:
+  `{deviceId, name, platform, lastSeenAt, online, speechModels, translationModels, acceleration}`.
+  `PUT` takes `{speechPlace, translationPlace, helperDeviceId, serverFallback}`. The owner's own
+  service, when chosen, comes first.
+- The helper app sends `POST /api/v1/ai/helper/heartbeat` with `{speechModels, translationModels,
+  accepting, acceleration}` about every 30 seconds. Only a device signed in by the owner may help
+  (403 otherwise). The answer is `{chosen, wanted, catalog}`: whether it may take work now, which
+  kinds the server wants from a helper, and the pinned models (`{kind, name, label, source, bytes,
+  sha256, description}`) it may download, the same files the server uses.
+- While chosen, it long-polls `POST /api/v1/ai/helper/poll?waitSeconds=25`: `204` or
+  `{id, kind, system, user, language, samples}`. `chat` is one translation request (the same
+  system and user text the server would send to llama.cpp); `speech` is a stretch of sound, fetched
+  from `GET /api/v1/ai/helper/work/{id}/audio` as 16 kHz mono 16-bit little-endian PCM. The answer
+  goes to `POST /api/v1/ai/helper/work/{id}/result` as `{content}`, `{words: [{text, start,
+  end}]}` or `{error}`. Work a helper took and didn't answer within ten minutes, or whose helper
+  went away, goes back to the queue. A job waiting for its helper says "Waiting for <name>.".
+- Sound and text exist only in memory, on the server and on the helper; only the finished
+  subtitles are stored, on the server.
+
 ## Intro and credits
 
 A server from 2.8.0 reports `media-segments-v2`. It finds the intro and the credits of episodes
@@ -761,6 +795,37 @@ A player that can take commands announces itself while it is open:
   after 60 seconds, and switching the player's profile drops any still queued.
 - `GET /api/v1/devices/player/commands?deviceId={id}&waitMs={ms}` waits up to 15 seconds for
   the player's commands. Only the device that registered the player may read them.
+
+## Setting up a new server
+
+A server without an owner opens for setup in a browser or an app with its one-time setup code
+(`setup-code-v1`, `GET/POST /api/v1/setup/code`, and `/api/v1/web/setup` for the browser app). The
+Linux installer turns network access on and shows the code; Docker prints it in the container's
+output. The server announces `tarven.local` (`tarven-2.local` beside another Tarven server) over
+mDNS as an `_https._tcp` service, and `GET /api/v1/server/info` reports it as `localName`; a server
+hosted by the Mac or Linux app announces none. On the Linux package, port 80 shows a page that
+only links to the HTTPS address.
+
+- `setup-assistant-v1`: the browser's assistant after the owner and the PIN (people, media,
+  power and updates, languages, AI subtitles). `PUT /api/v1/server/updates/channel` (owner) with
+  `{channel: "beta" | "stable"}` turns Beta Versions on or off on a Linux package server;
+  `GET /api/v1/server/updates` reports `channel`. Root's `tarven-update-request.path` applies it.
+- `household-languages-v1`: `GET /api/v1/household/languages` (any signed-in device) answers
+  `{audio, subtitles}`: two letters, or null for the original sound and no subtitles (`subtitles`
+  may also be `"off"`). `PUT /api/v1/server/languages` (owner) saves them. An app that has no
+  sound and subtitle choice of its own yet starts with them.
+- An unreadable folder in `GET /api/v1/libraries/folders` (`folder_unreadable`) says what lets
+  Tarven read it on that kind of server.
+
+## Device requests
+
+With `device-requests-v1` a new app asks to connect and the owner allows it without typing a code.
+The app starts `POST /api/v1/auth/device-pairings` with `{deviceName}` and shows the code it gets;
+the owner's apps and browser list waiting devices with `GET /api/v1/server/device-pairings`
+(owner): `[{id, deviceName, code, platform, createdAt, expiresAt}]`, newest first. `code` is the
+code the device shows, to compare; it is null after the server restarted, and then the owner types
+it (`POST /api/v1/server/device-pairings/lookup`). `POST …/{id}/approve` or `…/{id}/deny`
+decides. The server keeps the codes only in memory; its database holds their hashes.
 
 ## Further routes
 

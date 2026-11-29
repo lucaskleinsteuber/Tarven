@@ -77,6 +77,10 @@ sudo tarven update --yes     # without asking
 sudo tarven update --beta on # also install test versions (pre-releases); --beta off stops that
 ```
 
+Beta Versions can also be turned on or off in the browser (the setup assistant or Settings ›
+Updates) and in the apps: the server leaves the choice in its data folder, and the root-run
+`tarven-update-request.path` writes it to `/etc/tarven/update-channel`.
+
 From version 1.8.7 Tarven on a Mac shows the installed and the newest version under
 Settings › Updates › Server Updates and installs an update with one click. The server looks for a new
 version once a day by itself (`tarven-update-check.timer`); installing always waits for the

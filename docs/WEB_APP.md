@@ -29,21 +29,44 @@ Web Browser*.
 
 ## Setting up a new server
 
-A Linux server without an owner can be set up entirely in a browser:
+A server without an owner is set up entirely in a browser, without commands:
 
-1. On the server computer, run `sudo tarven setup` and choose the browser (or run
-   `sudo tarven setup --browser`). In Docker: `docker compose run --rm tarven setup --browser`,
-   start the server, then `docker compose exec tarven tarven setup-code`.
-2. It shows the server's addresses and a one-time **setup code** such as `ABCDE-FGHJK`.
-3. Open an address in a browser, type the code, the owner's name and the Server Password. This
-   browser becomes the first device and asks for the owner's viewing PIN.
-4. A welcome page offers the next steps: media folders (picked from the server's folders), a
-   TMDB token for posters and details, and power saving; then the first scan.
+1. Installing Tarven on Linux ends with the address, usually **http://tarven.local**, and a one-time
+   **setup code** such as `ABCDE-FGHJK`. In Docker, `docker compose logs tarven` shows both
+   (`https://tarven.local:43111`). `sudo tarven setup-code` shows them again.
+2. Open the address in a browser at home. Port 80 only explains the certificate warning and
+   leads on to `https://tarven.local:43111`; the setup page shows the fingerprint the installer
+   printed.
+3. Type the code, your name and the Server Password. This browser becomes the first device and
+   asks for the owner's viewing PIN.
+4. The setup assistant follows, one short step at a time; each can be skipped and is also in
+   Settings:
+   - **Who Watches**: a name and whether it is a child (up to FSK 6, 12 or 16) for everyone
+     else; More Options opens the full profile editor.
+   - **Your Media**: folders picked from the server's folders. A folder Tarven may not read says
+     what lets it read there on that system.
+   - **Power & Updates** (Linux package only): what the server does when nobody watches (a server
+     that can be woken sleeps by default, one that can't only stops Tarven), Wake When a Device
+     Connects, and Beta Versions.
+   - **Language & Info**: the household's audio and subtitles, where every new app starts, and a
+     TMDB token for posters and descriptions.
+   - **AI Subtitles**: what the server runs on, which models suit it with a rough time per episode,
+     and whether they run on this server or on a Mac or Linux PC with Tarven.
+   - **Done**: a summary, Scan and Open Home, and the devices asking to connect.
+
+New apps find the server by themselves and ask to connect; the owner allows them in a banner on
+any page of the browser app (or in another Tarven app), after checking that the device shows the
+same code.
 
 The code exists only while the server has no owner. It lives in the server's private data folder
 (`/var/lib/tarven/browser-setup-code`, readable by root and the server), never in its log, lasts a
 day, and ten wrong tries replace it, so someone else at home cannot claim the server first. Until
 the owner exists the network reaches only the browser app and the setup step.
+
+Settings › Server › Where AI Runs (owner) chooses for speech recognition and translation between
+this server and a Mac or Linux PC with Tarven that turned on Settings › AI Helper, which computer,
+and whether the server takes over after the computer has been away for a day. The Speech
+Recognition and Translation sections show what the server runs on and mark the recommended model.
 
 ### Moving from another Tarven server
 

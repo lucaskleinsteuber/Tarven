@@ -15,6 +15,11 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Server and browser: a new server is set up without commands. Installing on Linux ends with the address, usually http://tarven.local, and the one-time setup code; Docker shows both in `docker compose logs tarven`. The server announces tarven.local (tarven-2.local beside another Tarven server), and on the Linux package http://tarven.local opens a page that explains the browser's certificate warning and leads to the server.
+- Server and browser: a setup assistant after the owner and the PIN, one short step at a time and each skippable: Who Watches (a name and whether it is a child), Your Media, Power & Updates (a server that can be woken sleeps by default; Beta Versions), Language & Info (the household's audio and subtitles, where every new app starts, and the TMDB token), AI Subtitles and a summary.
+- Server and browser: new apps ask to connect, and the owner allows them in a banner on any page after checking the code the device shows; typing a code stays as the other way.
+- Server, Mac, Linux, browser and iPhone & iPad: Speech Recognition and Translation show what the server runs on, mark the model that suits it and give a rough time per episode; a slow home server suggests letting a Mac or Linux PC do it. On Apple Silicon translations run on the graphics chip.
+- Server and browser: AI subtitles can run on a Mac or Linux PC with Tarven (Settings › Server › Where AI Runs). The computer fetches the work while its app is open, with the same models; the work waits for it, and the server takes over after a day only when the owner turns that on.
 - Server, Mac, Linux, browser and iPhone & iPad: translated subtitles. The server translates one of a title's subtitle tracks into another language with a small Qwen 3.5 model (Small, Standard or Large, downloaded once in Settings › Server › Translation) and llama.cpp, the same engine on the Mac, on Linux and in Docker. It works in the background, pauses while anyone watches and saves the result as "German · Translated" with the original's times; Edit Metadata › Subtitles has Translate Subtitles.
 - Server, Mac, Linux, browser and iPhone & iPad: own models. Speech Recognition and Translation take the owner's own model file by address, or the owner's own OpenAI-compatible service such as Ollama or LM Studio, only in the home network (this computer, another one at home or through Tailscale); its key stays on the server. Speech Recognition also offers Large Turbo.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: Customize Home. Settings › General (Settings › Interface on iPhone, iPad and Apple TV) shows or hides Home's rows and puts them in any order, with Reset Home to Defaults, and Remove from Continue Watching After (Never, 1, 3 or 6 months) lets titles nobody played for that long leave the row; their progress stays.
@@ -72,6 +77,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Server: the one-line Linux install no longer asks setup questions in the terminal; `sudo tarven setup --terminal` still sets the server up there. A folder Tarven may not read says what lets it read there on that system.
 - Server: Linux packages and the Docker image bring Tarven's own whisper.cpp and llama.cpp, so subtitles from speech and translation work the same on every distribution (before, only where Debian or Ubuntu had whisper.cpp).
 - Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
 - Mac: every Mac version is a beta, because the download starts only on Macs registered to the developer's Apple account; all earlier Mac releases on GitHub are now pre-releases and say so. Beta Updates is on from the start and Settings › Updates explains why; with it off, the app says there is no stable Mac version instead of an error.
@@ -95,6 +101,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Server: the log and the "wrong code" message pointed to a `tarven setup-code` command the Linux server didn't have; it has it now.
 - Server: the speech service no longer holds a database connection for the server's whole lifetime; each saved subtitle uses its own.
 - Server: a server that still carries the old default name Aurelia is called Tarven after the update; a name you chose stays.
 - Server: updating a server taken over from Aurelia removes the old copies of its power-saving and Wake-on-LAN helpers from `/opt/tarven`.
