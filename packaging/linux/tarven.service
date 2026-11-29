@@ -17,6 +17,8 @@ WorkingDirectory=/var/lib/tarven
 Environment=HOME=/var/lib/tarven
 # Root-run parts of the package act on what the app changes: power saving, updates.
 Environment=TARVEN_LINUX_PACKAGE=1
+# http://tarven.local reaches this page through tarven-http.socket (127.0.0.1 only).
+Environment=TARVEN_ADDRESS_PAGE_PORT=43112
 StateDirectory=tarven
 StateDirectoryMode=0700
 UMask=0077

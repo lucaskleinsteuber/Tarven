@@ -15,3 +15,5 @@ tarven-update-check.timer
 tarven-update-check.service
 tarven-power-request.path
 tarven-power-request.service
+tarven-http.socket
+tarven-http.service

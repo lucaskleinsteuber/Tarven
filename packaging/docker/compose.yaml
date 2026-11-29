@@ -1,6 +1,6 @@
 # Tarven Server with Docker Compose. Save this file, change the media folder below, then:
-#   docker compose run --rm tarven setup
 #   docker compose up -d
+#   docker compose logs tarven      (shows where to set it up in a browser, and the one-time code)
 # See https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/DOCKER.md
 services:
   tarven:

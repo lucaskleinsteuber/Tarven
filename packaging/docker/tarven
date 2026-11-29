@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tarven Server commands inside the container, for example:
-#   docker compose run --rm tarven setup      (once, before the server first starts)
+#   docker compose up -d, then docker compose logs tarven   (shows where to set it up, and the code)
 #   docker compose exec tarven tarven pair
 set -euo pipefail
 server=/opt/tarven/server/Tarven.Server
@@ -18,7 +18,15 @@ fi
 command=${1:-run}
 [ $# -gt 0 ] && shift
 case "$command" in
-  run) exec "$server" run --data-dir /data "$@" ;;
+  run)
+    # A new server opens to the home network at once, ready to be set up in a browser with the code
+    # the container's output shows (docker compose logs tarven). One with an owner stays as it is.
+    if [ ! -e /data/tarven.db ] && [ ! -e /data/aurelia.db ]; then
+      setup_arguments=(setup-browser --if-new --data-dir /data)
+      [ -n "${TARVEN_SERVER_NAME:-}" ] && setup_arguments+=(--server-name "$TARVEN_SERVER_NAME")
+      "$server" "${setup_arguments[@]}" >/dev/null
+    fi
+    exec "$server" run --data-dir /data "$@" ;;
   setup)
     if [ "${1:-}" = --browser ]; then
       arguments=(setup-browser --data-dir /data)
@@ -26,8 +34,7 @@ case "$command" in
       "$server" "${arguments[@]}"
       echo
       echo "Start the server with: docker compose up -d"
-      echo "Then show the one-time setup code with: docker compose exec tarven tarven setup-code"
-      echo "and open https://<this computer>:43111 in a browser to finish setting up."
+      echo "Then show where to set it up, and the one-time code, with: docker compose logs tarven"
       exit 0
     fi
     owner=${TARVEN_OWNER:-}
@@ -60,8 +67,10 @@ case "$command" in
     cat <<'USAGE'
 Tarven Server in a container
 
-  setup                    Create the owner (run once with: docker compose run --rm tarven setup)
-  setup --browser          Set up in a web browser instead; setup-code shows the one-time code
+  (nothing)                A new server is set up in a web browser: docker compose up -d, then
+                           docker compose logs tarven shows the address and the one-time code
+  setup                    Create the owner here instead (docker compose run --rm tarven setup)
+  setup-code               Show the one-time code again
   pair                     Show a code to type on a new device (any Tarven app or a browser)
   approve [CODE]           Allow an older app that shows a code itself
   library add --path /media/Movies [--kind automatic|movies|tv]

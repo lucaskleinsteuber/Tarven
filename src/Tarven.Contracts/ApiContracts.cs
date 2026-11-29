@@ -32,7 +32,10 @@ public sealed record ServerInfoResponse(
     // Hash of the server's bundled browser app assets, so open tabs notice an update on reconnect.
     string? WebVersion = null,
     // True only when the server has an active idle power-saving mode (sleep, shutdown or stop).
-    bool PowerSavingEnabled = false);
+    bool PowerSavingEnabled = false,
+    // The easy address a server at home announces over mDNS, such as "tarven.local" (servers after 3.1.1):
+    // http://tarven.local opens it in a browser on the Linux package. Null on servers hosted by an app.
+    string? LocalName = null);
 
 public sealed record SetupOwnerRequest(
     string Username,

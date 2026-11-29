@@ -204,6 +204,10 @@ usage() {
   cat <<'USAGE'
 Tarven Server
 
+  A new server is set up in a web browser: open http://tarven.local and enter the code that
+  the installation showed. Nothing else needs a command.
+
+  sudo tarven setup-code                     Show the address and the setup code again
   sudo tarven setup [--name "Server Name"] [--power always|save|stop-only] [--browser | --terminal]
                                               --browser: set up in a web browser with a one-time code
                                               Create the owner, turn on network access, choose power use
@@ -252,9 +256,17 @@ read_setup_code() {
   head -c 64 "$path" 2>/dev/null | tr -cd 'A-Za-z0-9-' | cut -c1-32
 }
 
+# The easy name the server announces ("tarven.local", or "tarven-2.local" beside another Tarven
+# server), read like the setup code: only a plain file, only those characters.
+read_local_name() {
+  local path="$data_dir/local-address"
+  [ -f "$path" ] && [ ! -L "$path" ] || return 0
+  head -c 64 "$path" 2>/dev/null | tr -cd 'a-z0-9.-' | grep -E '^tarven(-[2-9])?\.local$' || true
+}
+
 # The addresses and the one-time code for setting this server up in a browser.
 show_browser_setup() {
-  local code="" tries=0
+  local code="" name="" tries=0
   while [ -z "$code" ] && [ $tries -lt 20 ]; do
     code=$(read_setup_code)
     [ -n "$code" ] || { sleep 0.5; tries=$((tries + 1)); }
@@ -263,16 +275,29 @@ show_browser_setup() {
     echo "No setup code: this server already has an owner, or it isn't running. Run: sudo tarven status" >&2
     return 1
   fi
+  # The server picks its name a few seconds after it starts, once it has looked for other servers.
+  tries=0
+  while [ -z "$name" ] && [ $tries -lt 16 ]; do
+    name=$(read_local_name)
+    [ -n "$name" ] || { sleep 0.5; tries=$((tries + 1)); }
+  done
   echo "Set up Tarven in a web browser on any computer, phone or tablet at home:"
+  echo
+  if [ -n "$name" ] && systemctl is-active --quiet tarven-http.socket 2>/dev/null; then
+    echo "  Open:        http://$name"
+  elif [ -n "$name" ]; then
+    echo "  Open:        https://$name:43111"
+  fi
+  echo "  Setup code:  $code"
+  echo
+  echo "If that address doesn't open, use this computer's address instead:"
   for address in $(hostname -I 2>/dev/null); do
     case "$address" in *:*) continue ;; esac
     echo "  https://$address:43111"
   done
   echo
-  echo "  Setup code: $code"
-  echo
-  echo "The browser warns about the certificate the first time; that is expected. The page shows"
-  echo "the same verification fingerprint as 'tarven status' if you want to compare."
+  echo "The browser warns about the certificate the first time; that is expected: the server made"
+  echo "it itself. To be sure it is this server, compare the fingerprint the setup page shows:"
   "$server" server identity 2>/dev/null | grep -i fingerprint || true
 }
 
@@ -280,6 +305,10 @@ command=${1:-help}
 [ $# -gt 0 ] && shift
 
 case "$command" in
+  setup-code)
+    require_root setup-code
+    show_browser_setup
+    ;;
   setup)
     require_root setup
     name=""

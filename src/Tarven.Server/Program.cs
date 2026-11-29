@@ -157,6 +157,7 @@ builder.Services.AddSingleton(runtime);
 builder.Services.AddSingleton(tlsIdentity);
 builder.Services.AddSingleton<BootstrapSetupAuthorizer>();
 builder.Services.AddSingleton<BrowserSetup>();
+builder.Services.AddSingleton<LocalWebName>();
 builder.Services.AddDataProtection()
     .SetApplicationName("Aurelia.Server")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionDirectory));
@@ -421,6 +422,8 @@ app.Use((context, next) =>
     });
     return next(context);
 });
+// http://tarven.local on the Linux package: a page that only points to the HTTPS address.
+app.Use(WebAddressPage.Middleware(runtime, app.Services.GetRequiredService<LocalWebName>()));
 HostReadinessSignal.Register(
     app.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>(),
     Console.Out,
@@ -651,7 +654,7 @@ try
         await using var readinessScope = app.Services.CreateAsyncScope();
         var database = readinessScope.ServiceProvider.GetRequiredService<TarvenDbContext>();
         if (!await database.Users.AnyAsync())
-            Console.WriteLine("This server has no owner yet. Set it up in a browser with the setup code: sudo tarven setup --browser");
+            Console.WriteLine("This server has no owner yet. Open http://tarven.local (or this computer's address) in a browser and enter the setup code: sudo tarven setup-code");
     }
 
     if (commandLine.Command == "setup-browser")
@@ -662,6 +665,8 @@ try
         var database = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
         if (await database.Users.AnyAsync())
         {
+            // The installer asks on every new installation; a server with an owner stays as it is.
+            if (commandLine.HasFlag("--if-new")) return;
             Console.Error.WriteLine("This server already has an owner. Connect devices with: tarven pair");
             Environment.ExitCode = 1;
             return;

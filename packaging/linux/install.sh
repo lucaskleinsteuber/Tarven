@@ -27,7 +27,21 @@ firewall() {
   if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
     ufw allow "$lan_port/tcp" comment 'Tarven Server' >/dev/null
     ufw allow 5353/udp comment 'Tarven Server discovery' >/dev/null
+    if systemctl is-active --quiet tarven-http.socket; then
+      ufw allow 80/tcp comment 'Tarven Server at http://tarven.local' >/dev/null
+    fi
   fi
+}
+
+# http://tarven.local: systemd holds port 80 and passes it to a page that points to the HTTPS
+# address. Only when port 80 is free; a web server or Pi-hole already there keeps it.
+address_page() {
+  local proxy=/usr/lib/systemd/systemd-socket-proxyd
+  [ -x "$proxy" ] || return 0
+  systemctl is-active --quiet tarven-http.socket && return 0
+  if systemctl enable --now tarven-http.socket >/dev/null 2>&1; then return 0; fi
+  systemctl disable --now tarven-http.socket >/dev/null 2>&1 || true
+  systemctl reset-failed tarven-http.socket >/dev/null 2>&1 || true
 }
 
 # Tarven was called Aurelia until server 3.0.0. An installation from that time is taken over once:
@@ -76,9 +90,9 @@ if [ "${1:-}" = --uninstall ]; then
   remove_data=false
   [ "${2:-}" = --remove-data ] && remove_data=true
   systemctl disable --now tarven tarven-autosleep.timer tarven-start.socket tarven-update-request.path \
-    tarven-update-check.timer tarven-power-request.path 2>/dev/null || true
+    tarven-update-check.timer tarven-power-request.path tarven-http.socket 2>/dev/null || true
   systemctl stop tarven-autosleep.service tarven-update-request.service tarven-update-check.service \
-    tarven-power-request.service tarven-start.service 2>/dev/null || true
+    tarven-power-request.service tarven-start.service tarven-http.service 2>/dev/null || true
   systemctl disable tarven-wake-on-lan.service 2>/dev/null || true
   rm -f "$unit" "$command_path" /usr/local/bin/aurelia /etc/tarven-autosleep.conf /etc/systemd/system/tarven-autosleep.service \
     /etc/systemd/system/tarven-autosleep.timer /etc/systemd/system/tarven-wake-on-lan.service \
@@ -86,12 +100,14 @@ if [ "${1:-}" = --uninstall ]; then
     /etc/systemd/system/tarven-update-request.path /etc/systemd/system/tarven-update-request.service \
     /etc/systemd/system/tarven-update-check.timer /etc/systemd/system/tarven-update-check.service \
     /etc/systemd/system/tarven-power-request.path /etc/systemd/system/tarven-power-request.service \
+    /etc/systemd/system/tarven-http.socket /etc/systemd/system/tarven-http.service \
     /etc/tarven/github-token /etc/tarven/update-channel /etc/tarven/test-update-source
   rmdir /etc/tarven 2>/dev/null || true
   systemctl daemon-reload
   if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
     ufw delete allow "$lan_port/tcp" >/dev/null 2>&1 || true
     ufw delete allow 5353/udp >/dev/null 2>&1 || true
+    ufw delete allow 80/tcp >/dev/null 2>&1 || true
   fi
   rm -rf "$install_root"
   if $remove_data; then
@@ -241,7 +257,7 @@ rm -f "$install_root/aurelia-autosleep" "$install_root/aurelia-sleep-settings" "
 for sleep_unit in tarven-autosleep.service tarven-autosleep.timer tarven-wake-on-lan.service \
   tarven-start.socket tarven-start.service tarven-update-request.path tarven-update-request.service \
   tarven-update-check.timer tarven-update-check.service tarven-power-request.path \
-  tarven-power-request.service; do
+  tarven-power-request.service tarven-http.socket tarven-http.service; do
   install -m 0644 "$package_root/$sleep_unit" "/etc/systemd/system/$sleep_unit"
 done
 chown -R root:root "$install_root/notices" "$install_root/VERSION" "$install_root/install.sh"
@@ -260,6 +276,12 @@ rm -f /etc/tarven-autosleep.conf
 
 systemctl daemon-reload
 systemctl enable tarven >/dev/null
+# A new server opens to the home network at once, ready to be set up in a browser with the code
+# this installer shows; nobody needs a command for it. A server with an owner stays as it is.
+if ! $updating; then
+  (cd "$data_dir" && runuser -u tarven -- "$install_root/server/Tarven.Server" setup-browser --if-new --data-dir "$data_dir") >/dev/null \
+    || echo "Network access could not be turned on; set the server up with: sudo tarven setup" >&2
+fi
 systemctl start tarven
 
 wait_until_ready() {
@@ -301,11 +323,16 @@ systemctl enable --now tarven-autosleep.timer >/dev/null
 systemctl enable --now tarven-update-request.path tarven-update-check.timer >/dev/null 2>&1
 # An app, Home Assistant or Siri can ask to sleep, turn off or stop now.
 systemctl enable --now tarven-power-request.path >/dev/null 2>&1
+address_page
 firewall
 
 echo "Tarven Server $(cat "$install_root/VERSION") is installed and runs as a service."
 if $updating; then
   echo "It was updated; accounts, library and settings are unchanged."
-else
-  echo "Set it up next with: sudo tarven setup (in a web browser, or here in the terminal)"
+fi
+# Until it has an owner, show where and with which code to set it up (also after an update of a
+# server nobody set up yet).
+if { [ -f "$data_dir/browser-setup-code" ] && [ ! -L "$data_dir/browser-setup-code" ]; } || ! $updating; then
+  echo
+  "$command_path" setup-code || echo "Set it up with: sudo tarven setup" >&2
 fi

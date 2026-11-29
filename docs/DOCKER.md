@@ -17,19 +17,24 @@ Save [`compose.yaml`](../packaging/docker/compose.yaml) in a new folder and chan
 folder in it (the left side of `/srv/media:/media:ro`) to where your movies and shows are. Then:
 
 ```sh
-docker compose run --rm tarven setup   # owner name and Server Password, once
 docker compose up -d
+docker compose logs tarven   # where to set it up, and the one-time setup code
 ```
 
-`setup` asks for the owner's name and the Server Password (twice) and turns on network access.
-`setup --browser` instead turns on network access for setting up in a browser: start the server,
-show the one-time code with `docker compose exec tarven tarven setup-code`, and open
-`https://<host>:43111` ([details](WEB_APP.md#setting-up-a-new-server)).
-`TARVEN_SERVER_NAME` in the environment names the server.
+A new server opens to the home network at once. Its output shows the address and a one-time
+setup code: open `https://tarven.local:43111` (or `https://<host>:43111`) on any computer, phone or
+tablet at home, type the code and set everything up there
+([details](WEB_APP.md#setting-up-a-new-server)). The host's network lets the server announce
+`tarven.local` over Bonjour; a second Tarven server takes `tarven-2.local`. The code lasts a day,
+and only those who may run `docker` see it; `docker compose exec tarven tarven setup-code` shows it
+again. `TARVEN_SERVER_NAME` in the environment names the server.
+
+To set it up in the terminal instead, run `docker compose run --rm tarven setup` once before the
+first start; it asks for the owner's name and the Server Password (twice).
 
 ## Connect devices and add media
 
-Each command asks for the owner's name and Server Password; the first one also sets the owner's
+Everything here works in the browser too. The commands are for those who prefer them; each asks for the owner's name and Server Password; the first one also sets the owner's
 viewing PIN.
 
 ```sh

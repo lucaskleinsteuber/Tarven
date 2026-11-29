@@ -12,7 +12,8 @@ public sealed record ServerRuntimeOptions(
     string CertificatePath,
     string PrivateKeyPath,
     int? HostParentProcessId,
-    bool LocalHttpsEnabled = false)
+    bool LocalHttpsEnabled = false,
+    int? AddressPagePort = null)
 {
     public const int DefaultLanHttpsPort = 43111;
 
@@ -73,6 +74,10 @@ public sealed record ServerRuntimeOptions(
             ? $"{localListenUrl};https://*:{lanHttpsPort}"
             : localHttpsEnabled || File.Exists(Path.Combine(dataDirectory, "server-certificate.pem"))
                 ? $"{localListenUrl};https://127.0.0.1:{lanHttpsPort}" : localListenUrl;
+        // The Linux package hands port 80 to this page through systemd (tarven-http.socket), so
+        // http://tarven.local opens without new rights for the server (WebAddressPage).
+        var addressPagePort = lanAccessEnabled ? ParseOptionalPort(Environment.GetEnvironmentVariable("TARVEN_ADDRESS_PAGE_PORT")) : null;
+        if (addressPagePort is { } pagePort) listenUrl += $";http://127.0.0.1:{pagePort}";
 
         return new ServerRuntimeOptions(
             dataDirectory,
@@ -84,8 +89,13 @@ public sealed record ServerRuntimeOptions(
             Path.Combine(dataDirectory, "server-certificate.pem"),
             Path.Combine(dataDirectory, "server-private-key.pem"),
             hostParentProcessId,
-            localHttpsEnabled);
+            localHttpsEnabled,
+            addressPagePort);
     }
+
+    private static int? ParseOptionalPort(string? value) =>
+        int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port)
+            && port is >= 1024 and <= 65535 ? port : null;
 
     private static string? FirstNonEmpty(params string?[] values)
     {

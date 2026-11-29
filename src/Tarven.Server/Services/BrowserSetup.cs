@@ -9,8 +9,8 @@ namespace Tarven.Server.Services;
 /// <summary>
 /// Setting up a new server from a web browser. While the server has no owner it keeps a one-time
 /// setup code in a file only root and the server can read (<see cref="FileName"/> in the data
-/// folder) and in its log, so only someone at the server computer, over SSH or with Docker's logs
-/// learns it. A browser that types the code creates the owner and becomes the first signed-in
+/// folder), which the installer shows (Docker: the container's output), so only someone at the
+/// server computer, over SSH or with Docker's logs learns it. A browser that types the code creates the owner and becomes the first signed-in
 /// device. Ten wrong codes make a new one; a code lasts a day; the first owner ends it for good.
 /// </summary>
 public sealed partial class BrowserSetup(ServerRuntimeOptions runtime, TimeProvider clock, ILogger<BrowserSetup> logger)
@@ -43,7 +43,7 @@ public sealed partial class BrowserSetup(ServerRuntimeOptions runtime, TimeProvi
         if (!await OpenAsync(database, token))
             throw new AccountException("server_already_setup", "This server already has an owner. Ask them for a code instead.", 409);
         if (!Matches(supplied))
-            throw new AccountException("setup_code_invalid", "That setup code is not right. Check it on the server computer: sudo tarven setup --browser", 403);
+            throw new AccountException("setup_code_invalid", "That setup code is not right. The installation showed it; show it again on the server computer with: sudo tarven setup-code (Docker: docker compose logs tarven)", 403);
         var credential = await accounts.SetupOwnerAsync(new SetupOwnerRequest(ownerName, password, deviceName), token);
         Finish();
         return credential;
@@ -108,14 +108,22 @@ public sealed partial class BrowserSetup(ServerRuntimeOptions runtime, TimeProvi
             LogUnwritable(logger, exception);
         }
         LogCode(logger, runtime.LanHttpsPort);
+        // Docker has no installer to show the code, so the container's output shows it: only those
+        // who may run docker read it (docker compose logs). A Linux journal, which more people may
+        // read, never gets it; there the installer shows it.
+        if (Environment.GetEnvironmentVariable(ConsoleCodeVariable) == "1")
+            Console.WriteLine($"Set up Tarven in a browser: open https://tarven.local:{runtime.LanHttpsPort} (or this computer's address with :{runtime.LanHttpsPort}) and enter the setup code {Display(code)}");
     }
+
+    /// <summary>Set by the Docker image, whose container output is where the setup code is shown.</summary>
+    public const string ConsoleCodeVariable = "TARVEN_SETUP_CODE_ON_CONSOLE";
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The browser setup code could not be written to the data folder.")]
     private static partial void LogUnwritable(ILogger logger, Exception exception);
 
     // The code itself stays out of the log: members of adm or systemd-journal can read the journal,
     // and whoever types the code first becomes the owner (audit S-X4).
-    [LoggerMessage(Level = LogLevel.Warning, Message = "This server has no owner yet. Open its address (https://<this computer>:{Port}) in a browser; the setup code is shown by `sudo tarven setup-code` (Docker: `docker compose exec tarven tarven setup-code`).")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "This server has no owner yet. Open http://tarven.local or https://<this computer>:{Port} in a browser; the setup code is shown by `sudo tarven setup-code` (Docker: `docker compose logs tarven`).")]
     private static partial void LogCode(ILogger logger, int port);
 
     private void TryDelete()

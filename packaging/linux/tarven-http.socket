@@ -1,0 +1,11 @@
+[Unit]
+Description=Open Tarven Server at http://tarven.local
+# Port 80 is held by systemd, so the server needs no rights for it. Its page only points browsers to
+# the HTTPS address (WebAddressPage). The installer turns this on only when port 80 is free.
+
+[Socket]
+ListenStream=80
+Service=tarven-http.service
+
+[Install]
+WantedBy=sockets.target

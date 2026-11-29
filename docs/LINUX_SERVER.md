@@ -30,8 +30,8 @@ network. Media files are only read, never changed.
 
 ## Installing and updating
 
-On Ubuntu or Debian, one line installs Tarven Server and then asks the setup questions,
-including whether the computer stays on all the time or saves power:
+On Ubuntu or Debian, one line installs Tarven Server. At the end it shows where to set it up in a
+browser and a one-time setup code; nothing else needs a command:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/lucaskleinsteuber/Tarven/main/packaging/linux/get-tarven.sh | sudo bash
@@ -52,8 +52,9 @@ sudo ./install.sh
 
 The installer creates a system user `tarven`, puts the program in `/opt/tarven`, keeps the
 server's data in `/var/lib/tarven` and starts the `tarven` service, which also starts with
-the computer and restarts after a failure. If `ufw` is active, it allows the server's port 43111
-and Bonjour discovery. Installing a newer package the same way updates only the program; accounts,
+the computer and restarts after a failure. A new server opens to the home network right away,
+ready to be set up in a browser (see below). If `ufw` is active, it allows the server's port 43111,
+Bonjour discovery and, when used, port 80. Installing a newer package the same way updates only the program; accounts,
 library, progress and settings stay.
 
 Server releases use independent `server-<version>-<build>` tags. The Mac app uses
@@ -104,16 +105,42 @@ The token is kept in `/etc/tarven/github-token`, which only root can read. When 
 
 ## Setting up in a browser
 
-`sudo tarven setup` asks whether to finish in a web browser (recommended) or in the terminal.
-The browser way turns on network access, then shows the server's addresses and a one-time setup
-code; `sudo tarven setup --browser` goes there directly and `tarven status` shows the code
-again. Open an address on any computer, phone or tablet at home, type the code, and create the
-owner, the media folders and the TMDB token there. See [the browser app](WEB_APP.md#setting-up-a-new-server).
+The installer ends like this:
+
+```text
+Set up Tarven in a web browser on any computer, phone or tablet at home:
+
+  Open:        http://tarven.local
+  Setup code:  ABCDE-FGHJK
+```
+
+Open the address on any computer, phone or tablet at home, type the code, and set everything up
+there: the owner, the people who watch, the media folders, power use, updates, languages and AI
+subtitles. See [the browser app](WEB_APP.md#setting-up-a-new-server).
+`sudo tarven setup-code` shows the address and the code again.
+
+- **tarven.local**: the server announces this name over Bonjour (mDNS). A second Tarven server in
+  the same network takes `tarven-2.local`, and so on; the installer shows the one in use. A Mac or
+  Linux PC that hosts Tarven in its app doesn't announce it.
+- **Without a port**: systemd holds port 80 (`tarven-http.socket`) and passes it through
+  `systemd-socket-proxyd`, which runs with no rights, to a page that only explains the browser's
+  certificate warning and links to `https://tarven.local:43111`. Port 80 shows no sign-in and no
+  data. The server itself gets no new rights. When another program already uses port 80 (a web
+  server, Pi-hole), Tarven leaves it alone and the installer shows `https://tarven.local:43111`.
+  Port 80 also starts a server that power saving stopped, like the server's own port.
+- **The certificate warning** comes because the server makes its own certificate. New
+  certificates name `tarven.local`; its key, and so the fingerprint, stay the same.
+- **The setup code** lasts a day; ten wrong tries replace it; the first owner ends it for good. Only
+  root can read it (`/var/lib/tarven/browser-setup-code`), and the server's log never shows it.
+- When `tarven.local` doesn't open (some routers block Bonjour, and older Android phones don't
+  know `.local` names), use the computer's address, which the installer shows too.
+
+`sudo tarven setup` still sets the server up in the terminal instead.
 
 ## Setting up over SSH
 
 ```sh
-sudo tarven setup --name "Living Room Server"
+sudo tarven setup --terminal --name "Living Room Server"
 ```
 
 This asks for the owner's name and the Server Password (twice), turns on network access and asks

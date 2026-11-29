@@ -1,0 +1,33 @@
+[Unit]
+Description=Pass http://tarven.local to Tarven Server's address page
+Requires=tarven-http.socket
+After=tarven-http.socket
+
+[Service]
+# A server stopped to save power starts again, like a device connecting to tarven-start.socket. One
+# stopped on purpose (tarven stop) stays stopped.
+ExecStartPre=+/bin/sh -c 'if systemctl is-active --quiet tarven-start.socket; then systemctl --no-block start tarven.service; fi'
+ExecStartPre=/bin/bash -c 'for _ in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/43112) 2>/dev/null && exit 0; sleep 0.5; done; exit 0'
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min 127.0.0.1:43112
+DynamicUser=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

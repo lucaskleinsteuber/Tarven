@@ -176,6 +176,14 @@ public sealed class ServerTlsIdentity : IDisposable
             names.AddDnsName(Environment.MachineName);
         }
 
+        // The easy address a server at home announces (LocalWebName). Renewing keeps the key, so
+        // a certificate made before still pins the same fingerprint once it gains these names.
+        for (var number = 1; number <= LocalWebName.MaximumNumber; number++)
+        {
+            names.AddDnsName(number == 1 ? $"{LocalWebName.BaseName}.local"
+                : $"{LocalWebName.BaseName}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture)}.local");
+        }
+
         foreach (var address in LocalAddresses())
         {
             names.AddIpAddress(address);

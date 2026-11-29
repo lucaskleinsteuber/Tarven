@@ -28,6 +28,7 @@ RUN ln -s tarven /usr/local/bin/aurelia
 
 ENV TARVEN_DATA_DIR=/data \
     HOME=/data \
+    TARVEN_SETUP_CODE_ON_CONSOLE=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1
 WORKDIR /data
 VOLUME /data

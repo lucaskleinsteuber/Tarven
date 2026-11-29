@@ -255,6 +255,7 @@ public static class ApiEndpointMappings
         ServerMoveService moves,
         ServerPowerSettingsStore power,
         WebAppAssets webAssets,
+        LocalWebName localName,
         Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions> json,
         CancellationToken cancellationToken)
     {
@@ -279,7 +280,8 @@ public static class ApiEndpointMappings
             runtime.LanAccessEnabled && !ServerHosting.ByApp(ServerHosting.Kind(runtime)) ? WakeOnLan.LocalAddresses() : null,
             ServerHosting.Kind(runtime),
             webAssets.Version,
-            powerSavingEnabled);
+            powerSavingEnabled,
+            runtime.LanAccessEnabled ? localName.Current : null);
         if (moves.MovedTo is not { } movedTo) return Results.Ok(info);
         // A server that moved tells reconnecting devices where it went (docs/SERVER_MOVE.md).
         var options = json.Value.SerializerOptions;

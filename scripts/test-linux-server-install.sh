@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checks an unpacked Linux server package on this Linux computer with synthetic data only:
-# installation as a service, headless setup, approving a device, a library with a scan, power
+# installation as a service with the setup code shown and http://tarven.local's page, headless
+# setup, approving a device, a library with a scan, power
 # saving decisions, stopping Tarven and starting it on a connection, restart, update over the
 # existing installation, `tarven update` from a local stand-in for GitHub Releases (python3) and
 # uninstalling. With --exfat it also mounts
@@ -59,18 +60,34 @@ query() { sqlite3 -readonly /var/lib/tarven/tarven.db "$1"; }
 has() { grep -F -- "$1" >/dev/null; }
 
 step "Install"
-"$package/install.sh"
+"$package/install.sh" | tee "$media.install-output" >&2
 systemctl is-active --quiet tarven || fail "the service is not running"
-for _ in $(seq 1 30); do tarven status 2>/dev/null | has 'LAN access: disabled' && break; sleep 1; done
-tarven status | has 'LAN access: disabled' || fail "a new server must not be reachable from the network"
+# A new server opens to the home network for setup in a browser, protected by the one-time code
+# that only the installer (root) shows.
+has 'Setup code:' < "$media.install-output" || fail "the installer did not show the setup code"
+grep -E '[A-Z0-9]{5}-[A-Z0-9]{5}' "$media.install-output" >/dev/null || fail "the setup code is not shown in full"
+rm -f "$media.install-output"
+for _ in $(seq 1 30); do tarven status 2>/dev/null | has 'LAN access: enabled' && break; sleep 1; done
+tarven status | has 'LAN access: enabled' || fail "a new server must be reachable for setup in a browser"
+setup_code_mode=$(stat -c '%U %a' /var/lib/tarven/browser-setup-code)
+[ "$setup_code_mode" = "tarven 600" ] || [ "$setup_code_mode" = "tarven 400" ] || fail "the setup code file is readable by others ($setup_code_mode)"
+sudo -u nobody tarven setup-code >/dev/null 2>&1 && fail "the setup code must need root"
+if systemctl is-active --quiet tarven-http.socket; then
+  for _ in $(seq 1 30); do curl -fsS http://127.0.0.1/ 2>/dev/null | has 'Your Tarven server is here' && break; sleep 1; done
+  curl -fsS http://127.0.0.1/ | has 'Continue to Tarven' || fail "http://tarven.local shows no page"
+  curl -fsS http://127.0.0.1/api/v1/server/info | has 'Continue to Tarven' || fail "port 80 must only show the page, never the API"
+else
+  echo "Port 80 is taken here; the installer kept the address with the port."
+fi
 [ "$(stat -c '%U %a' /var/lib/tarven)" = "tarven 700" ] || fail "the data folder is not private to the tarven user"
 [ -x /usr/bin/ffmpeg ] && [ -x /usr/bin/ffprobe ] || fail "the installer did not provide ffmpeg"
 for _ in $(seq 1 30); do curl -fsS "$api/api/v1/server/info" 2>/dev/null | has live-conversion-v1 && break; sleep 1; done
 curl -fsS "$api/api/v1/server/info" | has live-conversion-v1 || fail "the service does not report live conversion"
 
 step "Set up without a screen"
-printf '%s\n%s\n' "$owner" "$password" | tarven setup --name "Linux Test" | tee /dev/stderr | has 'Verification fingerprint' \
-  || fail "setup did not turn on network access"
+printf '%s\n%s\n' "$owner" "$password" | tarven setup --terminal --name "Linux Test" | tee /dev/stderr | has 'Verification fingerprint' \
+  || fail "setup in the terminal did not finish"
+[ ! -e /var/lib/tarven/browser-setup-code ] || fail "the setup code must be gone once the server has an owner"
 ss -ltn | has ':43111 ' || fail "HTTPS for other devices is not listening"
 [ "$(query "SELECT COUNT(*) FROM DeviceSessions WHERE RevokedAt IS NULL;")" = 0 ] || fail "setup left a session behind"
 

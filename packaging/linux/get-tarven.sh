@@ -4,8 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/lucaskleinsteuber/Tarven/main/packaging/linux/get-tarven.sh | sudo bash
 #
 # It finds the newest stable server release for this computer on GitHub, checks the download
-# against the release's SHA256SUMS and its minisign signature, runs the package's installer and,
-# on a new installation, starts the setup questions. Nothing else on the computer is changed.
+# against the release's SHA256SUMS and its minisign signature and runs the package's installer,
+# which shows where to set a new server up in a browser. Nothing else on the computer is changed.
 #
 # Everything runs inside main, called on the last line: a download that breaks off midway does not
 # parse, so no half of the script runs as root.
@@ -133,19 +133,8 @@ tar -xzf "$work/$name" --no-same-owner -C "$work/package"
 package="$work/package/$folder"
 [ "$(cat "$package/VERSION" 2>/dev/null)" = "$version ($build)" ] && [ "$(cat "$package/ARCHITECTURE" 2>/dev/null)" = "$arch" ] \
   && [ -f "$package/install.sh" ] || fail "The download is not Tarven Server $version ($build) for $arch, so it was not installed."
-was_set_up=false
-[ -e /var/lib/tarven/tarven.db ] || [ -e /var/lib/aurelia/aurelia.db ] && was_set_up=true
+# The installer shows where to set a new server up in a browser, and its one-time code.
 (cd "$package" && ./install.sh)
-
-if $was_set_up; then
-  exit 0
-fi
-# Piped into bash, the questions read from the terminal rather than from this script.
-if [ -r /dev/tty ] && [ -w /dev/tty ] && (exec </dev/tty) 2>/dev/null; then
-  echo
-  echo "Now a few questions to set up Tarven."
-  tarven setup </dev/tty
-fi
 }
 
 main "$@"

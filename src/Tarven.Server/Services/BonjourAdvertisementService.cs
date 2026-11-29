@@ -12,7 +12,8 @@ public sealed class BonjourAdvertisementService(
     IServiceScopeFactory scopeFactory,
     ILogger<BonjourAdvertisementService> logger,
     TimeProvider timeProvider,
-    ServerMoveService moves) : BackgroundService, IAsyncDisposable
+    ServerMoveService moves,
+    LocalWebName localName) : BackgroundService, IAsyncDisposable
 {
     // Apps from before the rename to Tarven look for "_aurelia._tcp", the oldest ones for "_aurelia-home._tcp".
     private static readonly string[] ServiceTypes = ["_tarven._tcp", LegacyNames.ServiceType, "_aurelia-home._tcp"];
@@ -105,6 +106,7 @@ public sealed class BonjourAdvertisementService(
                 await Task.Delay(RetryDelay(attempt - 1), timeProvider, cancellationToken);
             try
             {
+                var webName = moves.IsMoved ? null : await LocalNameAsync(cancellationToken);
                 lock (lifecycleGate)
                 {
                     if (stopped) return;
@@ -113,6 +115,13 @@ public sealed class BonjourAdvertisementService(
                     foreach (var serviceType in ServiceTypes)
                     {
                         var advertiser = new MdnsAdvertiser(CreateProfile(runtime, serverId, serviceType));
+                        advertisers.Add(advertiser);
+                        advertiser.Start();
+                    }
+                    if (webName is not null)
+                    {
+                        // Answers "tarven.local" with this computer's addresses (docs/LINUX_SERVER.md).
+                        var advertiser = new MdnsAdvertiser(CreateWebProfile(runtime, serverId, webName));
                         advertisers.Add(advertiser);
                         advertiser.Start();
                     }
@@ -214,6 +223,51 @@ public sealed class BonjourAdvertisementService(
                 ["name"] = runtime.ServerName,
             });
     }
+
+    /// <summary>
+    /// The easy name, chosen once per start: the one used before unless another Tarven server now
+    /// announces it, else the first free one (<see cref="LocalWebName.Choose"/>).
+    /// </summary>
+    private async Task<string?> LocalNameAsync(CancellationToken cancellationToken)
+    {
+        if (!LocalWebName.Applies(runtime)) return null;
+        if (localName.Current is { } chosen) return LocalWebName.Label(chosen);
+        var label = LocalWebName.Choose(await NamesOfOtherServersAsync(cancellationToken), localName.Previous());
+        if (label is not null) localName.Use(label);
+        return label;
+    }
+
+    private async Task<IReadOnlyList<string>> NamesOfOtherServersAsync(CancellationToken cancellationToken)
+    {
+        var own = serverId.ToString("D");
+        try
+        {
+            using var browser = new MdnsBrowser(LocalWebName.ServiceType, false);
+            browser.Start();
+            await Task.Delay(TimeSpan.FromSeconds(3), timeProvider, cancellationToken);
+            return OtherServersNames(browser.CurrentServices(), own);
+        }
+        catch (Exception exception) when (exception is IOException
+            or InvalidOperationException or System.Net.Sockets.SocketException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The Tarven names other servers announce; this server's own earlier announcement doesn't count.</summary>
+    internal static IReadOnlyList<string> OtherServersNames(IEnumerable<ServiceProfile> services, string ownId) =>
+        services.Where(service => !(service.Properties.TryGetValue("id", out var id) && id == ownId))
+            .Select(service => service.InstanceName)
+            .Where(LocalWebName.IsValid)
+            .ToList();
+
+    internal static ServiceProfile CreateWebProfile(ServerRuntimeOptions runtime, Guid serverId, string label) =>
+        new(label, LocalWebName.ServiceType, checked((ushort)runtime.LanHttpsPort),
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["id"] = serverId.ToString("D"),
+                ["path"] = "/",
+            });
 
     private void DisposeAdvertisers()
     {
