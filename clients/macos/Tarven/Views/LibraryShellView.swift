@@ -384,7 +384,7 @@ struct LibraryShellView: View {
   }
 
   private var sidebarToggle: some View {
-    TarvenIconControl(
+    TarvenTitleBarGlyphButton(
       symbol: "sidebar.left",
       label: sidebarVisible ? "Hide Sidebar" : "Show Sidebar"
     ) {
@@ -1512,7 +1512,9 @@ private struct CollectionDetailView: View {
     }
     .scrollClipDisabled()
     .tarvenOverlayScrollbars()
-    .tarvenCompactHeader(title: summary.name, threshold: 380, onBack: onBack)
+    .tarvenCompactHeader(
+      title: summary.name, threshold: TarvenDesign.compactHeaderThreshold, onBack: onBack
+    )
     .onAppear {
       if statusNotice == nil, let initialNotice {
         statusNotice = initialNotice
@@ -2140,7 +2142,11 @@ private struct PersonDetailView: View {
     }
     .scrollClipDisabled()
     .tarvenOverlayScrollbars()
-    .tarvenCompactHeader(title: detail?.name ?? person.name, threshold: 200, onBack: onBack)
+    // The person's Back button sits 28 pt lower (the page's top padding), so it leaves that much later.
+    .tarvenCompactHeader(
+      title: detail?.name ?? person.name, threshold: TarvenDesign.compactHeaderThreshold + 28,
+      onBack: onBack
+    )
     .task(id: PersonLoadKey(person: person, retryRevision: retryRevision)) {
       // A person seen a moment ago shows at once; the server is asked again behind it.
       if let remembered = model.rememberedPersonDetail(person) {
@@ -2282,16 +2288,15 @@ private struct PersonDetailView: View {
           .font(.callout)
           .foregroundStyle(.secondary)
       }
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 18) {
-          ForEach(hits) { hit in
-            knownForCard(hit)
-          }
+      // The shared rail, as on Home: it reaches past the page padding, cards pass softly beneath the
+      // blurred sidebar instead of vanishing at its edge, and it pages with the arrows.
+      TarvenHorizontalRail(
+        spacing: 18, cardWidth: 140, itemCount: hits.count, title: "Known For", arrowHeight: 210
+      ) {
+        ForEach(hits) { hit in
+          knownForCard(hit)
         }
-        .padding(.vertical, 4)
       }
-      .scrollIndicators(.never)
-      .scrollClipDisabled()
     }
     .accessibilityIdentifier("person-known-for")
   }

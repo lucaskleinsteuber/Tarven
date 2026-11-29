@@ -138,33 +138,10 @@ private struct OfflineProfileChooser: View {
         Text(card.name).font(.title2.weight(.semibold))
         Text("Enter your PIN").font(.callout).foregroundStyle(.secondary)
       }
-      HStack(spacing: 8) {
-        SecureField("PIN", text: $pin)
-          .textFieldStyle(.plain).font(.system(size: 20, weight: .medium, design: .rounded))
-          .multilineTextAlignment(.center)
-          .focusEffectDisabled()
-          .focused($pinFocused)
-          .onSubmit { submit(card) }
-          .onChange(of: pin) { _, value in
-            let digits = String(value.filter(\.isNumber).prefix(8))
-            if digits != value { pin = digits }
-          }
-          .accessibilityLabel("Profile PIN")
-          .accessibilityIdentifier("offline-profile-pin")
-        Button {
-          submit(card)
-        } label: {
-          Image(systemName: "arrow.right").font(.system(size: 15, weight: .bold))
-            .foregroundStyle(pin.isEmpty ? Color.white.opacity(0.5) : Color.black)
-            .frame(width: 36, height: 36)
-            .background(Circle().fill(pin.isEmpty ? Color.white.opacity(0.12) : Color.white))
-        }
-        .buttonStyle(TarvenPressableButtonStyle())
-        .disabled(pin.isEmpty || verifying)
-        .accessibilityLabel("Open Profile")
-      }
-      .padding(.leading, 20).padding(.trailing, 8)
-      .frame(width: 280, height: 52)
+      TarvenPINEntry(
+        pin: $pin, focus: $pinFocused, isBusy: verifying,
+        fieldIdentifier: "offline-profile-pin", submitIdentifier: "offline-profile-unlock"
+      ) { submit(card) }
       .tarvenGlass(in: Capsule())
       TimelineView(.periodic(from: .now, by: 1)) { context in
         if let until = model.offlinePINLockedUntil(for: card), until > context.date {

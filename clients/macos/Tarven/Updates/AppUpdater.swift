@@ -232,7 +232,7 @@ final class AppUpdater: ObservableObject {
     installingRelease = release
     progress = AppUpdateProgress(received: 0, expected: release.downloadBytes)
     state = .downloading
-    AppUpdateDockProgress.show(nil)
+    TarvenDockProgress.show(nil, for: .appUpdate)
     var downloadedImage: URL?
     var pendingRequest: MacUpdateInstallRequest?
     var updatesFolder: URL?
@@ -251,7 +251,7 @@ final class AppUpdater: ObservableObject {
       try Task.checkCancellation()
 
       state = .installing
-      AppUpdateDockProgress.show(nil)
+      TarvenDockProgress.show(nil, for: .appUpdate)
       let helper = URL(fileURLWithPath: bundlePath)
         .appendingPathComponent("Contents/Helpers/Tarven Server Host.app")
       let request = try MacUpdateInstallRequest.prepare(
@@ -288,7 +288,7 @@ final class AppUpdater: ObservableObject {
       if !helperClaimedRequest, let downloadedImage {
         try? FileManager.default.removeItem(at: downloadedImage.deletingLastPathComponent())
       }
-      AppUpdateDockProgress.clear()
+      TarvenDockProgress.clear(.appUpdate)
       progress = nil
       installingRelease = nil
       // Cancel was pressed: the download is gone and the update is still on offer.
@@ -314,7 +314,7 @@ final class AppUpdater: ObservableObject {
   private func reportDownload(received: Int64, expected: Int64?) {
     guard state == .downloading, received >= progress?.received ?? 0 else { return }
     progress = AppUpdateProgress(received: received, expected: expected)
-    AppUpdateDockProgress.show(progress?.fraction)
+    TarvenDockProgress.show(progress?.fraction, for: .appUpdate)
   }
 
   /// A folder the helper can read too: the App Group shared with it.

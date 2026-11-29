@@ -61,6 +61,9 @@ extension View {
 enum TarvenDesign {
   static let canvasRGB = (red: UInt8(32), green: UInt8(35), blue: UInt8(38))
   static let pagePadding: CGFloat = 32
+  /// How far a detail page scrolls before the compact header (Back and title) appears: the moment the
+  /// hero's own round Back button (page padding plus its 44 pt circle) has scrolled away.
+  static let compactHeaderThreshold: CGFloat = 64
   static let homeRailLeadingInset: CGFloat = 32
   // Detail sections line up with the hero title and About/Information (the page padding).
   static let detailRailLeadingInset: CGFloat = pagePadding
@@ -745,16 +748,53 @@ struct TarvenSectionHeading: View {
   }
 }
 
+/// Settings rows line their control up with the middle of the title's first line, not with its
+/// baseline (macOS 26's taller pop-up buttons then sat higher than "Intros") and not with the middle
+/// of a title plus its explanation below.
+extension VerticalAlignment {
+  private enum TarvenSettingTitleLine: AlignmentID {
+    static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+      dimensions[VerticalAlignment.center]
+    }
+  }
+
+  static let tarvenSettingTitleLine = VerticalAlignment(TarvenSettingTitleLine.self)
+}
+
+enum TarvenSettingRowAlignment {
+  /// Controls up to this height (pop-up buttons, steppers, switches, one line of text) are centred
+  /// as a whole; taller content (wrapped text) lines up by its own first line.
+  static let singleLineHeight: CGFloat = 34
+
+  /// From a line's baseline up to the middle of its capitals, in the body font Settings uses.
+  static var baselineToLineMiddle: CGFloat {
+    NSFont.preferredFont(forTextStyle: .body).capHeight / 2
+  }
+
+  /// Where the title's first line has its middle.
+  static func titleLine(_ dimensions: ViewDimensions) -> CGFloat {
+    dimensions[.firstTextBaseline] - baselineToLineMiddle
+  }
+
+  /// Where a control has its middle, or a taller text block its first line.
+  static func control(_ dimensions: ViewDimensions) -> CGFloat {
+    dimensions.height <= singleLineHeight
+      ? dimensions[VerticalAlignment.center] : titleLine(dimensions)
+  }
+}
+
 /// Settings rows read the same on every page: the label (and its explanation below it) on the
 /// left, the switch on the right, as on the server pages. Set once for all of Settings.
 struct TarvenSettingToggleStyle: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
-    HStack(alignment: .center, spacing: 16) {
+    HStack(alignment: .tarvenSettingTitleLine, spacing: 16) {
       configuration.label
         .frame(maxWidth: .infinity, alignment: .leading)
+        .alignmentGuide(.tarvenSettingTitleLine, computeValue: TarvenSettingRowAlignment.titleLine)
       Toggle("", isOn: configuration.$isOn)
         .labelsHidden()
         .toggleStyle(.switch)
+        .alignmentGuide(.tarvenSettingTitleLine, computeValue: TarvenSettingRowAlignment.control)
     }
     .accessibilityRepresentation {
       Toggle(isOn: configuration.$isOn) { configuration.label }
@@ -767,11 +807,13 @@ struct TarvenSettingToggleStyle: ToggleStyle {
 /// so menus and switches share one clean trailing column.
 struct TarvenSettingLabeledContentStyle: LabeledContentStyle {
   func makeBody(configuration: Configuration) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 16) {
+    HStack(alignment: .tarvenSettingTitleLine, spacing: 16) {
       configuration.label
         .frame(maxWidth: .infinity, alignment: .leading)
+        .alignmentGuide(.tarvenSettingTitleLine, computeValue: TarvenSettingRowAlignment.titleLine)
       configuration.content
         .multilineTextAlignment(.trailing)
+        .alignmentGuide(.tarvenSettingTitleLine, computeValue: TarvenSettingRowAlignment.control)
     }
   }
 }
@@ -986,6 +1028,49 @@ struct TarvenIconControl: View {
     }
     .buttonStyle(TarvenPressableButtonStyle())
     .accessibilityLabel(label)
+  }
+}
+
+/// A quiet title-bar glyph like the system's own sidebar button: no circle, regular weight, only a
+/// soft highlight on hover and press. The whole 44 pt square stays clickable, centred on the
+/// traffic lights by its caller.
+struct TarvenTitleBarGlyphButton: View {
+  @Environment(\.tarvenContrast) private var contrast
+  let symbol: String
+  let label: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.system(size: 16, weight: .regular))
+        .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(TarvenTitleBarGlyphStyle(contrast: contrast))
+    .accessibilityLabel(label)
+  }
+}
+
+private struct TarvenTitleBarGlyphStyle: ButtonStyle {
+  let contrast: ColorSchemeContrast
+  @State private var hovering = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(hovering || configuration.isPressed ? .primary : .secondary)
+      .background {
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
+          .fill(.white.opacity(highlight(pressed: configuration.isPressed)))
+          .frame(width: 32, height: 26)
+      }
+      .onHover { hovering = $0 }
+  }
+
+  private func highlight(pressed: Bool) -> Double {
+    let strong = contrast == .increased
+    if pressed { return strong ? 0.22 : 0.14 }
+    return hovering ? (strong ? 0.14 : 0.08) : 0
   }
 }
 

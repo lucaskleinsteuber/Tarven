@@ -21,6 +21,14 @@ struct MediaContextMenuTests {
     #expect(MediaContextMenuPolicy.canResume(item(kind: .series, state: .inProgress)))
   }
 
+  @Test func aProgressRowAtTheStartIsNotAStartedTitle() {
+    let untouched = item(kind: .movie, position: 0, keepEmptyProgress: true)
+    #expect(untouched.progress != nil)
+    #expect(untouched.progressFraction == nil)
+    #expect(!MediaContextMenuPolicy.canResume(untouched))
+    #expect(item(kind: .movie, position: 50_000).progressFraction == 0.5)
+  }
+
   @Test(arguments: [MediaKind.movie, .series, .episode, .extra, .trailer])
   func favoritesOnlyUseServerSupportedIdentities(kind: MediaKind) {
     #expect(
@@ -34,13 +42,13 @@ struct MediaContextMenuTests {
 
   private func item(
     kind: MediaKind, parent: UUID? = nil, position: Int64 = 0, completed: Bool = false,
-    state: CatalogWatchState? = nil
+    state: CatalogWatchState? = nil, keepEmptyProgress: Bool = false
   ) -> CatalogItemSummary {
     let id = UUID()
     return CatalogItemSummary(
       id: id, kind: kind, title: "Invented Title", originalTitle: nil, year: nil, overview: nil,
       genres: [], poster: nil, backdrop: nil, availability: .available, isFavorite: false,
-      progress: position == 0
+      progress: position == 0 && !keepEmptyProgress
         ? nil
         : PlaybackProgressResponse(
           mediaId: id, positionMilliseconds: position, durationMilliseconds: 100_000,

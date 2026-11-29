@@ -843,25 +843,7 @@ struct PlayerView: View {
         .focused($focusedControl, equals: "pip")
       }
 
-      Button {
-        toggleVideoFill()
-      } label: {
-        Image(
-          systemName: preferencesStore.preferences.fillsScreen ? "aspectratio.fill" : "aspectratio"
-        )
-        .frame(width: 42, height: 42)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(
-        preferencesStore.preferences.fillsScreen ? "Show Whole Picture" : "Fill Screen"
-      )
-      .help(
-        preferencesStore.preferences.fillsScreen
-          ? "Show Whole Picture (Z)" : "Fill Screen, Without Black Bars (Z)"
-      )
-      .accessibilityIdentifier("player-video-fill")
-      .focused($focusedControl, equals: "fill")
-
+      // Fill Screen has no button of its own: it is Settings › Playback and the Z key.
       Button {
         toggleFullScreen()
       } label: {

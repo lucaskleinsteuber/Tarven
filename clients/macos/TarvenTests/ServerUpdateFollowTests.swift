@@ -35,6 +35,49 @@ struct ServerUpdateFollowTests {
     #expect(install.outcome(of: busy, now: start.addingTimeInterval(700)) == .notFinished)
   }
 
+  @Test func theDockFollowsOnlyAnInstallationUntilItEnds() {
+    let installing = Self.status(installed: "3.1.0 (180)", state: "installing", progressPercent: 42)
+    let reading = ServerUpdateDockReading(
+      status: installing, followingInstall: true, followingSomething: true, reconnecting: false)
+    #expect(reading?.fraction == 0.42)
+    // Picked up while the server installs, without a click on this Mac.
+    #expect(
+      ServerUpdateDockReading(
+        status: installing, followingInstall: false, followingSomething: false,
+        reconnecting: false) != nil)
+    // A check, a failure and a finished update show nothing.
+    let checking = Self.status(installed: "3.1.0 (180)", state: "checking", progressPercent: 50)
+    #expect(
+      ServerUpdateDockReading(
+        status: checking, followingInstall: false, followingSomething: true, reconnecting: false)
+        == nil)
+    let failed = Self.status(installed: "3.1.0 (180)", state: "failed")
+    #expect(
+      ServerUpdateDockReading(
+        status: failed, followingInstall: true, followingSomething: true, reconnecting: false)
+        == nil)
+    #expect(
+      ServerUpdateDockReading(
+        status: Self.status(installed: "3.2.0 (183)"), followingInstall: false,
+        followingSomething: false, reconnecting: false) == nil)
+  }
+
+  @Test func theDockBarIsFilledToTheExactFraction() {
+    let track = DockProgressBarGeometry.track(in: CGRect(x: 0, y: 0, width: 128, height: 128))
+    #expect(track.minX > 0 && track.maxX < 128 && track.minY > 0)
+    #expect(DockProgressBarGeometry.fill(of: track, fraction: 0.55).width == track.width * 0.55)
+    #expect(DockProgressBarGeometry.fill(of: track, fraction: nil).width == 0)
+    #expect(DockProgressBarGeometry.fill(of: track, fraction: 1.4).width == track.width)
+    #expect(DockProgressBarGeometry.fill(of: track, fraction: -1).width == 0)
+    #expect(DockProgressBarGeometry.fill(of: track, fraction: .nan).width == 0)
+  }
+
+  @Test func theDockIsRedrawnAtMostAFewTimesASecond() {
+    #expect(DockProgressPacing.wait(sinceLastDraw: nil) == 0)
+    #expect(DockProgressPacing.wait(sinceLastDraw: 0.1) == DockProgressPacing.minimumInterval - 0.1)
+    #expect(DockProgressPacing.wait(sinceLastDraw: 2) == 0)
+  }
+
   @Test func aCheckSaysWhatItFound() {
     let start = Date(timeIntervalSince1970: 1000)
     let check = ServerUpdateOperation(

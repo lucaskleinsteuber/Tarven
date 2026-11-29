@@ -297,38 +297,10 @@ struct ProfilePickerView: View {
 
   /// A rounded field with a confirm arrow, like the macOS login window.
   private func pinField(_ choice: WatchingProfile) -> some View {
-    HStack(spacing: 8) {
-      SecureField("PIN", text: $pin)
-        .textFieldStyle(.plain).font(.system(size: 20, weight: .medium, design: .rounded))
-        .multilineTextAlignment(.center)
-        .focusEffectDisabled()
-        .focused($pinFocused).disabled(isSubmitting)
-        .accessibilityLabel("Profile PIN").accessibilityIdentifier("profile-pin")
-        .onSubmit { submit(choice) }
-        .onChange(of: pin) { _, value in
-          let digits = String(value.filter(\.isNumber).prefix(8))
-          if digits != value { pin = digits }
-        }
-        .padding(.leading, 44)
-      Button {
-        submit(choice)
-      } label: {
-        Image(systemName: "arrow.right")
-          .font(.system(size: 15, weight: .bold))
-          .foregroundStyle(pin.isEmpty ? Color.white.opacity(0.5) : Color.black)
-          .frame(width: 36, height: 36)
-          .background(Circle().fill(pin.isEmpty ? Color.white.opacity(0.12) : Color.white))
-          .contentShape(Circle())
-      }
-      .buttonStyle(.plain)
-      .disabled(pin.isEmpty || isSubmitting)
-      .animation(.smooth(duration: 0.2), value: pin.isEmpty)
-      .help("Open Profile")
-      .accessibilityLabel("Open Profile")
-      .accessibilityIdentifier("profile-unlock")
-    }
-    .padding(.trailing, 8)
-    .frame(width: 280, height: 52)
+    TarvenPINEntry(
+      pin: $pin, focus: $pinFocused, isBusy: isSubmitting, fieldIdentifier: "profile-pin",
+      submitIdentifier: "profile-unlock"
+    ) { submit(choice) }
     .background {
       if reduceTransparency {
         Capsule().fill(TarvenDesign.raisedSurface)
@@ -682,5 +654,61 @@ struct PINProblemText: View {
   var body: some View {
     Label(message, systemImage: "exclamationmark.triangle.fill").font(.caption)
       .foregroundStyle(.orange).accessibilityIdentifier("pin-requirement-error")
+  }
+}
+
+/// The PIN field of the profile picker and offline mode, like the macOS login window: the dots sit
+/// exactly in the middle with equal room on both sides, and a small arrow appears inside the
+/// trailing edge once digits are typed. Return submits too. Callers draw the capsule behind it.
+struct TarvenPINEntry: View {
+  static let size = CGSize(width: 280, height: 52)
+  private static let arrowSize: CGFloat = 28
+  /// The arrow keeps the same distance to the capsule's edge on its right, top and bottom.
+  private static let arrowInset = (size.height - arrowSize) / 2
+  /// Room for the arrow on both sides, so the dots stay centred whether it shows or not.
+  private static let sideInset = arrowInset * 2 + arrowSize
+
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Binding var pin: String
+  var focus: FocusState<Bool>.Binding
+  let isBusy: Bool
+  let fieldIdentifier: String
+  let submitIdentifier: String
+  let onSubmit: () -> Void
+
+  var body: some View {
+    SecureField("PIN", text: $pin)
+      .textFieldStyle(.plain).font(.system(size: 20, weight: .medium, design: .rounded))
+      .multilineTextAlignment(.center)
+      .focusEffectDisabled()
+      .focused(focus).disabled(isBusy)
+      .accessibilityLabel("Profile PIN").accessibilityIdentifier(fieldIdentifier)
+      .onSubmit(onSubmit)
+      .onChange(of: pin) { _, value in
+        let digits = String(value.filter(\.isNumber).prefix(8))
+        if digits != value { pin = digits }
+      }
+      .padding(.horizontal, Self.sideInset)
+      .frame(width: Self.size.width, height: Self.size.height)
+      .overlay(alignment: .trailing) {
+        if !pin.isEmpty {
+          Button(action: onSubmit) {
+            Image(systemName: "arrow.right.circle.fill")
+              .resizable().scaledToFit()
+              .symbolRenderingMode(.palette)
+              .foregroundStyle(Color.black, Color.white)
+              .frame(width: Self.arrowSize, height: Self.arrowSize)
+              .contentShape(Circle())
+          }
+          .buttonStyle(TarvenPressableButtonStyle())
+          .disabled(isBusy)
+          .padding(.trailing, Self.arrowInset)
+          .help("Open Profile")
+          .accessibilityLabel("Open Profile")
+          .accessibilityIdentifier(submitIdentifier)
+          .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 0.8)))
+        }
+      }
+      .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: pin.isEmpty)
   }
 }

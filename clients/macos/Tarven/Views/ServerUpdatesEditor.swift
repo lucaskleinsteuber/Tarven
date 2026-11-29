@@ -118,6 +118,15 @@ struct ServerUpdatesEditor: View {
       if operation == nil { await load() }
     }
     .task(id: operation?.id) { await follow() }
+    // While an installation is followed here, the Dock icon shows its percent too.
+    .onChange(of: dockProgress, initial: true) { _, reading in
+      if let reading {
+        TarvenDockProgress.show(reading.fraction, for: .serverUpdate)
+      } else {
+        TarvenDockProgress.clear(.serverUpdate)
+      }
+    }
+    .onDisappear { TarvenDockProgress.clear(.serverUpdate) }
     .task(id: operation == nil && busy(status)) {
       // A check or installation the server is running is picked up without a click.
       guard operation == nil, busy(status) else { return }
@@ -126,6 +135,13 @@ struct ServerUpdatesEditor: View {
         await load(quietly: true)
       }
     }
+  }
+
+  /// What the Dock shows: an installation this page follows, until it is done, failed or left.
+  private var dockProgress: ServerUpdateDockReading? {
+    ServerUpdateDockReading(
+      status: status, followingInstall: operation?.kind == .install,
+      followingSomething: operation != nil, reconnecting: operation?.reconnecting ?? false)
   }
 
   private func busy(_ status: ServerUpdateStatus?) -> Bool {
@@ -232,6 +248,25 @@ struct ServerUpdatesEditor: View {
       }
       operation = current
     }
+  }
+}
+
+/// The Dock bar for a server installation: its fraction, or nil while the server reports none.
+struct ServerUpdateDockReading: Equatable {
+  let fraction: Double?
+
+  /// Only an installation shows, one this Mac started or one the page picked up while it runs;
+  /// a check, a finished or a failed update shows nothing.
+  init?(
+    status: ServerUpdateStatus?, followingInstall: Bool, followingSomething: Bool,
+    reconnecting: Bool
+  ) {
+    guard let status else { return nil }
+    let shows =
+      followingInstall
+      ? status.state != "failed" : !followingSomething && status.state == "installing"
+    guard shows else { return nil }
+    fraction = status.progressFraction(reconnecting: reconnecting)
   }
 }
 

@@ -192,7 +192,8 @@ final class ProfileAndNotesUITests: XCTestCase {
     XCTAssertFalse(app.staticTexts["Who’s watching?"].exists)
     XCTAssertFalse(app.buttons["Choose Another Profile"].exists)
     XCTAssertFalse(app.buttons["Watch"].exists)
-    XCTAssertTrue(app.buttons["profile-unlock"].exists)
+    // The confirm arrow appears only once digits are typed, as in the macOS login window.
+    XCTAssertFalse(app.buttons["profile-unlock"].exists)
     XCTAssertFalse(app.buttons["recover-owner-pin"].exists)
     XCTAssertTrue(app.buttons["profile-back"].exists)
   }

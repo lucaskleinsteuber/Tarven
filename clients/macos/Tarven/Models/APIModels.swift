@@ -547,8 +547,12 @@ struct CatalogItemSummary: Codable, Identifiable, Equatable, Sendable {
     availability == .available && kind != .series
       && libraryAvailability != .unavailable && libraryAvailability != .error
   }
+  /// The watched share for a progress bar, or nil when nothing was watched yet: a progress row at
+  /// 0:00 (a start that saved no time) draws no empty "started" bar, matching the server's Play.
   var progressFraction: Double? {
-    guard let progress, progress.durationMilliseconds > 0, !progress.isCompleted else { return nil }
+    guard let progress, progress.durationMilliseconds > 0, progress.positionMilliseconds > 0,
+      !progress.isCompleted
+    else { return nil }
     return min(
       max(Double(progress.positionMilliseconds) / Double(progress.durationMilliseconds), 0), 1)
   }

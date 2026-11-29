@@ -148,7 +148,8 @@ struct MediaDetailView: View {
     .tarvenOverlayScrollbars()
     .accessibilityIdentifier("media-detail-scroll")
     .tarvenCompactHeader(
-      title: shownDetail?.metadata.title ?? "", threshold: 440, onBack: onBack
+      title: shownDetail?.metadata.title ?? "", threshold: TarvenDesign.compactHeaderThreshold,
+      onBack: onBack
     )
     // Details prepared while the pointer rested on the title appear in the first frame.
     .onAppear { applyPreparedDetail() }
