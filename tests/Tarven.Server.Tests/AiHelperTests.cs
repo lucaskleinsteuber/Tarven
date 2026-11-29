@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tarven.Contracts;
+using Tarven.Server.Data;
 using Tarven.Server.Services;
 using Tarven.Server.Services.AiTools;
 using Xunit;
@@ -135,6 +138,44 @@ public sealed class AiHelperTests
         var hub = factory.Services.GetRequiredService<AiHelperHub>();
         var problem = await Assert.ThrowsAsync<AccountException>(() => hub.HeartbeatAsync(Guid.NewGuid(), "macos", Ready, CancellationToken.None));
         Assert.Equal(403, problem.StatusCode);
+    }
+
+    [Fact]
+    public async Task TheOwnersDeviceCredentialAloneMayHelpButAnAdministratorsDeviceMayNot()
+    {
+        // The Mac helper signs in with the device credential only, before any profile is unlocked.
+        using var factory = new TarvenServerFactory();
+        using var client = factory.CreateClient();
+        var owner = await ApiTestClient.SetupOwnerAsync(client);
+        factory.Services.GetRequiredService<AiHelperHub>().Update(new(AiPlaces.Helper, AiPlaces.Server, null, false));
+
+        var ownerDevice = await DeviceLoginAsync(client, "lucas", "correct horse battery staple", "Owner MacBook");
+        Assert.True((await HeartbeatAsync(client, ownerDevice.Token, Ready)).Chosen);
+
+        // A device session that belongs to an administrator, not the owner (as a device let in for them).
+        UserSummary admin;
+        using (var create = ApiTestClient.Authorized(HttpMethod.Post, "/api/v1/users", owner.Token,
+            new CreateUserRequest("helper-admin", "secure helper admin password", UserRole.Admin, ApiTestClient.TestPin)))
+        using (var created = await ApiTestClient.SendAsync(client, create)) admin = await ApiTestClient.ReadAsync<UserSummary>(created);
+        var adminDevice = await DeviceLoginAsync(client, "lucas", "correct horse battery staple", "Admin MacBook");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var session = await database.DeviceSessions.SingleAsync(candidate => candidate.Id == adminDevice.SessionId);
+            session.UserId = admin.Id;
+            await database.SaveChangesAsync();
+        }
+        using var request = ApiTestClient.Authorized(HttpMethod.Post, "/api/v1/ai/helper/heartbeat", adminDevice.Token, Ready);
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains("ai_helper_not_allowed", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    private static async Task<AuthenticationResponse> DeviceLoginAsync(HttpClient client, string username, string password, string deviceName)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(username, password, deviceName), ApiTestClient.JsonOptions);
+        response.EnsureSuccessStatusCode();
+        return await ApiTestClient.ReadAsync<AuthenticationResponse>(response);
     }
 
     private static async Task<AiHelperStatus> HeartbeatAsync(HttpClient client, string token, AiHelperHeartbeat beat)

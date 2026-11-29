@@ -349,6 +349,8 @@ builder.Services.AddAuthorizationBuilder()
     .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser().RequireClaim("tarven_credential_kind", "profile").Build())
     .AddPolicy("TrustedDevice", policy => policy.RequireAuthenticatedUser().RequireClaim("tarven_credential_kind", "device"))
+    // Any signed-in device or profile credential; the endpoint itself decides who may do what (AI helper).
+    .AddPolicy("SignedIn", policy => policy.RequireAuthenticatedUser())
     .AddPolicy("Owner", policy => policy.RequireClaim("tarven_credential_kind", "profile").RequireRole(UserRole.Owner.ToString()))
     .AddPolicy("Administrator", policy => policy.RequireClaim("tarven_credential_kind", "profile").RequireRole(
         UserRole.Owner.ToString(),

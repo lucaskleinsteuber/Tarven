@@ -47,9 +47,16 @@ test("times and runtimes read naturally", () => {
   assert.equal(logic.runtime(120), "2 h");
   assert.equal(logic.runtime(102), "1 h 42 min");
   assert.equal(logic.runtime(null), "");
-  assert.equal(logic.remaining({ positionMilliseconds: 0, durationMilliseconds: 38 * 60000, isCompleted: false }), "38 min left");
-  assert.equal(logic.remaining({ positionMilliseconds: 0, durationMilliseconds: 90 * 60000, isCompleted: false }), "1 h 30 min left");
-  assert.equal(logic.remaining({ positionMilliseconds: 0, durationMilliseconds: 90 * 60000, isCompleted: true }), "");
+  assert.equal(logic.remaining({ positionMilliseconds: 60000, durationMilliseconds: 39 * 60000, isCompleted: false }), "38 min left");
+  assert.equal(logic.remaining({ positionMilliseconds: 60000, durationMilliseconds: 91 * 60000, isCompleted: false }), "1 h 30 min left");
+  assert.equal(logic.remaining({ positionMilliseconds: 60000, durationMilliseconds: 90 * 60000, isCompleted: true }), "");
+});
+
+test("a progress row still at 0:00 is not a started title", () => {
+  const untouched = { positionMilliseconds: 0, durationMilliseconds: 90 * 60000, isCompleted: false };
+  assert.equal(logic.progressFraction(untouched), 0);
+  assert.equal(logic.remaining(untouched), "");
+  assert.equal(logic.progressFraction({ ...untouched, positionMilliseconds: 45 * 60000 }), 0.5);
 });
 
 test("the eyebrow names the kind and year, or the episode", () => {

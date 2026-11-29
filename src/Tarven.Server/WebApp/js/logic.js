@@ -838,18 +838,18 @@ export function weekStart(period) {
   return new Date(year, 0, 4 - weekday + (week - 1) * 7);
 }
 
-/** Time left of a started title, such as "38 min left". */
+/** Time left of a started title, such as "38 min left"; nothing for a title still at 0:00. */
 export function remaining(progress) {
-  if (!progress || progress.isCompleted || !progress.durationMilliseconds) return "";
+  if (!progress || progress.isCompleted || !progress.durationMilliseconds || !(progress.positionMilliseconds > 0)) return "";
   const minutes = Math.ceil((progress.durationMilliseconds - progress.positionMilliseconds) / 60000);
   if (minutes < 1) return "";
   const hours = Math.floor(minutes / 60);
   return hours > 0 ? `${hours} h ${minutes % 60} min left` : `${minutes} min left`;
 }
 
-/** How far a title is watched, 0 to 1; completed titles show no bar. */
+/** How far a title is watched, 0 to 1; completed titles and titles still at 0:00 show no bar. */
 export function progressFraction(progress) {
-  if (!progress || progress.isCompleted || !progress.durationMilliseconds) return 0;
+  if (!progress || progress.isCompleted || !progress.durationMilliseconds || !(progress.positionMilliseconds > 0)) return 0;
   return Math.min(1, Math.max(0, progress.positionMilliseconds / progress.durationMilliseconds));
 }
 

@@ -275,7 +275,8 @@ img { display: block; }
 .pin-input {
   width: 100%;
   height: 40px;
-  padding: 0 44px 0 20px;
+  /* Equal room on both sides keeps the dots centred, as in the Mac's login window. */
+  padding: 0 40px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--separator);
@@ -301,9 +302,11 @@ img { display: block; }
   background: rgba(255, 255, 255, 0.92);
   color: #000;
   transform: translateY(-50%);
-  transition: opacity 0.12s;
+  transition: opacity 0.12s, visibility 0.12s;
 }
 .pin-submit:disabled { opacity: 0.28; }
+/* The arrow appears only once digits are typed. */
+.pin-submit.is-empty { opacity: 0; visibility: hidden; }
 .pin-layout .error-text { margin-top: 12px; font-size: 13px; }
 .pin-start-with { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; cursor: pointer; }
 .pin-start-with input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }

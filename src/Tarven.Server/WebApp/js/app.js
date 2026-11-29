@@ -635,7 +635,7 @@ function showPin(profile, profiles = [profile]) {
     "aria-label": "PIN",
   });
   const message = h("p", { class: "error-text", role: "alert" });
-  const confirm = h("button", { class: "pin-submit", type: "submit", "aria-label": "Unlock", disabled: true }, icon("arrow", { size: 18 }));
+  const confirm = h("button", { class: "pin-submit is-empty", type: "submit", "aria-label": "Unlock", disabled: true }, icon("arrow", { size: 18 }));
   const shake = () => {
     field.classList.remove("shake");
     void field.offsetWidth;
@@ -643,6 +643,7 @@ function showPin(profile, profiles = [profile]) {
   };
   const failed = (text) => {
     field.value = "";
+    confirm.classList.add("is-empty");
     message.textContent = text;
     shake();
     field.focus();
@@ -669,6 +670,7 @@ function showPin(profile, profiles = [profile]) {
     const digits = field.value.replace(/[^0-9]/g, "").slice(0, 8);
     if (digits !== field.value) field.value = digits;
     confirm.disabled = digits.length < 4;
+    confirm.classList.toggle("is-empty", digits.length === 0);
     message.textContent = "";
   });
   field.addEventListener("keydown", (event) => {

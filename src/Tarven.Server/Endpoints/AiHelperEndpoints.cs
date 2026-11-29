@@ -19,8 +19,9 @@ public static class AiHelperEndpoints
         owner.MapGet(string.Empty, (AiHelperHub hub) => hub.Read());
         owner.MapPut(string.Empty, (UpdateAiPlaceRequest request, AiHelperHub hub) => hub.Update(request));
 
-        // The helper app itself: its device session is who it is; the hub checks it belongs to the owner.
-        var helper = app.MapGroup("/api/v1/ai/helper").RequireAuthorization();
+        // The helper app itself: its device session is who it is, with or without an unlocked profile
+        // (the Mac helper uses the device credential); the hub checks the session belongs to the owner.
+        var helper = app.MapGroup("/api/v1/ai/helper").RequireAuthorization("SignedIn");
         helper.MapPost("/heartbeat", (AiHelperHeartbeat beat, AiHelperHub hub, HttpContext context) =>
             hub.HeartbeatAsync(context.User.RequireSessionId(), ClientIdentity.From(context).Platform, beat, context.RequestAborted));
         helper.MapPost("/poll", async (AiHelperHub hub, HttpContext context, int? waitSeconds) =>
