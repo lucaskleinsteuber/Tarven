@@ -104,6 +104,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Browser: the page stays still while another device plays something. Progress changes only the progress bars, Continue Watching and the title's Play or Resume, in place; menus stay open, an expanded biography stays expanded, and library changes rebuild only the pages that show the library.
 - Server: the log and the "wrong code" message pointed to a `tarven setup-code` command the Linux server didn't have; it has it now.
 - Server: the speech service no longer holds a database connection for the server's whole lifetime; each saved subtitle uses its own.
 - Server: a server that still carries the old default name Aurelia is called Tarven after the update; a name you chose stays.

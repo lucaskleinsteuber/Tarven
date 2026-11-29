@@ -2417,3 +2417,149 @@ export function setupAiPlaceDefault(translation, speech) {
 
 /** A Mac or Linux PC with Tarven does the server's AI subtitles ("ai-helper-v1"). */
 export const AI_HELPER_FEATURE = "ai-helper-v1";
+
+// MARK: Live refresh (owner feedback 30.11.2026: the page stays still while something plays)
+
+const LIBRARY_AREAS = ["catalog", "libraries", "metadata", "collections"];
+// Pages whose marked parts (progress, Play or Resume, Continue Watching) follow what was watched.
+const PARTS_PAGES = new Set(["home", "title", "person", "people", "watchlist"]);
+// Pages that show nothing a change elsewhere in the library alters.
+const STILL_PAGES = new Set(["history", "statistics", "welcome"]);
+
+/**
+ * How the open page follows a change the server reported: "none" leaves it alone, "parts" puts in
+ * only the marked parts that changed, "page" builds it again (keeping open menus, expanded texts
+ * and the scroll position). Progress from a device that plays something never rebuilds a page.
+ */
+export function syncRefreshKind(changes, routeName) {
+  if (!changes) return "none";
+  const areas = new Set((changes.changedAreas ?? []).map((area) => String(area).toLowerCase()));
+  if (routeName === "settings") return changes.resetRequired || areas.has("libraries") ? "page" : "none";
+  if (STILL_PAGES.has(routeName)) return "none";
+  if (changes.resetRequired || LIBRARY_AREAS.some((area) => areas.has(area))) return "page";
+  if (areas.has("userstate")) {
+    // Wishes are kept as the profile's own state; their page shows them whole.
+    if (routeName === "wishes") return "page";
+    return PARTS_PAGES.has(routeName) ? "parts" : "none";
+  }
+  return "none";
+}
+
+/** The stronger of two waiting refreshes. */
+export function strongerRefresh(first, second) {
+  const rank = { none: 0, parts: 1, page: 2 };
+  return (rank[second] ?? 0) > (rank[first] ?? 0) ? second : (first ?? second ?? "none");
+}
+
+function childList(node) {
+  return node?.children ? Array.from(node.children) : [];
+}
+
+/** The marked parts below a node, outermost first; a part's own marked parts are not included. */
+function liveParts(node, found = []) {
+  for (const child of childList(node)) {
+    if (child.getAttribute?.("data-live")) found.push(child);
+    else liveParts(child, found);
+  }
+  return found;
+}
+
+/** Every marked list on a page with the parts it holds, in order: its structure. */
+function liveStructure(node, found = []) {
+  for (const child of childList(node)) {
+    const list = child.getAttribute?.("data-live-list");
+    if (list) found.push(`${list}=${liveParts(child).map((part) => part.getAttribute("data-live")).join(",")}`);
+    liveStructure(child, found);
+  }
+  return found;
+}
+
+function pairParts(oldParts, newParts) {
+  const seen = new Map();
+  const byKey = new Map();
+  for (const part of oldParts) {
+    const key = part.getAttribute("data-live");
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(part);
+  }
+  return newParts.flatMap((part) => {
+    const key = part.getAttribute("data-live");
+    const index = seen.get(key) ?? 0;
+    seen.set(key, index + 1);
+    const match = byKey.get(key)?.[index];
+    return match ? [[match, part]] : [];
+  });
+}
+
+function patchParts(oldNode, newNode) {
+  let replaced = 0;
+  for (const [before, after] of pairParts(liveParts(oldNode), liveParts(newNode))) {
+    if ((before.getAttribute("data-live-sig") ?? "") !== (after.getAttribute("data-live-sig") ?? "")) {
+      before.replaceWith(after);
+      replaced += 1;
+    } else {
+      replaced += patchParts(before, after);
+    }
+  }
+  return replaced;
+}
+
+/**
+ * Puts the changed marked parts of a freshly built page into the shown one, element by element,
+ * so the rest of the page (open menus, an expanded biography, a rail's position) stays as it is.
+ * Answers "structure" when lists gained, lost or reordered titles: then the page is built again.
+ */
+export function applyLiveParts(shown, fresh) {
+  if (!shown || !fresh) return "structure";
+  if (liveStructure(shown).join("|") !== liveStructure(fresh).join("|")) return "structure";
+  return patchParts(shown, fresh) ? "patched" : "same";
+}
+
+function walk(node, visit) {
+  for (const child of childList(node)) {
+    visit(child);
+    walk(child, visit);
+  }
+}
+
+/**
+ * What a page built again must keep: open disclosures and expanded texts (elements marked
+ * data-keep whose aria-expanded is true).
+ */
+export function keptUiState(root) {
+  const details = [];
+  const kept = [];
+  let index = 0;
+  walk(root, (node) => {
+    if (node.tagName === "DETAILS") {
+      if (node.open) details.push(node.getAttribute?.("data-keep") ?? `#${index}`);
+      index += 1;
+    }
+    const key = node.getAttribute?.("data-keep");
+    if (key && node.tagName !== "DETAILS" && node.getAttribute("aria-expanded") === "true") kept.push(key);
+  });
+  return { details, kept };
+}
+
+/** Opens again what was open before the page was built again. */
+export function restoreUiState(root, saved) {
+  if (!saved || (!saved.details.length && !saved.kept.length)) return;
+  const details = new Set(saved.details);
+  const kept = new Set(saved.kept);
+  let index = 0;
+  walk(root, (node) => {
+    if (node.tagName === "DETAILS") {
+      if (details.has(node.getAttribute?.("data-keep") ?? `#${index}`)) node.open = true;
+      index += 1;
+    }
+    const key = node.getAttribute?.("data-keep");
+    if (key && kept.has(key) && node.tagName !== "DETAILS" && node.getAttribute("aria-expanded") !== "true") {
+      node.dispatchEvent(new Event("click"));
+    }
+  });
+}
+
+/** The fingerprint of a title card: what a change elsewhere can alter on it. */
+export function liveCardSignature(item) {
+  return [item?.isFavorite ? 1 : 0, item?.watchState ?? "", Math.round(progressFraction(item?.progress) * 1000), item?.availability ?? "", item?.title ?? ""].join(";");
+}

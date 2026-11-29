@@ -651,6 +651,8 @@ img.artwork-missing { opacity: 0; }
 .detail-shade-side { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.46) 0, rgba(0, 0, 0, 0.24) 38%, rgba(0, 0, 0, 0.04) 72%, transparent); max-width: calc(860px + var(--sidebar-shown)); }
 .detail-shade-bottom { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 42%, rgba(32, 35, 38, 0.24) 64%, rgba(32, 35, 38, 0.72) 86%, var(--canvas)); }
 .detail-top { position: absolute; top: max(18px, env(safe-area-inset-top)); left: calc(var(--gutter) + var(--sidebar-shown)); right: var(--gutter); display: flex; justify-content: space-between; z-index: 2; }
+/* A part that follows progress from another device; it adds no box of its own. */
+.live-slot { display: contents; }
 .detail-hero-content { position: relative; display: flex; flex-direction: column; gap: 10px; max-width: calc(680px + var(--sidebar-shown)); padding: 0 var(--gutter) 30px calc(var(--gutter) + var(--sidebar-shown)); }
 @media (max-width: 760px) { .detail-top { left: calc(var(--gutter) + 44px); } }
 .detail-hero-content .eyebrow { letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.74); }

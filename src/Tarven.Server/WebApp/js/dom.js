@@ -173,6 +173,8 @@ export function openPopupMenu(anchor, items) {
     }
     if (activePopupMenuClose === close) activePopupMenuClose = null;
     menu.remove();
+    // A page refresh that waited for the menu follows now.
+    globalThis.dispatchEvent?.(new Event("tarven:menuclosed"));
     document.removeEventListener?.("click", close);
     document.removeEventListener?.("keydown", onKey, true);
     globalThis.removeEventListener?.("tarven:page", close);

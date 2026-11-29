@@ -37,7 +37,7 @@ const api = createApi(undefined, { onChange: (path) => {
 }, onMoved: (error) => showServerMoved(movedDestination(error)),
   // A page reloaded because the server reported a change is the page's own read (audit L4).
   isBackground: () => state.quietRefresh === true });
-const remembered = (name, key, load) => reads.read(`${name}:${key}`, load, () => refreshSoon());
+const remembered = (name, key, load) => reads.read(`${name}:${key}`, load, () => refreshSoon({ kind: "page" }));
 const cached = {
   home: () => remembered("home", "", () => api.home()),
   detail: (id) => remembered("detail", id, () => api.detail(id)),
@@ -64,7 +64,7 @@ const state = {
   renderToken: 0,
   sync: null,
   player: null,
-  pendingRefresh: false,
+  pendingRefresh: null,
   retryTimer: null,
   knockChain: 0,
   offSince: null,
@@ -1139,7 +1139,25 @@ function mayRefreshInPlace() {
   if (active && (active.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && active.type !== "range" && active.type !== "checkbox")) return false;
   if (state.route.name === "settings" && state.settingsDirty) return false;
   if (["library", "recent", "movies", "shows", "search", "collections"].includes(state.route.name) && window.scrollY > 200) return false;
+  // An open menu stays open; the page follows when it closes (owner feedback 30.11.2026).
+  if (document.querySelector(".popup-menu")) return false;
   return true;
+}
+
+/** The focused control of the page, found again on the page built anew. */
+function focusMark() {
+  const active = document.activeElement;
+  const page = root.querySelector("#page");
+  if (!active || !page?.contains(active) || active === page) return null;
+  return { tag: active.tagName, label: active.getAttribute("aria-label"), text: active.textContent?.trim().slice(0, 80) ?? "", href: active.getAttribute("href") };
+}
+function restoreFocus(mark) {
+  if (!mark) return;
+  const page = root.querySelector("#page");
+  const candidates = page ? [...page.querySelectorAll(mark.tag.toLowerCase())] : [];
+  const match = candidates.find((element) => element.getAttribute("aria-label") === mark.label
+    && element.getAttribute("href") === mark.href && (element.textContent?.trim().slice(0, 80) ?? "") === mark.text);
+  match?.focus?.({ preventScroll: true });
 }
 
 /** Puts the page in place: the library pages in the sidebar's shell, Settings as its own layer. */
@@ -1164,7 +1182,7 @@ function placePage(route, content) {
  * came back) builds the same page again where it was: scroll position, rails and the chosen
  * season stay.
  */
-async function renderRoute({ quiet = false, restoreScroll = false, resetScroll = false, inPlace = false } = {}) {
+async function renderRoute({ quiet = false, restoreScroll = false, resetScroll = false, inPlace = false, parts = false } = {}) {
   catalog.close();
   if (!state.profile) return;
   isRenderingRoute = true;
@@ -1217,8 +1235,18 @@ async function renderRoute({ quiet = false, restoreScroll = false, resetScroll =
       return;
     }
   }
+  // Progress from another device puts in only the parts that show it; the rest stays untouched.
+  if (quiet && parts && !outcome.error && logic.applyLiveParts(root.querySelector("#page"), content) !== "structure") {
+    isRenderingRoute = false;
+    return;
+  }
+  // A page built again quietly keeps open disclosures, an expanded biography and the focus.
+  const kept = quiet ? logic.keptUiState(root.querySelector("#page")) : null;
+  const focus = quiet ? focusMark() : null;
   placePage(route, content);
   if (quiet || inPlace) root.querySelector(".app-shell")?.classList.add("still");
+  if (kept) logic.restoreUiState(root.querySelector("#page"), kept);
+  if (focus) restoreFocus(focus);
   if (quiet || restoreScroll) {
     window.scrollTo(0, scroll);
     restoreRails(rails);
@@ -1398,13 +1426,13 @@ async function homeScreen() {
   const hero = home.recommendation ?? continuing[0] ?? recent[0];
   // Each row is built once; Settings › General › Home chooses which appear and in which order.
   const rows = {
-    continueWatching: continuing.length ? [rail("Continue Watching", continuing.map((item) => continueCard(item)), "landscape")] : [],
+    continueWatching: continuing.length ? [rail("Continue Watching", continuing.map((item) => continueCard(item)), "landscape", undefined, "continue")] : [],
     // "Because You Watched …": the server's suggestions after the latest watched titles (2.11.0).
     becauseYouWatched: (home.becauseYouWatched ?? []).flatMap((suggestionRail) => {
       const items = visibleTitles(suggestionRail.suggestions.map((suggestion) => suggestion.item), general);
       return items.length ? [rail(`Because You Watched ${suggestionRail.sourceTitle}`, items.map((item) => posterCard(item)))] : [];
     }),
-    favorites: favorites.length ? [rail("Favorites", favorites.map((item) => posterCard(item)))] : [],
+    favorites: favorites.length ? [rail("Favorites", favorites.map((item) => posterCard(item)), "poster", undefined, "favorites")] : [],
     recentlyAdded: recent.length ? [rail("Recently Added", recent.map((item) => posterCard(item)))] : [],
     collections: home.collections?.length ? [rail("Collections", home.collections.map((collection) => collectionCard(collection)), "poster", "/collections")] : [],
   };
@@ -1428,7 +1456,7 @@ async function homeScreen() {
 function heroBanner(item) {
   const target = item.kind === "episode" && item.parentId ? item.parentId : item.id;
   const started = logic.progressFraction(item.progress) > 0;
-  return h("section", { class: "hero" },
+  return h("section", { class: "hero", "data-live": "hero", "data-live-sig": `${item.id};${started}` },
     artwork(item.backdrop ?? item.poster, 1920, "hero-art", ""),
     h("div", { class: "hero-shade" }),
     h("div", { class: "hero-content" },
@@ -1441,8 +1469,8 @@ function heroBanner(item) {
         h("a", { class: "secondary-button", href: `/title/${target}`, "data-route": true }, "Details"))));
 }
 
-function rail(title, cards, kind = "poster", allHref) {
-  const track = h("div", { class: `rail-track ${kind}` }, cards);
+function rail(title, cards, kind = "poster", allHref, live) {
+  const track = h("div", { class: `rail-track ${kind}`, "data-live-list": live ?? null }, cards);
   const scrollBehavior = () => motionAllowed() ? "smooth" : "auto";
   const scroll = (direction) => track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: scrollBehavior() });
   return (h("section", { class: "rail" },
@@ -1505,7 +1533,8 @@ function withMediaContextMenu(element, item, seasons, seasonNumber) {
 }
 
 function posterCard(item, index = 0) {
-  return withMediaContextMenu(h("a", { class: "poster-card", href: titleHref(item), "data-route": true, style: { "--stagger": Math.min(index, 24) } },
+  return withMediaContextMenu(h("a", { class: "poster-card", href: titleHref(item), "data-route": true, style: { "--stagger": Math.min(index, 24) },
+    "data-live": `card:${item.id}`, "data-live-sig": logic.liveCardSignature(item) },
     h("div", { class: "poster-frame" },
       artwork(item.poster, 320, "poster-art", ""),
       item.poster ? null : h("div", { class: "poster-fallback" }, item.title),
@@ -1528,7 +1557,7 @@ function continueCard(item) {
     event.stopPropagation();
     openMenu(more, catalog.mediaMenu(item));
   } }, icon("more"));
-  return withMediaContextMenu(h("div", { class: "continue-card" }, play, more), item);
+  return withMediaContextMenu(h("div", { class: "continue-card", "data-live": `continue:${item.id}`, "data-live-sig": `${logic.liveCardSignature(item)};${item.title}` }, play, more), item);
 }
 
 function collectionCard(collection, offset = 0) {
@@ -1690,10 +1719,12 @@ async function titleScreen(id) {
       h("h1", { class: "hero-title rise", style: { "--rise": 1 } }, metadata.title ?? item.title),
       (metadata.genres ?? item.genres ?? []).length ? h("div", { class: "hero-genres rise", style: { "--rise": 2 } }, (metadata.genres ?? item.genres).slice(0, 3).join("  ·  ")) : null,
       metadata.overview ?? item.overview ? h("p", { class: "hero-overview rise", style: { "--rise": 3 } }, metadata.overview ?? item.overview) : null,
-      h("div", { class: "button-row rise", style: { "--rise": 4 } }, playButton, playOnButton, favoriteButton, watchlistButton,
+      h("div", { class: "button-row rise", style: { "--rise": 4 }, "data-live": `actions:${item.id}`,
+        "data-live-sig": JSON.stringify([plan?.action, target?.id, target?.availability, logic.detailPlayLabel(item, plan), item.watchState, isFavorite, isWatchlisted]) },
+      playButton, playOnButton, favoriteButton, watchlistButton,
         logic.isTitleOffline(item, target) ? h("span", { class: "detail-offline-notice" }, icon("warning", { size: 14 }), logic.OFFLINE_FILE_NOTICE) : null,
         item.watchState === "completed" ? h("span", { class: "watched-label" }, icon("checkCircle", { size: 15 }), "Watched") : null),
-      target ? progressLine(target) : null),
+      h("div", { class: "live-slot", "data-live": `progress:${item.id}`, "data-live-sig": `${target?.id};${logic.liveCardSignature(target)}` }, target ? progressLine(target) : null)),
     stars.length ? h("div", { class: "starring rise", style: { "--rise": 5 } }, h("span", { class: "muted" }, "Starring "), stars.join(", ")) : null);
 
   const body = h("div", { class: "detail-sections" },
@@ -1810,7 +1841,8 @@ function seasonsSection(item, seasons, target) {
 function episodeCard(entry, seasons, seasonNumber) {
   const item = entry.item;
   const available = item.availability === "available";
-  return withMediaContextMenu(h("button", { class: "episode-card card-hover", role: "listitem", disabled: !available, onclick: () => playTitle(item, seasons) },
+  return withMediaContextMenu(h("button", { class: "episode-card card-hover", role: "listitem", disabled: !available, onclick: () => playTitle(item, seasons),
+    "data-live": `episode:${item.id}`, "data-live-sig": logic.liveCardSignature(item) },
     artwork(item.backdrop ?? item.poster, 640, "episode-art", ""),
     h("div", { class: "episode-shade" }),
     h("div", { class: "episode-text" },
@@ -1866,7 +1898,7 @@ async function watchlistScreen() {
   const shown = visibleTitles(items, loadGeneral(), { keepWatched: true });
   return h("div", { class: "library page-enter" },
     h("div", { class: "page-header" }, h("h1", {}, "Watchlist"), h("span", { class: "count" }, String(shown.length))),
-    h("div", { class: "poster-grid" }, shown.map((item, index) => posterCard(item, index))));
+    h("div", { class: "poster-grid", "data-live-list": "watchlist" }, shown.map((item, index) => posterCard(item, index))));
 }
 
 function supportsPeople(server) {
@@ -1933,7 +1965,7 @@ function personAbout(about) {
   if (!biography) return null;
   const text = h("p", { class: "person-bio" }, biography);
   const long = biography.length > 360;
-  const more = long ? h("button", { class: "text-button", "aria-expanded": "false" }, "More") : null;
+  const more = long ? h("button", { class: "text-button", "aria-expanded": "false", "data-keep": "biography" }, "More") : null;
   more?.addEventListener("click", () => {
     const open = text.classList.toggle("open");
     more.textContent = open ? "Less" : "More";
@@ -2514,7 +2546,7 @@ async function playTitle(item, seasons, { intent = "play", skipCinema = false, o
       if (state.player === player) state.player = null;
       // Progress and Continue Watching changed; show them without jumping to the top. The next
       // episode opening right away waits with it until the last player closes.
-      if (state.profile) refreshSoon();
+      if (state.profile) refreshSoon({ kind: "parts" });
     },
     onSessionEnded: () => sessionEnded(),
     profileName: logic.shownName(state.profile),
@@ -2685,7 +2717,9 @@ function startSync() {
         const changes = await api.changes(after, generation, controller.signal);
         if (controller.signal.aborted) return;
         if (!first && (changes.resetRequired || changes.changedAreas?.length)) {
-          refreshSoon({ forget: true });
+          // Only pages that show the changed area follow it, and progress from a device that plays
+          // something changes only the parts that show it (owner feedback 30.11.2026).
+          refreshSoon({ forget: true, kind: logic.syncRefreshKind(changes, state.route.name) });
           if (changes.resetRequired || changes.changedAreas?.some((area) => String(area).toLowerCase() === "userstate" || String(area).toLowerCase() === "catalog")) {
             void refreshWishSummary({ notify: true });
           }
@@ -2717,27 +2751,29 @@ function stopSync() {
   deviceRequests.stop();
 }
 
-function refreshSoon({ forget = false } = {}) {
+function refreshSoon({ forget = false, kind = "page" } = {}) {
   if (forget) {
     reads.clear();
     prefetches.forget();
   }
-  // While a title plays, the page refreshes when the player closes; an open sheet, a hidden tab or
-  // someone typing waits too, and the page catches up afterwards (audit L4, S3).
-  state.pendingRefresh = true;
+  if (kind === "none") return;
+  // While a title plays, the page refreshes when the player closes; an open sheet, an open menu, a
+  // hidden tab or someone typing waits too, and the page catches up afterwards (audit L4, S3).
+  state.pendingRefresh = logic.strongerRefresh(state.pendingRefresh, kind);
   if (state.player || document.querySelector("dialog[open]")) return;
   clearTimeout(state.refreshTimer);
   state.refreshTimer = setTimeout(() => {
     if (!state.profile || state.player || document.querySelector("dialog[open]")) return;
     if (!mayRefreshInPlace()) return;
-    state.pendingRefresh = false;
-    renderRoute({ quiet: true });
+    const waiting = state.pendingRefresh;
+    state.pendingRefresh = null;
+    renderRoute({ quiet: true, parts: waiting === "parts" });
   }, 400);
 }
 
 /** A refresh that had to wait happens once the page is free again. */
 function catchUp() {
-  if (state.pendingRefresh && state.profile && !state.player) refreshSoon();
+  if (state.pendingRefresh && state.profile && !state.player) refreshSoon({ kind: state.pendingRefresh });
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -2746,6 +2782,8 @@ document.addEventListener("visibilitychange", () => {
 // Leaving a field (or closing a sheet) lets a refresh that waited for it happen.
 document.addEventListener("focusout", () => setTimeout(catchUp, 0));
 document.addEventListener("close", () => setTimeout(catchUp, 0), true);
+// A menu that closes lets a refresh that waited for it happen.
+addEventListener("tarven:menuclosed", () => setTimeout(catchUp, 0));
 
 document.addEventListener("keydown", (event) => {
   // "/" anywhere starts a search, as the tour says (audit L12).
