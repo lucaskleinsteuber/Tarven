@@ -40,6 +40,20 @@ fi
 work=$(mktemp -d "$cache/work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 tar -xzf "$archive" -C "$work" --strip-components 1
+# llama.cpp warns when it has no web page to embed; Tarven starts it with --no-webui, so that is
+# the intended build and the note is only a status line.
+python3 - "$work/scripts/ui-assets.cmake" <<'PATCH'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+old = 'message(WARNING "UI: no assets available'
+if old not in text:
+    sys.exit("ui-assets.cmake changed; review the patch.")
+open(path, "w").write(text.replace(old, 'message(STATUS "UI: no assets available'))
+PATCH
+# Built from the release archive, not a git checkout: no build info, which is only a status line too.
+sed -i '' 's/message(WARNING "Git repository not found/message(STATUS "Git repository not found/' \
+  "$work/common/CMakeLists.txt"
 
 slices=()
 for arch in arm64 x86_64; do
@@ -51,7 +65,7 @@ for arch in arm64 x86_64; do
     -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$minimum_macos" \
     -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON \
     -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_CONNECT=OFF -DLLAMA_OPENSSL=OFF \
-    -DLLAMA_BUILD_APP=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_BLAS=OFF \
+    -DLLAMA_BUILD_APP=OFF -DGGML_CCACHE=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_BLAS=OFF \
     -DGGML_METAL="$metal" -DGGML_METAL_EMBED_LIBRARY="$metal" >&2
   cmake --build "$build" --target llama-server -j "$(sysctl -n hw.ncpu)" >&2
   slices+=("$build/bin/llama-server")
