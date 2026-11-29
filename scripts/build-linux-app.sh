@@ -57,6 +57,11 @@ for linux_arch in $linux_arches; do
   "$DOTNET_BIN" publish "$server_project" --configuration Release --runtime linux-$linux_arch --self-contained true \
     --no-restore -p:DebugType=none --output "$tree/usr/lib/tarven-desktop/server"
   chmod 0755 "$tree/usr/lib/tarven-desktop/server/Tarven.Server"
+  # The hosted server's speech and translation use Tarven's own whisper.cpp and llama.cpp beside
+  # it, as in the server packages (built on the owner's Linux server, cached in Local/).
+  ai_tools=$(zsh "$repository_root/scripts/build-ai-tools-linux.sh" | tail -n 1)
+  cp -R "$ai_tools/$linux_arch/whisper" "$ai_tools/$linux_arch/llama" "$tree/usr/lib/tarven-desktop/"
+  chmod 0755 "$tree/usr/lib/tarven-desktop/whisper/whisper-cli" "$tree/usr/lib/tarven-desktop/llama/llama-server"
   ln -s ../lib/tarven-desktop/tarven-desktop "$tree/usr/bin/tarven-desktop"
   cp "$packaging/$app_id.desktop" "$tree/usr/share/applications/"
   sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/" "$packaging/$app_id.metainfo.xml" \
@@ -71,6 +76,8 @@ for linux_arch in $linux_arches; do
   zsh "$repository_root/scripts/collect-third-party-notices.sh" \
     "$tree/usr/lib/tarven-desktop/server/Tarven.Server.deps.json" "$server_assets" "$notices/server"
   cp "$repository_root/docs/licenses/Inter-OFL-1.1.txt" "$notices/"
+  cp "$ai_tools/$linux_arch/whisper/LICENSE" "$notices/whisper.cpp-LICENSE.txt"
+  cp "$ai_tools/$linux_arch/llama/LICENSE" "$notices/llama.cpp-LICENSE.txt"
   mkdir -p "$tree/usr/share/licenses/tarven-desktop"
   cp "$repository_root/LICENSE" "$tree/usr/share/licenses/tarven-desktop/LICENSE"
   printf '%s (%s)\n' "$version" "$build" > "$tree/usr/lib/tarven-desktop/VERSION"

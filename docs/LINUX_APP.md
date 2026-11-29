@@ -45,7 +45,9 @@ Open **Tarven** from the application launcher. Choose **Set Up This PC** to host
 or **Connect to an Existing Server** and type the code from *Create Code* on the server's computer
 (or `tarven pair` on a Linux server).
 Native packages use the distribution's VLC libraries; installing `ffmpeg` is recommended when
-hosting here, for browser conversion and server-generated scrub previews.
+hosting here, for browser conversion and server-generated scrub previews. The hosted server's subtitles
+from speech and translation use Tarven's own whisper.cpp and llama.cpp, which every package and
+the Flatpak bring in `/usr/lib/tarven-desktop/whisper` and `llama`, as the server packages do.
 
 The Flatpak includes its own libVLC and decoder libraries. Flatpak installs the Freedesktop 26.08
 runtime separately from Flathub when needed; the runtime supplies the `ffmpeg` program used by the
