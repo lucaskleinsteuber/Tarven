@@ -102,6 +102,9 @@ private struct IOSAdminPeopleContent: View {
             "On the new device, choose this server and enter the code, or enter the code that device shows here. Codes last five minutes."
           )
         }
+        if model.capabilities?.supportsDeviceRequests == true {
+          IOSWaitingDevicesSection(requests: model.waitingDevices) { enteringCode = true }
+        }
       }
       Section {
         NavigationLink {
@@ -124,7 +127,18 @@ private struct IOSAdminPeopleContent: View {
     .background(IOSDesign.canvas.ignoresSafeArea())
     .refreshable { await reload() }
     .adminConfirmation($confirmation)
-    .sheet(isPresented: $enteringCode) { IOSDeviceApprovalSheet() }
+    .sheet(isPresented: $enteringCode) {
+      IOSDeviceApprovalSheet(
+        lookUpCode: { [admin] typed in
+          try await admin.run { try await $0.lookupDevicePairing(code: typed) }
+        },
+        decideDevice: { [admin, model] id, approved in
+          try await admin.runChange {
+            _ = try await $0.decideDevicePairing(id: id, approve: approved)
+          }
+          model.waitingDevices.remove(id)
+        })
+    }
     .sheet(isPresented: $creating) {
       NavigationStack { IOSAdminCreateProfileView() }
     }
@@ -137,6 +151,76 @@ private struct IOSAdminPeopleContent: View {
     if access.user.accessMode == "selectedTitles" { parts.append("Chosen titles") }
     if !access.isEnabled { parts.append("Turned off") }
     return parts.joined(separator: " · ")
+  }
+}
+
+/// Devices that asked to be let in and wait for the owner, with the code each one shows.
+private struct IOSWaitingDevicesSection: View {
+  @EnvironmentObject private var model: IOSAppModel
+  @ObservedObject var requests: IOSPendingDeviceRequests
+  let enterCode: () -> Void
+
+  var body: some View {
+    Section {
+      if requests.requests.isEmpty {
+        Text("No device is waiting.").foregroundStyle(.secondary)
+      }
+      ForEach(requests.requests) { request in
+        VStack(alignment: .leading, spacing: 8) {
+          Label {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(request.deviceName)
+              Text(
+                request.code.map { "Shows \(IOSDeviceCodeText.grouped($0))" }
+                  ?? "Type the code it shows to allow it."
+              )
+              .font(.caption).foregroundStyle(.secondary)
+              .accessibilityLabel(
+                request.code.map { "Shows \(IOSDeviceCodeText.spoken($0))" }
+                  ?? "Type the code it shows to allow it.")
+            }
+          } icon: {
+            Image(systemName: request.symbol)
+          }
+          HStack {
+            Button("Deny", role: .destructive) { decide(request, approve: false) }
+            Spacer()
+            if request.code != nil {
+              Button("Allow") { decide(request, approve: true) }.fontWeight(.semibold)
+            } else {
+              Button("Enter Code…", action: enterCode)
+            }
+          }
+          .buttonStyle(.borderless)
+          .frame(minHeight: 44)
+          .disabled(requests.working != nil)
+        }
+      }
+      if let problem = requests.problem {
+        Text(problem).font(.footnote).foregroundStyle(.orange)
+      }
+    } header: {
+      Text("Waiting to Connect")
+    } footer: {
+      Text(
+        "A new device shows a code while it waits. Allow it only if it shows the same code; a request lasts five minutes."
+      )
+    }
+    .task {
+      // Read at once when the page opens; the banner's reading keeps it current.
+      if let client = model.client {
+        await requests.reload { try await client.pendingDevicePairings() }
+      }
+    }
+  }
+
+  private func decide(_ request: IOSPendingDeviceRequest, approve: Bool) {
+    guard let client = model.client else { return }
+    Task {
+      await requests.decide(request, approve: approve) { id, approved in
+        _ = try await client.decideDevicePairing(id: id, approve: approved)
+      }
+    }
   }
 }
 
@@ -204,9 +288,10 @@ private struct IOSPairingCodeRow: View {
 }
 
 /// Enter the code another device shows, check which device it is, then allow or deny it.
-private struct IOSDeviceApprovalSheet: View {
-  @EnvironmentObject private var admin: IOSAdministrationModel
+struct IOSDeviceApprovalSheet: View {
   @Environment(\.dismiss) private var dismiss
+  let lookUpCode: @MainActor @Sendable (String) async throws -> IOSDeviceAuthorizationPreview
+  let decideDevice: @MainActor @Sendable (UUID, Bool) async throws -> Void
   @StateObject private var approval = IOSDeviceApprovalModel()
   @State private var requestTask: Task<Void, Never>?
   @FocusState private var codeFocused: Bool
@@ -246,7 +331,7 @@ private struct IOSDeviceApprovalSheet: View {
             }
           }
         } footer: {
-          Text("The device shows this code when you choose “Connect with a Code”.")
+          Text("The new device shows this code while it waits to be let in.")
         }
         if let preview = approval.preview, approval.done == nil {
           Section("Device") {
@@ -282,9 +367,7 @@ private struct IOSDeviceApprovalSheet: View {
     codeFocused = false
     requestTask?.cancel()
     requestTask = Task {
-      await approval.lookUp { typed in
-        try await admin.run { try await $0.lookupDevicePairing(code: typed) }
-      }
+      await approval.lookUp(using: lookUpCode)
     }
   }
 
@@ -292,11 +375,7 @@ private struct IOSDeviceApprovalSheet: View {
     guard !approval.isWorking, approval.preview != nil, approval.done == nil else { return }
     requestTask?.cancel()
     requestTask = Task {
-      await approval.decide(approve: approve) { id, approved in
-        try await admin.runChange {
-          _ = try await $0.decideDevicePairing(id: id, approve: approved)
-        }
-      }
+      await approval.decide(approve: approve, using: decideDevice)
     }
   }
 }

@@ -12,11 +12,22 @@ its screens are its own:
 `clients/ios` has its own Xcode project with no references into `clients/tvos` or
 `clients/macos`, as `AGENTS.md` requires.
 
-- **Connecting** works exactly like on the Apple TV: the app finds servers with Bonjour or
-  takes an address, shows the server's fingerprint to confirm, and asks for the 8-digit code
-  that the main device shows (*Settings › Profiles and Devices › Create Code* on a Mac or
-  Linux computer, or `tarven pair` on a Linux server). The server's certificate is pinned
-  to that fingerprint.
+- **Connecting** works exactly like on the Apple TV: the first page names a server found with
+  Bonjour ("Tarven found … in your network"), or the app takes an address, and shows the
+  server's fingerprint to confirm. A server with `device-requests-v1` then lets the device ask
+  (`Core/IOSDeviceRequests.swift`): the code shows large, the owner allows it on tarven.local or
+  in another Tarven app, and the credential is stored and acknowledged; an expired request is
+  replaced by a new one. *Enter a Code Instead*, and older servers, take the 8-digit code from
+  *Settings › Profiles and Devices › Add a Device* in another Tarven app or the browser, or
+  `tarven pair` on a server without a screen. The server's certificate is pinned to that
+  fingerprint. A profile without language choices of its own starts with the household's
+  languages (`household-languages-v1`), once.
+- **Owners** see a notice over the library when a device waits to be let in (read every six
+  seconds while the app is in front): its name, the code to compare, Deny and Allow, or Enter
+  Code… when the restarted server no longer knows the code. The waiting devices are also listed
+  in Settings › Profiles and Devices. Settings › Server shows what the server runs on, which
+  speech and translation models suit it, and *Where AI Runs* (the server or a Mac or Linux PC
+  with Tarven, which one, and the server's fallback after a day).
 - **A new server** (`setup-code-v1`) is set up right in the app: the setup code from the server
   computer (`sudo tarven setup --browser`), the owner's name, the Server Password and a viewing
   PIN, as in a browser. *Move from Another Server* takes a whole server in instead, with the old

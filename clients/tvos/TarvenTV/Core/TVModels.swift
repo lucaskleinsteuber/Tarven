@@ -236,6 +236,18 @@ struct TVCapabilities: Codable, Equatable, Sendable {
   var supportsPowerNow: Bool { capabilities?.contains("power-now-v1") == true }
   var supportsServerSpeech: Bool { capabilities?.contains("server-speech-v1") == true }
   var supportsMediaSegments: Bool { capabilities?.contains("media-segments-v2") == true }
+  /// A new device asks to be let in and shows a code; the owner allows it elsewhere.
+  var supportsDeviceRequests: Bool { capabilities?.contains(TVFeature.deviceRequests) == true }
+  /// The household's audio and subtitle languages, the start for a new app.
+  var supportsHouseholdLanguages: Bool {
+    capabilities?.contains(TVFeature.householdLanguages) == true
+  }
+}
+
+/// Server feature names this app reads (`ServerFeatures` in Tarven.Contracts).
+enum TVFeature {
+  static let deviceRequests = "device-requests-v1"
+  static let householdLanguages = "household-languages-v1"
 }
 
 struct TVUser: Codable, Equatable, Sendable {

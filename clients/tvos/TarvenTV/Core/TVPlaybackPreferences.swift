@@ -323,8 +323,22 @@ final class TVPlaybackPreferencesStore {
     } ?? [:]
   }
 
+  /// Set once this profile took the household's languages, so a later connection never
+  /// overwrites a choice made since.
+  func householdLanguagesAdopted(serverID: UUID, profileID: UUID) -> Bool {
+    defaults.bool(forKey: householdKey(serverID: serverID, profileID: profileID))
+  }
+
+  func markHouseholdLanguagesAdopted(serverID: UUID, profileID: UUID) {
+    defaults.set(true, forKey: householdKey(serverID: serverID, profileID: profileID))
+  }
+
   private func key(serverID: UUID, profileID: UUID) -> String {
     "tv.playback.preferences.v1.\(serverID.uuidString).\(profileID.uuidString)"
+  }
+
+  private func householdKey(serverID: UUID, profileID: UUID) -> String {
+    "tv.playback.householdLanguagesAdopted.v1.\(serverID.uuidString).\(profileID.uuidString)"
   }
 
   private func seriesKey(serverID: UUID, profileID: UUID) -> String {

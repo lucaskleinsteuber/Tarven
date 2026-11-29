@@ -72,7 +72,14 @@ struct TVRootView: View {
           stepBar(.connect)
         }
       case .trust: TVServerTrustView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
-      case .pairing: TVPairingView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
+      case .pairing:
+        Group {
+          if let request = model.deviceRequest {
+            TVDeviceRequestView(controller: request)
+          } else {
+            TVPairingView()
+          }
+        }.safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
       case .profiles: TVProfilesView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.profile) }
       case .library:
         TabView(selection: $tab) {
@@ -321,7 +328,10 @@ struct TVServerTrustView: View {
   var body: some View {
     VStack(spacing: 30) {
       Text(model.inspected?.info.name ?? "Tarven Server").font(.largeTitle.bold())
-      Text("Confirm this fingerprint on your Mac or Linux computer.").font(.title3)
+      Text(
+        "Compare it with the fingerprint on the server's setup page (tarven.local in a browser) or in its install output."
+      )
+      .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 1100)
       Text(TVServerIdentity.display(model.inspected?.fingerprint ?? ""))
         .font(.system(size: 23, weight: .medium, design: .monospaced))
         .multilineTextAlignment(.center).frame(maxWidth: 980)
@@ -348,10 +358,12 @@ struct TVPairingView: View {
   var body: some View {
     VStack(spacing: 28) {
       Text("Enter the Code").font(.largeTitle.bold())
-      Text("Your Mac or Linux computer shows the code; you type it here.").font(.title3)
+      Text("Another Tarven app or the browser shows the code; you type it here.").font(.title3)
       VStack(alignment: .leading, spacing: 10) {
-        Text("1. On the computer that runs Tarven, open Settings › Profiles and Devices.")
-        Text("2. Choose Create Code. On a Linux server without screen, run tarven pair.")
+        Text(
+          "1. In another Tarven app or the browser, open Settings › Profiles and Devices › Add a Device."
+        )
+        Text("2. Create a code there. On a server without a screen, run tarven pair.")
         Text("3. Type the 8 digits here. A code works once and for five minutes.")
       }
       .font(.callout).foregroundStyle(.secondary).frame(maxWidth: 1100, alignment: .leading)
@@ -384,6 +396,85 @@ struct TVPairingView: View {
       // A text field does not take the default focus on tvOS; ask for it once the page is shown.
       .task { codeFocused = true }
       .onExitCommand { model.cancelPairing() }
+  }
+}
+
+/// This Apple TV asked to be let in and waits ("device-requests-v1"): the code to compare large,
+/// so nothing is typed with the remote, and a way to type a code made by the owner instead.
+struct TVDeviceRequestView: View {
+  @EnvironmentObject private var model: TVAppModel
+  @ObservedObject var controller: TVDeviceRequestController
+  /// "Enter a Code Instead" takes the focus first; nothing else here needs the remote.
+  @FocusState private var codeInsteadFocused: Bool
+
+  var body: some View {
+    VStack(spacing: 30) {
+      content
+      if let error = model.error { TVErrorText(message: error) }
+      HStack(spacing: 32) {
+        if controller.phase != .approved {
+          Button("Enter a Code Instead") { model.enterCodeInstead() }
+            .buttonStyle(TVButtonStyle())
+            .focused($codeInsteadFocused)
+            .accessibilityIdentifier("device-request-enter-code")
+        }
+        Button("Cancel") { model.cancelPairing() }.buttonStyle(TVButtonStyle())
+      }
+    }
+    .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    .defaultFocus($codeInsteadFocused, true)
+    .onExitCommand { model.cancelPairing() }
+    .accessibilityIdentifier("device-request-waiting")
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    switch controller.phase {
+    case .requesting:
+      ProgressView("Asking \(model.inspected?.info.name ?? "the server")…")
+    case .waiting(let code, _):
+      VStack(spacing: 26) {
+        Text("Allow This Apple TV").font(.largeTitle.bold())
+        Text("Allow this Apple TV on tarven.local or in another Tarven app.").font(.title3)
+        Text(TVDeviceCodeText.grouped(code))
+          .font(.system(size: 120, weight: .bold, design: .monospaced))
+          .minimumScaleFactor(0.5).lineLimit(1)
+          .padding(.vertical, 24).padding(.horizontal, 60)
+          .background(
+            .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+          )
+          .accessibilityLabel("Code \(TVDeviceCodeText.spoken(code))")
+          .accessibilityIdentifier("device-request-code")
+        Text(
+          "Open tarven.local in a browser, or Tarven on another device signed in as the owner. “\(model.deviceName)” asks to connect there; allow it if it shows this code. A new code follows every five minutes."
+        )
+        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .frame(maxWidth: 1100)
+        HStack(spacing: 16) {
+          ProgressView()
+          Text("Waiting for the owner…").font(.callout).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+      }
+    case .approved:
+      ProgressView("Allowed. Opening your library…")
+    case .denied:
+      outcome("The owner didn't allow this Apple TV.", symbol: "hand.raised.fill")
+    case .cancelled:
+      outcome("The request was withdrawn.", symbol: "xmark.circle")
+    case .failed(let message):
+      outcome(message, symbol: "exclamationmark.triangle.fill")
+    }
+  }
+
+  private func outcome(_ text: String, symbol: String) -> some View {
+    VStack(spacing: 26) {
+      Label(text, systemImage: symbol)
+        .font(.title3.weight(.semibold)).foregroundStyle(.orange).multilineTextAlignment(.center)
+      Button("Ask Again") { model.retryDeviceRequest() }
+        .buttonStyle(TVButtonStyle(kind: .primary))
+        .accessibilityIdentifier("device-request-retry")
+    }
   }
 }
 

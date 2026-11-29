@@ -94,6 +94,7 @@ private struct IOSAdminTranslationForm: View {
 
   var body: some View {
     Form {
+      IOSAdminHardwareSection(hardware: translation.hardware, advice: translation.advice)
       Section {
         if translation.service.usesService {
           Text(
@@ -138,10 +139,7 @@ private struct IOSAdminTranslationForm: View {
                 }
               }
             } label: {
-              VStack(alignment: .leading, spacing: 2) {
-                Text("Download \(choice.label) · \(IOSAdminText.bytes(choice.bytes))")
-                Text(choice.description).font(.caption).foregroundStyle(.secondary)
-              }
+              IOSAdminModelChoiceLabel(choice: choice)
             }
           }
         }
@@ -163,6 +161,7 @@ private struct IOSAdminTranslationForm: View {
           }
         }
       }
+      IOSAdminAIPlaceLink()
       IOSAdminServiceSection(
         service: translation.service,
         hint:

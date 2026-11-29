@@ -78,6 +78,13 @@ struct IOSAPIClient: Sendable {
     return value
   }
 
+  /// The household's audio and subtitle languages ("household-languages-v1").
+  func householdLanguages() async throws -> IOSHouseholdLanguages {
+    try await get("/api/v1/household/languages")
+  }
+
+  /// Asks the server to let this device in ("device-requests-v1"); the owner allows it on
+  /// tarven.local or in another Tarven app, comparing the code this device shows.
   func startPairing(deviceName: String) async throws -> IOSPairingStart {
     // A long device name is shortened rather than refused; the server allows 128 characters.
     let name = String(deviceName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(128))

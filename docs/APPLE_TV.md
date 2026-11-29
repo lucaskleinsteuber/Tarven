@@ -40,12 +40,17 @@ third installs it. Reinstalling later replaces only the app; its server connecti
 
 ## 3. Connect to your server
 
-1. Open **Tarven** on the Apple TV. It lists the servers it finds at home; choose yours, or type
-   its address.
-2. Check that the **fingerprint** matches the one on the server computer.
-3. On the server's Mac or Linux app choose **Settings › Profiles and Devices › Create Code**
-   (on a Linux server: `tarven pair`) and type the 8-digit code on the Apple TV.
-4. Choose your profile and enter its PIN.
+1. Open **Tarven** on the Apple TV. Its first page names the server it finds at home ("Tarven
+   found … in your network"); choose Connect, or type its address.
+2. Check that the **fingerprint** matches the one on the server's setup page (tarven.local in a
+   browser) or in its install output.
+3. The Apple TV shows a code large and waits. Open tarven.local in a browser, or Tarven on
+   another device signed in as the owner: "Apple TV wants to connect" appears there; allow it if
+   it shows the same code. A new code follows every five minutes. **Enter a Code Instead** (and
+   servers older than this) takes the 8-digit code from **Settings › Profiles and Devices › Add a
+   Device** in another Tarven app or the browser, or `tarven pair` on a server without a screen.
+4. Choose your profile and enter its PIN. A profile that never chose languages here starts with
+   the household's audio and subtitles.
 
 **Start with This Profile** under the PIN (or press and hold a profile) makes this Apple TV open
 that profile by itself: it starts at its PIN, with **Choose Another Profile** beneath it. A profile

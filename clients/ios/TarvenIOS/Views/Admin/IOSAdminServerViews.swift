@@ -133,6 +133,15 @@ private struct IOSAdminServerContent: View {
             IOSAdminToggleLabel("Translation", "Translates subtitles into another language.")
           }
         }
+        if model.capabilities?.supportsAIHelper == true {
+          NavigationLink {
+            IOSAdminAIPlaceView()
+          } label: {
+            IOSAdminToggleLabel(
+              "Where AI Runs", "Speech recognition and translation here or on a Mac or Linux PC.")
+          }
+          .accessibilityIdentifier("admin-ai-place")
+        }
         if model.supportsFileChecks {
           NavigationLink {
             IOSAdminFileWatchView()
@@ -722,6 +731,7 @@ private struct IOSAdminSpeechForm: View {
 
   var body: some View {
     Form {
+      IOSAdminHardwareSection(hardware: speech.hardware, advice: speech.advice)
       if speech.service?.usesService == true {
         Section {
           Text(
@@ -769,10 +779,7 @@ private struct IOSAdminSpeechForm: View {
                   }
                 }
               } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                  Text("Download \(choice.label) · \(IOSAdminText.bytes(choice.bytes))")
-                  Text(choice.description).font(.caption).foregroundStyle(.secondary)
-                }
+                IOSAdminModelChoiceLabel(choice: choice)
               }
             }
           }
@@ -807,6 +814,7 @@ private struct IOSAdminSpeechForm: View {
           }
         }
       }
+      IOSAdminAIPlaceLink()
       if let service = speech.service {
         IOSAdminServiceSection(
           service: service,

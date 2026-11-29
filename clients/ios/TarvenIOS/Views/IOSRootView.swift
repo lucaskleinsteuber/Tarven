@@ -77,12 +77,21 @@ struct IOSRootView: View {
           stepBar(.connect)
         }
       case .trust: IOSServerTrustView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
-      case .pairing: IOSPairingView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
+      case .pairing:
+        Group {
+          if let request = model.deviceRequest {
+            IOSDeviceRequestView(controller: request)
+          } else {
+            IOSPairingView()
+          }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { stepBar(.approve) }
       case .setup: IOSServerSetupView()
       case .profiles: IOSProfilesView().safeAreaInset(edge: .top, spacing: 0) { stepBar(.profile) }
       case .library:
         VStack(spacing: 0) {
           IOSSecurityAlertBanner(center: securityAlerts)
+          IOSDeviceRequestBanner(requests: model.waitingDevices)
           TabView(selection: $tab) {
             NavigationStack { IOSHomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
               .tag(
@@ -121,6 +130,20 @@ struct IOSRootView: View {
               securityAlerts.start(model: model)
             } else {
               securityAlerts.stop()
+            }
+          }
+          .task(id: "devices-\(model.session?.sessionId.uuidString ?? "")-\(scenePhase)") {
+            // The owner sees devices waiting to be let in, read every few seconds in front.
+            guard
+              IOSDeviceRequestNotice.shouldPoll(
+                capabilities: model.capabilities, role: model.session?.user.role,
+                active: scenePhase == .active)
+            else { return }
+            while !Task.isCancelled {
+              if let client = model.client {
+                await model.waitingDevices.reload { try await client.pendingDevicePairings() }
+              }
+              do { try await Task.sleep(for: IOSPendingDeviceRequests.interval) } catch { return }
             }
           }
           .onDisappear { securityAlerts.stop() }
@@ -228,7 +251,7 @@ struct IOSConnectionView: View {
         Section {
           TextField(
             "Server Address", text: $address,
-            prompt: Text(verbatim: "https://192.168.1.20:8443").foregroundStyle(.secondary)
+            prompt: Text(verbatim: "tarven.local or 192.168.1.20").foregroundStyle(.secondary)
           )
           .textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never)
           .autocorrectionDisabled().submitLabel(.go)
@@ -244,7 +267,9 @@ struct IOSConnectionView: View {
               Text("Connecting…")
             }
           } else {
-            Text("The address Tarven shows on your Mac or Linux computer under Settings › Server.")
+            Text(
+              "Usually tarven.local. The server also shows its address on its setup page and in its install output."
+            )
           }
         }
       }
@@ -392,8 +417,10 @@ struct IOSServerTrustView: View {
             .multilineTextAlignment(.center)
         }
         VStack(spacing: 10) {
-          Text("Check that Tarven on your Mac or Linux computer shows the same fingerprint.")
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          Text(
+            "Compare it with the fingerprint on the server's setup page (tarven.local in a browser) or in its install output."
+          )
+          .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
           Text(IOSServerIdentity.display(model.inspected?.fingerprint ?? ""))
             .font(.system(.footnote, design: .monospaced, weight: .medium))
             .multilineTextAlignment(.center).textSelection(.enabled)
@@ -433,16 +460,18 @@ struct IOSPairingView: View {
         VStack(spacing: 6) {
           Text("Enter the Code").font(.title.bold())
             .multilineTextAlignment(.center)
-          Text("Your Mac or Linux computer shows the code; you type it here.")
+          Text("Another Tarven app or the browser shows the code; you type it here.")
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         VStack(alignment: .leading, spacing: 6) {
           IOSPairingStep(
             number: 1,
-            text: "On the computer that runs Tarven, open Settings › Profiles and Devices.")
+            text:
+              "In another Tarven app or the browser, open Settings › Profiles and Devices › Add a Device."
+          )
           IOSPairingStep(
             number: 2,
-            text: "Click Create Code. On a Linux server without a screen, run tarven pair.")
+            text: "Create a code there. On a server without a screen, run tarven pair.")
           IOSPairingStep(
             number: 3, text: "Type the 8 digits below. A code works once and for five minutes.")
         }

@@ -29,6 +29,9 @@ final class TVAppModel: ObservableObject {
   }
   @Published private(set) var inspected: TVInspectedServer?
   @Published private(set) var pairing: TVPairingStart?
+  /// This Apple TV asked to be let in and waits for the owner ("device-requests-v1"); nil shows
+  /// the code entry instead.
+  @Published private(set) var deviceRequest: TVDeviceRequestController?
   @Published private(set) var profiles: [TVWatchingProfile] = []
   @Published private(set) var isBusy = false
   @Published private(set) var error: String?
@@ -324,15 +327,60 @@ final class TVAppModel: ObservableObject {
     startDiscovery()
   }
 
-  /// After the server's fingerprint is trusted: asks for the 8-digit code that the main device
-  /// (Tarven on a Mac, the Linux app, or `tarven pair` on a Linux server) shows. Every
-  /// device pairs this way, so nobody has to work out which side shows the code.
+  /// After the server's fingerprint is trusted. A server that lists waiting devices
+  /// ("device-requests-v1") gets a request with a code shown large, which the owner allows on
+  /// tarven.local or in another Tarven app, so nothing is typed with the remote. Older servers ask
+  /// for the 8-digit code made there.
   func beginPairing() {
-    guard !isBusy, inspected != nil else { return }
+    guard !isBusy, let inspected else { return }
     retireWork()
     error = nil
     pairing = nil
+    deviceRequest = nil
     phase = .pairing
+    if capabilities?.supportsDeviceRequests == true { startDeviceRequest(inspected) }
+  }
+
+  /// Asks the server to let this Apple TV in and waits, with a new code every five minutes.
+  private func startDeviceRequest(_ inspected: TVInspectedServer) {
+    let controller = TVDeviceRequestController(
+      transport: TVPinnedDeviceRequests(client: makeClient(inspected: inspected)),
+      deviceName: deviceName)
+    deviceRequest = controller
+    let run = generation
+    task = Task { [weak self] in
+      await controller.run { [weak self] authentication in
+        guard let self, self.current(run) else { throw CancellationError() }
+        let paired = try inspected.connection(authentication: authentication)
+        TVWakeOnLan.remember(
+          serverID: inspected.info.serverId, info: inspected.info,
+          hosts: [inspected.baseURL.host].compactMap { $0 })
+        try self.saveCredentials(paired)
+        self.connection = paired
+      }
+      guard let self, self.current(run), controller.phase == .approved else { return }
+      self.isBusy = true
+      defer { self.finish(run) }
+      do { try await self.loadProfiles(run: run) } catch { self.show(error, run: run) }
+      if self.current(run) { self.deviceRequest = nil }
+    }
+  }
+
+  /// "Ask Again" after the owner said no or the request failed.
+  func retryDeviceRequest() {
+    guard !isBusy, let inspected, phase == .pairing else { return }
+    retireWork()
+    error = nil
+    startDeviceRequest(inspected)
+  }
+
+  /// "Enter a Code Instead": the request is withdrawn and the code entry shows.
+  func enterCodeInstead() {
+    guard phase == .pairing, let request = deviceRequest else { return }
+    retireWork()
+    deviceRequest = nil
+    error = nil
+    Task { await request.cancel() }
   }
 
   /// Pairs this Apple TV with the code from the main device.
@@ -340,7 +388,7 @@ final class TVAppModel: ObservableObject {
     guard !isBusy, let inspected else { return }
     let digits = code.filter(\.isNumber)
     guard digits.count == 8 else {
-      error = "Enter the 8-digit code shown on your Mac or Linux computer."
+      error = "Enter the 8-digit code from another Tarven app or the browser."
       return
     }
     let run = beginWork()
@@ -364,6 +412,8 @@ final class TVAppModel: ObservableObject {
   func cancelPairing() {
     let pending = pairing
     let server = inspected
+    let request = deviceRequest
+    deviceRequest = nil
     let unclaimed: TVStoredConnection?
     if let pending, let saved = connection, saved.pendingAcknowledgement?.id == pending.id {
       unclaimed = saved
@@ -383,6 +433,7 @@ final class TVAppModel: ObservableObject {
       // The receipt may have committed even when its response was lost. A
       // credential saved before acknowledgement lets cancellation revoke it.
       if let unclaimed { try? await makeClient(connection: unclaimed).disconnectDevice() }
+      await request?.cancel()
       if let pending, let server {
         _ = try? await makeClient(inspected: server).cancelPairing(
           id: pending.id, secret: pending.secret)
@@ -418,6 +469,7 @@ final class TVAppModel: ObservableObject {
         phase = .library
         browser.stop()
         activateProgress(connection: connection, session: opened)
+        adoptHouseholdLanguages(connection: connection, session: opened)
         expiry?.cancel()
         expiry = Task { [weak self] in
           do { try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow))) } catch {
@@ -430,6 +482,21 @@ final class TVAppModel: ObservableObject {
           await self.switchProfile()
         }
       } catch { show(error, run: run) }
+    }
+  }
+
+  /// A profile without language choices of its own on this Apple TV starts with the household's
+  /// ("household-languages-v1"), once.
+  private func adoptHouseholdLanguages(connection: TVStoredConnection, session: TVProfileSession) {
+    let store = environment.preferences
+    guard capabilities?.supportsHouseholdLanguages == true,
+      store.takesHouseholdLanguages(serverID: connection.serverID, profileID: session.user.id)
+    else { return }
+    let client = makeClient(connection: connection, session: session)
+    Task {
+      guard let languages = try? await client.householdLanguages() else { return }
+      store.adoptHouseholdLanguages(
+        languages, serverID: connection.serverID, profileID: session.user.id)
     }
   }
 

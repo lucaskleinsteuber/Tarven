@@ -259,6 +259,7 @@ extension Notification.Name {
 struct TVSetupIntroductionView: View {
   enum Page { case welcome, howItWorks, server, noServer }
 
+  @EnvironmentObject private var model: TVAppModel
   @ObservedObject var guide: TVSetupGuide
   var replay = false
   var closed: (() -> Void)? = nil
@@ -304,14 +305,9 @@ struct TVSetupIntroductionView: View {
         "Welcome to Tarven",
         "Your movies and shows from your own server, on this Apple TV. New here? A few steps set everything up."
       )
-      HStack(spacing: 30) {
-        Button("Connect to My Server") { guide.start() }
-          .focused($primaryFocused)
-          .accessibilityIdentifier("setup-connect")
-        Button("I'm New to Tarven") { page = .howItWorks }
-          .accessibilityIdentifier("setup-show-me-around")
+      TVWelcomeActions(browser: model.browser, guide: guide, primaryFocused: $primaryFocused) {
+        page = .howItWorks
       }
-      .buttonStyle(TVButtonStyle())
     }
   }
 
@@ -398,6 +394,70 @@ struct TVSetupIntroductionView: View {
     }
     .frame(width: 380)
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// The first page's buttons: a server found on this network with Connect ("Tarven found
+/// “Living Room” in your network"), the connection screen, and the guide for new people. A found
+/// server's Connect takes the focus, so one press of the remote starts connecting.
+private struct TVWelcomeActions: View {
+  @EnvironmentObject private var model: TVAppModel
+  @ObservedObject var browser: TVBonjourBrowser
+  @ObservedObject var guide: TVSetupGuide
+  var primaryFocused: FocusState<Bool>.Binding
+  let showAround: () -> Void
+
+  var body: some View {
+    let found = TVFoundServers(browser.servers)
+    VStack(spacing: 40) {
+      if let headline = found.headline {
+        VStack(spacing: 24) {
+          Label(headline, systemImage: "server.rack")
+            .font(.system(size: 30, weight: .semibold)).multilineTextAlignment(.center)
+          HStack(spacing: 30) {
+            ForEach(Array(found.servers.enumerated()), id: \.element.id) { position, server in
+              Button(found.servers.count == 1 ? "Connect" : "Connect to \(server.name)") {
+                // The guided connection starts with this server: its fingerprint comes next.
+                guide.start()
+                model.inspect(address: server.baseURL.absoluteString)
+              }
+              .buttonStyle(TVButtonStyle(kind: .primary))
+              .modifier(TVPrimaryFocus(active: position == 0, focus: primaryFocused))
+              .disabled(model.isBusy)
+              .accessibilityIdentifier("setup-found-server")
+            }
+          }
+        }
+        .padding(36)
+        .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .focusSection()
+        .accessibilityIdentifier("setup-found-servers")
+      }
+      HStack(spacing: 30) {
+        Button(found.otherServerTitle) { guide.start() }
+          .modifier(TVPrimaryFocus(active: found == .none, focus: primaryFocused))
+          .accessibilityIdentifier("setup-connect")
+        Button("I'm New to Tarven", action: showAround)
+          .accessibilityIdentifier("setup-show-me-around")
+      }
+      .buttonStyle(TVButtonStyle())
+      .focusSection()
+    }
+    .onChange(of: found.servers.first?.id) { before, first in
+      // A server found while the page shows: its Connect takes the focus.
+      guard before == nil, first != nil else { return }
+      Task { @MainActor in primaryFocused.wrappedValue = true }
+    }
+  }
+}
+
+/// The page's main button takes the focus first; only one button may carry it.
+private struct TVPrimaryFocus: ViewModifier {
+  let active: Bool
+  var focus: FocusState<Bool>.Binding
+
+  func body(content: Content) -> some View {
+    if active { content.focused(focus) } else { content }
   }
 }
 

@@ -249,6 +249,24 @@ struct IOSCapabilities: Codable, Equatable, Sendable {
   /// The server writes subtitles from speech and syncs them to it (whisper.cpp).
   var supportsServerSpeech: Bool { capabilities?.contains("server-speech-v1") == true }
   var supportsTranslation: Bool { capabilities?.contains("subtitle-translation-v1") == true }
+  /// A new device asks to be let in and shows a code; the owner allows it elsewhere.
+  var supportsDeviceRequests: Bool { capabilities?.contains(IOSFeature.deviceRequests) == true }
+  /// The household's audio and subtitle languages, the start for a new app.
+  var supportsHouseholdLanguages: Bool {
+    capabilities?.contains(IOSFeature.householdLanguages) == true
+  }
+  /// What the server runs on, and how well each AI model suits it.
+  var supportsServerHardware: Bool { capabilities?.contains(IOSFeature.serverHardware) == true }
+  /// Speech recognition and translation can run on a Mac or Linux PC with Tarven.
+  var supportsAIHelper: Bool { capabilities?.contains(IOSFeature.aiHelper) == true }
+}
+
+/// Server feature names this app reads (`ServerFeatures` in Tarven.Contracts).
+enum IOSFeature {
+  static let deviceRequests = "device-requests-v1"
+  static let householdLanguages = "household-languages-v1"
+  static let serverHardware = "server-hardware-v1"
+  static let aiHelper = "ai-helper-v1"
 }
 
 struct IOSUser: Codable, Equatable, Sendable {

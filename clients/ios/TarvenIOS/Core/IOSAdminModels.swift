@@ -969,6 +969,10 @@ struct IOSSpeechModelChoice: Codable, Identifiable, Equatable, Sendable {
   let label: String
   let bytes: Int64
   let description: String
+  /// With "server-hardware-v1": "recommended", "fits" or "tooBig" on this server.
+  var fit: String? = nil
+  /// With "server-hardware-v1": a rough time per episode, such as "About 10 minutes per episode".
+  var estimate: String? = nil
   var id: String { name }
 }
 
@@ -999,6 +1003,9 @@ struct IOSServerSpeech: Codable, Equatable, Sendable {
   let jobs: [IOSServerSpeechJob]
   /// With "speech-own-model-v1": the owner's own speech service.
   var service: IOSAIServiceSettings? = nil
+  /// With "server-hardware-v1": what the server runs on, and a hint when it is slow for this.
+  var hardware: IOSServerHardware? = nil
+  var advice: String? = nil
 }
 
 /// The owner's own OpenAI-compatible service in the home network; the key never leaves the server.
@@ -1069,6 +1076,9 @@ struct IOSServerTranslation: Codable, Equatable, Sendable {
   let service: IOSAIServiceSettings
   let ready: Bool
   let jobs: [IOSTranslationJob]
+  /// With "server-hardware-v1": what the server runs on, and a hint when it is slow for this.
+  var hardware: IOSServerHardware? = nil
+  var advice: String? = nil
 }
 
 struct IOSMediaTranslationInfo: Codable, Equatable, Sendable {

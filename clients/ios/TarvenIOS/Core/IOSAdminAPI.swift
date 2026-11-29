@@ -266,6 +266,13 @@ extension IOSAPIClient {
     try await admin("/api/v1/server/translation/service", method: "PUT", json: request)
   }
 
+  // MARK: Where AI runs ("ai-helper-v1")
+
+  func aiPlaces() async throws -> IOSAIPlaceSettings { try await admin("/api/v1/server/ai") }
+  func saveAIPlaces(_ request: IOSUpdateAIPlaceRequest) async throws -> IOSAIPlaceSettings {
+    try await admin("/api/v1/server/ai", method: "PUT", json: request)
+  }
+
   // MARK: Profiles
 
   func serverUsers() async throws -> [IOSUserAccessSummary] {
@@ -339,6 +346,10 @@ extension IOSAPIClient {
       throw IOSCoreError.identityMismatch
     }
     return preview
+  }
+  /// The devices waiting to be let in ("device-requests-v1"), for the owner.
+  func pendingDevicePairings() async throws -> [IOSPendingDeviceRequest] {
+    try await admin("/api/v1/server/device-pairings")
   }
   func decideDevicePairing(id: UUID, approve: Bool) async throws -> IOSDeviceAuthorizationPreview {
     let preview: IOSDeviceAuthorizationPreview = try await admin(

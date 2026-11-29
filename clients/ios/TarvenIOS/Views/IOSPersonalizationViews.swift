@@ -462,14 +462,7 @@ struct IOSSetupIntroductionView: View {
         "Welcome to Tarven",
         "Your movies and shows from your own server, on this iPhone or iPad. New here? A few steps set everything up."
       )
-      VStack(spacing: 12) {
-        Button("Connect to My Server") { guide.start() }
-          .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
-          .accessibilityIdentifier("setup-connect")
-        Button("I'm New to Tarven") { page = .howItWorks }
-          .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
-          .accessibilityIdentifier("setup-show-me-around")
-      }
+      IOSWelcomeActions(browser: model.browser, guide: guide) { page = .howItWorks }
     }
   }
 
@@ -569,6 +562,52 @@ struct IOSSetupIntroductionView: View {
       Spacer(minLength: 0)
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// The first page's buttons: a server found on this network with Connect ("Tarven found
+/// “Living Room” in your network"), the connection screen, and the guide for new people.
+private struct IOSWelcomeActions: View {
+  @EnvironmentObject private var model: IOSAppModel
+  @ObservedObject var browser: IOSBonjourBrowser
+  @ObservedObject var guide: IOSSetupGuide
+  let showAround: () -> Void
+
+  var body: some View {
+    let found = IOSFoundServers(browser.servers)
+    VStack(spacing: 20) {
+      if let headline = found.headline {
+        VStack(spacing: 14) {
+          Label(headline, systemImage: "server.rack")
+            .font(.headline).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+          ForEach(found.servers) { server in
+            Button(found.servers.count == 1 ? "Connect" : "Connect to \(server.name)") {
+              // The guided connection starts with this server: its fingerprint comes next.
+              guide.start()
+              model.inspect(address: server.baseURL.absoluteString)
+            }
+            .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
+            .disabled(model.isBusy)
+            .accessibilityIdentifier("setup-found-server")
+          }
+        }
+        .padding(18)
+        .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("setup-found-servers")
+      }
+      VStack(spacing: 12) {
+        Button(found.otherServerTitle) { guide.start() }
+          .buttonStyle(
+            IOSButtonStyle(kind: found == .none ? .primary : .secondary, fullWidth: true)
+          )
+          .accessibilityIdentifier("setup-connect")
+        Button("I'm New to Tarven", action: showAround)
+          .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
+          .accessibilityIdentifier("setup-show-me-around")
+      }
+    }
   }
 }
 
