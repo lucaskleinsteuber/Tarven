@@ -3,7 +3,23 @@ namespace Tarven.Contracts;
 /// <summary>A speech model the server can download for its recognizer (whisper.cpp).</summary>
 /// <param name="Name">"base", "small", "medium", "large-v3-turbo-q5_0", a translation model, or "own".</param>
 /// <param name="Bytes">Its size on disk once downloaded.</param>
-public sealed record SpeechModelChoice(string Name, string Label, long Bytes, string Description);
+/// <param name="Fit">With "server-hardware-v1": "recommended" (the best this machine does well),
+/// "fits" or "tooBig" (needs more memory than it has); null on older servers.</param>
+/// <param name="Estimate">With "server-hardware-v1": a rough time per episode on this machine, such
+/// as "About 10 minutes per episode"; an estimate from its processor, not a measurement.</param>
+public sealed record SpeechModelChoice(string Name, string Label, long Bytes, string Description,
+    string? Fit = null, string? Estimate = null);
+
+/// <summary>
+/// What the server runs on, for choosing a model and where AI work runs ("server-hardware-v1").
+/// Only shown to the owner.
+/// </summary>
+/// <param name="Machine">"macApp" or "linuxApp" (a Mac or Linux PC hosting Tarven in its app),
+/// "linuxServer" (the Linux package), "docker" or "server".</param>
+/// <param name="MemoryBytes">The memory the server may use (a container's limit in Docker).</param>
+/// <param name="Acceleration">"metal" when the models run on an Apple graphics chip, else "cpu".</param>
+/// <param name="Summary">For showing, such as "Home server · 4 cores · 8 GB · processor only".</param>
+public sealed record ServerHardwareInfo(string Machine, int Cores, long MemoryBytes, string Acceleration, string Summary);
 
 /// <summary>The model download in progress.</summary>
 public sealed record SpeechModelDownload(string Name, long ReceivedBytes, long TotalBytes);
@@ -24,7 +40,9 @@ public sealed record ServerSpeechSettings(
     IReadOnlyList<SpeechModelChoice> Models,
     IReadOnlyList<SpeechJobStatus> Jobs,
     AiServiceSettings? Service = null,
-    bool Ready = false);
+    bool Ready = false,
+    ServerHardwareInfo? Hardware = null,
+    string? Advice = null);
 
 /// <param name="Address">With "speech-own-model-v1": the owner's own whisper.cpp model file to download instead.</param>
 public sealed record DownloadSpeechModelRequest(string Name, string? Address = null);

@@ -21,6 +21,11 @@ public sealed class AiServiceSettingsStore(ServerRuntimeOptions runtime)
     public const string Translation = "translation";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly object gate = new();
+    private ServerHardwareInfo? hardware;
+
+    /// <summary>What this server runs on ("server-hardware-v1"); read once.</summary>
+    public ServerHardwareInfo Hardware => hardware ??= ServerHardware.Describe(runtime);
+
     private string SettingsPath => Path.Combine(runtime.DataDirectory, "ai-services.json");
     private string KeyPath(string engine) => Path.Combine(runtime.DataDirectory, "Secrets", $"{engine}-service-key");
 

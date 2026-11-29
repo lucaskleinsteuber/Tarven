@@ -11,8 +11,14 @@ public static class ServerFeatures
         "catalog-pages-500-v1", PreviewStreams, WebApp, ProfilePersonalization, AgeLimits,
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
-        SubtitleTranslation, SpeechOwnModel, DeviceRequests,
+        SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware,
     });
+
+    /// <summary>
+    /// The owner sees what the server runs on and which speech and translation models suit it
+    /// ("server-hardware-v1"): Hardware, Advice, and each model's Fit and Estimate.
+    /// </summary>
+    public const string ServerHardware = "server-hardware-v1";
 
     /// <summary>
     /// Devices waiting to be let in are listed for the owner ("device-requests-v1"):

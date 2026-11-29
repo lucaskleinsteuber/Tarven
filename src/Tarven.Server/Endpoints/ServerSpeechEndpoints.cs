@@ -92,7 +92,9 @@ public static class ServerSpeechEndpoints
     private static ServerSpeechSettings Settings(SpeechJobService jobs, SpeechModelStore models, AiServiceSettingsStore settings)
     {
         var current = models.Current;
+        var hardware = settings.Hardware;
         return new ServerSpeechSettings(jobs.Available, current?.Name, current?.Bytes ?? 0, models.Download, models.DownloadError,
-            SpeechModelStore.Choices, jobs.Jobs, settings.Load(AiServiceSettingsStore.Speech).Public, jobs.ModelReady && jobs.Available);
+            AiModelAdvice.Annotate(SpeechModelStore.Choices, hardware), jobs.Jobs, settings.Load(AiServiceSettingsStore.Speech).Public,
+            jobs.ModelReady && jobs.Available, hardware, AiModelAdvice.Advice(SpeechModelStore.Choices, hardware, "subtitles from speech"));
     }
 }

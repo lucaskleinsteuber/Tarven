@@ -26,6 +26,9 @@ public sealed record UpdateAiServiceRequest(AiEngineMode Mode, string? Address, 
 /// <param name="Available">Whether llama.cpp is installed beside the server.</param>
 /// <param name="Model">The downloaded model's name ("own" for a model from the owner's address), or null.</param>
 /// <param name="Ready">Whether a translation can start now.</param>
+/// <param name="Hardware">With "server-hardware-v1": what the server runs on.</param>
+/// <param name="Advice">With "server-hardware-v1": a hint when this machine is slow for it, such as
+/// suggesting a Mac or Linux PC with Tarven; null when it does well.</param>
 public sealed record ServerTranslationSettings(
     bool Available,
     string? Model,
@@ -35,7 +38,9 @@ public sealed record ServerTranslationSettings(
     IReadOnlyList<SpeechModelChoice> Models,
     AiServiceSettings Service,
     bool Ready,
-    IReadOnlyList<TranslationJobStatus> Jobs);
+    IReadOnlyList<TranslationJobStatus> Jobs,
+    ServerHardwareInfo? Hardware = null,
+    string? Advice = null);
 
 /// <summary>A built-in model by <paramref name="Name"/>, or the owner's own model file from <paramref name="Address"/>.</summary>
 public sealed record DownloadModelRequest(string? Name, string? Address = null);

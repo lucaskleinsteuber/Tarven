@@ -88,7 +88,9 @@ public static class ServerTranslationEndpoints
     private static ServerTranslationSettings Settings(SubtitleTranslationService jobs, TranslationModelStore models, AiServiceSettingsStore settings)
     {
         var current = models.Current;
+        var hardware = settings.Hardware;
         return new ServerTranslationSettings(jobs.Available, current?.Name, current?.Bytes ?? 0, models.Download, models.DownloadError,
-            TranslationModelStore.Choices, settings.Load(AiServiceSettingsStore.Translation).Public, jobs.Ready, jobs.Jobs);
+            AiModelAdvice.Annotate(TranslationModelStore.Choices, hardware), settings.Load(AiServiceSettingsStore.Translation).Public,
+            jobs.Ready, jobs.Jobs, hardware, AiModelAdvice.Advice(TranslationModelStore.Choices, hardware, "translating subtitles"));
     }
 }

@@ -44,11 +44,19 @@ public sealed partial class LlamaServerHost(ILogger<LlamaServerHost> logger, Ser
         return [];
     }
 
-    public static IReadOnlyList<string> Arguments(string modelPath, int port, int threads) =>
+    /// <summary>
+    /// The model goes on Apple's graphics chip when the Mac build has Metal (Apple Silicon), which is
+    /// several times faster; everywhere else the processor runs it.
+    /// </summary>
+    public static IReadOnlyList<string> Arguments(string modelPath, int port, int threads, bool graphicsChip = false) =>
     [
         "-m", modelPath, "--host", "127.0.0.1", "--port", port.ToString(CultureInfo.InvariantCulture),
         "-c", "8192", "-np", "1", "-t", threads.ToString(CultureInfo.InvariantCulture), "--no-webui",
+        "-ngl", graphicsChip ? "99" : "0",
     ];
+
+    private static bool GraphicsChip => OperatingSystem.IsMacOS() && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture
+        == System.Runtime.InteropServices.Architecture.Arm64;
 
     public async Task<IRunningEngine> StartAsync(string modelPath, CancellationToken cancellationToken)
     {
@@ -62,7 +70,7 @@ public sealed partial class LlamaServerHost(ILogger<LlamaServerHost> logger, Ser
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (var argument in Arguments(modelPath, port, Math.Clamp(Environment.ProcessorCount - 1, 1, 8))) start.ArgumentList.Add(argument);
+        foreach (var argument in Arguments(modelPath, port, Math.Clamp(Environment.ProcessorCount - 1, 1, 8), GraphicsChip)) start.ArgumentList.Add(argument);
         if (!OperatingSystem.IsWindows())
         {
             start.Environment.Clear();
