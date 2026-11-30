@@ -12,6 +12,11 @@ data_dir=/var/lib/tarven
 unit=/etc/systemd/system/tarven.service
 command_path=/usr/local/bin/tarven
 lan_port=43111
+# A port chosen in an app (Settings › Network) is kept here by tarven network-firewall.
+if [ -f /etc/tarven/lan-port ] && [ ! -L /etc/tarven/lan-port ]; then
+  chosen_port=$(head -c 6 /etc/tarven/lan-port | tr -cd '0-9')
+  if [ -n "$chosen_port" ] && [ "$chosen_port" -ge 1024 ] && [ "$chosen_port" -le 65535 ]; then lan_port=$chosen_port; fi
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Run the installer with sudo: sudo $0 $*" >&2
@@ -90,9 +95,9 @@ if [ "${1:-}" = --uninstall ]; then
   remove_data=false
   [ "${2:-}" = --remove-data ] && remove_data=true
   systemctl disable --now tarven tarven-autosleep.timer tarven-start.socket tarven-update-request.path \
-    tarven-update-check.timer tarven-power-request.path tarven-http.socket 2>/dev/null || true
+    tarven-update-check.timer tarven-power-request.path tarven-network-request.path tarven-http.socket 2>/dev/null || true
   systemctl stop tarven-autosleep.service tarven-update-request.service tarven-update-check.service \
-    tarven-power-request.service tarven-start.service tarven-http.service 2>/dev/null || true
+    tarven-power-request.service tarven-network-request.service tarven-start.service tarven-http.service 2>/dev/null || true
   systemctl disable tarven-wake-on-lan.service 2>/dev/null || true
   rm -f "$unit" "$command_path" /usr/local/bin/aurelia /etc/tarven-autosleep.conf /etc/systemd/system/tarven-autosleep.service \
     /etc/systemd/system/tarven-autosleep.timer /etc/systemd/system/tarven-wake-on-lan.service \
@@ -100,8 +105,9 @@ if [ "${1:-}" = --uninstall ]; then
     /etc/systemd/system/tarven-update-request.path /etc/systemd/system/tarven-update-request.service \
     /etc/systemd/system/tarven-update-check.timer /etc/systemd/system/tarven-update-check.service \
     /etc/systemd/system/tarven-power-request.path /etc/systemd/system/tarven-power-request.service \
+    /etc/systemd/system/tarven-network-request.path /etc/systemd/system/tarven-network-request.service \
     /etc/systemd/system/tarven-http.socket /etc/systemd/system/tarven-http.service \
-    /etc/tarven/github-token /etc/tarven/update-channel /etc/tarven/test-update-source
+    /etc/tarven/github-token /etc/tarven/update-channel /etc/tarven/test-update-source /etc/tarven/lan-port
   rmdir /etc/tarven 2>/dev/null || true
   systemctl daemon-reload
   if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
@@ -257,7 +263,8 @@ rm -f "$install_root/aurelia-autosleep" "$install_root/aurelia-sleep-settings" "
 for sleep_unit in tarven-autosleep.service tarven-autosleep.timer tarven-wake-on-lan.service \
   tarven-start.socket tarven-start.service tarven-update-request.path tarven-update-request.service \
   tarven-update-check.timer tarven-update-check.service tarven-power-request.path \
-  tarven-power-request.service tarven-http.socket tarven-http.service; do
+  tarven-power-request.service tarven-network-request.path tarven-network-request.service \
+  tarven-http.socket tarven-http.service; do
   install -m 0644 "$package_root/$sleep_unit" "/etc/systemd/system/$sleep_unit"
 done
 chown -R root:root "$install_root/notices" "$install_root/VERSION" "$install_root/install.sh"
@@ -323,6 +330,8 @@ systemctl enable --now tarven-autosleep.timer >/dev/null
 systemctl enable --now tarven-update-request.path tarven-update-check.timer >/dev/null 2>&1
 # An app, Home Assistant or Siri can ask to sleep, turn off or stop now.
 systemctl enable --now tarven-power-request.path >/dev/null 2>&1
+# A new port or home network access chosen in an app opens or closes the port in ufw.
+systemctl enable --now tarven-network-request.path >/dev/null 2>&1
 address_page
 firewall
 

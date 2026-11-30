@@ -77,8 +77,11 @@ public static class MetadataPresentation
     /// <summary>The most crew a title's page lists, the key jobs first.</summary>
     public const int ShownCrew = 12;
 
+    /// <summary>Where TMDB's crew starts counting in <c>SortOrder</c>, after the cast.</summary>
+    public const int CrewOrderStart = 100_000;
+
     // The crew a page names, in this order; the rest (hundreds for a long series) stays in the editor.
-    private static readonly string[] KeyJobs =
+    internal static readonly string[] KeyJobs =
     [
         "Creator", "Director", "Screenplay", "Writer", "Novel", "Story", "Original Music Composer",
         "Director of Photography", "Producer", "Executive Producer",

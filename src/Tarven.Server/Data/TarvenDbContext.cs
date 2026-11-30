@@ -84,6 +84,7 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
     public DbSet<UserFavorite> UserFavorites => Set<UserFavorite>();
     public DbSet<MediaCollectionRecord> MediaCollections => Set<MediaCollectionRecord>();
     public DbSet<MediaCollectionMember> MediaCollectionMembers => Set<MediaCollectionMember>();
+    public DbSet<MediaCollectionHandEdit> MediaCollectionHandEdits => Set<MediaCollectionHandEdit>();
     public DbSet<CollectionArtworkAsset> CollectionArtworkAssets => Set<CollectionArtworkAsset>();
     public DbSet<WatchEvent> WatchEvents => Set<WatchEvent>();
     public DbSet<SyncChange> SyncChanges => Set<SyncChange>();
@@ -1075,6 +1076,17 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
                 .HasForeignKey(member => member.CollectionId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(member => member.MediaItem).WithMany(item => item.CollectionMemberships)
                 .HasForeignKey(member => member.MediaItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MediaCollectionHandEdit>(entity =>
+        {
+            entity.HasKey(edit => edit.Id);
+            entity.Property(edit => edit.Id).ValueGeneratedNever();
+            entity.HasIndex(edit => new { edit.CollectionId, edit.MediaItemId }).IsUnique();
+            entity.HasOne(edit => edit.Collection).WithMany()
+                .HasForeignKey(edit => edit.CollectionId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(edit => edit.MediaItem).WithMany()
+                .HasForeignKey(edit => edit.MediaItemId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<SyncChange>(entity =>

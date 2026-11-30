@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice a network change from an app that needs the firewall changed
+
+[Path]
+# Tarven Server leaves this file in its data folder while it tries a new port or turns home network
+# access on or off; tarven network-firewall reads and removes it.
+PathExists=/var/lib/tarven/network-firewall
+Unit=tarven-network-request.service
+
+[Install]
+WantedBy=paths.target

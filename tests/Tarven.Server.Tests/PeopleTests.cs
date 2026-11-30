@@ -39,6 +39,23 @@ public sealed class PeopleTests
     }
 
     [Fact]
+    public async Task PeopleHoldsOnlyThoseATitlesPageShows()
+    {
+        using var factory = new TarvenServerFactory();
+        using var client = factory.CreateClient();
+        var owner = await ApiTestClient.SetupOwnerAsync(client);
+        await SeedAsync(factory, extraCast: 60, extraCrew: 20);
+
+        // The three people of the seed, the first 50 actors of the long title and its first 12
+        // key crew; the 10 actors after them and every grip and other crew stay out.
+        var all = await GetAsync<PeoplePageResponse>(client, owner.Token, "/api/v1/people?limit=100");
+        Assert.Equal(3 + MetadataPresentation.ShownCast + MetadataPresentation.ShownCrew, all.Total);
+        Assert.DoesNotContain(all.Items, person => person.Name == "Extra Actor 55");
+        Assert.DoesNotContain(all.Items, person => person.Name.StartsWith("Grip", StringComparison.Ordinal));
+        Assert.Contains(all.Items, person => person.Name == "Extra Actor 49");
+    }
+
+    [Fact]
     public async Task APersonsLifeComesFromTmdbOnceAndLeavesTheLibrarysTitlesOut()
     {
         var provider = new PeopleTmdb();
@@ -116,7 +133,7 @@ public sealed class PeopleTests
     public void OnlyTmdbPeopleHaveAProfile(string? key, string? expected) =>
         Assert.Equal(expected, PeopleService.ProviderPersonId(key));
 
-    private static async Task<Dictionary<string, Guid>> SeedAsync(TarvenServerFactory factory)
+    private static async Task<Dictionary<string, Guid>> SeedAsync(TarvenServerFactory factory, int extraCast = 0, int extraCrew = 0)
     {
         using var scope = factory.Services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
@@ -182,6 +199,37 @@ public sealed class PeopleTests
             Film("Paper Moons", "102", ("Morgan Vale", "17", "Acting", null)),
         ];
         database.MediaItems.AddRange(films);
+        if (extraCast > 0 || extraCrew > 0)
+        {
+            // A long series as TMDB lists it: actors from 0, crew from 100,000 with key jobs first.
+            var people = Enumerable.Range(0, extraCast).Select(index => ($"Extra Actor {index}", (string?)$"{1000 + index}", "Acting", (string?)null))
+                .ToArray();
+            var series = Film("Endless Season", "103", people);
+            var order = MetadataPresentation.CrewOrderStart;
+            foreach (var index in Enumerable.Range(0, extraCrew))
+                series.Metadata!.Credits.Add(new MediaCredit
+                {
+                    Id = Guid.NewGuid(),
+                    MediaItemId = series.Id,
+                    Name = $"Writer {index}",
+                    ProviderPersonId = $"{2000 + index}",
+                    Department = "Writing",
+                    Job = "Writer",
+                    SortOrder = order++,
+                });
+            foreach (var index in Enumerable.Range(0, 30))
+                series.Metadata!.Credits.Add(new MediaCredit
+                {
+                    Id = Guid.NewGuid(),
+                    MediaItemId = series.Id,
+                    Name = $"Grip {index}",
+                    ProviderPersonId = $"{3000 + index}",
+                    Department = "Crew",
+                    Job = "Grip",
+                    SortOrder = order++,
+                });
+            database.MediaItems.Add(series);
+        }
         await database.SaveChangesAsync();
         return films.ToDictionary(film => film.DetectedTitle, film => film.Id);
     }

@@ -14,6 +14,10 @@ public sealed class MediaLibraryScannerTests
     [InlineData("Leon Machère Payback ｜ MiiMii", "Leon Machère Payback | MiiMii")]
     [InlineData("Why？ Because： Reasons⧸Notes", "Why? Because: Reasons/Notes")]
     [InlineData("Machère", "Machère")]
+    [InlineData("Leon Machère Payback \uF027 MiiMii", "Leon Machère Payback | MiiMii")]
+    [InlineData("Why\uF025 Because\uF022 Reasons", "Why? Because: Reasons")]
+    [InlineData("Ma\u0300chere \uE123 Notes", "Màchere Notes")]
+    [InlineData("Apple \uF8FF Keynote", "Apple \uF8FF Keynote")]
     public void NamesFromFilesShowTheUsualCharacters(string name, string shown)
     {
         Assert.Equal(shown, FilenameMetadataParser.DisplayText(name));

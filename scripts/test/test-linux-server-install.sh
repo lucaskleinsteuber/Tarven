@@ -208,6 +208,12 @@ systemctl is-active --quiet tarven-start.socket || fail "power-now stop did not 
 curl -ks --max-time 3 https://127.0.0.1:43111/api/v1/server/info >/dev/null || true
 for _ in $(seq 1 30); do tarven status 2>/dev/null | has 'LAN access: enabled' && break; sleep 1; done
 tarven status | has 'LAN access: enabled' || fail "Tarven did not restart after power-now stop"
+# tarven-network-request.path takes the server's firewall note and keeps the port it opened.
+systemctl is-active --quiet tarven-network-request.path || fail "tarven-network-request.path is not watching network-firewall"
+printf 'open 43111\nclose 99999\nrm -rf /\n' | runuser -u tarven -- /bin/sh -c 'cat > "$1"' sh /var/lib/tarven/network-firewall
+for _ in $(seq 1 20); do [ ! -e /var/lib/tarven/network-firewall ] && break; sleep 0.5; done
+[ ! -e /var/lib/tarven/network-firewall ] || fail "tarven-network-request.path did not consume network-firewall"
+grep -Fx 43111 /etc/tarven/lan-port >/dev/null || fail "network-firewall did not keep the opened port"
 tarven sleep off >/dev/null
 grep -Fx 'MODE=off' "$settings" >/dev/null || fail "power saving did not turn off"
 dry | has 'power saving is off' || fail "the power check ignored that it is off"

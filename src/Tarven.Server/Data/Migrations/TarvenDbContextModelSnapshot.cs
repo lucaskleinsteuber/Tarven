@@ -821,6 +821,30 @@ namespace Tarven.Server.Data.Migrations
                     b.ToTable("ManagementPasskeys");
                 });
 
+            modelBuilder.Entity("Tarven.Server.Data.MediaCollectionHandEdit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Added")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MediaItemId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MediaItemId");
+
+                    b.HasIndex("CollectionId", "MediaItemId")
+                        .IsUnique();
+
+                    b.ToTable("MediaCollectionHandEdits");
+                });
+
             modelBuilder.Entity("Tarven.Server.Data.MediaCollectionMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2498,6 +2522,25 @@ namespace Tarven.Server.Data.Migrations
                     b.Navigation("DeviceSession");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Tarven.Server.Data.MediaCollectionHandEdit", b =>
+                {
+                    b.HasOne("Tarven.Server.Data.MediaCollectionRecord", "Collection")
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Tarven.Server.Data.MediaItem", "MediaItem")
+                        .WithMany()
+                        .HasForeignKey("MediaItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("MediaItem");
                 });
 
             modelBuilder.Entity("Tarven.Server.Data.MediaCollectionMember", b =>

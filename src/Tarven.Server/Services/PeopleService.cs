@@ -33,8 +33,16 @@ public sealed partial class PeopleService(
     {
         TextInputValidation.ValidatePage(offset, limit, MaximumPage);
         var titles = database.MediaItems.AsNoTracking().Where(item => item.Kind == MediaKind.Movie || item.Kind == MediaKind.Series);
+        // Only the people a title's page shows count (owner, 30.11.2026: "50 per title, so why
+        // 4788?"): the first actors and the crew with key jobs. TMDB lists hundreds more per series;
+        // they stay saved for the metadata editor but don't fill People.
+        var keyJobs = MetadataPresentation.KeyJobs;
         var credits = database.MediaCredits.AsNoTracking()
             .Where(credit => credit.ProviderPersonId != null)
+            .Where(credit => credit.Department == "Acting"
+                ? credit.SortOrder < MetadataPresentation.ShownCast
+                : credit.Job != null && keyJobs.Contains(credit.Job)
+                    && credit.SortOrder < MetadataPresentation.CrewOrderStart + MetadataPresentation.ShownCrew)
             .Join(titles, credit => credit.MediaItemId, item => item.Id, (credit, _) => credit);
         var trimmed = query?.Trim();
         if (!string.IsNullOrEmpty(trimmed))

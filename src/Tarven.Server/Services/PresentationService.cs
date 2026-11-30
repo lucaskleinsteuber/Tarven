@@ -571,9 +571,10 @@ public sealed class PresentationService(
     public async Task AddCollectionItemAsync(Guid userId, Guid collectionId, Guid mediaId, int? seasonNumber, CancellationToken cancellationToken)
     {
         using var lease = await EnterMutationAsync(cancellationToken);
-        var collection = await LoadEditableCollectionAsync(userId, collectionId, includeMembers: true, includeArtwork: false, cancellationToken);
+        var collection = await LoadMembershipEditableCollectionAsync(userId, collectionId, cancellationToken);
         if (collection.IsSmart)
             throw new MetadataException("smart_collection", "A smart list chooses its titles by its rules.", StatusCodes.Status409Conflict);
+        var automatic = !collection.IsManual;
 
         var item = await database.MediaItems.AsNoTracking()
             .Where(m => m.Id == mediaId && (m.Kind == MediaKind.Movie || m.Kind == MediaKind.Series || m.Kind == MediaKind.Episode))
@@ -601,6 +602,10 @@ public sealed class PresentationService(
             collection.Members.Add(added);
             database.MediaCollectionMembers.Add(added);
             collection.UpdatedAt = timeProvider.GetUtcNow();
+        }
+        if (automatic) await RememberHandEditAsync(collection.Id, mediaId, added: true, cancellationToken);
+        if (database.ChangeTracker.HasChanges())
+        {
             await database.SaveChangesAsync(cancellationToken);
             collectionArtwork?.InvalidateCollectionCache(collection.Id);
         }
@@ -612,17 +617,53 @@ public sealed class PresentationService(
     public async Task RemoveCollectionItemAsync(Guid userId, Guid collectionId, Guid mediaId, int? seasonNumber, CancellationToken cancellationToken)
     {
         using var lease = await EnterMutationAsync(cancellationToken);
-        var collection = await LoadEditableCollectionAsync(userId, collectionId, includeMembers: true, includeArtwork: false, cancellationToken);
+        var collection = await LoadMembershipEditableCollectionAsync(userId, collectionId, cancellationToken);
 
         var member = collection.Members.FirstOrDefault(m => m.MediaItemId == mediaId && m.SeasonNumber == seasonNumber);
         if (member is not null)
         {
             collection.Members.Remove(member);
             database.MediaCollectionMembers.Remove(member);
+            // The automatic matching would put a title it found itself back with its next look.
+            if (!collection.IsManual) await RememberHandEditAsync(collection.Id, mediaId, added: false, cancellationToken);
             collection.UpdatedAt = timeProvider.GetUtcNow();
             await database.SaveChangesAsync(cancellationToken);
             collectionArtwork?.InvalidateCollectionCache(collection.Id);
         }
+    }
+
+    /// <summary>A title an administrator added to or took out of an automatic collection by hand.</summary>
+    private async Task RememberHandEditAsync(Guid collectionId, Guid mediaId, bool added, CancellationToken cancellationToken)
+    {
+        var edit = await database.MediaCollectionHandEdits
+            .SingleOrDefaultAsync(value => value.CollectionId == collectionId && value.MediaItemId == mediaId, cancellationToken);
+        if (edit is null)
+            database.MediaCollectionHandEdits.Add(new MediaCollectionHandEdit { CollectionId = collectionId, MediaItemId = mediaId, Added = added });
+        else if (edit.Added && !added)
+            database.MediaCollectionHandEdits.Remove(edit); // Taking out what was added by hand forgets it.
+        else
+            edit.Added = added;
+    }
+
+    /// <summary>
+    /// A collection whose titles the caller may add and remove: an own or (for administrators) a
+    /// shared collection, smart lists (which refuse it themselves), and since 30.11.2026 the
+    /// automatic ones from TMDB and shared universes, for administrators. Their name, pictures and
+    /// order stay automatic.
+    /// </summary>
+    private async Task<MediaCollectionRecord> LoadMembershipEditableCollectionAsync(Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        var collection = await database.MediaCollections.Include(c => c.Members)
+            .SingleOrDefaultAsync(c => c.Id == collectionId, cancellationToken)
+            ?? throw new MetadataException("collection_not_found", "The editable collection was not found.", StatusCodes.Status404NotFound);
+        if (collection.IsManual || collection.IsSmart)
+        {
+            await RequireEditableAsync(collection, userId, cancellationToken);
+            return collection;
+        }
+        if (collection.Provider is null || collection.UserId is not null || !await IsAdminUserAsync(userId, cancellationToken))
+            throw new MetadataException("forbidden", "Only administrators can change automatic collections.", StatusCodes.Status403Forbidden);
+        return collection;
     }
 
     public async Task<CollectionDetail> ReorderCollectionAsync(Guid userId, Guid collectionId, CollectionOrderRequest request, CancellationToken cancellationToken)
@@ -781,6 +822,12 @@ public sealed class PresentationService(
     private static bool ComputeCanEdit(MediaCollectionRecord collection, Guid userId, bool isAdmin) =>
         (collection.IsManual || collection.IsSmart)
         && (collection.UserId is null ? isAdmin : collection.UserId == userId);
+
+    private static bool ComputeCanAddTitles(MediaCollectionRecord collection, Guid userId, bool isAdmin) =>
+        !collection.IsSmart
+        && (collection.IsManual
+            ? (collection.UserId is null ? isAdmin : collection.UserId == userId)
+            : collection.Provider is not null && collection.UserId is null && isAdmin);
 
     private static string DefaultSortMode(MediaCollectionRecord collection) =>
         collection.IsSmart ? "title" : collection.Provider is not null ? "release" : "custom";
@@ -1006,7 +1053,8 @@ public sealed class PresentationService(
                 ItemCount: itemCount,
                 WatchedCount: watchedCount,
                 YearRange: yearRange,
-                SortMode: sortMode);
+                SortMode: sortMode,
+                CanAddTitles: ComputeCanAddTitles(collection, userId, isAdmin));
 
             var memberDtos = includeMembers
                 ? resolvedMembers.Select(member => new CollectionMember(

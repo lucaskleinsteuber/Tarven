@@ -1479,6 +1479,96 @@ public sealed class CollectionsAndHistoryTests
         }
     }
 
+    [Fact]
+    public async Task AdministratorsAddAndRemoveTitlesOfAutomaticCollectionsAndTheMatchingKeepsTheirChoice()
+    {
+        var fakeTmdb = new BoxSetTmdbClient();
+        using var factory = new TarvenServerFactory(configureServices: services =>
+        {
+            services.RemoveAll<ITmdbClient>();
+            services.AddSingleton<ITmdbClient>(fakeTmdb);
+        });
+        using var client = factory.CreateClient();
+        var owner = await ApiTestClient.SetupOwnerAsync(client);
+        await SendAsync<MetadataProviderStatus>(client, owner.Token, HttpMethod.Put, "/api/v1/metadata/provider",
+            new UpdateMetadataProviderRequest(true, "en-US", "synthetic-provider-token-with-no-network"));
+        await SendAsync<UserSummary>(client, owner.Token, HttpMethod.Post, "/api/v1/users",
+            new CreateUserRequest("viewer", "ViewerPass123!", UserRole.User, ApiTestClient.TestPin));
+        using var login = ApiTestClient.Authorized(HttpMethod.Post, "/api/v1/auth/login", owner.Token,
+            new LoginRequest("viewer", "ViewerPass123!", "Viewer Browser"));
+        using var loginResp = await ApiTestClient.SendAsync(client, login);
+        var viewer = (await loginResp.Content.ReadFromJsonAsync<AuthenticationResponse>(ApiTestClient.JsonOptions))!;
+
+        Guid sagaId, sideId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var library = new LibraryRoot
+            {
+                Id = Guid.NewGuid(),
+                Name = "Franchise Lib",
+                Path = "/tmp/synthetic-hand-box",
+                NormalizedPath = "/TMP/SYNTHETIC-HAND-BOX",
+                Availability = LibraryAvailability.Available,
+                CreatedAt = DateTimeOffset.UtcNow,
+            };
+            MediaItem Movie(string title, string file) => new()
+            {
+                Id = Guid.NewGuid(),
+                LibraryRootId = library.Id,
+                Kind = MediaKind.Movie,
+                SourcePath = "/tmp/synthetic-hand-box/" + file,
+                NormalizedSourcePath = file.ToUpperInvariant(),
+                DetectedTitle = title,
+                Year = 2020,
+                Availability = MediaAvailability.Available,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            };
+            var saga = Movie("Saga One", "saga1.mkv");
+            var side = Movie("Saga Side Story", "side.mkv");
+            db.AddRange(library, saga, side);
+            await db.SaveChangesAsync();
+            (sagaId, sideId) = (saga.Id, side.Id);
+            await scope.ServiceProvider.GetRequiredService<MetadataService>().ApplyAsync(saga, fakeTmdb.FirstMatch, 0.99, CancellationToken.None);
+        }
+        await ApiTestClient.GrantExistingLibrariesAsync(client, owner.Token, viewer.User.Id);
+
+        var box = Assert.Single(await SendAsync<List<CollectionSummary>>(client, owner.Token, HttpMethod.Get, "/api/v1/catalog/franchises"),
+            f => f.Provider == "tmdb");
+        Assert.False(box.CanEdit);
+        Assert.True(box.CanAddTitles);
+        Assert.False(Assert.Single(await SendAsync<List<CollectionSummary>>(client, viewer.Token, HttpMethod.Get, "/api/v1/catalog/franchises"),
+            f => f.Provider == "tmdb").CanAddTitles);
+
+        using (var denied = ApiTestClient.Authorized(HttpMethod.Post, $"/api/v1/collections/{box.Id}/items/{sideId}", viewer.Token))
+        using (var deniedResponse = await ApiTestClient.SendAsync(client, denied))
+            Assert.Equal(HttpStatusCode.Forbidden, deniedResponse.StatusCode);
+        using (var add = ApiTestClient.Authorized(HttpMethod.Post, $"/api/v1/collections/{box.Id}/items/{sideId}", owner.Token))
+        using (var added = await ApiTestClient.SendAsync(client, add))
+            Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
+        using (var remove = ApiTestClient.Authorized(HttpMethod.Delete, $"/api/v1/collections/{box.Id}/items/{sagaId}", owner.Token))
+        using (var removed = await ApiTestClient.SendAsync(client, remove))
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+
+        // Looking at the saga again neither takes the side story out nor puts the saga back.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var saga = await db.MediaItems.Include(m => m.Metadata).SingleAsync(m => m.Id == sagaId);
+            await scope.ServiceProvider.GetRequiredService<MetadataService>().ApplyAsync(saga, fakeTmdb.FirstMatch, 0.99, CancellationToken.None);
+        }
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var members = await db.MediaCollectionMembers.Where(m => m.CollectionId == box.Id).ToListAsync();
+            Assert.Equal(sideId, Assert.Single(members).MediaItemId);
+            var edits = await db.MediaCollectionHandEdits.Where(e => e.CollectionId == box.Id).ToListAsync();
+            Assert.Equal([(sideId, true), (sagaId, false)],
+                edits.OrderByDescending(e => e.Added).Select(e => (e.MediaItemId, e.Added)));
+        }
+    }
+
     private static byte[] CreateSolidPng(int width, int height, SKColor color)
     {
         using var bitmap = new SKBitmap(width, height);

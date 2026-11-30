@@ -196,3 +196,17 @@ public sealed class MediaCollectionMember
     public int? SeasonNumber { get; set; }
     public int SortOrder { get; set; }
 }
+
+/// <summary>
+/// An administrator's choice for one title of an automatic collection (owner, 30.11.2026): added by
+/// hand (the automatic matching never removes it) or taken out by hand (it never puts it back).
+/// </summary>
+public sealed class MediaCollectionHandEdit
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CollectionId { get; set; }
+    public MediaCollectionRecord Collection { get; set; } = null!;
+    public Guid MediaItemId { get; set; }
+    public MediaItem MediaItem { get; set; } = null!;
+    public bool Added { get; set; }
+}

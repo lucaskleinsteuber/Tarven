@@ -447,6 +447,8 @@ public sealed class MetadataService(
             .Include(member => member.Collection)
             .ThenInclude(collection => collection.Members)
             .Where(member => member.MediaItemId == mediaId
+                && !database.MediaCollectionHandEdits.Any(edit => edit.Added
+                    && edit.CollectionId == member.CollectionId && edit.MediaItemId == member.MediaItemId)
                 && !member.Collection.IsManual
                 && !member.Collection.IsSmart
                 && member.Collection.Provider != null)
@@ -524,7 +526,9 @@ public sealed class MetadataService(
         }
         collection.Name = name;
         collection.UpdatedAt = DateTimeOffset.UtcNow;
-        if (!collection.Members.Any(member => member.MediaItemId == item.Id && member.SeasonNumber == null))
+        if (!collection.Members.Any(member => member.MediaItemId == item.Id && member.SeasonNumber == null)
+            && !await database.MediaCollectionHandEdits.AnyAsync(edit => !edit.Added
+                && edit.CollectionId == collection.Id && edit.MediaItemId == item.Id, cancellationToken))
         {
             var added = new MediaCollectionMember
             {

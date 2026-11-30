@@ -12,7 +12,7 @@ public static class ServerFeatures
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
         SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant, AiHelper,
-        ProfilePreferences, FolderBrowser,
+        ProfilePreferences, FolderBrowser, AiTasks, LinuxNetwork,
     });
 
     /// <summary>
@@ -35,6 +35,21 @@ public static class ServerFeatures
     /// /api/v1/ai/helper/heartbeat, long-polls /poll, fetches /work/{id}/audio and posts /work/{id}/result.
     /// </summary>
     public const string AiHelper = "ai-helper-v1";
+
+    /// <summary>
+    /// AI subtitles for a season or a whole series, a task list with progress and rules for new
+    /// titles ("ai-tasks-v1"): GET/POST /api/v1/server/ai/tasks, DELETE /api/v1/server/ai/tasks/{mediaId}?kind=,
+    /// GET/PUT /api/v1/server/ai/rules.
+    /// </summary>
+    public const string AiTasks = "ai-tasks-v1";
+
+    /// <summary>
+    /// A Linux package server changes its name, home network access, port and tarven.local from an
+    /// app ("linux-network-v1"): POST /api/v1/server/operations/network tries them and
+    /// /operations/{id}/confirm keeps them, as on a Mac host; the server's addresses are in
+    /// GET /api/v1/server/addresses.
+    /// </summary>
+    public const string LinuxNetwork = "linux-network-v1";
 
     /// <summary>
     /// The household's audio and subtitle languages ("household-languages-v1"):
@@ -243,3 +258,7 @@ public sealed record ClientCapabilitiesResponse(
     bool SceneNotes,
     bool TitleAccess,
     IReadOnlyList<string> Capabilities);
+
+/// <summary>Where devices reach the server ("linux-network-v1"): its HTTPS addresses at home, over Tailscale and by name.</summary>
+public sealed record ServerAddressesResponse(IReadOnlyList<string> Addresses);
+

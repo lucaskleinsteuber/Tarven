@@ -243,6 +243,10 @@ if (!builder.Environment.IsEnvironment("Testing"))
 builder.Services.AddSingleton<Tarven.Server.Services.Speech.SpeechJobService>();
 if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddHostedService(services => services.GetRequiredService<Tarven.Server.Services.Speech.SpeechJobService>());
+// Seasons, series and rules for AI subtitles ("ai-tasks-v1"); tests drive it explicitly.
+builder.Services.AddSingleton<Tarven.Server.Services.AiTools.AiTaskService>();
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService(services => services.GetRequiredService<Tarven.Server.Services.AiTools.AiTaskService>());
 builder.Services.AddSingleton<SegmentDetectionService>();
 // Compares episodes' sound for intros and credits in the background; tests drive it explicitly.
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService(services => services.GetRequiredService<SegmentDetectionService>());
@@ -266,6 +270,8 @@ builder.Services.AddHostedService<AppHostedIdleStop>();
 builder.Services.AddSingleton<AdministrationApprovalStore>();
 builder.Services.AddSingleton<ServerRequestGuard>();
 builder.Services.AddSingleton<NativeHostOperations>();
+builder.Services.AddSingleton<LinuxNetworkTrial>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LinuxNetworkTrial>());
 builder.Services.AddSingleton<ServerDiagnosticsStore>();
 builder.Services.AddHostedService(services => services.GetRequiredService<ServerDiagnosticsStore>());
 builder.Services.AddSingleton<ServerReadinessService>();

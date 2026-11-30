@@ -172,15 +172,27 @@ public static partial class FilenameMetadataParser
     /// characters a file name can't hold ("|", ":", "?", "/") with full-width or look-alike forms
     /// ("｜", "：", "？", "⧸") that many fonts can't draw. They become the usual characters again;
     /// letters such as "è" stay. Display only: the file is never touched (owner, 30.11.2026).
+    /// A folder copied from a Mac to a Samba or Windows share keeps such characters in Apple's
+    /// private-use stand-ins (U+F020 for '"' to U+F027 for '|', as Samba's fruit and catia
+    /// modules and Services for Mac write them), which no font draws; they become the usual
+    /// characters too, and other private-use characters and control stand-ins are left out.
     /// </summary>
     public static string DisplayText(string value)
     {
         if (string.IsNullOrEmpty(value)) return value;
         var builder = new StringBuilder(value.Length);
+        var dropped = false;
         foreach (var character in value)
         {
+            // Apple's logo (U+F8FF) is drawn by Apple's fonts; other private-use marks are not.
+            if (character is >= '\uE000' and < '\uF8FF' && PrivateUseStandIn(character) is null)
+            {
+                dropped = true;
+                continue;
+            }
             builder.Append(character switch
             {
+                >= '\uF020' and <= '\uF029' => PrivateUseStandIn(character)!.Value,
                 >= '\uFF01' and <= '\uFF5E' => (char)(character - 0xFEE0),
                 '\u3000' => ' ',
                 '\u29F8' or '\u2215' or '\u2044' => '/',
@@ -190,8 +202,25 @@ public static partial class FilenameMetadataParser
                 _ => character,
             });
         }
-        return builder.ToString().Normalize(NormalizationForm.FormC);
+        var shown = builder.ToString().Normalize(NormalizationForm.FormC);
+        return dropped ? MultipleSpacesExpression().Replace(shown, " ").Trim() : shown;
     }
+
+    // Samba's fruit:encoding=private and catia map, and Services for Macintosh.
+    private static char? PrivateUseStandIn(char character) => character switch
+    {
+        '\uF020' => '"',
+        '\uF021' => '*',
+        '\uF022' => ':',
+        '\uF023' => '<',
+        '\uF024' => '>',
+        '\uF025' => '?',
+        '\uF026' => '\\',
+        '\uF027' => '|',
+        '\uF028' => ' ',
+        '\uF029' => '.',
+        _ => null,
+    };
 
     public static string CleanTitle(string value)
     {
@@ -305,6 +334,9 @@ public static partial class FilenameMetadataParser
     {
         return [LocalNamedEpisodeExpression(), LocalNumericEpisodeExpression()];
     }
+
+    [GeneratedRegex(@" {2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex MultipleSpacesExpression();
 
     [GeneratedRegex(@"^(.+?)\s+\(?((?:19|20)\d{2})\)?$", RegexOptions.CultureInvariant)]
     private static partial Regex MovieYearExpression();

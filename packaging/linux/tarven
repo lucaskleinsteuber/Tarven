@@ -407,6 +407,39 @@ case "$command" in
     echo "  Run here: tarven pair, then type the code in Tarven on the new device"
     echo "  (Mac, Linux PC, Apple TV, iPhone, iPad, or this server's address in a browser)."
     ;;
+  network-firewall)
+    # Run by tarven-network-request.service when the server tries a new port or turns home network
+    # access on or off (Settings › Network in an app). The server, which has no rights of its own,
+    # leaves "open <port>" and "close <port>" lines in its data folder; only an active ufw is
+    # changed, and only Tarven's own rules. The file belongs to the server, so root reads it only
+    # when it is a small regular file of the tarven user and takes nothing but those two words and
+    # a port number from it.
+    require_root network-firewall
+    request="$data_dir/network-firewall"
+    [ -e "$request" ] || exit 0
+    if [ -L "$request" ] || [ ! -f "$request" ] || [ "$(stat -c %U "$request")" != tarven ] \
+      || [ "$(stat -c %s "$request")" -gt 1024 ]; then
+      rm -f "$request"
+      echo "Ignored an unexpected network request file." >&2
+      exit 1
+    fi
+    lines=$(head -c 1024 "$request")
+    rm -f "$request"
+    ufw_active=false
+    if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then ufw_active=true; fi
+    while read -r action port; do
+      case "$action" in open|close) ;; *) continue ;; esac
+      case "$port" in ''|*[!0-9]*) continue ;; esac
+      [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || continue
+      if [ "$action" = open ]; then
+        $ufw_active && ufw allow "$port/tcp" comment 'Tarven Server' >/dev/null
+        mkdir -p /etc/tarven
+        printf '%s\n' "$port" > /etc/tarven/lan-port
+      else
+        $ufw_active && { ufw delete allow "$port/tcp" >/dev/null 2>&1 || true; }
+      fi
+    done <<<"$lines"
+    ;;
   approve)
     ensure_running
     if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then

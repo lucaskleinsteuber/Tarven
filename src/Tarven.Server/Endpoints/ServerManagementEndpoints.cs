@@ -25,9 +25,25 @@ public static class ServerManagementEndpoints
             operations.Available ? operations.RestartAsync(context.User.RequireSessionId(), context.RequestAborted) : Task.FromResult(linux.Request()));
         server.MapPost("/operations/hosting", (HttpContext context, HostingChangeRequest request, NativeHostOperations operations, CancellationToken token) =>
             operations.AuthorizeHostingAsync(context.User.RequireSessionId(), request, token));
-        server.MapPost("/operations/network", (HttpContext context, NetworkTrialRequest request, NativeHostOperations operations) => operations.TrialAsync(context.User.RequireSessionId(), request, context.RequestAborted));
-        server.MapPost("/operations/{id:guid}/confirm", async (HttpContext context, Guid id, NativeHostOperations operations) =>
-        { await operations.ConfirmAsync(id, context.User.RequireSessionId(), context.RequestAborted); return Results.NoContent(); });
+        // A Mac host tries network changes itself; a Linux package server with its root helper (30.11.2026).
+        server.MapPost("/operations/network", (HttpContext context, NetworkTrialRequest request, NativeHostOperations operations, LinuxNetworkTrial linux) =>
+            operations.Available || !linux.Available
+                ? operations.TrialAsync(context.User.RequireSessionId(), request, context.RequestAborted)
+                : linux.TrialAsync(context.User.RequireSessionId(), request, context.RequestAborted));
+        server.MapPost("/operations/{id:guid}/confirm", async (HttpContext context, Guid id, NativeHostOperations operations, LinuxNetworkTrial linux) =>
+        {
+            if (operations.Available || !linux.Available) await operations.ConfirmAsync(id, context.User.RequireSessionId(), context.RequestAborted);
+            else await linux.ConfirmAsync(id, context.User.RequireSessionId(), context.RequestAborted);
+            return Results.NoContent();
+        });
+        server.MapGet("/addresses", (ServerRuntimeOptions runtime, LocalWebName localName) =>
+        {
+            if (!runtime.LanAccessEnabled) return new ServerAddressesResponse([]);
+            var addresses = new List<string>();
+            if (localName.Current is { Length: > 0 } name) addresses.Add($"https://{name}:{runtime.LanHttpsPort}");
+            addresses.AddRange(ServerMoveTransport.LocalAddresses(runtime.LanHttpsPort));
+            return new ServerAddressesResponse([.. addresses.Distinct(StringComparer.OrdinalIgnoreCase)]);
+        });
         server.MapGet("/diagnostics", (ServerDiagnosticsStore diagnostics) => diagnostics.Read());
         server.MapGet("/power", (ServerPowerSettingsStore power) => power.Read());
         server.MapGet("/transcoding", (LiveConversionService live, Tarven.Server.Services.Hls.HlsSessionManager sessions, IConfiguration configuration) =>

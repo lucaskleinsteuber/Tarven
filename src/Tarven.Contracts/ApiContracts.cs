@@ -711,7 +711,8 @@ public sealed record CollectionSummary(
     int ItemCount = 0,
     int WatchedCount = 0,
     string? YearRange = null,
-    string? SortMode = null);
+    string? SortMode = null,
+    bool CanAddTitles = false);
 
 public sealed record CollectionMemberInput(
     Guid MediaId,
