@@ -22,7 +22,23 @@ struct AITasksSection: View {
     ) {
       VStack(alignment: .leading, spacing: 14) {
         if let tasks {
-          workers(tasks)
+          HStack {
+            workers(tasks)
+            Spacer()
+            Button(
+              tasks.paused ? "Resume" : "Pause All",
+              systemImage: tasks.paused ? "play.fill" : "pause.fill"
+            ) {
+              Task { await setPaused(!tasks.paused) }
+            }
+            .accessibilityIdentifier("ai-tasks-pause")
+          }
+          if tasks.paused {
+            Label(
+              "Paused: nothing is worked on until you choose Resume.", systemImage: "pause.circle"
+            )
+            .font(.callout).foregroundStyle(.orange)
+          }
           if tasks.preparing > 0 {
             HStack(spacing: 8) {
               ProgressView().controlSize(.small)
@@ -174,6 +190,15 @@ struct AITasksSection: View {
     }
   }
 
+  private func setPaused(_ paused: Bool) async {
+    do {
+      tasks = try await client.setAITasksPaused(paused)
+      message = nil
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+
   private func loadRules() async {
     rules = try? await client.aiTaskRules()
   }
@@ -207,6 +232,7 @@ struct AITaskRuleSheet: View {
   @State private var kind = AITaskKind.translate
   @State private var language = AITaskText.preferredLanguage
   @State private var source = "en"
+  @State private var quality = TranslationQuality.fast
   @State private var movies = true
   @State private var episodes = true
 
@@ -222,7 +248,7 @@ struct AITaskRuleSheet: View {
           onAdd(
             AITaskRule(
               kind: kind, language: language, sourceLanguage: kind == .translate ? source : nil,
-              movies: movies, episodes: episodes))
+              movies: movies, episodes: episodes, quality: quality))
           dismiss()
         }),
       onCancel: { dismiss() }
@@ -235,6 +261,7 @@ struct AITaskRuleSheet: View {
         if kind == .translate {
           AITaskLanguagePicker(title: "From", selection: $source)
           AITaskLanguagePicker(title: "Into", selection: $language)
+          AITaskQualityPicker(selection: $quality)
         } else {
           AITaskLanguagePicker(title: "Spoken Language", selection: $language)
         }
@@ -245,7 +272,22 @@ struct AITaskRuleSheet: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 480, height: 420)
+    .frame(width: 480, height: 470)
+  }
+}
+
+struct AITaskQualityPicker: View {
+  @Binding var selection: TranslationQuality
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Picker("Quality", selection: $selection) {
+        ForEach(TranslationQuality.allCases, id: \.self) { Text($0.title).tag($0) }
+      }
+      .pickerStyle(.segmented)
+      Text("Accurate keeps names and forms of address the same, at about half the speed.")
+        .font(.caption).foregroundStyle(.secondary)
+    }
   }
 }
 
@@ -279,9 +321,9 @@ enum AITaskText {
 
   static func state(_ item: AITaskItem) -> String {
     switch item.state {
-    case "waiting": item.pausedForPlayback ? "Paused" : "Waiting"
+    case "waiting": item.pausedBecause != nil ? "Paused" : "Waiting"
     case "working":
-      item.pausedForPlayback
+      item.pausedBecause != nil
         ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded())) %"
     case "saving": "Saving"
     case "done": "Done"
@@ -294,7 +336,10 @@ enum AITaskText {
   }
 
   static func detail(_ item: AITaskItem) -> String? {
-    if item.pausedForPlayback && item.isActive { return "Waits while someone watches." }
+    if item.isActive, item.pausedBecause == "owner" { return "Waits until you choose Resume." }
+    if item.isActive, item.pausedBecause == "playback" || item.pausedForPlayback {
+      return "Waits while someone watches."
+    }
     return item.message
   }
 
@@ -320,7 +365,8 @@ enum AITaskText {
       return "Write \(language) subtitles from speech for \(titles)"
     }
     let source = rule.sourceLanguage.map(SubtitleLanguages.name) ?? "other"
-    return "Translate \(source) subtitles into \(language) for \(titles)"
+    let careful = rule.quality == .accurate ? ", accurately" : ""
+    return "Translate \(source) subtitles into \(language) for \(titles)\(careful)"
   }
 }
 
@@ -343,6 +389,7 @@ struct AITaskStartSheet: View {
   @State private var language = AITaskText.preferredLanguage
   @State private var source = "en"
   @State private var anySource = false
+  @State private var quality = TranslationQuality.fast
   @State private var again = false
   @State private var working = false
   @State private var problem: String?
@@ -380,6 +427,7 @@ struct AITaskStartSheet: View {
               AITaskLanguagePicker(title: "From", selection: $source)
             }
             AITaskLanguagePicker(title: "Into", selection: $language)
+            AITaskQualityPicker(selection: $quality)
             Text(
               "Uses the title's own subtitles in that language, full ones before forced or hearing-impaired ones."
             )
@@ -398,7 +446,7 @@ struct AITaskStartSheet: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 500, height: 400)
+    .frame(width: 500, height: 450)
   }
 
   private func start() async {
@@ -411,7 +459,7 @@ struct AITaskStartSheet: View {
           mediaId: target.mediaId, kind: target.kind, language: language,
           seasonNumber: target.seasonNumber,
           sourceLanguage: target.kind == .translate && !anySource ? source : nil,
-          includeTitlesWithSubtitles: again))
+          includeTitlesWithSubtitles: again, quality: quality))
       queued = answer.queued
       problem = nil
     } catch {

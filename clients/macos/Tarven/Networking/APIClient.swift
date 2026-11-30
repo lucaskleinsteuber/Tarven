@@ -1770,6 +1770,13 @@ struct APIClient: Sendable {
 
   func aiTaskRules() async throws -> AITaskRules { try await get("/api/v1/server/ai/rules") }
 
+  /// Pause All and Resume.
+  func setAITasksPaused(_ paused: Bool) async throws -> AITasksResponse {
+    let data = try await perform(
+      path: "/api/v1/server/ai/tasks/\(paused ? "pause" : "resume")", method: "POST")
+    return try Self.decode(AITasksResponse.self, from: data)
+  }
+
   func saveAITaskRules(_ rules: AITaskRules) async throws -> AITaskRules {
     let data = try await perform(
       path: "/api/v1/server/ai/rules", method: "PUT", body: try JSONEncoder().encode(rules))

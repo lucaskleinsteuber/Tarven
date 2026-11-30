@@ -2189,6 +2189,15 @@ struct StartTranslationRequest: Codable, Equatable, Sendable {
   let subtitleIndex: Int
   let targetLanguage: String
   var sourceLanguage: String? = nil
+  var quality: TranslationQuality = .fast
+}
+
+/// Fast asks for about twenty subtitles at a time; Accurate for eight, with the ones before them
+/// shown to the model, so names and forms of address stay the same, at about half the speed.
+enum TranslationQuality: String, Codable, CaseIterable, Sendable {
+  case fast, accurate
+
+  var title: String { self == .fast ? "Fast" : "Accurate" }
 }
 
 // MARK: - AI tasks ("ai-tasks-v1")
@@ -2209,6 +2218,8 @@ struct AITaskItem: Decodable, Equatable, Sendable, Identifiable {
   let progress: Double
   let pausedForPlayback: Bool
   let message: String?
+  /// While paused: "playback" (someone watches) or "owner" (Pause All).
+  var pausedBecause: String? = nil
 
   var isActive: Bool { state == "waiting" || state == "working" || state == "saving" }
 }
@@ -2219,6 +2230,8 @@ struct AITasksResponse: Decodable, Equatable, Sendable {
   let speechWorker: String
   let translationWorker: String
   let preparing: Int
+  /// Pause All is on.
+  var paused = false
 }
 
 struct StartAITaskRequest: Encodable, Equatable, Sendable {
@@ -2228,6 +2241,7 @@ struct StartAITaskRequest: Encodable, Equatable, Sendable {
   var seasonNumber: Int? = nil
   var sourceLanguage: String? = nil
   var includeTitlesWithSubtitles = false
+  var quality: TranslationQuality = .fast
 }
 
 struct StartAITaskResponse: Decodable, Equatable, Sendable {
@@ -2241,6 +2255,7 @@ struct AITaskRule: Codable, Hashable, Sendable {
   var sourceLanguage: String?
   var movies: Bool
   var episodes: Bool
+  var quality: TranslationQuality = .fast
 }
 
 struct AITaskRules: Codable, Equatable, Sendable {

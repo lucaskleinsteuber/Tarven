@@ -283,6 +283,7 @@ struct SubtitleTranslationPanel: View {
   @State private var tracks: [LiveSubtitleTrack] = []
   @State private var track = -1
   @State private var target = Locale.current.language.languageCode?.identifier ?? "en"
+  @State private var quality = TranslationQuality.fast
   @State private var errorText: String?
 
   private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
@@ -293,11 +294,11 @@ struct SubtitleTranslationPanel: View {
       if let info {
         if !info.available {
           Text(
-            "This server has no translation engine yet. The owner can use their own service in Settings › Server › Translation."
+            "This server has no translation engine yet. The owner can use their own service in Settings › AI Subtitles › Translation."
           )
           .font(.caption).foregroundStyle(.secondary)
         } else if !info.ready {
-          Text("Download a translation model first: Settings › Server › Translation.")
+          Text("Download a translation model first: Settings › AI Subtitles › Translation.")
             .font(.caption).foregroundStyle(.secondary)
         } else if let job = info.job, job.isRunning {
           ProgressView(value: job.progress)
@@ -325,6 +326,11 @@ struct SubtitleTranslationPanel: View {
               }
             }
             .frame(maxWidth: 200)
+            Picker("Quality", selection: $quality) {
+              ForEach(TranslationQuality.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .fixedSize()
+            .help("Accurate keeps names and forms of address the same, at about half the speed.")
             Button("Translate") { Task { await start() } }
               .disabled(track < 0)
               .accessibilityIdentifier("subtitle-translate")
@@ -372,7 +378,7 @@ struct SubtitleTranslationPanel: View {
         try await client.startTranslation(
           mediaId: mediaId,
           StartTranslationRequest(
-            subtitleIndex: track, targetLanguage: target, sourceLanguage: code))
+            subtitleIndex: track, targetLanguage: target, sourceLanguage: code, quality: quality))
       }
       errorText = nil
     } catch {

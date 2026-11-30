@@ -28,6 +28,25 @@ struct MediaContextMenuTests {
     #expect(!smart.canAddTitles)
   }
 
+  @Test func aiTasksDecodeAndSayWhyTheyWait() throws {
+    let json = #"""
+      {"items":[{"mediaId":"00000000-0000-0000-0000-000000000001","title":"Show · S01E01","kind":"translate",
+        "language":"de","state":"working","progress":0.4,"pausedForPlayback":true,"message":null,
+        "pausedBecause":"owner"}],"speechWorker":"server","translationWorker":"Living Room Mac",
+       "preparing":0,"paused":true}
+      """#
+    let tasks = try JSONDecoder().decode(AITasksResponse.self, from: Data(json.utf8))
+    #expect(tasks.paused)
+    let item = try #require(tasks.items.first)
+    #expect(AITaskText.state(item) == "Paused")
+    #expect(AITaskText.detail(item) == "Waits until you choose Resume.")
+    #expect(AITaskText.worker(tasks.speechWorker) == "This server")
+    let request = StartAITaskRequest(
+      mediaId: item.mediaId, kind: .translate, language: "de", quality: .accurate)
+    let body = String(decoding: try JSONEncoder().encode(request), as: UTF8.self)
+    #expect(body.contains(#""quality":"accurate""#))
+  }
+
   @Test func episodesNavigateToTheSeriesAndNeverToTheirOwnIdentity() {
     let parent = UUID()
     let episode = item(kind: .episode, parent: parent)
