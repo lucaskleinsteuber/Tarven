@@ -1,6 +1,10 @@
 import SwiftUI
 
+/// Playback settings of this profile on this Apple TV. Languages, the subtitle look and skipping
+/// intros have their own page, Subtitles & Intros (owner, 30.11.2026).
 struct TVPlaybackSettingsView: View {
+  enum Part { case playback, subtitles }
+  var part: Part = .playback
   @EnvironmentObject private var model: TVAppModel
   @State private var value = TVPlaybackPreferences.defaultValue
   @State private var error: String?
@@ -8,9 +12,11 @@ struct TVPlaybackSettingsView: View {
   var body: some View {
     HStack(alignment: .top, spacing: 90) {
       VStack(spacing: 26) {
-        Image(systemName: "play.rectangle.fill").font(.system(size: 150))
+        Image(systemName: part == .playback ? "play.rectangle.fill" : "captions.bubble.fill")
+          .font(.system(size: 150))
           .symbolRenderingMode(.hierarchical).foregroundStyle(.white.opacity(0.85))
-        Text("Playback").font(.system(size: 48, weight: .bold))
+        Text(part == .playback ? "Playback" : "Subtitles & Intros").font(
+          .system(size: 48, weight: .bold))
         Text("These settings apply to this profile on this Apple TV.")
           .font(.system(size: 24)).foregroundStyle(.secondary).multilineTextAlignment(.center)
       }.frame(width: 560).padding(.top, 140)
@@ -18,160 +24,166 @@ struct TVPlaybackSettingsView: View {
       // switch or moves to the next value. No nested system form styling.
       ScrollView {
         VStack(spacing: 14) {
-          row(
-            "Automatic Resume", value: value.automaticResume ? "On" : "Off", id: "settings-resume"
-          ) { value.automaticResume.toggle() }
-          row(
-            "Automatically Play Next Episode",
-            value: value.automaticallyPlayNextEpisode ? "On" : "Off",
-            id: "settings-next"
-          ) { value.automaticallyPlayNextEpisode.toggle() }
-          row("Intros", value: value.introSkipping.title, id: "settings-intros") {
-            value.introSkipping = Self.next(
-              after: value.introSkipping, in: TVIntroSkipping.allCases)
-          }
-          row(
-            "Offer Next Episode When Credits Begin", value: value.upNextAtCredits ? "On" : "Off",
-            id: "settings-up-next-credits"
-          ) { value.upNextAtCredits.toggle() }
-          row(
-            "Show Good Night When the Sleep Timer Ends",
-            value: value.showGoodNightOnSleepTimer ? "On" : "Off",
-            id: "settings-sleep-good-night"
-          ) { value.showGoodNightOnSleepTimer.toggle() }
-          if model.capabilities?.supportsSuggestions == true {
+          if part == .playback {
             row(
-              "Play Suggestions Automatically",
-              value: value.playSuggestionsAutomatically ? "On" : "Off",
-              id: "settings-play-suggestions"
-            ) { value.playSuggestionsAutomatically.toggle() }
-          }
-          if model.capabilities?.supportsCinema == true {
-            Spacer().frame(height: 18)
-            row("Cinema Mode", value: value.cinemaMode ? "On" : "Off", id: "settings-cinema") {
-              value.cinemaMode.toggle()
-            }
-            if value.cinemaMode {
-              row("Ads", value: value.cinemaAds ? "On" : "Off", id: "settings-cinema-ads") {
-                value.cinemaAds.toggle()
-              }
+              "Automatic Resume", value: value.automaticResume ? "On" : "Off", id: "settings-resume"
+            ) { value.automaticResume.toggle() }
+            row(
+              "Automatically Play Next Episode",
+              value: value.automaticallyPlayNextEpisode ? "On" : "Off",
+              id: "settings-next"
+            ) { value.automaticallyPlayNextEpisode.toggle() }
+            row(
+              "Show Good Night When the Sleep Timer Ends",
+              value: value.showGoodNightOnSleepTimer ? "On" : "Off",
+              id: "settings-sleep-good-night"
+            ) { value.showGoodNightOnSleepTimer.toggle() }
+            if model.capabilities?.supportsSuggestions == true {
               row(
-                "Trailers",
-                value: value.cinemaTrailers == 0
-                  ? "None"
-                  : value.cinemaTrailers == 1 ? "1 Trailer" : "\(value.cinemaTrailers) Trailers",
-                id: "settings-cinema-trailers"
-              ) { value.cinemaTrailers = (value.cinemaTrailers + 1) % 4 }
-              Text(
-                "Before a film that starts from the beginning: one of Tarven's made-up ads (nothing is for sale), trailers of films nobody has watched yet, and the curtain."
-              )
-              .font(.system(size: 22)).foregroundStyle(.secondary)
-              .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+                "Play Suggestions Automatically",
+                value: value.playSuggestionsAutomatically ? "On" : "Off",
+                id: "settings-play-suggestions"
+              ) { value.playSuggestionsAutomatically.toggle() }
             }
-          }
-          row("Dialogue Boost", value: value.dialogueBoost.title, id: "settings-dialogue-boost") {
-            value.dialogueBoost = Self.next(after: value.dialogueBoost, in: DialogueBoost.allCases)
-          }
-          row(
-            "Night Sound at Set Hours",
-            value: value.nightSoundAtHours
-              ? String(format: "%02d:00–%02d:00", value.nightSoundFrom, value.nightSoundUntil)
-              : "Off",
-            id: "settings-night-sound"
-          ) { value.nightSoundAtHours.toggle() }
-          if value.nightSoundAtHours {
+            if model.capabilities?.supportsCinema == true {
+              Spacer().frame(height: 18)
+              row("Cinema Mode", value: value.cinemaMode ? "On" : "Off", id: "settings-cinema") {
+                value.cinemaMode.toggle()
+              }
+              if value.cinemaMode {
+                row("Ads", value: value.cinemaAds ? "On" : "Off", id: "settings-cinema-ads") {
+                  value.cinemaAds.toggle()
+                }
+                row(
+                  "Trailers",
+                  value: value.cinemaTrailers == 0
+                    ? "None"
+                    : value.cinemaTrailers == 1 ? "1 Trailer" : "\(value.cinemaTrailers) Trailers",
+                  id: "settings-cinema-trailers"
+                ) { value.cinemaTrailers = (value.cinemaTrailers + 1) % 4 }
+                Text(
+                  "Before a film that starts from the beginning: one of Tarven's made-up ads (nothing is for sale), trailers of films nobody has watched yet, and the curtain."
+                )
+                .font(.system(size: 22)).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+              }
+            }
+            row("Dialogue Boost", value: value.dialogueBoost.title, id: "settings-dialogue-boost") {
+              value.dialogueBoost = Self.next(
+                after: value.dialogueBoost, in: DialogueBoost.allCases)
+            }
             row(
-              "Night Sound From", value: String(format: "%02d:00", value.nightSoundFrom),
-              id: "settings-night-sound-from"
-            ) { value.nightSoundFrom = (value.nightSoundFrom + 1) % 24 }
+              "Night Sound at Set Hours",
+              value: value.nightSoundAtHours
+                ? String(format: "%02d:00–%02d:00", value.nightSoundFrom, value.nightSoundUntil)
+                : "Off",
+              id: "settings-night-sound"
+            ) { value.nightSoundAtHours.toggle() }
+            if value.nightSoundAtHours {
+              row(
+                "Night Sound From", value: String(format: "%02d:00", value.nightSoundFrom),
+                id: "settings-night-sound-from"
+              ) { value.nightSoundFrom = (value.nightSoundFrom + 1) % 24 }
+              row(
+                "Night Sound Until", value: String(format: "%02d:00", value.nightSoundUntil),
+                id: "settings-night-sound-until"
+              ) { value.nightSoundUntil = (value.nightSoundUntil + 1) % 24 }
+            }
             row(
-              "Night Sound Until", value: String(format: "%02d:00", value.nightSoundUntil),
-              id: "settings-night-sound-until"
-            ) { value.nightSoundUntil = (value.nightSoundUntil + 1) % 24 }
-          }
-          row("Volume Leveling", value: value.volumeLeveling.title, id: "settings-volume-leveling")
-          {
-            value.volumeLeveling = Self.next(
-              after: value.volumeLeveling, in: VolumeLeveling.allCases)
-          }
-          if model.supportsAdaptiveStreaming {
-            row(
-              "Streaming Quality", value: value.streamingQuality.title,
-              id: "settings-streaming-quality"
+              "Volume Leveling", value: value.volumeLeveling.title, id: "settings-volume-leveling"
             ) {
-              value.streamingQuality = Self.next(
-                after: value.streamingQuality, in: TVStreamingQuality.allCases)
+              value.volumeLeveling = Self.next(
+                after: value.volumeLeveling, in: VolumeLeveling.allCases)
+            }
+            if model.supportsAdaptiveStreaming {
+              row(
+                "Streaming Quality", value: value.streamingQuality.title,
+                id: "settings-streaming-quality"
+              ) {
+                value.streamingQuality = Self.next(
+                  after: value.streamingQuality, in: TVStreamingQuality.allCases)
+              }
+            }
+            Spacer().frame(height: 18)
+            row(
+              "Default Playback Rate", value: String(format: "%gx", value.defaultPlaybackRate),
+              id: "settings-rate"
+            ) {
+              value.defaultPlaybackRate = Self.next(
+                after: value.defaultPlaybackRate, in: TVPlaybackPreferences.supportedRates)
+            }
+            row(
+              "Controls Auto-Hide Delay", value: "\(Int(value.controlsDelay)) seconds",
+              id: "settings-delay"
+            ) { value.controlsDelay = Self.next(after: value.controlsDelay, in: [2.0, 4, 6, 8]) }
+            row("Skip Back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
+              value.seekBackInterval = Self.next(
+                after: value.seekBackInterval, in: [5, 10, 15, 30, 60])
+            }
+            row(
+              "Show Time Left", value: value.showRemainingTime ? "On" : "Off",
+              id: "settings-show-remaining-time"
+            ) { value.showRemainingTime.toggle() }
+            row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
+              value.seekInterval = Self.next(after: value.seekInterval, in: [5, 10, 15, 30, 60])
             }
           }
-          Spacer().frame(height: 18)
-          row(
-            "Default Audio Language", value: TVPlaybackLanguage.title(value.defaultAudioLanguage),
-            id: "settings-audio-language"
-          ) {
-            value.defaultAudioLanguage = Self.next(
-              after: value.defaultAudioLanguage,
-              in: [TVPlaybackLanguage.original] + TVPlaybackLanguage.choices)
-          }
-          row(
-            "Default Subtitle Language",
-            value: TVPlaybackLanguage.title(value.defaultSubtitleLanguage),
-            id: "settings-subtitle-language"
-          ) {
-            value.defaultSubtitleLanguage = Self.next(
-              after: value.defaultSubtitleLanguage,
-              in: [TVPlaybackLanguage.off] + TVPlaybackLanguage.choices)
-          }
-          row("Subtitle Size", value: value.subtitleSize.title, id: "settings-subtitle-size") {
-            value.subtitleSize = Self.next(after: value.subtitleSize, in: TVSubtitleSize.allCases)
-          }
-          row(
-            "Subtitle Background", value: value.subtitleBackground.title,
-            id: "settings-subtitle-background"
-          ) {
-            value.subtitleBackground = Self.next(
-              after: value.subtitleBackground, in: TVSubtitleBackground.allCases)
-          }
-          row("Subtitle Color", value: value.subtitleColor.title, id: "settings-subtitle-color") {
-            value.subtitleColor = Self.next(
-              after: value.subtitleColor, in: TVSubtitleColor.allCases)
-          }
-          row("Subtitle Edge", value: value.subtitleEdge.title, id: "settings-subtitle-edge") {
-            value.subtitleEdge = Self.next(after: value.subtitleEdge, in: TVSubtitleEdge.allCases)
-          }
-          row(
-            "Subtitle Position", value: value.subtitlePosition.title,
-            id: "settings-subtitle-position"
-          ) {
-            value.subtitlePosition = Self.next(
-              after: value.subtitlePosition, in: TVSubtitlePosition.allCases)
-          }
-          Text(
-            "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title; Raised keeps subtitles clear of text in the picture."
-          )
-          .font(.system(size: 22)).foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
-          Spacer().frame(height: 18)
-          row(
-            "Default Playback Rate", value: String(format: "%gx", value.defaultPlaybackRate),
-            id: "settings-rate"
-          ) {
-            value.defaultPlaybackRate = Self.next(
-              after: value.defaultPlaybackRate, in: TVPlaybackPreferences.supportedRates)
-          }
-          row(
-            "Controls Auto-Hide Delay", value: "\(Int(value.controlsDelay)) seconds",
-            id: "settings-delay"
-          ) { value.controlsDelay = Self.next(after: value.controlsDelay, in: [2.0, 4, 6, 8]) }
-          row("Skip Back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
-            value.seekBackInterval = Self.next(
-              after: value.seekBackInterval, in: [5, 10, 15, 30, 60])
-          }
-          row(
-            "Show Time Left", value: value.showRemainingTime ? "On" : "Off",
-            id: "settings-show-remaining-time"
-          ) { value.showRemainingTime.toggle() }
-          row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
-            value.seekInterval = Self.next(after: value.seekInterval, in: [5, 10, 15, 30, 60])
+          if part == .subtitles {
+            row(
+              "Default Audio Language", value: TVPlaybackLanguage.title(value.defaultAudioLanguage),
+              id: "settings-audio-language"
+            ) {
+              value.defaultAudioLanguage = Self.next(
+                after: value.defaultAudioLanguage,
+                in: [TVPlaybackLanguage.original] + TVPlaybackLanguage.choices)
+            }
+            row(
+              "Default Subtitle Language",
+              value: TVPlaybackLanguage.title(value.defaultSubtitleLanguage),
+              id: "settings-subtitle-language"
+            ) {
+              value.defaultSubtitleLanguage = Self.next(
+                after: value.defaultSubtitleLanguage,
+                in: [TVPlaybackLanguage.off] + TVPlaybackLanguage.choices)
+            }
+            row("Subtitle Size", value: value.subtitleSize.title, id: "settings-subtitle-size") {
+              value.subtitleSize = Self.next(after: value.subtitleSize, in: TVSubtitleSize.allCases)
+            }
+            row(
+              "Subtitle Background", value: value.subtitleBackground.title,
+              id: "settings-subtitle-background"
+            ) {
+              value.subtitleBackground = Self.next(
+                after: value.subtitleBackground, in: TVSubtitleBackground.allCases)
+            }
+            row("Subtitle Color", value: value.subtitleColor.title, id: "settings-subtitle-color") {
+              value.subtitleColor = Self.next(
+                after: value.subtitleColor, in: TVSubtitleColor.allCases)
+            }
+            row("Subtitle Edge", value: value.subtitleEdge.title, id: "settings-subtitle-edge") {
+              value.subtitleEdge = Self.next(after: value.subtitleEdge, in: TVSubtitleEdge.allCases)
+            }
+            row(
+              "Subtitle Position", value: value.subtitlePosition.title,
+              id: "settings-subtitle-position"
+            ) {
+              value.subtitlePosition = Self.next(
+                after: value.subtitlePosition, in: TVSubtitlePosition.allCases)
+            }
+            Text(
+              "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title; Raised keeps subtitles clear of text in the picture."
+            )
+            .font(.system(size: 22)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+            Spacer().frame(height: 18)
+            row("Intros", value: value.introSkipping.title, id: "settings-intros") {
+              value.introSkipping = Self.next(
+                after: value.introSkipping, in: TVIntroSkipping.allCases)
+            }
+            row(
+              "Offer Next Episode When Credits Begin", value: value.upNextAtCredits ? "On" : "Off",
+              id: "settings-up-next-credits"
+            ) { value.upNextAtCredits.toggle() }
           }
           Spacer().frame(height: 18)
           row("Forget Audio & Subtitle Preferences", value: nil, id: "settings-forget-tracks") {

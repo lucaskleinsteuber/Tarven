@@ -193,7 +193,7 @@ public sealed class ProfilePickerView : UserControl
 
     private void Update()
     {
-        picker.IsVisible = !model.NeedsSetup && !model.IsEnteringPin;
+        picker.IsVisible = !model.NeedsSetup && !model.IsEnteringPin && !model.OpensStartingProfile;
         // While the first answer loads only the spinner shows, never "Who's watching?" that a setup form may replace.
         heading.IsVisible = serverChoice.IsVisible = !(model.IsLoading && model.Profiles.Count == 0);
         setup.IsVisible = model.NeedsSetup;

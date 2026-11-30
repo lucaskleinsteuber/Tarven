@@ -10,6 +10,17 @@ public sealed class MediaLibraryScannerTests
     private readonly MediaLibraryScanner scanner = new();
 
     [Theory]
+    [InlineData("A ｜ B", "A | B")]
+    [InlineData("Leon Machère Payback ｜ MiiMii", "Leon Machère Payback | MiiMii")]
+    [InlineData("Why？ Because： Reasons⧸Notes", "Why? Because: Reasons/Notes")]
+    [InlineData("Machère", "Machère")]
+    public void NamesFromFilesShowTheUsualCharacters(string name, string shown)
+    {
+        Assert.Equal(shown, FilenameMetadataParser.DisplayText(name));
+        Assert.Equal(shown, FilenameMetadataParser.Movie(name + ".mp4").Title);
+    }
+
+    [Theory]
     [InlineData("Show - S02E01 - Seven Thirty-Seven.mkv", null, 2, 1, "Seven Thirty-Seven")]
     [InlineData("Show.2x03.Grilled.1080p.mkv", null, 2, 3, "Grilled")]
     [InlineData("Season 4 Episode 7 - Problem Dog.mkv", null, 4, 7, "Problem Dog")]

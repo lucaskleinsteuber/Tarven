@@ -188,7 +188,9 @@ struct LibraryTourHost: View {
   let anchors: [TourTarget: Anchor<CGRect>]
 
   var body: some View {
-    if guide.tourPending, !guide.isGuiding, model.playback == nil, !model.isSettingsPresented {
+    if guide.tourPending, !guide.isGuiding, model.playback == nil, !model.isSettingsPresented,
+      !model.isGuidePresented
+    {
       SpotlightTourOverlay(stops: TourStop.library, anchors: anchors) { guide.tourShown() }
         .transition(.opacity)
     }

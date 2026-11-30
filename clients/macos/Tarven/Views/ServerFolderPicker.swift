@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Chooses a folder on the connected server when it runs on another computer, such as a Linux
-/// server without a screen. It shows the server's folders, never this Mac's, and only reads
-/// their names.
+/// server without a screen. Like the Finder (owner, 30.11.2026): the server's drives and places on
+/// the left, the open folder's folders with how many videos each holds, a search in their names
+/// and Enter a Path. It shows the server's folders, never this Mac's, and only reads their names.
 struct ServerFolderPicker: View {
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
@@ -10,11 +11,37 @@ struct ServerFolderPicker: View {
   @State private var listing: ServerFolderListing?
   @State private var errorMessage: String?
   @State private var isLoading = false
+  @State private var drives: [ServerDrive] = []
+  @State private var find = ""
+  @State private var typedPath = ""
 
   var body: some View {
     VStack(spacing: 0) {
       header
-      folders
+      HStack(spacing: 0) {
+        places
+        Divider()
+        VStack(spacing: 8) {
+          TarvenSearchField(
+            prompt: "Find in This Folder", text: $find, identifier: "server-folder-find",
+            compact: true
+          )
+          .padding(.horizontal, 12).padding(.top, 8)
+          folders
+        }
+      }
+      Divider()
+      HStack(spacing: 8) {
+        Text("Enter a Path").font(.callout).foregroundStyle(.secondary)
+        TextField("/path/on/the/server", text: $typedPath)
+          .textFieldStyle(.roundedBorder)
+          .font(.callout.monospaced())
+          .onSubmit { Task { await load(typedPath.trimmingCharacters(in: .whitespaces)) } }
+          .accessibilityIdentifier("server-folder-path")
+        Button("Go") { Task { await load(typedPath.trimmingCharacters(in: .whitespaces)) } }
+          .disabled(typedPath.trimmingCharacters(in: .whitespaces).isEmpty || isLoading)
+      }
+      .padding(.horizontal, 16).padding(.vertical, 10)
       Divider()
       HStack {
         Text("Folders are listed from the server. Their media files are only read.")
@@ -36,8 +63,54 @@ struct ServerFolderPicker: View {
       }
       .padding(16)
     }
-    .frame(width: 580, height: 500)
-    .task { await load(nil) }
+    .frame(width: 780, height: 560)
+    .task {
+      drives = await model.serverDrives()
+      await load(nil)
+    }
+  }
+
+  /// The server's drives with their free space, then the usual places.
+  private var places: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 2) {
+        ForEach(drives, id: \.path) { drive in
+          Button {
+            Task { await load(drive.path) }
+          } label: {
+            VStack(alignment: .leading, spacing: 1) {
+              Label(drive.name, systemImage: "externaldrive.fill").lineLimit(1)
+              Text(
+                "\(ByteCountFormatter.string(fromByteCount: drive.freeBytes, countStyle: .file)) free of \(ByteCountFormatter.string(fromByteCount: drive.totalBytes, countStyle: .file))"
+              )
+              .font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(TarvenPressableButtonStyle())
+          .accessibilityIdentifier("server-drive-\(drive.name)")
+        }
+        Button {
+          Task { await load(nil) }
+        } label: {
+          Label("Places", systemImage: "folder")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TarvenPressableButtonStyle())
+      }
+      .padding(8)
+    }
+    .frame(width: 200)
+  }
+
+  private var shownFolders: [ServerFolder] {
+    let words = find.trimmingCharacters(in: .whitespaces)
+    let all = listing?.folders ?? []
+    return words.isEmpty ? all : all.filter { $0.name.localizedCaseInsensitiveContains(words) }
   }
 
   private var chooseTitle: String {
@@ -83,14 +156,14 @@ struct ServerFolderPicker: View {
         .foregroundStyle(.orange)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)
-    } else if let listing, listing.folders.isEmpty {
-      Text("No folders here.")
+    } else if listing != nil, shownFolders.isEmpty {
+      Text(find.isEmpty ? "No folders here." : "No folder here matches.")
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(listing?.folders ?? [], id: \.path) { folder in
+          ForEach(shownFolders, id: \.path) { folder in
             Button {
               Task { await load(folder.path) }
             } label: {
@@ -107,6 +180,7 @@ struct ServerFolderPicker: View {
                   }
                 }
                 Spacer()
+                Text(folder.countText).font(.caption).foregroundStyle(.secondary)
                 Image(systemName: "chevron.right")
                   .foregroundStyle(.tertiary)
               }
@@ -116,6 +190,7 @@ struct ServerFolderPicker: View {
             }
             .buttonStyle(TarvenPressableButtonStyle())
             .disabled(isLoading)
+            .opacity(folder.readable == false ? 0.55 : 1)
             .accessibilityIdentifier("server-folder-\(folder.name)")
             Divider().padding(.leading, 50)
           }
@@ -129,6 +204,8 @@ struct ServerFolderPicker: View {
     defer { isLoading = false }
     do {
       listing = try await model.serverFolders(at: path)
+      typedPath = listing?.path ?? ""
+      find = ""
       errorMessage = nil
     } catch {
       errorMessage = error.localizedDescription

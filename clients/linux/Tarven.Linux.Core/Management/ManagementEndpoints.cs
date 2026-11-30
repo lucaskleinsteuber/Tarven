@@ -243,6 +243,9 @@ public sealed partial class ManagementClient
 
     public Task<IReadOnlyList<LibraryScanSummary>> ActiveScansAsync() => GetAsync<IReadOnlyList<LibraryScanSummary>>("/api/v1/libraries/scans");
 
+    /// <summary>GET /api/v1/libraries/folders/drives: the server's drives with size and free space ("folder-browser-v1").</summary>
+    public Task<IReadOnlyList<ServerDrive>> DrivesAsync() => GetAsync<IReadOnlyList<ServerDrive>>("/api/v1/libraries/folders/drives");
+
     public Task<ServerFolderListing> FoldersAsync(string? path) =>
         GetAsync<ServerFolderListing>("/api/v1/libraries/folders" + (path is null ? "" : "?path=" + Uri.EscapeDataString(path)));
 

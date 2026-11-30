@@ -28,7 +28,16 @@ public sealed class GeneralPreferences(ISettingsStore store)
     public const string ContinueWatchingMonthsKey = "continueWatchingMonths";
     public static readonly int[] RestMinuteChoices = [5, 10, 15, 30, 60];
 
-    public ISettingsStore Store { get; } = store;
+    private readonly ChangeNotifyingStore notifying = new(store);
+
+    public ISettingsStore Store => notifying;
+
+    /// <summary>Raised after any setting was written or removed, so the profile's copy can follow.</summary>
+    public event Action? Changed
+    {
+        add => notifying.Changed += value;
+        remove => notifying.Changed -= value;
+    }
 
     /// <summary>"lastScreen", "home", "library", "movies", "series", "collections", "watchlist" or "recentlyAdded".</summary>
     public string StartScreen
@@ -163,5 +172,25 @@ public sealed class GeneralPreferences(ISettingsStore store)
     {
         Store.Remove(SidebarOrderKey);
         foreach (var destination in SidebarLayout.DefaultOrder) Store.Remove("sidebarShow." + destination.Identifier());
+    }
+}
+
+/// <summary>A settings store that says when something was written or removed.</summary>
+internal sealed class ChangeNotifyingStore(ISettingsStore inner) : ISettingsStore
+{
+    public event Action? Changed;
+
+    public T? Read<T>(string key) => inner.Read<T>(key);
+
+    public void Write<T>(string key, T value)
+    {
+        inner.Write(key, value);
+        Changed?.Invoke();
+    }
+
+    public void Remove(string key)
+    {
+        inner.Remove(key);
+        Changed?.Invoke();
     }
 }

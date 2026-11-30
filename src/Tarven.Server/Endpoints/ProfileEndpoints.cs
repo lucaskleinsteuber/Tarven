@@ -46,6 +46,12 @@ public static class ProfileEndpoints
             return Results.NoContent();
         }).RequireAuthorization().RequireRateLimiting("authentication");
 
+        // Sidebar and Home choices that follow the profile to every app ("profile-preferences-v1").
+        app.MapGet("/api/v1/profile/preferences", (ProfilePreferenceService service, HttpContext context) =>
+            service.ReadAsync(context.User.RequireUserId(), context.RequestAborted)).RequireAuthorization();
+        app.MapPut("/api/v1/profile/preferences", (ProfilePreferences request, ProfilePreferenceService service, HttpContext context) =>
+            service.WriteAsync(context.User.RequireUserId(), request, context.RequestAborted)).RequireAuthorization();
+
         // Every profile may change its own name and picture.
         app.MapPut("/api/v1/profile/name", (UpdateProfileNameRequest request, ProfileService service, HttpContext context) =>
             service.RenameAsync(context.User.RequireUserId(), context.User.RequireUserId(), request.Name, context.RequestAborted)).RequireAuthorization();

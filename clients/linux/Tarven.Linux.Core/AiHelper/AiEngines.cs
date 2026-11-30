@@ -43,7 +43,17 @@ public static partial class AiTools
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    public static int Threads => Math.Clamp(Environment.ProcessorCount - 1, 1, 8);
+    public static int Threads => ThreadsFor(Environment.ProcessorCount, MaximumCores);
+
+    /// <summary>At most this many processor cores, as chosen in Settings; 0 lets Tarven choose.</summary>
+    public static int MaximumCores { get; set; }
+
+    /// <summary>One core less than the PC has, at most 8, and never more than the person allowed.</summary>
+    public static int ThreadsFor(int cores, int maximum)
+    {
+        var automatic = Math.Clamp(cores - 1, 1, 8);
+        return maximum > 0 ? Math.Min(automatic, maximum) : automatic;
+    }
 
     /// <summary>
     /// A helper program as Tarven starts every tool: without a shell, with an empty environment

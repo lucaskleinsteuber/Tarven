@@ -266,6 +266,19 @@ struct AIHelperTests {
       power: PowerSourceState(hasBattery: false, onBattery: false), onlyWhilePluggedIn: true,
       playing: false)
     #expect(AIHelperController.accepting(desktop))
+    // Only between 22:00 and 07:00: waits in the afternoon, works at night.
+    var night = desktop
+    night.hours = AIHelperController.HelperHours(from: 22, to: 7)
+    night.hourNow = 15
+    #expect(
+      AIHelperController.pauseReason(night) == "Waiting for the hours you chose (22:00–07:00).")
+    night.hourNow = 23
+    #expect(AIHelperController.accepting(night))
+    night.hourNow = 3
+    #expect(AIHelperController.accepting(night))
+    #expect(AIHelperTools.threads(cores: 10, maximum: 0) == 8)
+    #expect(AIHelperTools.threads(cores: 10, maximum: 2) == 2)
+    #expect(AIHelperTools.threads(cores: 2, maximum: 4) == 1)
   }
 
   @Test func notChosenNotWantedAndNotAllowedAreSaidPlainly() async throws {

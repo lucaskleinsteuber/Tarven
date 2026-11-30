@@ -4,6 +4,7 @@ using Tarven.Linux.Core.Playback;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using static Tarven.Linux.Management.AdminScope;
 using static Tarven.Linux.Settings.SettingsRows;
@@ -41,24 +42,26 @@ public static class AiForms
         return radio;
     }
 
-    public static Expander OwnModel(string hint, Func<string, Task> download)
+    /// <summary>A titled group, always shown (owner, 30.11.2026: nothing hides behind a disclosure).</summary>
+    private static StackPanel Group(string heading, Control content) => new()
+    {
+        Spacing = 8,
+        Children = { new TextBlock { Text = heading, FontWeight = FontWeight.SemiBold }, content },
+    };
+
+    public static Control OwnModel(string hint, Func<string, Task> download)
     {
         var address = new TextBox { PlaceholderText = "https://huggingface.co/…", MinWidth = 320 };
         AutomationProperties.SetName(address, "Model File Address");
         var start = Button("Download Model File", () => string.IsNullOrWhiteSpace(address.Text) ? Task.CompletedTask : download(address.Text.Trim()));
-        return new Expander
+        return Group("Use Your Own Model File", new StackPanel
         {
-            Header = "Use Your Own Model File",
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel
-            {
-                Spacing = 8,
-                Children = { Note(hint + " Tarven checks only that it is a model file; it replaces the model above."), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { address, start } } },
-            },
-        };
+            Spacing = 8,
+            Children = { Note(hint + " Tarven checks only that it is a model file; it replaces the model above."), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { address, start } } },
+        });
     }
 
-    public static Expander Service(AiServiceSettings service, string hint, string modelPlaceholder, Func<UpdateAiServiceRequest, Task> save)
+    public static Control Service(AiServiceSettings service, string hint, string modelPlaceholder, Func<UpdateAiServiceRequest, Task> save)
     {
         var use = new CheckBox { Content = "Use this service instead of Tarven's model", IsChecked = service.Mode == AiEngineMode.Service };
         var address = new TextBox { PlaceholderText = "http://192.168.1.20:11434", Text = service.Address ?? "", MinWidth = 320 };
@@ -72,23 +75,17 @@ public static class AiForms
             removeKey || string.IsNullOrWhiteSpace(key.Text) ? null : key.Text.Trim(), removeKey);
         var buttons = Buttons(Button("Save Service", () => save(Request(false)), "primary"));
         if (service.HasKey) buttons.Children.Add(Button("Forget Key", () => save(Request(true))));
-        return new Expander
+        return Group("Use Your Own Service", new StackPanel
         {
-            Header = "Use Your Own Service",
-            IsExpanded = service.Mode == AiEngineMode.Service,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel
-            {
-                Spacing = 8,
-                Children =
+            Spacing = 8,
+            Children =
                 {
                     Note(hint), use,
                     Row("Address", null, address), Row("Model", null, model), Row("Key", null, key),
                     Note("Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."),
                     buttons,
                 },
-            },
-        };
+        });
     }
 }
 

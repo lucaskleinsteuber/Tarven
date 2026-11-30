@@ -11,9 +11,9 @@ struct WatchTimeTests {
     #expect(WatchTime.text(seconds: 45 * 60) == "45 min")
     #expect(WatchTime.text(seconds: 60 * 60) == "1 h")
     #expect(WatchTime.text(seconds: 125 * 60) == "2 h 5 min")
-    #expect(WatchTime.text(seconds: 24 * 3_600) == "1 day")
-    #expect(WatchTime.text(seconds: 28 * 3_600 + 50 * 60) == "1 day 4 h")
-    #expect(WatchTime.text(seconds: 76 * 3_600) == "3 days 4 h")
+    #expect(WatchTime.text(seconds: 24 * 3_600) == "24 h")
+    #expect(WatchTime.text(seconds: 28 * 3_600 + 50 * 60) == "28 h 50 min")
+    #expect(WatchTime.text(seconds: 76 * 3_600) == "76 h")
   }
 
   @Test func theLastTwelveWeeksIncludeWeeksWithoutWatching() throws {

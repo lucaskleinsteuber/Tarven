@@ -63,8 +63,8 @@ struct AboutTarvenSections: View {
             }
             .accessibilityIdentifier("about-show-introduction")
             Button("Show Tour") {
-              model.setupGuide.requestTour()
               model.isSettingsPresented = false
+              model.isGuidePresented = true
             }
             .disabled(model.profile == nil || model.requiresProfileSelection)
             .accessibilityIdentifier("about-show-tour")

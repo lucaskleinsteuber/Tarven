@@ -31,7 +31,8 @@ public sealed class PeoplePage : StackPanel
     private IReadOnlyList<UserAccessSummary> users = [];
     private DispatcherTimer? codeTimer;
 
-    public PeoplePage(AdminScope scope)
+    /// <param name="withSecurity">False where Security has its own page in Settings.</param>
+    public PeoplePage(AdminScope scope, bool withSecurity = true)
     {
         this.scope = scope;
         Spacing = 22;
@@ -42,7 +43,7 @@ public sealed class PeoplePage : StackPanel
             Button("Create Profile…", () => EditAsync(null), "primary"),
             Note("A new profile sees only the titles you choose for it; a children's profile sees the whole library up to its age."))));
         Children.Add(Section("Devices", Block(Note("Connect another computer, an Apple TV or a web browser to this server, and sign out devices you no longer use."), devices)));
-        if (scope.IsOwner && scope.Session.Capabilities.Contains(ServerFeatures.Security)) Children.Add(new SecuritySection(scope));
+        if (withSecurity && scope.IsOwner && scope.Session.Capabilities.Contains(ServerFeatures.Security)) Children.Add(new SecuritySection(scope));
         DetachedFromVisualTree += (_, _) => codeTimer?.Stop();
         Loading = ReloadAsync();
     }

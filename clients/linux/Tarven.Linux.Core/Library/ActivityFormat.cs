@@ -3,21 +3,16 @@ using Tarven.Contracts;
 
 namespace Tarven.Linux.Core.Library;
 
-/// <summary>Durations and dates for History and Statistics, in minutes, hours and days.</summary>
+/// <summary>Durations and dates for History and Statistics, in minutes and hours.</summary>
 public static class ActivityFormat
 {
-    /// <summary>"45 min", "3 h 20 min", "2 d 4 h".</summary>
+    /// <summary>"45 min", "3 h 20 min", "25 h 12 min": hours and minutes, never days (owner, 30.11.2026).</summary>
     public static string Duration(TimeSpan duration)
     {
         if (duration < TimeSpan.FromMinutes(1)) return duration.TotalSeconds < 1 ? "0 min" : "1 min";
         if (duration < TimeSpan.FromHours(1)) return $"{(int)Math.Round(duration.TotalMinutes)} min";
-        if (duration < TimeSpan.FromDays(1))
-        {
-            var minutes = duration.Minutes;
-            return minutes == 0 ? $"{(int)duration.TotalHours} h" : $"{(int)duration.TotalHours} h {minutes} min";
-        }
-        var hours = duration.Hours;
-        return hours == 0 ? $"{(int)duration.TotalDays} d" : $"{(int)duration.TotalDays} d {hours} h";
+        var minutes = duration.Minutes;
+        return minutes == 0 ? $"{(int)duration.TotalHours} h" : $"{(int)duration.TotalHours} h {minutes} min";
     }
 
     public static string Hours(double hours) => Duration(TimeSpan.FromHours(Math.Max(0, hours)));

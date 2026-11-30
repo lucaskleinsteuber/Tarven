@@ -12,7 +12,22 @@ public static class ServerFeatures
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
         SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant, AiHelper,
+        ProfilePreferences, FolderBrowser,
     });
+
+    /// <summary>
+    /// The folder browser shows whether each folder can be read and about how many videos it holds,
+    /// and GET /api/v1/libraries/folders/drives lists the server's drives with their size and free
+    /// space ("folder-browser-v1"). Nothing is written; hidden folders and files' contents stay out.
+    /// </summary>
+    public const string FolderBrowser = "folder-browser-v1";
+
+    /// <summary>
+    /// Sidebar and Home choices follow the profile to every app ("profile-preferences-v1"):
+    /// GET and PUT /api/v1/profile/preferences, a small document with known fields only, written
+    /// by the profile itself. A field left out (null) keeps what is stored.
+    /// </summary>
+    public const string ProfilePreferences = "profile-preferences-v1";
 
     /// <summary>
     /// A Mac or Linux PC with Tarven does the server's speech recognition and translation
@@ -157,11 +172,6 @@ public static class ServerFeatures
     public const string CollectionsV3 = "collections-v3";
 
     /// <summary>
-    /// Remote playback command queue and active player reporting ("remote-playback-v1").
-    /// </summary>
-    public const string RemotePlayback = "remote-playback-v1";
-
-    /// <summary>
     /// Stream reads marked "X-Tarven-Stream-Purpose: preview" have their own concurrency and
     /// request budget, so clients may prepare timeline previews on several decoders.
     /// </summary>
@@ -215,8 +225,8 @@ public static class ServerFeatures
     /// <summary>The features this server reports: <see cref="All"/> and those its host provides.</summary>
     public static IReadOnlyList<string> Reported(bool liveConversion, bool speechAudio = false, bool adaptiveStreaming = false)
     {
-        if (!liveConversion) return Array.AsReadOnly([.. All, WatchlistAndPeople, CollectionsV2, CollectionsV3, RemotePlayback]);
-        List<string> features = [.. All, WatchlistAndPeople, CollectionsV2, CollectionsV3, RemotePlayback, LiveConversion, ScrubPreviews];
+        if (!liveConversion) return Array.AsReadOnly([.. All, WatchlistAndPeople, CollectionsV2, CollectionsV3]);
+        List<string> features = [.. All, WatchlistAndPeople, CollectionsV2, CollectionsV3, LiveConversion, ScrubPreviews];
         if (speechAudio) features.AddRange([SpeechSubtitles, SubtitleSync]);
         if (adaptiveStreaming) features.AddRange([AdaptiveStreaming, ConvertedDownloads]);
         return features.AsReadOnly();

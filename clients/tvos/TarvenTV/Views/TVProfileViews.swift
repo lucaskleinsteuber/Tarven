@@ -12,6 +12,9 @@ struct TVProfilesView: View {
       if let profile = model.selectedProfile {
         TVPINView(profile: profile).id(profile.id)
           .transition(.opacity)
+      } else if model.waitsForStartingProfile {
+        // The chosen profile opens by itself: only the color wash until its library.
+        ProgressView().accessibilityLabel("Opening profile")
       } else {
         picker.transition(.opacity)
       }

@@ -136,8 +136,3 @@ answers, the Apple TV connects by itself.
 
 A free Apple ID signs apps for seven days; after that the app no longer opens until you build and
 install it again. With a paid Apple Developer account the signature lasts a year.
-
-## Play On
-
-From 2.8.0 the Apple TV follows play, pause, continue, seek, skip and stop sent with **Play on…**
-from a Mac, the Linux app or a browser, while Tarven is open on it.

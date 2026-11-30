@@ -4,7 +4,8 @@ import Foundation
 /// sidebar and the chosen one shows beside it. Every page says in one line what it is for.
 enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   // You
-  case nameAndPicture, playback, interface, profilePIN, history, statistics, wishes, downloads
+  case nameAndPicture, playback, subtitles, interface, profilePIN, history, statistics, wishes,
+    downloads
   // Server (owner and administrators)
   case library, metadata, people, security, server, power, updates
   // This device
@@ -29,7 +30,8 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
 
   var group: Group {
     switch self {
-    case .nameAndPicture, .playback, .interface, .profilePIN, .history, .statistics, .wishes,
+    case .nameAndPicture, .playback, .subtitles, .interface, .profilePIN, .history, .statistics,
+      .wishes,
       .downloads:
       .you
     case .library, .metadata, .people, .security, .server, .power, .updates: .server
@@ -42,6 +44,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     switch self {
     case .nameAndPicture: "Name and Picture"
     case .playback: "Playback"
+    case .subtitles: "Subtitles & Intros"
     case .interface: "Interface"
     case .profilePIN: "Profile PIN"
     case .history: "Watch History"
@@ -65,6 +68,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     switch self {
     case .nameAndPicture: "person.crop.circle"
     case .playback: "play.rectangle"
+    case .subtitles: "captions.bubble"
     case .interface: "rectangle.3.group"
     case .profilePIN: "lock"
     case .history: "clock.arrow.circlepath"
@@ -88,7 +92,8 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   var subtitle: String {
     switch self {
     case .nameAndPicture: "How your profile appears"
-    case .playback: "Subtitles, audio, quality and skipping"
+    case .playback: "Resuming, sound, quality and controls"
+    case .subtitles: "Languages, subtitle look and skipping intros"
     case .interface: "Start screen, Home rows and posters"
     case .profilePIN: "Who can open your profile"
     case .history: "What you watched and when"
@@ -99,7 +104,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     case .metadata: "Posters, descriptions and subtitles"
     case .people: "Profiles, new devices and sign-ins"
     case .security: "Sign-in log, Face ID and blocked devices"
-    case .server: "Health, features, backups and network"
+    case .server: "Health, previews, backups, network and diagnostics"
     case .power: "Sleep, shut down and Wake-on-LAN"
     case .updates: "Install a newer server version"
     case .device: "Alerts and stored artwork"
@@ -151,7 +156,7 @@ enum IOSUnavailableReason {
     "This server is updated together with the app or package it runs in, not from here. On a Linux package use “sudo tarven update”; a server in the Mac or Linux app updates with that app."
 }
 
-/// The Server page's health in a few words, so the details can stay folded away.
+/// The Server page's health in a few words, above the details.
 enum IOSServerHealthText {
   static func isHealthy(_ health: IOSServerHealth, status: IOSServerStatus) -> Bool {
     let ready = (status.readiness?.components ?? []).allSatisfy {

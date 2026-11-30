@@ -103,10 +103,39 @@ final class AIHelperController: ObservableObject {
     var power: PowerSourceState
     var onlyWhilePluggedIn: Bool
     var playing: Bool
+    /// "Only Between": the hours this Mac takes work, from and to (24 h), or nil for any time.
+    var hours: HelperHours? = nil
+    /// The hour of the day now, on this Mac's clock.
+    var hourNow: Int = Calendar.current.component(.hour, from: Date())
+  }
+
+  /// The hours this Mac takes work; a window past midnight (22 to 7) works too.
+  struct HelperHours: Equatable, Sendable {
+    var from: Int
+    var to: Int
+
+    func contains(_ hour: Int) -> Bool {
+      from == to || (from < to ? (from..<to).contains(hour) : hour >= from || hour < to)
+    }
+
+    var text: String { String(format: "%02d:00–%02d:00", from, to) }
+
+    /// The hours chosen in Settings, or nil when "Only Between Certain Hours" is off.
+    static func chosen(_ defaults: UserDefaults = .standard) -> HelperHours? {
+      guard defaults.bool(forKey: AIHelperController.onlyBetweenHoursKey) else { return nil }
+      return HelperHours(
+        from: defaults.object(forKey: AIHelperController.hoursFromKey) as? Int ?? 22,
+        to: defaults.object(forKey: AIHelperController.hoursToKey) as? Int ?? 7)
+    }
   }
 
   static let enabledKey = "TarvenAIHelper.enabled"
   static let onlyWhilePluggedInKey = "TarvenAIHelper.onlyWhilePluggedIn"
+  nonisolated static let onlyBetweenHoursKey = "TarvenAIHelper.onlyBetweenHours"
+  nonisolated static let hoursFromKey = "TarvenAIHelper.hoursFrom"
+  nonisolated static let hoursToKey = "TarvenAIHelper.hoursTo"
+  /// At most this many processor cores for the work; 0 lets Tarven choose.
+  nonisolated static let maximumCoresKey = "TarvenAIHelper.maximumCores"
   static let heartbeatInterval: TimeInterval = 30
   static let pollSeconds = 25
 
@@ -119,6 +148,9 @@ final class AIHelperController: ObservableObject {
     if conditions.playing { return "Paused while this Mac plays a title." }
     if conditions.onlyWhilePluggedIn && conditions.power.onBattery {
       return "Paused while this Mac runs on its battery."
+    }
+    if let hours = conditions.hours, !hours.contains(conditions.hourNow) {
+      return "Waiting for the hours you chose (\(hours.text))."
     }
     return nil
   }

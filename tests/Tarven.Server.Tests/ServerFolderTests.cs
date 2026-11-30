@@ -69,6 +69,27 @@ public sealed class ServerFolderTests
             Assert.Equal(["Movies", "Outside", "Shows"], listing.Folders.Select(folder => folder.Name));
             Assert.Equal(Path.Combine(root.FullName, "Movies"), listing.Folders[0].Path);
 
+            // Each folder says whether it can be read and about how many videos are right inside it
+            // ("folder-browser-v1"); hidden files and other files don't count, and nothing is written.
+            File.WriteAllBytes(Path.Combine(root.FullName, "Movies", "Invented One.mkv"), [1]);
+            File.WriteAllBytes(Path.Combine(root.FullName, "Movies", "Invented Two.MP4"), [2]);
+            File.WriteAllBytes(Path.Combine(root.FullName, "Movies", ".Invented Hidden.mkv"), [3]);
+            File.WriteAllBytes(Path.Combine(root.FullName, "Movies", "Notes.txt"), [4]);
+            var counted = await ListAsync(client, owner.Token, root.FullName);
+            var movies = counted.Folders.Single(folder => folder.Name == "Movies");
+            Assert.Equal(true, movies.Readable);
+            Assert.Equal(2, movies.Videos);
+            Assert.Equal(0, counted.Folders.Single(folder => folder.Name == "Shows").Videos);
+            var before = Directory.GetFileSystemEntries(root.FullName, "*", SearchOption.AllDirectories).Length;
+            using (var drives = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/libraries/folders/drives", owner.Token))
+            using (var response = await client.SendAsync(drives))
+            {
+                response.EnsureSuccessStatusCode();
+                var list = await ApiTestClient.ReadAsync<ServerDrive[]>(response);
+                Assert.All(list, drive => Assert.True(drive.TotalBytes >= drive.FreeBytes));
+            }
+            Assert.Equal(before, Directory.GetFileSystemEntries(root.FullName, "*", SearchOption.AllDirectories).Length);
+
             using (var relative = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/libraries/folders?path=Movies", owner.Token))
             using (var response = await client.SendAsync(relative))
             {

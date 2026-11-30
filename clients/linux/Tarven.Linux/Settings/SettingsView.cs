@@ -25,20 +25,35 @@ using static Tarven.Linux.Settings.SettingsRows;
 
 namespace Tarven.Linux.Settings;
 
+/// <summary>
+/// The pages of Settings, in the Mac app's order: personal ones for every profile, then the
+/// server's. Each says in one sentence what it is for; nothing hides behind an "Advanced"
+/// disclosure (owner, 30.11.2026).
+/// </summary>
 public enum SettingsCategory
 {
     General,
+    Home,
     Sidebar,
     Activity,
     Playback,
-    Library,
-    Metadata,
-    ProfilesAndDevices,
-    Server,
-    Power,
+    SubtitlesAndIntros,
+    Downloads,
+    Profile,
     Updates,
-    Advanced,
     About,
+    Server,
+    Library,
+    Maintenance,
+    Backups,
+    Move,
+    Network,
+    Power,
+    ProfilesAndDevices,
+    Security,
+    ServerUpdates,
+    Performance,
+    Diagnostics,
 }
 
 /// <summary>
@@ -51,19 +66,60 @@ public sealed class SettingsView : UserControl
 {
     private static readonly Dictionary<SettingsCategory, string[]> Keywords = new()
     {
-        [SettingsCategory.General] = ["start", "screen", "poster", "size", "watched", "motion", "rest", "sleep", "server", "appearance", "wish", "wishes", "notification", "notifications", "home", "rows", "continue watching", "months"],
+        [SettingsCategory.General] = ["start", "screen", "poster", "size", "watched", "motion", "rest", "sleep", "appearance", "wish", "wishes", "notification", "notifications"],
+        [SettingsCategory.Home] = ["home", "rows", "continue watching", "months", "because", "genres", "favorites"],
         [SettingsCategory.Sidebar] = ["sidebar", "order", "pages", "hide", "show", "reset"],
         [SettingsCategory.Activity] = ["history", "statistics", "watch time", "streak", "year"],
-        [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "skip", "back", "forward", "time left", "full screen", "audio", "subtitle", "language", "track", "controls", "color", "edge", "position", "hours"],
-        [SettingsCategory.Library] = ["storage", "location", "folder", "scan", "import", "health", "duplicate", "offline", "reset", "monitor"],
-        [SettingsCategory.Metadata] = ["tmdb", "metadata", "artwork", "match", "review", "enrich", "token"],
-        [SettingsCategory.ProfilesAndDevices] = ["profile", "pin", "lock", "switch", "device", "pair", "code", "apple tv", "browser", "revoke"],
-        [SettingsCategory.Server] = ["server", "health", "backup", "restore", "update", "restart", "diagnostics", "network", "limits", "scrub", "preview", "maintenance"],
-        [SettingsCategory.Power] = ["power", "sleep", "shut down", "turn off", "wake", "lan", "unused", "idle", "awake", "energy", "keep running", "login"],
-        [SettingsCategory.Updates] = ["update", "version", "release"],
-        [SettingsCategory.Advanced] = ["server", "address", "fingerprint", "connection", "disconnect", "pair", "ai", "helper", "speech", "translation", "model"],
+        [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "skip", "back", "forward", "time left", "full screen", "controls", "hours", "cinema", "streaming"],
+        [SettingsCategory.SubtitlesAndIntros] = ["audio", "subtitle", "language", "track", "color", "edge", "position", "intro", "credits", "speech", "translation", "ai", "helper", "model", "this computer"],
+        [SettingsCategory.Downloads] = ["download", "offline", "quality", "remove watched"],
+        [SettingsCategory.Profile] = ["profile", "pin", "lock", "switch", "name", "picture", "photo"],
+        [SettingsCategory.Updates] = ["update", "version", "release", "beta"],
         [SettingsCategory.About] = ["about", "version", "build", "license", "legal", "copyright", "github", "what's new", "changes", "introduction", "tour", "assistant", "getting started"],
+        [SettingsCategory.Server] = ["server", "health", "restart", "limits", "conversion", "address", "fingerprint", "connection", "disconnect"],
+        [SettingsCategory.Library] = ["storage", "location", "folder", "scan", "import", "health", "duplicate", "offline", "reset", "monitor"],
+        [SettingsCategory.Maintenance] = ["tmdb", "metadata", "artwork", "match", "review", "enrich", "token", "maintenance", "scrub", "preview", "file watch"],
+        [SettingsCategory.Backups] = ["backup", "restore", "encrypted"],
+        [SettingsCategory.Move] = ["move", "moving", "new computer"],
+        [SettingsCategory.Network] = ["network", "port", "certificate", "remote", "tailscale"],
+        [SettingsCategory.Power] = ["power", "sleep", "shut down", "turn off", "wake", "lan", "unused", "idle", "awake", "energy", "keep running", "login"],
+        [SettingsCategory.ProfilesAndDevices] = ["profiles", "device", "pair", "code", "apple tv", "browser", "revoke"],
+        [SettingsCategory.Security] = ["security", "log", "blocked", "sign-in"],
+        [SettingsCategory.ServerUpdates] = ["server update", "version"],
+        [SettingsCategory.Performance] = ["performance", "slow", "queries", "requests"],
+        [SettingsCategory.Diagnostics] = ["diagnostics", "report", "logs", "events", "details"],
     };
+
+    /// <summary>One sentence at the top of each page: what it is for.</summary>
+    public static string CategorySummary(SettingsCategory category) => category switch
+    {
+        SettingsCategory.General => "How Tarven looks, starts and behaves on this computer.",
+        SettingsCategory.Home => "Which rows Home shows and in which order.",
+        SettingsCategory.Sidebar => "Which places the sidebar shows and in which order.",
+        SettingsCategory.Activity => "Your watch history and statistics.",
+        SettingsCategory.Playback => "How titles start, continue, sound and finish on this computer.",
+        SettingsCategory.SubtitlesAndIntros => "Subtitle languages and look, skipping intros, and writing, translating and finding intros on the server, in the background while nobody watches.",
+        SettingsCategory.Downloads => "Titles downloaded to this computer to watch without the server.",
+        SettingsCategory.Profile => "Your name, picture and PIN, and switching profiles.",
+        SettingsCategory.Updates => "Updates of Tarven for Linux.",
+        SettingsCategory.About => "Version, the tour, source code and legal notes.",
+        SettingsCategory.Server => "The server's state, name and limits, restarting it, and this computer's connection.",
+        SettingsCategory.Library => "The folders Tarven reads your movies and shows from.",
+        SettingsCategory.Maintenance => "Scans, movie and TV info, matches, previews and the file watch.",
+        SettingsCategory.Backups => "Automatic and encrypted backups of the server's data, and restoring them.",
+        SettingsCategory.Move => "Takes this server with everything in it to another computer.",
+        SettingsCategory.Network => "Where the server can be reached at home and from outside.",
+        SettingsCategory.Power => "Sleep, turning off and waking the server.",
+        SettingsCategory.ProfilesAndDevices => "Who watches, what they may see, and the devices signed in.",
+        SettingsCategory.Security => "New sign-ins, blocked devices and the security log.",
+        SettingsCategory.ServerUpdates => "Which version the server runs, and updating it.",
+        SettingsCategory.Performance => "How quickly the server answers, and its slowest requests and queries.",
+        SettingsCategory.Diagnostics => "What the server runs on, its event log, and a report for troubleshooting.",
+        _ => "",
+    };
+
+    /// <summary>The server's pages follow the personal ones under a heading.</summary>
+    public static bool IsServerPage(SettingsCategory category) => category >= SettingsCategory.Server;
 
     private readonly AppSession session;
     private readonly AppServices services;
@@ -82,7 +138,7 @@ public sealed class SettingsView : UserControl
         set
         {
             aiHelper = value;
-            if (Category == SettingsCategory.Advanced) ShowSelected();
+            if (Category == SettingsCategory.SubtitlesAndIntros) ShowSelected();
         }
     }
 
@@ -170,7 +226,7 @@ public sealed class SettingsView : UserControl
     public SettingsCategory Category
     {
         get => (categories.SelectedItem as ListBoxItem)?.Tag is SettingsCategory current ? current : SettingsCategory.General;
-        set => categories.SelectedItem = categories.Items.OfType<ListBoxItem>().FirstOrDefault(item => (SettingsCategory)item.Tag! == value);
+        set => categories.SelectedItem = categories.Items.OfType<ListBoxItem>().FirstOrDefault(item => item.Tag is SettingsCategory tagged && tagged == value);
     }
 
     internal Control? Page => CurrentPage ?? content.Content as Control;
@@ -180,11 +236,17 @@ public sealed class SettingsView : UserControl
 
     internal SheetHost Sheets => sheets;
 
-    internal IReadOnlyList<SettingsCategory> VisibleCategories => [.. categories.Items.OfType<ListBoxItem>().Select(item => (SettingsCategory)item.Tag!)];
+    internal IReadOnlyList<SettingsCategory> VisibleCategories => [.. categories.Items.OfType<ListBoxItem>().Where(item => item.Tag is SettingsCategory).Select(item => (SettingsCategory)item.Tag!)];
 
     public static string CategoryName(SettingsCategory category) => category switch
     {
+        SettingsCategory.SubtitlesAndIntros => "Subtitles & Intros",
+        SettingsCategory.Library => "Storage Locations",
+        SettingsCategory.Maintenance => "Library Maintenance",
+        SettingsCategory.Move => "Move to a New Server",
+        SettingsCategory.Network => "Network & Remote Access",
         SettingsCategory.ProfilesAndDevices => "Profiles and Devices",
+        SettingsCategory.ServerUpdates => "Server Updates",
         _ => category.ToString(),
     };
 
@@ -195,10 +257,21 @@ public sealed class SettingsView : UserControl
         SettingsCategory.Sidebar => "IconSidebar",
         SettingsCategory.Activity => "IconStatistics",
         SettingsCategory.Playback => "IconPlay",
-        SettingsCategory.Library => "IconLibrary",
-        SettingsCategory.Metadata => "IconSparkle",
-        SettingsCategory.ProfilesAndDevices => "IconPerson",
+        SettingsCategory.Home => "IconHome",
+        SettingsCategory.SubtitlesAndIntros => "IconSubtitles",
+        SettingsCategory.Downloads => "IconDownloads",
+        SettingsCategory.Profile => "IconPerson",
+        SettingsCategory.Library => "IconFolder",
+        SettingsCategory.Maintenance => "IconLibrary",
+        SettingsCategory.Backups => "IconHistory",
+        SettingsCategory.Move => "IconArrowRight",
+        SettingsCategory.Network => "IconNetwork",
+        SettingsCategory.ProfilesAndDevices => "IconPeople",
+        SettingsCategory.Security => "IconLock",
         SettingsCategory.Server => "IconServer",
+        SettingsCategory.ServerUpdates => "IconDownload",
+        SettingsCategory.Performance => "IconSpeed",
+        SettingsCategory.Diagnostics => "IconNote",
         SettingsCategory.Power => "IconSleep",
         SettingsCategory.Updates => "IconDownload",
         SettingsCategory.About => "IconTarven",
@@ -211,6 +284,7 @@ public sealed class SettingsView : UserControl
         var query = (text ?? "").Trim();
         return [.. Enum.GetValues<SettingsCategory>().Where(category => query.Length == 0
             || CategoryName(category).Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || CategorySummary(category).Contains(query, StringComparison.CurrentCultureIgnoreCase)
             || Keywords[category].Any(keyword => keyword.Contains(query, StringComparison.CurrentCultureIgnoreCase)))];
     }
 
@@ -218,8 +292,20 @@ public sealed class SettingsView : UserControl
     {
         var selected = Category;
         categories.Items.Clear();
+        var headed = false;
         foreach (var category in Matching(search.Text).Where(IsAvailable))
         {
+            if (IsServerPage(category) && !headed)
+            {
+                headed = true;
+                categories.Items.Add(new ListBoxItem
+                {
+                    IsEnabled = false,
+                    Focusable = false,
+                    Margin = new Thickness(0, 10, 0, 0),
+                    Content = new TextBlock { Text = "SERVER", FontSize = 11, FontWeight = FontWeight.SemiBold, Classes = { "subdued" } },
+                });
+            }
             var item = new ListBoxItem
             {
                 Tag = category,
@@ -238,7 +324,7 @@ public sealed class SettingsView : UserControl
             categories.Items.Add(item);
         }
         Category = selected;
-        if (categories.SelectedItem is null && categories.Items.Count > 0) categories.SelectedIndex = 0;
+        if (categories.SelectedItem is null && categories.Items.OfType<ListBoxItem>().FirstOrDefault(item => item.Tag is SettingsCategory) is { } first) categories.SelectedItem = first;
     }
 
     private void ShowSelected()
@@ -250,28 +336,59 @@ public sealed class SettingsView : UserControl
         // the window is. Sized to its content, each page had another width (audit Linux D2).
         var page = new StackPanel { Spacing = 22, HorizontalAlignment = HorizontalAlignment.Stretch };
         page.Children.Add(PageTitle(CategoryName(category)));
+        page.Children.Add(new TextBlock { Text = CategorySummary(category), Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -12, 0, 0) });
         switch (category)
         {
             case SettingsCategory.General: General(page); break;
+            case SettingsCategory.Home: HomeRows(page); break;
             case SettingsCategory.Sidebar: Sidebar(page); break;
             case SettingsCategory.Activity: Activity(page); break;
-            case SettingsCategory.Playback: Playback(page); break;
-            case SettingsCategory.Library: page.Children.Add(new LibraryPage(Admin(), Prefs, Refresh)); break;
-            case SettingsCategory.Metadata: page.Children.Add(new MetadataPage(Admin())); break;
-            case SettingsCategory.ProfilesAndDevices: Profiles(page); break;
-            case SettingsCategory.Server: page.Children.Add(new ServerPage(Admin())); break;
-            case SettingsCategory.Power: page.Children.Add(new ServerPage(Admin(), session.Server is { LocallyManaged: true } ? LocalHosting() : null, powerOnly: true)); break;
+            case SettingsCategory.Playback: Playback(page, PlaybackPart.Playback); break;
+            case SettingsCategory.SubtitlesAndIntros:
+                Playback(page, PlaybackPart.Subtitles);
+                if (Owner) page.Children.Add(new ServerPage(Admin(), part: ServerPart.Subtitles));
+                // The server may use this PC for its AI subtitles ("ai-helper-v1").
+                if (AiHelper is { } helper && session.Capabilities.Contains(ServerFeatures.AiHelper)) page.Children.Add(AiHelperSection.Build(helper));
+                break;
+            case SettingsCategory.Downloads: Playback(page, PlaybackPart.Downloads); break;
+            case SettingsCategory.Profile: Profiles(page); break;
             case SettingsCategory.Updates: Updates(page); break;
             case SettingsCategory.About: About(page); break;
-            default: Advanced(page); break;
+            case SettingsCategory.Server:
+                page.Children.Add(new ServerPage(Admin()));
+                Connection(page);
+                break;
+            case SettingsCategory.Library: page.Children.Add(new LibraryPage(Admin(), Prefs, Refresh)); break;
+            case SettingsCategory.Maintenance:
+                page.Children.Add(new MetadataPage(Admin()));
+                if (Owner) page.Children.Add(new ServerPage(Admin(), part: ServerPart.Maintenance));
+                break;
+            case SettingsCategory.Backups: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Backups)); break;
+            case SettingsCategory.Move: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Move)); break;
+            case SettingsCategory.Network: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Network)); break;
+            case SettingsCategory.Power: page.Children.Add(new ServerPage(Admin(), session.Server is { LocallyManaged: true } ? LocalHosting() : null, part: ServerPart.Power)); break;
+            case SettingsCategory.ProfilesAndDevices: if (session.Library is not null) page.Children.Add(new PeoplePage(Admin(), withSecurity: false)); break;
+            case SettingsCategory.Security: if (session.Library is not null) page.Children.Add(new SecuritySection(Admin())); break;
+            case SettingsCategory.ServerUpdates: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Updates)); break;
+            case SettingsCategory.Performance: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Performance)); break;
+            case SettingsCategory.Diagnostics: page.Children.Add(new ServerPage(Admin(), part: ServerPart.Diagnostics)); break;
         }
-        content.Content = new Grid
+        // Only the page beside the list changes, fading in over 150 ms (owner, 30.11.2026).
+        var frame = new Grid
         {
             Margin = new Thickness(36, 58, 36, 40),
             ColumnDefinitions = { new ColumnDefinition(GridLength.Star) { MaxWidth = PageWidth } },
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Children = { page },
         };
+        if (content.Content is not null)
+        {
+            frame.Opacity = 0;
+            frame.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(150) }];
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => frame.Opacity = 1, Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+        content.Content = frame;
+        content.Offset = default;
     }
 
     /// <summary>The width of every settings page, as the Mac's settings column.</summary>
@@ -291,11 +408,13 @@ public sealed class SettingsView : UserControl
     public static bool IsAvailable(SettingsCategory category, UserSummary? user)
     {
         var manages = user?.Role is UserRole.Owner or UserRole.Admin;
+        var owns = user?.Role == UserRole.Owner;
         return category switch
         {
-            SettingsCategory.Library => manages && (user!.Role == UserRole.Owner || user.AccessMode != ProfileAccessMode.SelectedTitles),
-            SettingsCategory.Metadata => manages,
-            SettingsCategory.Server or SettingsCategory.Power => manages && user!.Role == UserRole.Owner,
+            SettingsCategory.Library => manages && (owns || user!.AccessMode != ProfileAccessMode.SelectedTitles),
+            SettingsCategory.Maintenance or SettingsCategory.ProfilesAndDevices => manages,
+            SettingsCategory.Server or SettingsCategory.Power or SettingsCategory.Backups or SettingsCategory.Move or SettingsCategory.Network
+                or SettingsCategory.Security or SettingsCategory.ServerUpdates or SettingsCategory.Performance or SettingsCategory.Diagnostics => owns,
             _ => true,
         };
     }
@@ -375,9 +494,7 @@ public sealed class SettingsView : UserControl
                 prefs.StartScreen, value => prefs.StartScreen = value),
             Choice("Poster Size", null, [(PosterSize.Compact, "Compact"), (PosterSize.Standard, "Standard"), (PosterSize.Large, "Large")],
                 prefs.PosterSize, value => { prefs.PosterSize = value; Refresh(); }),
-            Toggle("Show Watched Titles in Rows", "Rows on Home also list titles you finished.", prefs.ShowWatchedInRows, value => { prefs.ShowWatchedInRows = value; Refresh(); }),
-            Row("Sidebar", "Choose the sidebar's pages and their order.", Action("Configure Sidebar…", () => Category = SettingsCategory.Sidebar))));
-        HomeRows(page);
+            Toggle("Show Watched Titles in Rows", "Rows on Home also list titles you finished.", prefs.ShowWatchedInRows, value => { prefs.ShowWatchedInRows = value; Refresh(); })));
         page.Children.Add(Section("Motion and Appearance",
             Toggle("Reduce Motion", "Fewer animations when pages change.", prefs.ReduceMotion, value => prefs.ReduceMotion = value),
             Value("Appearance", "Dark Cinema")));
@@ -623,10 +740,34 @@ public sealed class SettingsView : UserControl
         page.Children.Add(activity);
     }
 
-    private void Playback(StackPanel page)
+    /// <summary>Which part of the playback settings a page shows.</summary>
+    private enum PlaybackPart
+    {
+        Playback,
+        Subtitles,
+        Downloads,
+    }
+
+    private void Playback(StackPanel page, PlaybackPart part)
     {
         var current = PlaybackPreferences.Load(Prefs.Store);
         void Save(PlaybackPreferences updated) => updated.Save(Prefs.Store);
+        if (part == PlaybackPart.Subtitles)
+        {
+            Languages(page, current, Save);
+            page.Children.Add(Section("Skipping Intros & Credits",
+                Choice("Intros", "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Enter or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.",
+                    [(IntroSkipping.Off, "Don't Offer"), (IntroSkipping.Button, "Show Skip Intro"), (IntroSkipping.Automatic, "Skip Automatically")],
+                    current.IntroSkipping, value => Save(PlaybackPreferences.Load(Prefs.Store) with { IntroSkipping = value })),
+                Toggle("Offer Next Episode When Credits Begin", "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.",
+                    current.UpNextAtCredits, value => Save(PlaybackPreferences.Load(Prefs.Store) with { UpNextAtCredits = value }))));
+            return;
+        }
+        if (part == PlaybackPart.Downloads)
+        {
+            Downloads(page, current, Save);
+            return;
+        }
         page.Children.Add(Section("Playing",
             Toggle("Automatic Resume", "Continue where you stopped.", current.AutomaticResume, value => Save(PlaybackPreferences.Load(Prefs.Store) with { AutomaticResume = value })),
             Choice("Start Over If Barely Started", null, [(0, "Never"), (30, "First 30 Seconds"), (60, "First Minute"), (120, "First 2 Minutes")],
@@ -634,11 +775,6 @@ public sealed class SettingsView : UserControl
             Toggle("Automatically Play Next Episode", null, current.AutoplayNextEpisode, value => Save(PlaybackPreferences.Load(Prefs.Store) with { AutoplayNextEpisode = value })),
             Choice("Up Next Countdown", null, [.. PlaybackPreferences.Countdowns.Select(s => (s, $"{s} Seconds"))],
                 current.UpNextCountdownSeconds, value => Save(PlaybackPreferences.Load(Prefs.Store) with { UpNextCountdownSeconds = value })),
-            Choice("Intros", "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Enter or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.",
-                [(IntroSkipping.Off, "Don't Offer"), (IntroSkipping.Button, "Show Skip Intro"), (IntroSkipping.Automatic, "Skip Automatically")],
-                current.IntroSkipping, value => Save(PlaybackPreferences.Load(Prefs.Store) with { IntroSkipping = value })),
-            Toggle("Offer Next Episode When Credits Begin", "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.",
-                current.UpNextAtCredits, value => Save(PlaybackPreferences.Load(Prefs.Store) with { UpNextAtCredits = value })),
             Toggle("Play Suggestions Automatically", "When a movie or a series' last episode reaches its credits, your server suggests what to watch next, with Watch Now, Watch Credits and Done. Turned on, the suggestion starts by itself when the title ends; otherwise an end screen shows it with two more.",
                 current.PlaySuggestionsAutomatically, value => Save(PlaybackPreferences.Load(Prefs.Store) with { PlaySuggestionsAutomatically = value })),
             Toggle("Prevent Sleep During Playback", "The screen stays on while a title plays.", current.PreventSleep, value => Save(PlaybackPreferences.Load(Prefs.Store) with { PreventSleep = value })),
@@ -652,20 +788,6 @@ public sealed class SettingsView : UserControl
                 Toggle("Ads", "Tarven's own made-up ads.", current.CinemaAds, value => Save(PlaybackPreferences.Load(Prefs.Store) with { CinemaAds = value })),
                 Choice("Trailers", "From the trailer files in your film folders.", [(0, "None"), (1, "1 Trailer"), (2, "2 Trailers"), (3, "3 Trailers")],
                     current.CinemaTrailers, value => Save(PlaybackPreferences.Load(Prefs.Store) with { CinemaTrailers = value }))));
-        }
-        var removeWatched = Toggle("Remove Watched Downloads", "A download you watched to the end leaves this computer when the player closes. What you watched reaches the server first, so nothing is lost.",
-            current.RemoveWatchedDownloads, value => Save(PlaybackPreferences.Load(Prefs.Store) with { RemoveWatchedDownloads = value }));
-        if (shell?.Client?.Supports(Tarven.Contracts.ServerFeatures.ConvertedDownloads) == true)
-        {
-            page.Children.Add(Section("Downloads",
-                Choice("Download Quality", "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this computer; a title that is already small keeps its original.",
-                    ConvertedDownloads.Choices, current.DownloadQuality,
-                    value => Save(PlaybackPreferences.Load(Prefs.Store) with { DownloadQuality = value })),
-                removeWatched));
-        }
-        else
-        {
-            page.Children.Add(Section("Downloads", removeWatched));
         }
         if (shell?.Client?.SupportsAdaptiveStreaming == true)
         {
@@ -705,23 +827,6 @@ public sealed class SettingsView : UserControl
             Toggle("Show Time Left", "The time right of the timeline shows what is left instead of the length. Clicking it in the player switches too.",
                 current.ShowRemainingTime, value => Save(PlaybackPreferences.Load(Prefs.Store) with { ShowRemainingTime = value })),
             Toggle("Open Player in Full Screen", null, current.OpensFullScreen, value => Save(PlaybackPreferences.Load(Prefs.Store) with { OpensFullScreen = value }))));
-        var languages = PlaybackPreferences.LanguageChoices;
-        page.Children.Add(Section("Languages",
-            Choice("Default Audio Language", null, [("original", "Original"), .. languages], current.DefaultAudioLanguage,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { DefaultAudioLanguage = value })),
-            Choice("Default Subtitle Language", null, [("off", "File Default"), .. languages], current.DefaultSubtitleLanguage,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { DefaultSubtitleLanguage = value })),
-            Choice("Subtitle Size", "Applies from the next title you open.", SubtitleAppearance.Sizes, current.Subtitles.Size,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleSize = value })),
-            Choice("Subtitle Background", "Applies from the next title you open.", SubtitleAppearance.Backgrounds, current.Subtitles.Background,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleBackground = value })),
-            Choice("Subtitle Color", "Applies from the next title you open.", SubtitleAppearance.Colors, current.Subtitles.Color,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleColor = value })),
-            Choice("Subtitle Edge", "Applies from the next title you open.", SubtitleAppearance.Edges, current.Subtitles.Edge,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleEdge = value })),
-            Choice("Subtitle Position", "Raised keeps subtitles clear of text that is part of the picture. Applies from the next title you open.",
-                SubtitleAppearance.Positions, current.Subtitles.Position,
-                value => Save(PlaybackPreferences.Load(Prefs.Store) with { SubtitlePosition = value }))));
         page.Children.Add(new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -807,6 +912,47 @@ public sealed class SettingsView : UserControl
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { save, saved } },
             },
         };
+    }
+
+    /// <summary>Settings › Downloads: the quality of new downloads and what happens after watching.</summary>
+    private void Downloads(StackPanel page, PlaybackPreferences current, Action<PlaybackPreferences> save)
+    {
+        var removeWatched = Toggle("Remove Watched Downloads", "A download you watched to the end leaves this computer when the player closes. What you watched reaches the server first, so nothing is lost.",
+            current.RemoveWatchedDownloads, value => save(PlaybackPreferences.Load(Prefs.Store) with { RemoveWatchedDownloads = value }));
+        if (shell?.Client?.Supports(Tarven.Contracts.ServerFeatures.ConvertedDownloads) == true)
+        {
+            page.Children.Add(Section("Downloads",
+                Choice("Download Quality", "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this computer; a title that is already small keeps its original.",
+                    ConvertedDownloads.Choices, current.DownloadQuality,
+                    value => save(PlaybackPreferences.Load(Prefs.Store) with { DownloadQuality = value })),
+                removeWatched));
+        }
+        else
+        {
+            page.Children.Add(Section("Downloads", removeWatched));
+        }
+    }
+
+    /// <summary>Settings › Subtitles and Intros: the default languages and the subtitle look.</summary>
+    private void Languages(StackPanel page, PlaybackPreferences current, Action<PlaybackPreferences> save)
+    {
+        var languages = PlaybackPreferences.LanguageChoices;
+        page.Children.Add(Section("Languages",
+            Choice("Default Audio Language", null, [("original", "Original"), .. languages], current.DefaultAudioLanguage,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { DefaultAudioLanguage = value })),
+            Choice("Default Subtitle Language", null, [("off", "File Default"), .. languages], current.DefaultSubtitleLanguage,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { DefaultSubtitleLanguage = value })),
+            Choice("Subtitle Size", "Applies from the next title you open.", SubtitleAppearance.Sizes, current.Subtitles.Size,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleSize = value })),
+            Choice("Subtitle Background", "Applies from the next title you open.", SubtitleAppearance.Backgrounds, current.Subtitles.Background,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleBackground = value })),
+            Choice("Subtitle Color", "Applies from the next title you open.", SubtitleAppearance.Colors, current.Subtitles.Color,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleColor = value })),
+            Choice("Subtitle Edge", "Applies from the next title you open.", SubtitleAppearance.Edges, current.Subtitles.Edge,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { SubtitleEdge = value })),
+            Choice("Subtitle Position", "Raised keeps subtitles clear of text that is part of the picture. Applies from the next title you open.",
+                SubtitleAppearance.Positions, current.Subtitles.Position,
+                value => save(PlaybackPreferences.Load(Prefs.Store) with { SubtitlePosition = value }))));
     }
 
     private void Profiles(StackPanel page)
@@ -897,7 +1043,6 @@ public sealed class SettingsView : UserControl
                 actions,
             },
         }));
-        if (profile.User.Role == UserRole.Owner && session.Library is not null) page.Children.Add(new PeoplePage(Admin()));
     }
 
     private void Updates(StackPanel page)
@@ -1026,8 +1171,15 @@ public sealed class SettingsView : UserControl
                 },
             });
         page.Children.Add(Section("What's New in This Version", Padded(changes)));
-        // Seeing the introduction and tour again is for trying them out in the test edition; the
-        // real app shows them once, at setup (as on the Mac, iPhone, iPad and Apple TV).
+        page.Children.Add(Section("Tarven Tour", Padded(
+            Subdued("What Tarven does, in short pages, each with a way to its settings. F1 opens it from anywhere."),
+            CardButton("Show Tour").Also(button => button.Click += (_, _) =>
+            {
+                Close();
+                TourRequested?.Invoke();
+            }))));
+        // Seeing the introduction again is for trying it out in the test edition; the real app
+        // shows it once, at setup (as on the Mac, iPhone, iPad and Apple TV).
         if (AppInfo.IsTestEdition)
         {
             var introduction = CardButton("Show Introduction");
@@ -1036,15 +1188,9 @@ public sealed class SettingsView : UserControl
                 Close();
                 IntroductionRequested?.Invoke();
             };
-            var tour = CardButton("Show Tour");
-            tour.Click += (_, _) =>
-            {
-                Close();
-                TourRequested?.Invoke();
-            };
             page.Children.Add(Section("Getting Started", Padded(
-                Subdued("See again how Tarven works, or take the short tour of the library."),
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { introduction, tour } })));
+                Subdued("See again how Tarven works."),
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { introduction } })));
             var reset = CardButton("Reset App Data");
             reset.Click += async (_, _) =>
             {
@@ -1081,7 +1227,8 @@ public sealed class SettingsView : UserControl
 
     private static TextBlock Subdued(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Classes = { "subdued" } };
 
-    private void Advanced(StackPanel page)
+    /// <summary>Settings › Server: this computer's connection to the server, and disconnecting.</summary>
+    private void Connection(StackPanel page)
     {
         if (session.Server is not { } server)
         {
@@ -1101,16 +1248,15 @@ public sealed class SettingsView : UserControl
             await session.DisconnectAsync();
         };
         page.Children.Add(disconnect);
-        // The server may use this PC for its AI subtitles ("ai-helper-v1").
-        if (AiHelper is { } helper && session.Capabilities.Contains(ServerFeatures.AiHelper)) page.Children.Add(AiHelperSection.Build(helper));
     }
+
+    private bool Owner => session.Library is not null && session.Profile?.User.Role == UserRole.Owner;
 
     private void Refresh() => shell?.RebuildPages();
 
     /// <summary>Activity inside Settings stays in Settings; titles are opened from the library pages.</summary>
     private sealed class SettingsNavigator(SheetHost sheets) : ILibraryNavigator
     {
-        public RemotePlayback? Remote => null;
 
         public void OpenDetail(CatalogItemSummary item)
         {

@@ -100,7 +100,7 @@ public sealed class ServerMoveScreenTests
             .Answer("GET", "/api/v1/server/move", """{"state":"none"}""")
             .Answer("POST", "/api/v1/server/move", Json(new ServerMoveStarted("waiting", "network", "ABCDEFGHJKMN", DateTimeOffset.UtcNow.AddMinutes(15))));
         var window = FakeLibrary.ShowLibrary(server);
-        var settings = window.OpenSettings(SettingsCategory.Server);
+        var settings = window.OpenSettings(SettingsCategory.Move);
         var page = settings.Page!;
         FakeLibrary.Pump(() => Shows(page, "Not moved. Start a move"), rounds: 400);
         Click(NamedButton(page, "Move to a New Server"));
@@ -127,7 +127,7 @@ public sealed class ServerMoveScreenTests
             .Answer("GET", "/api/v1/server/move", Json(new ServerMoveStatus("moved", "file", MovedTo: new MovedServer(Guid.NewGuid(), "Synthetic Basement", []))))
             .Answer("DELETE", "/api/v1/server/move", "{}");
         var window = FakeLibrary.ShowLibrary(server);
-        var settings = window.OpenSettings(SettingsCategory.Server);
+        var settings = window.OpenSettings(SettingsCategory.Move);
         var page = settings.Page!;
         FakeLibrary.Pump(() => Shows(page, "Synthetic Basement"), rounds: 400);
         Click(NamedButton(page, "Undo Move"));

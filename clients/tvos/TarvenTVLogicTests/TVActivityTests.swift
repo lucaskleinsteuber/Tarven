@@ -8,8 +8,8 @@ struct TVActivityTests {
     #expect(TVWatchTime.text(hours: 0.75) == "45 min")
     #expect(TVWatchTime.text(hours: 2 + 5.0 / 60) == "2 h 5 min")
     #expect(TVWatchTime.text(hours: 3) == "3 h")
-    #expect(TVWatchTime.text(hours: 24) == "1 day")
-    #expect(TVWatchTime.text(hours: 76) == "3 days 4 h")
+    #expect(TVWatchTime.text(hours: 24) == "24 h")
+    #expect(TVWatchTime.text(hours: 76) == "76 h")
     #expect(TVWatchTime.text(hours: .nan) == "0 min")
   }
 

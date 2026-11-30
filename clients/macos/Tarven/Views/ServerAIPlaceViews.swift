@@ -55,7 +55,7 @@ struct ServerAIPlaceEditor: View {
             Text("Mac and Linux PCs That Offered to Help").font(.headline)
             if draft.helpers.isEmpty {
               Text(
-                "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Settings › AI Helper there."
+                "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Settings › Subtitles & Intros › Help the Server with Subtitles there."
               )
               .font(.callout).foregroundStyle(.secondary)
               .fixedSize(horizontal: false, vertical: true)

@@ -359,7 +359,7 @@ public sealed class WishAndSleepGoodNightTests
     [AvaloniaFact]
     public void SettingsViewSavesAndSearchesGoodNightWithoutBreakingMatches()
     {
-        Assert.Equal([SettingsCategory.Playback], SettingsView.Matching("subtitle"));
+        Assert.Equal([SettingsCategory.SubtitlesAndIntros], SettingsView.Matching("subtitle"));
         Assert.Contains(SettingsCategory.Playback, SettingsView.Matching("sleep timer"));
     }
 }

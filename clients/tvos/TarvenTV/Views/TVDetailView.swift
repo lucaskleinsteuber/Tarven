@@ -540,9 +540,10 @@ struct TVDetailView: View {
       guard !Task.isCancelled, requestID == request, model.session?.sessionId == sessionID else {
         return
       }
-      detail = newDetail
-      plan = newPlan
-      error = nil
+      // The same answer again changes nothing on the page (owner, 30.11.2026).
+      if detail != newDetail { detail = newDetail }
+      if plan != newPlan { plan = newPlan }
+      if error != nil { error = nil }
       model.updateSummary(newDetail.item)
       if selectedSeason == nil
         || !newDetail.seasons.contains(where: { $0.number == selectedSeason })

@@ -93,6 +93,10 @@ struct TarvenApp: App {
               isOfflineMode: model.offlineMode != nil))
       }
       CommandGroup(replacing: .help) {
+        Button("Tarven Tour") {
+          model.isGuidePresented = true
+        }
+        .disabled(model.profile == nil || model.requiresProfileSelection)
         Button("Keyboard Shortcuts") {
           model.isKeyboardShortcutsPresented = true
         }

@@ -557,14 +557,20 @@ public sealed class AppSession : ObservableObject
     {
         // A PC without a playback language of its own starts with the household's.
         _ = Playback.HouseholdLanguageDefaults.ApplyAsync(store.Client, Preferences.Store, cancellation);
+        // Sidebar and Home choices made in any app follow the profile here ("profile-preferences-v1").
+        profilePreferences ??= new Settings.ProfilePreferenceSyncer(Preferences);
+        await profilePreferences.StartAsync(store.Client, cancellation);
         await store.RefreshAsync();
         if (!cancellation.IsCancellationRequested)
             await Task.WhenAll(new LibrarySync(store, Preferences.Store, time).RunAsync(cancellation),
                 new RecommendationRefresh(store, time).RunAsync(cancellation));
     }
 
+    private Settings.ProfilePreferenceSyncer? profilePreferences;
+
     private void CloseLibrary()
     {
+        profilePreferences?.Stop();
         syncing?.Cancel();
         syncing = null;
         Library = null;

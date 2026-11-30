@@ -445,12 +445,10 @@ without `--web-only` retains its existing native capture behavior.
 Developer fixture and wrapper guards run with `node --test "tests/WebShowcase/*.test.mjs"`.
 They use synthetic files and simulated media objects, with no browser launch or native tests.
 
-## Play on another device
+## AirPlay
 
-A title's page has **Play on…**, which lists the profile's other open Tarven players (Mac,
-Apple TV, iPhone or another browser) and starts the title there. While the browser plays, it
-reports itself as a player too, so the others can start, pause, seek or stop it. Safari shows an AirPlay button where the video can be
-sent to an Apple TV or AirPlay receiver; other browsers do not offer it.
+Safari shows an AirPlay button where the video can be sent to an Apple TV or AirPlay receiver;
+other browsers do not offer it.
 
 ## Wrapped
 

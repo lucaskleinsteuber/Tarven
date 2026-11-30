@@ -258,18 +258,15 @@ struct IOSPolicyToggle: View {
 struct IOSServerHealthSection: View {
   let health: IOSServerHealth
 
-  @State private var expanded = false
-
+  // Every number shows at once; nothing folds away (owner, 30.11.2026).
   var body: some View {
     Section {
       Text(IOSServerHealthText.summary(health)).font(.subheadline)
-      DisclosureGroup("Details", isExpanded: $expanded) {
-        details
-      }
+      details
     } header: {
       Text("Server Health")
     } footer: {
-      Text("Space, database size, what runs and recent problems. Open Details for each number.")
+      Text("Space, database size, what runs and recent problems.")
     }
   }
 
@@ -303,12 +300,11 @@ struct IOSServerHealthSection: View {
       if health.recentIssues.isEmpty {
         Label("No recent problems", systemImage: "checkmark.circle").foregroundStyle(.secondary)
       } else {
-        DisclosureGroup("Recent Problems (\(health.recentIssues.count))") {
-          ForEach(health.recentIssues.prefix(20)) { issue in
-            VStack(alignment: .leading, spacing: 2) {
-              Text(IOSAdminText.event(issue.code))
-              Text(IOSAdminFormat.date(issue.at)).font(.caption).foregroundStyle(.secondary)
-            }
+        Text("Recent Problems (\(health.recentIssues.count))").font(.subheadline.weight(.semibold))
+        ForEach(health.recentIssues.prefix(20)) { issue in
+          VStack(alignment: .leading, spacing: 2) {
+            Text(IOSAdminText.event(issue.code))
+            Text(IOSAdminFormat.date(issue.at)).font(.caption).foregroundStyle(.secondary)
           }
         }
       }
@@ -567,7 +563,7 @@ private struct IOSAdminScrubPreviewsForm: View {
 }
 
 /// Intros and credits: the server finds them by comparing episodes; only times are stored.
-private struct IOSAdminSegmentsView: View {
+struct IOSAdminSegmentsView: View {
   struct Overview: Sendable {
     let settings: IOSSegmentSettings
     let series: [IOSSegmentSeries]
@@ -708,7 +704,7 @@ private struct IOSAdminSegmentsForm: View {
 }
 
 /// Speech recognition: the model the server uses to write and sync subtitles.
-private struct IOSAdminSpeechView: View {
+struct IOSAdminSpeechView: View {
   let platform: String?
 
   var body: some View {

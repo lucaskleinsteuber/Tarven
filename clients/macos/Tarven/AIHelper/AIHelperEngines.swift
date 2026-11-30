@@ -49,7 +49,17 @@ enum AIHelperTools {
     #endif
   }
 
-  static var threads: Int { min(max(ProcessInfo.processInfo.activeProcessorCount - 1, 1), 8) }
+  static var threads: Int {
+    threads(
+      cores: ProcessInfo.processInfo.activeProcessorCount,
+      maximum: UserDefaults.standard.integer(forKey: AIHelperController.maximumCoresKey))
+  }
+
+  /// One core less than this Mac has, at most 8, and never more than the owner allowed.
+  static func threads(cores: Int, maximum: Int) -> Int {
+    let automatic = min(max(cores - 1, 1), 8)
+    return maximum > 0 ? min(automatic, maximum) : automatic
+  }
 
   /// The arguments the server gives llama.cpp's server (LlamaServerHost.Arguments).
   static func llamaArguments(modelPath: String, port: Int, threads: Int, graphicsChip: Bool)

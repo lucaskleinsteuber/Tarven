@@ -1,5 +1,6 @@
 using Tarven.Linux.Controls;
 using Tarven.Contracts;
+using Tarven.Linux.Core.Api;
 using Tarven.Linux.Core.Management;
 using Tarven.Linux.Core.Settings;
 using Avalonia;
@@ -422,13 +423,20 @@ public sealed class LibraryPage : StackPanel
     }
 }
 
-/// <summary>The Mac's ServerFolderPicker: folders listed from the server, one level at a time.</summary>
+/// <summary>
+/// The folder browser, like the Finder (owner, 30.11.2026): the server's drives and places on the
+/// left, the open folder's folders on the right with how many videos each holds, a search in their
+/// names, and a field to type the path instead. Folders are only listed; media is only read.
+/// </summary>
 public sealed class ServerFolderPicker : UserControl
 {
     private readonly AdminScope scope;
     private readonly StackPanel list = new() { Spacing = 2 };
+    private readonly StackPanel places = new() { Spacing = 2, Width = 190 };
     private readonly TextBlock location = new() { Classes = { "subdued" }, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock problem = Message();
+    private readonly TextBox find = new() { PlaceholderText = "Find in This Folder" };
+    private readonly TextBox typed = new() { PlaceholderText = "/path/on/the/server" };
     private readonly Button choose = new() { Content = "Choose This Folder", Classes = { "primary" }, IsDefault = true, IsEnabled = false };
     private readonly Button up = new() { Content = "Parent Folder", Classes = { "chip" }, IsEnabled = false };
     private ServerFolderListing? listing;
@@ -436,8 +444,11 @@ public sealed class ServerFolderPicker : UserControl
     public ServerFolderPicker(AdminScope scope)
     {
         this.scope = scope;
-        Width = 560;
-        Height = 480;
+        Width = 760;
+        Height = 520;
+        AutomationProperties.SetName(find, "Find in This Folder");
+        AutomationProperties.SetName(typed, "Folder Path");
+        find.TextChanged += (_, _) => Fill();
         var cancel = new Button { Content = "Cancel", Classes = { "chip" }, IsCancel = true };
         cancel.Click += (_, _) => scope.Sheets.Close(false);
         choose.Click += (_, _) =>
@@ -446,6 +457,11 @@ public sealed class ServerFolderPicker : UserControl
             scope.Sheets.Close(Chosen is not null);
         };
         up.Click += async (_, _) => await OpenAsync(listing?.Parent);
+        var go = new Button { Content = "Go", Classes = { "chip" } };
+        go.Click += async (_, _) =>
+        {
+            if (!string.IsNullOrWhiteSpace(typed.Text)) await OpenAsync(typed.Text.Trim());
+        };
         Content = new DockPanel
         {
             Children =
@@ -466,6 +482,15 @@ public sealed class ServerFolderPicker : UserControl
                     Margin = new Thickness(0, 10, 0, 0),
                     Children =
                     {
+                        new DockPanel
+                        {
+                            Children =
+                            {
+                                go.Also(b => DockPanel.SetDock(b, Dock.Right)),
+                                new TextBlock { Text = "Enter a Path", Classes = { "subdued" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }.Also(t => DockPanel.SetDock(t, Dock.Left)),
+                                typed,
+                            },
+                        },
                         problem,
                         new DockPanel
                         {
@@ -477,15 +502,64 @@ public sealed class ServerFolderPicker : UserControl
                         },
                     },
                 }.Also(p => DockPanel.SetDock(p, Dock.Bottom)),
-                new Border { Classes = { "card" }, Padding = new Thickness(6), Child = new ScrollViewer { Content = list } },
+                new Border { Classes = { "card" }, Padding = new Thickness(6), Margin = new Thickness(0, 0, 10, 0), Child = new ScrollViewer { Content = places } }.Also(b => DockPanel.SetDock(b, Dock.Left)),
+                new DockPanel
+                {
+                    Children =
+                    {
+                        find.Also(f => { DockPanel.SetDock(f, Dock.Top); f.Margin = new Thickness(0, 0, 0, 8); }),
+                        new Border { Classes = { "card" }, Padding = new Thickness(6), Child = new ScrollViewer { Content = list } },
+                    },
+                },
             },
         };
-        Loading = OpenAsync(null);
+        Loading = LoadAsync();
     }
 
     internal Task Loading { get; }
 
     public string? Chosen { get; private set; }
+
+    private async Task LoadAsync()
+    {
+        await PlacesAsync();
+        await OpenAsync(null);
+    }
+
+    /// <summary>The drives with their free space, or the usual places on an older server.</summary>
+    private async Task PlacesAsync()
+    {
+        places.Children.Clear();
+        IReadOnlyList<ServerDrive> drives = [];
+        if (scope.Client.Library.Supports(ServerFeatures.FolderBrowser))
+        {
+            try { drives = await scope.Client.DrivesAsync(); }
+            catch (Exception failure) when (failure is TarvenApiException or HttpRequestException or TaskCanceledException) { drives = []; }
+        }
+        foreach (var drive in drives)
+        {
+            var open = new Button
+            {
+                Classes = { "link" },
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Content = new StackPanel
+                {
+                    Children =
+                    {
+                        new TextBlock { Text = drive.Name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = $"{FolderText.Bytes(drive.FreeBytes)} free of {FolderText.Bytes(drive.TotalBytes)}", Classes = { "subdued" }, FontSize = 11 },
+                    },
+                },
+            };
+            AutomationProperties.SetName(open, drive.Name);
+            open.Click += async (_, _) => await OpenAsync(drive.Path);
+            places.Children.Add(open);
+        }
+        var usual = new Button { Content = "Places", Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+        usual.Click += async (_, _) => await OpenAsync(null);
+        places.Children.Add(usual);
+    }
 
     internal async Task OpenAsync(string? path)
     {
@@ -493,19 +567,65 @@ public sealed class ServerFolderPicker : UserControl
         if (!await scope.RunAsync(async () => next = await scope.Client.FoldersAsync(path), problem) || next is null) return;
         listing = next;
         location.Text = next.Path ?? "Usual places for drives and media";
+        typed.Text = next.Path ?? "";
+        find.Text = "";
         up.IsEnabled = next.Path is not null;
         choose.IsEnabled = next.Path is not null;
         var folderName = next.Path is null ? null : System.IO.Path.GetFileName(next.Path.TrimEnd('/'));
         choose.Content = next.Path is null ? "Choose This Folder" : $"Choose “{(string.IsNullOrEmpty(folderName) ? next.Path : folderName)}”";
+        Fill();
+    }
+
+    private void Fill()
+    {
         list.Children.Clear();
-        foreach (var folder in next.Folders)
+        if (listing is null) return;
+        var words = (find.Text ?? "").Trim();
+        var matching = listing.Folders.Where(folder => words.Length == 0 || folder.Name.Contains(words, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        foreach (var folder in matching)
         {
-            var open = new Button { Content = FileLabel.Create(folder.Name, isDirectory: true), Classes = { "link" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+            var open = new Button
+            {
+                Classes = { "link" },
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Opacity = folder.Readable == false ? 0.55 : 1,
+                Content = new DockPanel
+                {
+                    Children =
+                    {
+                        new TextBlock { Text = FolderText.Count(folder), Classes = { "subdued" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }.Also(t => DockPanel.SetDock(t, Dock.Right)),
+                        FileLabel.Create(folder.Name, isDirectory: true),
+                    },
+                },
+            };
             AutomationProperties.SetName(open, folder.Name);
             open.Click += async (_, _) => await OpenAsync(folder.Path);
             list.Children.Add(open);
         }
-        if (next.Folders.Count == 0) list.Children.Add(Note("No folders here."));
+        if (matching.Count == 0) list.Children.Add(Note(words.Length > 0 ? "No folder here matches." : "No folders here."));
+    }
+}
+
+/// <summary>Words for the folder browser: sizes and how many videos a folder holds.</summary>
+public static class FolderText
+{
+    public static string Count(ServerFolder folder) => folder.Readable == false ? "Not readable"
+        : folder.Videos is not { } count || count == 0 ? ""
+        : count > ServerFolderLimits.CountedVideos ? $"{ServerFolderLimits.CountedVideos}+ videos"
+        : count == 1 ? "1 video" : $"{count} videos";
+
+    public static string Bytes(long value)
+    {
+        string[] units = ["bytes", "KB", "MB", "GB", "TB"];
+        double size = value;
+        var unit = 0;
+        while (size >= 1000 && unit < units.Length - 1)
+        {
+            size /= 1000;
+            unit++;
+        }
+        return unit == 0 ? $"{value} bytes" : size.ToString(size >= 10 ? "0" : "0.0", System.Globalization.CultureInfo.InvariantCulture) + " " + units[unit];
     }
 }
 

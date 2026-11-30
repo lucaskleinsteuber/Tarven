@@ -133,19 +133,6 @@ struct TVHomeView: View {
         play(item, viaPlan: true)
       }
     }
-    .onChange(of: model.remotePlaybackItem) { _, item in
-      guard let item else { return }
-      model.remotePlaybackItem = nil
-      Task {
-        // A player that is already open closes first, so it saves its progress.
-        if model.playerPresented { model.stopPlayer() }
-        for _ in 0..<20 where model.playerPresented {
-          try? await Task.sleep(for: .milliseconds(100))
-        }
-        // The same way as choosing the title: playable check, resume target, next episode.
-        play(item)
-      }
-    }
     .alert(
       "Not Available",
       isPresented: Binding(get: { unavailable != nil }, set: { if !$0 { unavailable = nil } }),

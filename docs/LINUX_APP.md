@@ -456,11 +456,6 @@ The controls hide after the chosen delay. `Platform/LinuxPlaybackSystem.cs` publ
 through MPRIS (`org.mpris.MediaPlayer2.tarven`, for media keys and the desktop's media controls)
 and keeps the screen awake with `org.freedesktop.ScreenSaver` while playing.
 
-Play On (`Playback/PlayOn.cs`): while a profile is open this computer announces itself every 15
-seconds and follows play, pause, resume, seek, skip and stop commands from other devices (with the
-position of "play" and the pause state). The title page sends titles to other players, and a remote
-bar controls them.
-
 ### How video is drawn
 
 A test on KDE Plasma (Wayland) with the distribution's libVLC 3.0 and synthetic test clips decided

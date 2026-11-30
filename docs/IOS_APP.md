@@ -71,9 +71,6 @@ its screens are its own:
   sound and no subtitles. For AirPlay a second relay listens on the device's Wi-Fi address while
   it lasts, with its own secret, and answers only that ticket's HLS files; the original file and
   its subtitles never leave the device.
-- **Play On…** in a title's More menu starts it on another Tarven player of the server and turns
-  the sheet into its remote (play, pause, skipping, position, stop). Other devices' commands also
-  pause, resume, seek and skip here.
 - **Collections**: Add to Collection… in a title's menu chooses your own collections or starts a
   new one; a collection's page edits it (cover, backdrop, description, order, seasons and single
   episodes) or deletes it. **Smart Lists** are made there too: movies or shows, genres, a decade

@@ -1,38 +1,141 @@
 import AppKit
 import SwiftUI
 
+/// The pages of Settings: personal ones for every profile, then the server's for its owner and
+/// administrators. Each has a symbol and one sentence saying what it is for, and nothing hides
+/// behind an "Advanced" disclosure (owner, 30.11.2026).
 enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case general = "General"
+  case home = "Home"
   case sidebar = "Sidebar"
   case activity = "Activity"
   case playback = "Playback"
-  case library = "Library"
-  case metadata = "Metadata"
-  case profilesAndDevices = "Profiles and Devices"
-  case server = "Server"
-  case power = "Power"
-  case aiHelper = "AI Helper"
+  case subtitles = "Subtitles & Intros"
+  case downloads = "Downloads"
+  case profile = "Profile"
   case updates = "Updates"
-  case advanced = "Advanced"
   case about = "About"
+  case server = "Server"
+  case library = "Storage Locations"
+  case maintenance = "Library Maintenance"
+  case backups = "Backups"
+  case move = "Move to a New Server"
+  case network = "Network & Remote Access"
+  case power = "Power"
+  case profilesAndDevices = "Profiles and Devices"
+  case security = "Security"
+  case serverUpdates = "Server Updates"
+  case performance = "Performance"
+  case diagnostics = "Diagnostics"
 
   var id: String { rawValue }
+
+  /// The server's pages follow the personal ones under a heading.
+  var isServerPage: Bool {
+    switch self {
+    case .server, .library, .maintenance, .backups, .move, .network, .power, .profilesAndDevices,
+      .security, .serverUpdates, .performance, .diagnostics:
+      true
+    default: false
+    }
+  }
 
   var symbol: String {
     switch self {
     case .general: "gearshape.fill"
+    case .home: "house.fill"
     case .sidebar: "sidebar.left"
     case .activity: "chart.bar.xaxis"
     case .playback: "play.rectangle.fill"
-    case .library: "externaldrive.fill"
-    case .metadata: "sparkles.rectangle.stack.fill"
-    case .profilesAndDevices: "person.2.fill"
-    case .server: "server.rack"
-    case .power: "bolt.fill"
-    case .aiHelper: "cpu"
-    case .updates: "arrow.down.circle.fill"
-    case .advanced: "slider.horizontal.3"
+    case .subtitles: "captions.bubble.fill"
+    case .downloads: "arrow.down.circle.fill"
+    case .profile: "person.crop.circle.fill"
+    case .updates: "arrow.triangle.2.circlepath"
     case .about: "info.circle.fill"
+    case .server: "server.rack"
+    case .library: "externaldrive.fill"
+    case .maintenance: "wrench.and.screwdriver.fill"
+    case .backups: "clock.arrow.circlepath"
+    case .move: "shippingbox.fill"
+    case .network: "network"
+    case .power: "bolt.fill"
+    case .profilesAndDevices: "person.2.fill"
+    case .security: "lock.shield.fill"
+    case .serverUpdates: "arrow.down.circle"
+    case .performance: "speedometer"
+    case .diagnostics: "stethoscope"
+    }
+  }
+
+  /// One sentence at the top of the page: what it is for.
+  var summary: String {
+    switch self {
+    case .general: "How Tarven looks, starts and behaves on this Mac."
+    case .home: "Which rows Home shows and in which order."
+    case .sidebar: "Which places the sidebar shows and in which order."
+    case .activity: "Your watch history and statistics."
+    case .playback: "How titles start, continue, sound and finish on this Mac."
+    case .subtitles:
+      "Subtitle languages and look, skipping intros, and writing, translating and finding intros on the server, in the background while nobody watches."
+    case .downloads: "Titles downloaded to this Mac to watch without the server."
+    case .profile: "Your name, picture and PIN, and switching profiles."
+    case .updates: "Updates of Tarven for Mac."
+    case .about: "Version, the tour, source code and legal notes."
+    case .server: "The server's state, name and limits, and restarting it."
+    case .library: "The folders Tarven reads your movies and shows from."
+    case .maintenance: "Scans, movie and TV info, matches, previews and the file watch."
+    case .backups: "Automatic and encrypted backups of the server's data, and restoring them."
+    case .move: "Takes this server with everything in it to another computer."
+    case .network: "Where the server can be reached at home and from outside."
+    case .power: "Sleep, turning off and waking the server."
+    case .profilesAndDevices: "Who watches, what they may see, and the devices signed in."
+    case .security: "Sign-in rules, new devices, blocked devices and the security log."
+    case .serverUpdates: "Which version the server runs, and updating it."
+    case .performance: "How quickly the server answers, and its slowest requests and queries."
+    case .diagnostics: "What the server runs on, its event log, and a report for troubleshooting."
+    }
+  }
+
+  /// Words a search finds this page by, besides its title and summary.
+  var keywords: String {
+    switch self {
+    case .general: "interface display poster window quit rest energy start screen motion offline"
+    case .home: "rows continue watching because genres favorites collections recently added"
+    case .sidebar: "navigation pages order hide show"
+    case .activity: "statistics history watch time hours streak"
+    case .playback:
+      "resume next countdown auto night sleep good night rate speed volume controls cinema trailers"
+    case .subtitles:
+      "audio subtitle language size background color edge intro credits skip speech recognition whisper translation ai helper model"
+    case .downloads: "offline quality remove watched"
+    case .profile: "pin password account avatar name picture photo switch sign out"
+    case .updates: "check new version mac app beta release"
+    case .about: "version tour legal license source"
+    case .server: "status uptime health name restart limits streams conversion"
+    case .library: "storage locations folder scan path media manager drive"
+    case .maintenance:
+      "tmdb token metadata artwork review matches scrub previews thumbnails file watch jobs schedule"
+    case .backups: "backup restore encrypted schedule keep"
+    case .move: "move code moving file new computer"
+    case .network: "network port certificate address remote tailscale access"
+    case .power: "power sleep shut down turn off wake lan unused idle"
+    case .profilesAndDevices: "user accounts profiles create edit delete devices pairing sessions"
+    case .security: "security log blocked devices touch id sign-in"
+    case .serverUpdates: "server update version beta"
+    case .performance: "performance slow requests queries"
+    case .diagnostics: "diagnostics report logs events details reset library"
+    }
+  }
+}
+
+/// Which pages a search finds: every word typed appears in the page's title, sentence or words.
+enum SettingsSearch {
+  static func matches(_ query: String, in categories: [SettingsCategory]) -> [SettingsCategory] {
+    let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+    guard !words.isEmpty else { return [] }
+    return categories.filter { category in
+      let text = "\(category.rawValue) \(category.summary) \(category.keywords)".lowercased()
+      return words.allSatisfy { text.contains($0) }
     }
   }
 }
@@ -244,6 +347,13 @@ struct AppSettingsView: View {
         VStack(spacing: 2) {
           ForEach(SettingsCategory.allCases) { category in
             if shouldShowCategory(category) {
+              if category == firstServerPage {
+                Text("Server")
+                  .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 2)
+                  .accessibilityAddTraits(.isHeader)
+              }
               settingsSidebarButton(category)
             }
           }
@@ -288,27 +398,28 @@ struct AppSettingsView: View {
     .accessibilityIdentifier("settings-tab-\(category.id.lowercased())")
   }
 
+  private var firstServerPage: SettingsCategory? {
+    SettingsCategory.allCases.first { $0.isServerPage && shouldShowCategory($0) }
+  }
+
   private func shouldShowCategory(_ category: SettingsCategory) -> Bool {
+    let owner = model.profile?.user?.role == .owner
     switch category {
-    case .general, .sidebar, .activity, .playback, .profilesAndDevices, .updates, .advanced,
-      .about:
+    case .general, .home, .sidebar, .activity, .playback, .subtitles, .downloads, .profile,
+      .updates, .about:
       return true
     case .library:
       return model.canManageStorage
-    case .metadata, .server:
+    case .server, .maintenance, .profilesAndDevices, .serverUpdates, .performance, .diagnostics:
       return model.canManageMedia
-    case .power:
-      return model.profile?.user?.role == .owner
-    case .aiHelper:
-      return model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
+    case .backups, .move, .network, .power, .security:
+      return owner
     }
   }
 
   private var needsServerAdministration: Bool {
-    switch selectedCategory {
-    case .library, .metadata, .profilesAndDevices, .server, .power: true
-    default: false
-    }
+    selectedCategory.isServerPage
+      || (selectedCategory == .subtitles && model.canManageMedia)
   }
 
   // MARK: - Detail Area
@@ -371,50 +482,67 @@ struct AppSettingsView: View {
 
   @ViewBuilder
   private func categoryView(_ category: SettingsCategory) -> some View {
+    Text(category.summary)
+      .font(.callout).foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("settings-page-summary")
     switch category {
     case .general:
-      generalSections
+      interfaceDisplaySection
+      windowSystemSection
+    case .home:
+      HomeRowsCustomizerSection()
     case .sidebar:
       sidebarSections
     case .activity:
       activitySections
     case .playback:
       playbackSections
-    case .library:
-      if model.canManageStorage {
-        librarySections
-      } else {
-        unavailableNotice(
-          "Library Management Unavailable", "An owner or administrator manages storage locations.")
-      }
-    case .metadata:
+    case .subtitles:
+      audioSubtitlesSection
+      introsSection
       if model.canManageMedia {
-        metadataSections
-      } else {
-        unavailableNotice(
-          "Metadata Settings Unavailable", "An owner or administrator manages metadata.")
+        ServerManagementView(.subtitles)
       }
-    case .profilesAndDevices:
-      profilesAndDevicesSections
+      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper) {
+        AIHelperSettingsSections(helper: model.aiHelper)
+      }
+    case .downloads:
+      downloadsSection
+    case .profile:
+      currentProfileSection
+    case .updates:
+      updatesSections
+    case .about:
+      AboutTarvenSections()
     case .server:
-      if model.canManageMedia {
-        serverSections
-      } else {
-        unavailableNotice(
-          "Server Operations Unavailable",
-          "The server's owner manages server health and operations.")
-      }
+      ServerManagementView()
+      serverConnectionSection
+    case .library:
+      librarySections
+    case .maintenance:
+      metadataSections
+      ServerManagementView(.maintenance)
+    case .backups:
+      ServerManagementView(.backups)
+    case .move:
+      ServerManagementView(.move)
+    case .network:
+      ServerManagementView(.network)
     case .power:
       ServerManagementView(.power)
       ServerPowerNowSection()
-    case .aiHelper:
-      AIHelperSettingsSections(helper: model.aiHelper)
-    case .updates:
-      updatesSections
-    case .advanced:
-      advancedSections
-    case .about:
-      AboutTarvenSections()
+    case .profilesAndDevices:
+      userAccountsSection
+    case .security:
+      ServerManagementView(.security)
+    case .serverUpdates:
+      serverUpdatesSection
+    case .performance:
+      ServerManagementView(.performance)
+    case .diagnostics:
+      ServerManagementView(.diagnostics)
+      if model.canManageMedia { dangerZoneSection }
     }
   }
 
@@ -428,162 +556,25 @@ struct AppSettingsView: View {
 
   // MARK: - Search Results
 
+  /// Search looks through every page's title, its sentence and its words, so no page is left
+  /// out; each match shows the whole page under its title (owner, 30.11.2026).
   @ViewBuilder
   private var searchResultsView: some View {
-    let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    VStack(alignment: .leading, spacing: 22) {
-      Text("Search results for “\(searchText)”")
-        .font(.headline)
-        .foregroundStyle(.secondary)
-
-      var foundAny = false
-
-      if queryMatches(
-        query, "start screen poster rows hero motion interface display wish wishes notifications")
-      {
-        interfaceDisplaySection
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query, "home rows customize order continue watching because favorites genres months")
-      {
-        HomeRowsCustomizerSection()
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query,
-        "sidebar navigation modular items order hide show movies series tv shows watchlist collections home"
-      ) {
-        sidebarSections
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query, "activity statistics watch time hours streak stats genres habits history")
-      {
-        activitySections
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(query, "quit window close rest energy sleep power mac") {
-        windowSystemSection
-        let _ = { foundAny = true }()
-      }
-      if model.profile?.user?.role == .owner
-        && queryMatches(
-          query, "power sleep shut down turn off wake lan unused idle energy awake hours server")
-      {
-        ServerManagementView(.power)
-        ServerPowerNowSection()
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query,
-        "resume next countdown threshold auto night mode sleep good night timer skip intro credits hours sound leveling"
-      ) {
-        playbackBehaviorSection
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query,
-        "rate speed volume delay hide seek skip back forward controls interval time left full screen"
-      ) {
-        playerControlsSection
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query, "audio subtitle language tracks size background color edge position forget captions")
-      {
-        audioSubtitlesSection
-        let _ = { foundAny = true }()
-      }
-      if model.canManageStorage
-        && queryMatches(query, "storage locations folder scan path media manager")
-      {
-        storageLocationsSection
-        let _ = { foundAny = true }()
-      }
-      if model.canManageStorage
-        && queryMatches(query, "offline hidden titles health duplicates")
-      {
-        catalogVisibilitySection
-        let _ = { foundAny = true }()
-      }
-      if model.canManageMedia
-        && queryMatches(query, "tmdb token metadata artwork enrich queue review movie info")
-      {
-        metadataSections
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(query, "profile pin password account avatar current name picture photo") {
-        currentProfileSection
-        let _ = { foundAny = true }()
-      }
-      if model.canManageMedia
-        && queryMatches(
-          query,
-          "user accounts profiles create edit delete devices streaming pairing authorized sessions revoke"
-        )
-      {
-        userAccountsSection
-        let _ = { foundAny = true }()
-      }
-      if model.canManageMedia
-        && queryMatches(
-          query,
-          "server status uptime health hosting background scrub previews thumbnails backup restore power sleep network port diagnostics jobs limits"
-        )
-      {
-        ServerManagementView()
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query,
-        "updates check new version mac app server release notes token github pat private beta test pre-release"
-      ) {
-        updatesSections
-        let _ = { foundAny = true }()
-      }
-      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
-        && queryMatches(
-          query, "ai helper subtitles speech translation whisper llama qwen models battery")
-      {
-        AIHelperSettingsSections(helper: model.aiHelper)
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(query, "connection address fingerprint disconnect restart host") {
-        serverConnectionSection
-        let _ = { foundAny = true }()
-      }
-      if queryMatches(
-        query, "about version build introduction tour getting started github source legal license"
-      ) {
-        AboutTarvenSections()
-        let _ = { foundAny = true }()
-      }
-      if model.canManageMedia && queryMatches(query, "danger reset library factory wipe delete") {
-        dangerZoneSection
-        let _ = { foundAny = true }()
-      }
-
-      if !foundAny {
-        ContentUnavailableView.search(text: searchText)
+    let matches = SettingsSearch.matches(
+      searchText, in: SettingsCategory.allCases.filter(shouldShowCategory))
+    if matches.isEmpty {
+      ContentUnavailableView.search(text: searchText)
+    } else {
+      ForEach(matches) { category in
+        Label(category.rawValue, systemImage: category.symbol)
+          .font(.title2.weight(.semibold))
+          .padding(.top, 8)
+        categoryView(category)
       }
     }
   }
 
-  private func queryMatches(_ query: String, _ keywords: String) -> Bool {
-    let tokens = query.split(separator: " ").map(String.init)
-    return tokens.allSatisfy { token in keywords.localizedCaseInsensitiveContains(token) }
-  }
-
   // MARK: - 1. General
-
-  @ViewBuilder
-  private var generalSections: some View {
-    interfaceDisplaySection
-    HomeRowsCustomizerSection()
-    sidebarNavigationSection
-    windowSystemSection
-  }
 
   private var interfaceDisplaySection: some View {
     TarvenSettingsSection(
@@ -730,7 +721,6 @@ struct AppSettingsView: View {
     playbackBehaviorSection
     cinemaModeSection
     playerControlsSection
-    audioSubtitlesSection
     HStack {
       Spacer()
       Button("Restore Playback Defaults") {
@@ -792,6 +782,89 @@ struct AppSettingsView: View {
     }
   }
 
+  /// Downloads on this Mac: the quality and what happens after watching (owner, 30.11.2026: its
+  /// own page in Settings).
+  private var downloadsSection: some View {
+    TarvenSettingsSection(
+      "Downloads",
+      symbol: "arrow.down.circle.fill",
+      description: "Titles downloaded to this Mac to watch without the server."
+    ) {
+      VStack(alignment: .leading, spacing: 14) {
+        if model.libraryCapabilities.contains(ServerFeatureNames.convertedDownloads) {
+          VStack(alignment: .leading, spacing: 2) {
+            LabeledContent("Download Quality") {
+              TarvenSettingPicker("Download Quality", selection: $downloadQuality) {
+                ForEach(DownloadQualityPreference.choices, id: \.id) { choice in
+                  Text(choice.title).tag(choice.id)
+                }
+              }
+              .accessibilityIdentifier("playback-download-quality")
+            }
+            Text(
+              "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this Mac; a title that is already small keeps its original."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+            .tarvenSettingsDescriptionWidth()
+          }
+        }
+
+        VStack(alignment: .leading, spacing: 2) {
+          Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+            .accessibilityIdentifier("playback-remove-watched-downloads")
+          Text(
+            "A download you watched to the end leaves this Mac when the player closes. What you watched reaches the server first, so nothing is lost."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .tarvenSettingsDescriptionWidth()
+        }
+
+      }
+    }
+  }
+
+  /// Skipping intros and the next episode at the credits, in Subtitles & Intros.
+  @ViewBuilder private var introsSection: some View {
+    if model.supportsMediaSegments {
+      TarvenSettingsSection(
+        "Skipping Intros & Credits",
+        symbol: "forward.end.fill",
+        description: "What happens when an episode's intro or credits begin."
+      ) {
+        VStack(alignment: .leading, spacing: 14) {
+          VStack(alignment: .leading, spacing: 2) {
+            LabeledContent("Intros") {
+              TarvenSettingPicker(
+                "Intros", selection: $playbackPreferences.preferences.introSkipping
+              ) {
+                ForEach(IntroSkipping.allCases) { choice in Text(choice.title).tag(choice) }
+              }
+              .accessibilityIdentifier("playback-skip-intros")
+            }
+            Text(
+              "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+            .tarvenSettingsDescriptionWidth()
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            Toggle(
+              "Offer Next Episode When Credits Begin",
+              isOn: $playbackPreferences.preferences.upNextAtCredits
+            )
+            .disabled(!playbackPreferences.preferences.automaticallyPlayNextEpisode)
+            .accessibilityIdentifier("playback-up-next-credits")
+            Text(
+              "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+            .tarvenSettingsDescriptionWidth()
+          }
+        }
+      }
+    }
+  }
+
   private var playbackBehaviorSection: some View {
     TarvenSettingsSection(
       "Playback Behavior",
@@ -825,34 +898,6 @@ struct AppSettingsView: View {
           }
         }
 
-        if model.libraryCapabilities.contains(ServerFeatureNames.convertedDownloads) {
-          VStack(alignment: .leading, spacing: 2) {
-            LabeledContent("Download Quality") {
-              TarvenSettingPicker("Download Quality", selection: $downloadQuality) {
-                ForEach(DownloadQualityPreference.choices, id: \.id) { choice in
-                  Text(choice.title).tag(choice.id)
-                }
-              }
-              .accessibilityIdentifier("playback-download-quality")
-            }
-            Text(
-              "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this Mac; a title that is already small keeps its original."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            .tarvenSettingsDescriptionWidth()
-          }
-        }
-
-        VStack(alignment: .leading, spacing: 2) {
-          Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
-            .accessibilityIdentifier("playback-remove-watched-downloads")
-          Text(
-            "A download you watched to the end leaves this Mac when the player closes. What you watched reaches the server first, so nothing is lost."
-          )
-          .font(.caption).foregroundStyle(.secondary)
-          .tarvenSettingsDescriptionWidth()
-        }
-
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
             "Automatically Play Next Episode",
@@ -878,34 +923,6 @@ struct AppSettingsView: View {
         .disabled(!playbackPreferences.preferences.automaticallyPlayNextEpisode)
 
         if model.supportsMediaSegments {
-          VStack(alignment: .leading, spacing: 2) {
-            LabeledContent("Intros") {
-              TarvenSettingPicker(
-                "Intros", selection: $playbackPreferences.preferences.introSkipping
-              ) {
-                ForEach(IntroSkipping.allCases) { choice in Text(choice.title).tag(choice) }
-              }
-              .accessibilityIdentifier("playback-skip-intros")
-            }
-            Text(
-              "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            .tarvenSettingsDescriptionWidth()
-          }
-          VStack(alignment: .leading, spacing: 2) {
-            Toggle(
-              "Offer Next Episode When Credits Begin",
-              isOn: $playbackPreferences.preferences.upNextAtCredits
-            )
-            .disabled(!playbackPreferences.preferences.automaticallyPlayNextEpisode)
-            .accessibilityIdentifier("playback-up-next-credits")
-            Text(
-              "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            .tarvenSettingsDescriptionWidth()
-          }
           VStack(alignment: .leading, spacing: 2) {
             Toggle(
               "Play Suggestions Automatically",
@@ -1473,14 +1490,6 @@ struct AppSettingsView: View {
 
   // MARK: - 5. Profiles and Devices
 
-  @ViewBuilder
-  private var profilesAndDevicesSections: some View {
-    currentProfileSection
-    if model.canManageMedia {
-      userAccountsSection
-    }
-  }
-
   private var currentProfileSection: some View {
     TarvenSettingsSection(
       "Current Profile",
@@ -1520,15 +1529,6 @@ struct AppSettingsView: View {
   /// Profiles and paired devices, with the same approval and deletion handling as before.
   private var userAccountsSection: some View {
     ServerManagementView(.people)
-  }
-
-  // MARK: - 6. Server
-
-  @ViewBuilder
-  /// Hosting, pairing, health, scrub previews, backups, network, jobs and diagnostics, shaped by
-  /// where the server runs (in Tarven on this Mac, another Mac or the Linux package).
-  private var serverSections: some View {
-    ServerManagementView()
   }
 
   // MARK: - 7. Updates
@@ -1586,7 +1586,10 @@ struct AppSettingsView: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
 
+  @ViewBuilder
+  private var serverUpdatesSection: some View {
     if model.canManageMedia, !model.requiresProfileSelection, let profile = model.profile {
       ServerUpdatesEditor(client: APIClient(profile: profile))
         .id(profile.sessionId)
@@ -1612,14 +1615,6 @@ struct AppSettingsView: View {
   }
 
   // MARK: - 8. Advanced
-
-  @ViewBuilder
-  private var advancedSections: some View {
-    serverConnectionSection
-    if model.canManageMedia {
-      dangerZoneSection
-    }
-  }
 
   @ViewBuilder
   private var serverConnectionSection: some View {

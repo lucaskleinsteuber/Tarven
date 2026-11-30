@@ -18,7 +18,6 @@ struct MediaDetailView: View {
   @State private var primarySeasonApplied = false
   @State private var playbackTask: Task<Void, Never>?
   @State private var usedPreparedDetail = false
-  @State private var remoteDevices: [RemotePlayerDevice] = []
   @State private var isSavingFranchise = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @StateObject private var watchActions = MediaWatchActionController()
@@ -58,8 +57,6 @@ struct MediaDetailView: View {
             watchActions: watchActions,
             onBack: onBack,
             onPlay: { playPrimary(detail) },
-            remoteDevices: remoteDevices,
-            onPlayOnDevice: { playOnDevice($0, detail) },
             onFavorite: {
               Task {
                 if await model.setFavorite(
@@ -228,7 +225,10 @@ struct MediaDetailView: View {
   }
 
   private func apply(_ plan: PlaybackPlanResponse, to detail: CatalogDetailPresentation) {
-    playbackPlan = plan
+    // The same answer again changes nothing, so Play never re-lays out (owner, 30.11.2026).
+    if let changed = DetailReloadPolicy.replacement(shown: playbackPlan, loaded: plan) {
+      playbackPlan = changed
+    }
     if !primarySeasonApplied, let targetSeason = plan.target?.seasonNumber,
       detail.seasons.contains(where: { $0.number == targetSeason })
     {
@@ -259,7 +259,10 @@ struct MediaDetailView: View {
       }
     }
     loadedProfile = profile
-    isLoadingPlaybackPlan = model.supportsLibraryState
+    // A page already showing its plan reloads quietly: Play stays as it is until a different
+    // answer arrives (progress from another device must not make the button disappear).
+    isLoadingPlaybackPlan = DetailReloadPolicy.showsLoading(
+      supportsLibraryState: model.supportsLibraryState, hasShownPlan: playbackPlan != nil)
     do {
       // Details and the playback plan load in parallel; the details appear first.
       async let loadedPlan = model.optionalPlaybackPlan(mediaId: mediaId)
@@ -267,7 +270,9 @@ struct MediaDetailView: View {
       guard loadGeneration == request, model.profile == profile, !Task.isCancelled else { return }
       // Seasons, cast and information appear at once under the hero that is already shown:
       // animating their arrival laid out the whole page again in every frame.
-      detail = loadedDetail
+      if let changed = DetailReloadPolicy.replacement(shown: detail, loaded: loadedDetail) {
+        detail = changed
+      }
       if !loadedDetail.seasons.contains(where: { $0.number == selectedSeason }) {
         selectedSeason = loadedDetail.seasons.first?.number
       }
@@ -276,12 +281,7 @@ struct MediaDetailView: View {
         guard loadGeneration == request, model.profile == profile, !Task.isCancelled else { return }
         apply(plan, to: loadedDetail)
       }
-      // Play is ready with the details and the plan; the Play On devices only fill their menu
-      // and must not keep the button at "Loading…" for another request.
       isLoadingPlaybackPlan = false
-      let devices = await model.activeRemotePlayers()
-      guard loadGeneration == request, model.profile == profile, !Task.isCancelled else { return }
-      remoteDevices = devices
     } catch {
       guard loadGeneration == request, model.profile == profile, !Task.isCancelled else { return }
       isLoadingPlaybackPlan = false
@@ -293,14 +293,6 @@ struct MediaDetailView: View {
     if model.supportsLibraryState { return shownPlan?.target }
     if detail.item.kind != .series { return detail.item }
     return DetailPlaybackPresentation.firstEpisode(episodes(in: detail))?.item
-  }
-
-  private func playOnDevice(_ device: RemotePlayerDevice, _ detail: CatalogDetailPresentation) {
-    let target = primaryTarget(detail) ?? detail.item
-    let position =
-      shownPlan?.action == .resume
-      ? (Double(target.progress?.positionMilliseconds ?? 0) / 1000.0) : 0
-    model.startRemotePlayback(on: device, item: target, startPosition: position)
   }
 
   private func playPrimary(_ detail: CatalogDetailPresentation) {
@@ -700,6 +692,18 @@ struct MediaInformationField: Identifiable, Equatable {
   var id: String { title }
 }
 
+/// How a detail page that is already shown takes a reload: no loading state while it shows a
+/// plan, and an answer equal to the shown one is not put in again.
+enum DetailReloadPolicy {
+  static func showsLoading(supportsLibraryState: Bool, hasShownPlan: Bool) -> Bool {
+    supportsLibraryState && !hasShownPlan
+  }
+
+  static func replacement<Value: Equatable>(shown: Value?, loaded: Value) -> Value? {
+    shown == loaded ? nil : loaded
+  }
+}
+
 private struct DetailRefreshKey: Equatable {
   let mediaId: UUID
   let revision: UInt64
@@ -789,8 +793,6 @@ private struct DetailHero: View {
   @ObservedObject var watchActions: MediaWatchActionController
   let onBack: () -> Void
   let onPlay: () -> Void
-  var remoteDevices: [RemotePlayerDevice] = []
-  var onPlayOnDevice: ((RemotePlayerDevice) -> Void)? = nil
   let onFavorite: () -> Void
   var isWatchlisted = false
   var onWatchlist: (() -> Void)? = nil
@@ -977,35 +979,6 @@ private struct DetailHero: View {
       .layoutPriority(1)
       .disabled(!canPlay || isPlayLoading)
       .accessibilityIdentifier("play-media")
-
-      if !remoteDevices.isEmpty, let onPlayOnDevice {
-        if mode == .icons {
-          TarvenIconMenu(symbol: "airplayvideo", label: "Play on…") {
-            ForEach(remoteDevices) { device in
-              Button(device.deviceName) {
-                onPlayOnDevice(device)
-              }
-            }
-          }
-          .help("Play on…")
-          .accessibilityIdentifier("play-on-device")
-        } else {
-          Menu {
-            ForEach(remoteDevices) { device in
-              Button(device.deviceName) {
-                onPlayOnDevice(device)
-              }
-            }
-          } label: {
-            Label("Play on…", systemImage: "airplayvideo")
-              .font(.headline)
-              .lineLimit(1)
-          }
-          .buttonStyle(.bordered).controlSize(.large)
-          .fixedSize()
-          .accessibilityIdentifier("play-on-device")
-        }
-      }
 
       favoriteButton(mode: mode)
 

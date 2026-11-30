@@ -12,6 +12,14 @@ using Avalonia.Media;
 
 namespace Tarven.Linux.Library;
 
+/// <summary>Whether a reloaded answer equals the one shown, compared by its content.</summary>
+internal static class DetailReload
+{
+    public static bool Same<T>(T? shown, T? loaded) where T : class =>
+        shown is not null && loaded is not null
+        && System.Text.Json.JsonSerializer.Serialize(shown) == System.Text.Json.JsonSerializer.Serialize(loaded);
+}
+
 /// <summary>Shared pieces of the detail pages.</summary>
 internal static class DetailChrome
 {
@@ -99,6 +107,9 @@ public sealed class DetailPage : LibraryPageBase
                 : Task.FromResult<PlaybackPlanResponse>(null!);
             await Task.WhenAll(detailTask, planTask);
             if (mine != loads) return;
+            // The same answer again leaves the page as it is: progress from another device
+            // must not rebuild Play or the page (owner, 30.11.2026).
+            if (error is null && DetailReload.Same(detail, detailTask.Result) && DetailReload.Same(plan, planTask.Result)) return;
             detail = detailTask.Result;
             plan = planTask.Result;
             ChooseSeason();
@@ -186,8 +197,9 @@ public sealed class DetailPage : LibraryPageBase
             Height = HeroHeight,
             Children =
             {
-                new ArtworkImage(Context.Store, metadata?.Backdrop ?? item.Backdrop ?? metadata?.Still ?? item.Poster, 1920),
-                new Border { Background = HomePage.HeroShade(0) },
+                // The picture starts at the sidebar's edge, so nothing in it hides beneath the sidebar.
+                new ArtworkImage(Context.Store, metadata?.Backdrop ?? item.Backdrop ?? metadata?.Still ?? item.Poster, 1920) { Margin = new Thickness(SidebarOverlap, 0, 0, 0) },
+                new Border { Background = HomePage.HeroShade(0), Margin = new Thickness(SidebarOverlap, 0, 0, 0) },
                 new Border { Background = HomePage.HeroShade(1) },
                 DetailChrome.BackButton(Context, new Thickness(Leading, 64, 0, 0)).Also(b => b.VerticalAlignment = VerticalAlignment.Top),
                 text,
@@ -242,14 +254,6 @@ public sealed class DetailPage : LibraryPageBase
                     () => _ = store.SetWatchlistAsync(item.Id, !listed)));
             }
         }
-        if (Context.Navigator.Remote is { } remote && target is not null && LibraryPresentation.IsPlayable(target))
-        {
-            // Play On appears only while another Tarven player is open to receive the title.
-            var playOn = RoundAction("IconNetwork", "Play On…", () => { });
-            playOn.IsVisible = false;
-            actions.Children.Add(playOn);
-            _ = OfferPlayOnAsync(playOn, remote, target);
-        }
         var more = RoundAction("IconMore", "More Actions", () => { });
         var moreMenu = new MenuFlyout { ItemsSource = MediaMenu.Items(Context, item, onDetail: true) };
         // Built again when it opens, so a finished download or a new favorite shows at once.
@@ -259,24 +263,6 @@ public sealed class DetailPage : LibraryPageBase
         if (item.WatchState == CatalogWatchState.Completed)
             actions.Children.Add(new TextBlock { Text = "Watched", VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)), Margin = new Thickness(6, 0) });
         return actions;
-    }
-
-    private static async Task OfferPlayOnAsync(Button playOn, RemotePlayback remote, CatalogItemSummary target)
-    {
-        IReadOnlyList<RemotePlayerDevice> players;
-        try
-        {
-            players = await remote.PlayersAsync();
-        }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
-        {
-            return;
-        }
-        playOn.IsVisible = players.Count > 0;
-        playOn.Flyout = new MenuFlyout
-        {
-            ItemsSource = players.Select(device => MenuItem("Play on " + device.DeviceName, () => _ = remote.PlayAsync(device, target))).Cast<Control>().ToList(),
-        };
     }
 
     private StackPanel Seasons()

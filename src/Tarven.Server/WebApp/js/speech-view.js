@@ -89,8 +89,9 @@ function engineSection({ api, section, kind, ownModels }) {
     const forget = service.hasKey ? h("button", { type: "button", class: "secondary-button", onclick: () => act(() => kind.save(api, serviceRequest({
       useService: useService.checked, address: address.value, model: model.value, removeKey: true })))
     }, "Forget Key") : null;
-    return h("details", { class: "settings-details", open: service.mode === "service" },
-      h("summary", {}, "Use Your Own Service"),
+    // Always shown, as a titled group (owner, 30.11.2026: nothing hides behind a disclosure).
+    return h("div", { class: "settings-group" },
+      h("h3", { class: "settings-subheading" }, "Use Your Own Service"),
       h("p", { class: "muted small" }, kind.serviceHint),
       h("label", { class: "inline-control" }, useService, h("span", {}, "Use this service instead of Tarven’s model")),
       h("div", { class: "editor-path-row" }, h("label", { class: "field" }, h("span", {}, "Address"), address), h("label", { class: "field" }, h("span", {}, "Model"), model)),
@@ -102,8 +103,8 @@ function engineSection({ api, section, kind, ownModels }) {
   function ownModelForm() {
     const address = h("input", { class: "input", type: "url", placeholder: "https://huggingface.co/…", "aria-label": "Model File Address" });
     address.addEventListener("input", () => { editing = true; });
-    return h("details", { class: "settings-details" },
-      h("summary", {}, "Use Your Own Model File"),
+    return h("div", { class: "settings-group" },
+      h("h3", { class: "settings-subheading" }, "Use Your Own Model File"),
       h("p", { class: "muted small" }, `${kind.ownHint} Tarven checks only that it is a model file; it replaces the model above.`),
       h("div", { class: "editor-path-row" }, h("label", { class: "field" }, h("span", {}, "Address"), address),
         h("button", { type: "button", class: "secondary-button", onclick: () => act(() => kind.download(api, "own", address.value.trim())) }, "Download Model File")));

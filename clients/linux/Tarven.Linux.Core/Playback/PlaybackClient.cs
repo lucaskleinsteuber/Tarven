@@ -6,7 +6,7 @@ using Tarven.Linux.Core.Library;
 
 namespace Tarven.Linux.Core.Playback;
 
-/// <summary>The playback endpoints for the open profile: tickets, progress, subtitles, scene notes, timeline previews and Play On.</summary>
+/// <summary>The playback endpoints for the open profile: tickets, progress, subtitles, scene notes and timeline previews.</summary>
 public sealed class PlaybackClient(TarvenApi api, LibraryClient library)
 {
     public LibraryClient Library { get; } = library;
@@ -136,27 +136,6 @@ public sealed class PlaybackClient(TarvenApi api, LibraryClient library)
         {
             return null;
         }
-    }
-
-    public Task<PlayerHeartbeatResponse> HeartbeatAsync(PlayerHeartbeatRequest request, CancellationToken cancellation) =>
-        Send<PlayerHeartbeatResponse>(HttpMethod.Post, "/api/v1/devices/player/heartbeat", request, cancellation);
-
-    public Task<IReadOnlyList<RemotePlayerDevice>> PlayersAsync(string currentDeviceId, CancellationToken cancellation) =>
-        Send<IReadOnlyList<RemotePlayerDevice>>(HttpMethod.Get, "/api/v1/devices/players?currentDeviceId=" + Uri.EscapeDataString(currentDeviceId), null, cancellation);
-
-    public Task<RemotePlayerDevice> PlayerStatusAsync(string deviceId, CancellationToken cancellation) =>
-        Send<RemotePlayerDevice>(HttpMethod.Get, $"/api/v1/devices/players/{Uri.EscapeDataString(deviceId)}/status", null, cancellation);
-
-    public Task<RemotePlaybackCommandResponse> SendCommandAsync(string deviceId, RemotePlaybackCommandRequest request, CancellationToken cancellation) =>
-        Send<RemotePlaybackCommandResponse>(HttpMethod.Post, $"/api/v1/devices/players/{Uri.EscapeDataString(deviceId)}/commands", request, cancellation);
-
-    /// <summary>Waits up to ten seconds for commands sent to this computer from another device.</summary>
-    public async Task<IReadOnlyList<RemotePlaybackCommand>> CommandsAsync(string deviceId, CancellationToken cancellation)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        return await Send<IReadOnlyList<RemotePlaybackCommand>>(HttpMethod.Get,
-            $"/api/v1/devices/player/commands?deviceId={Uri.EscapeDataString(deviceId)}&waitMs=10000", null, timeout.Token);
     }
 
     private Task<T> Send<T>(HttpMethod method, string path, object? body, CancellationToken cancellation) =>

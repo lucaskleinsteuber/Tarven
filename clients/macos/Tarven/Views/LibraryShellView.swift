@@ -177,10 +177,6 @@ struct LibraryShellView: View {
     }
     .overlay(alignment: .bottom) {
       VStack(spacing: 12) {
-        if let device = model.activeRemotePlayer {
-          MacMiniRemoteView(device: device)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
         if let error = model.visibleErrorMessage {
           ErrorBanner(
             message: error,
@@ -838,6 +834,11 @@ private struct HomeHero: View {
         endPoint: .bottom)
 
       VStack(alignment: .leading, spacing: 12) {
+        // Home's hero is the server's suggestion; a quiet label says so (owner, 30.11.2026).
+        Text("Suggested for You")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.white.opacity(0.62))
+          .tarvenRiseIn(0)
         Text(
           [item.kind == .movie ? "MOVIE" : "TV SHOW", item.year.map(String.init)]
             .compactMap { $0 }
@@ -865,7 +866,7 @@ private struct HomeHero: View {
           Text(overview)
             .font(.body)
             .foregroundStyle(.white.opacity(0.78))
-            .lineLimit(3)
+            .lineLimit(2)
             .lineSpacing(2)
             .frame(maxWidth: 610, alignment: .leading)
             .tarvenRiseIn(3)
@@ -887,7 +888,7 @@ private struct HomeHero: View {
       .padding(.bottom, 22)
     }
     .frame(maxWidth: .infinity)
-    .frame(height: 500)
+    .frame(height: 420)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("home-hero")
   }
@@ -2549,101 +2550,5 @@ private struct ActivityPageScroll<Content: View>: View {
     }
     .scrollClipDisabled()
     .tarvenOverlayScrollbars()
-  }
-}
-
-struct MacMiniRemoteView: View {
-  @EnvironmentObject private var model: AppModel
-  let device: RemotePlayerDevice
-  /// The slider's position while it is dragged: one seek is sent on release, and status polls
-  /// can't move the knob under the pointer meanwhile.
-  @State private var scrubPosition: Double?
-
-  var body: some View {
-    HStack(spacing: 16) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 6) {
-          Image(systemName: "airplayvideo")
-            .foregroundStyle(Color.accentColor)
-          Text("Playing on \(device.deviceName)")
-            .font(.caption.bold())
-            .foregroundStyle(Color.accentColor)
-        }
-        if let title = model.remotePlaybackTitle {
-          Text(title)
-            .font(.subheadline.bold())
-            .lineLimit(1)
-            .foregroundStyle(.white)
-        }
-      }
-      .frame(minWidth: 140, maxWidth: 220, alignment: .leading)
-
-      HStack(spacing: 12) {
-        Button {
-          model.sendRemotePlaybackCommand(action: "skip", skipSeconds: -10)
-        } label: {
-          Image(systemName: "gobackward.10")
-            .font(.system(size: 14))
-        }
-        .buttonStyle(TarvenPressableButtonStyle())
-        .help("Back 10 Seconds")
-        .accessibilityLabel("Back 10 Seconds")
-
-        Button {
-          model.sendRemotePlaybackCommand(action: model.isRemotePlaying ? "pause" : "resume")
-        } label: {
-          Image(systemName: model.isRemotePlaying ? "pause.fill" : "play.fill")
-            .font(.system(size: 18))
-        }
-        .buttonStyle(TarvenPressableButtonStyle())
-        .help(model.isRemotePlaying ? "Pause" : "Play")
-        .accessibilityLabel(model.isRemotePlaying ? "Pause" : "Play")
-
-        Button {
-          model.sendRemotePlaybackCommand(action: "skip", skipSeconds: 10)
-        } label: {
-          Image(systemName: "goforward.10")
-            .font(.system(size: 14))
-        }
-        .buttonStyle(TarvenPressableButtonStyle())
-        .help("Forward 10 Seconds")
-        .accessibilityLabel("Forward 10 Seconds")
-      }
-
-      if model.remotePlaybackDuration > 0 {
-        Slider(
-          value: Binding(
-            get: { scrubPosition ?? model.remotePlaybackPosition },
-            set: { scrubPosition = $0 }
-          ),
-          in: 0...model.remotePlaybackDuration,
-          onEditingChanged: { editing in
-            guard !editing, let position = scrubPosition else { return }
-            model.sendRemotePlaybackCommand(action: "seek", positionSeconds: position)
-            scrubPosition = nil
-          }
-        )
-        .frame(minWidth: 160, maxWidth: 280)
-        .accessibilityLabel("Playback Position")
-      }
-
-      Button {
-        model.stopRemotePlayback()
-      } label: {
-        Image(systemName: "xmark.circle.fill")
-          .font(.system(size: 16))
-          .foregroundStyle(.secondary)
-      }
-      .buttonStyle(TarvenPressableButtonStyle())
-      .help("Stop Remote Playback")
-      .accessibilityLabel("Stop remote playback")
-    }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 12)
-    .tarvenGlass(
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous),
-      opaqueFill: TarvenDesign.surface
-    )
-    .shadow(color: .black.opacity(0.4), radius: 20, y: 10)
   }
 }

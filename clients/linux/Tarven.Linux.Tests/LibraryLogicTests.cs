@@ -78,7 +78,7 @@ public sealed class LibraryLogicTests
     [InlineData(45 * 60, "45 min")]
     [InlineData(3 * 3600, "3 h")]
     [InlineData(3 * 3600 + 20 * 60, "3 h 20 min")]
-    [InlineData(2 * 86400 + 4 * 3600, "2 d 4 h")]
+    [InlineData(2 * 86400 + 4 * 3600, "52 h")]
     public void DurationsUseMinutesHoursAndDays(double seconds, string expected) =>
         Assert.Equal(expected, ActivityFormat.Duration(TimeSpan.FromSeconds(seconds)));
 

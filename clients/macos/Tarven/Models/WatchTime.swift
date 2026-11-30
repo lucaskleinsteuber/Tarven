@@ -1,6 +1,6 @@
 import Foundation
 
-/// Watch time as people say it: "45 min", "2 h 5 min" or "3 days 4 h", never "0.8 h".
+/// Watch time as people say it: "45 min", "2 h 5 min" or "25 h 12 min", never days or "0.8 h".
 enum WatchTime {
   static func text(hours: Double) -> String {
     guard hours.isFinite else { return text(seconds: 0) }
@@ -14,13 +14,8 @@ enum WatchTime {
     if minutes < 60 { return "\(minutes) min" }
     let hours = minutes / 60
     let remainingMinutes = minutes % 60
-    if hours < 24 {
-      return remainingMinutes == 0 ? "\(hours) h" : "\(hours) h \(remainingMinutes) min"
-    }
-    let days = hours / 24
-    let remainingHours = hours % 24
-    let dayText = days == 1 ? "1 day" : "\(days) days"
-    return remainingHours == 0 ? dayText : "\(dayText) \(remainingHours) h"
+    // Hours and minutes, never days (owner, 30.11.2026): "25 h 12 min".
+    return remainingMinutes == 0 ? "\(hours) h" : "\(hours) h \(remainingMinutes) min"
   }
 
   /// The Monday that starts an ISO week such as "2026-W43", as the server groups weeks.

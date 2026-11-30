@@ -14,12 +14,22 @@ struct ProfilePickerView: View {
   @State private var unlockTask: Task<Void, Never>?
   @State private var unlockAttempt = UUID()
   @State private var failedAttempts = 0
+  /// A list that doesn't arrive soon shows the profile choice after all.
+  @State private var startWaitOver = false
   @FocusState private var pinFocused: Bool
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenContrast) private var contrast
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
 
   private var isSubmitting: Bool { unlockTask != nil || model.isSelectingProfile }
+
+  private var waitsForStartingProfile: Bool {
+    !startWaitOver && choice == nil && !recoveringOwner && !model.managementSetupRequired
+      && model.connectionStatus == nil
+      && DefaultProfile.waitsForStart(
+        offered: model.startingProfileOffered, profiles: model.watchingProfiles,
+        chosen: DefaultProfile.chosen())
+  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -39,6 +49,11 @@ struct ProfilePickerView: View {
             selectionFeedback
           } else if let choice {
             unlock(choice)
+          } else if waitsForStartingProfile {
+            // The chosen profile opens by itself: only the canvas until its PIN or library.
+            TarvenDelayedProgress(controlSize: .small)
+              .accessibilityLabel("Opening profile")
+              .accessibilityIdentifier("profile-start-waiting")
           } else {
             Text("Who’s watching?")
               .font(.system(size: 40, weight: .bold))
@@ -65,6 +80,10 @@ struct ProfilePickerView: View {
     .task {
       await reloadProfilesIfSafe()
       offerStartingProfile()
+    }
+    .task {
+      try? await Task.sleep(for: .seconds(4))
+      startWaitOver = true
     }
     .onChange(of: model.watchingProfiles) { _, _ in offerStartingProfile() }
     .onChange(of: scenePhase) { _, phase in
@@ -174,7 +193,10 @@ struct ProfilePickerView: View {
         in: model.watchingProfiles, chosen: DefaultProfile.chosen())
     else { return }
     if profile.pinProtectionEnabled {
-      choice = profile
+      // Straight to the PIN, without fading through the profile choice.
+      var transaction = Transaction(animation: nil)
+      transaction.disablesAnimations = true
+      withTransaction(transaction) { choice = profile }
     } else {
       startUnlock(profile, submittedPIN: "")
     }

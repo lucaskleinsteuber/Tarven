@@ -376,8 +376,9 @@ test("watch time reads in minutes, hours and days like the Mac app", () => {
   assert.equal(logic.watchTime(20), "Under 1 min");
   assert.equal(logic.watchTime(45 * 60), "45 min");
   assert.equal(logic.watchTime(125 * 60), "2 h 5 min");
-  assert.equal(logic.watchTime(24 * 3600), "1 day");
-  assert.equal(logic.watchTime(76 * 3600), "3 days 4 h");
+  assert.equal(logic.watchTime(24 * 3600), "24 h");
+  assert.equal(logic.watchTime(76 * 3600), "76 h");
+  assert.equal(logic.watchTime(25 * 3600 + 12 * 60), "25 h 12 min");
   assert.equal(logic.watchHours(0.5), "30 min");
   assert.equal(logic.watchHours(10 / 60), "10 min");
   assert.equal(logic.watchHours(undefined), "0 min");

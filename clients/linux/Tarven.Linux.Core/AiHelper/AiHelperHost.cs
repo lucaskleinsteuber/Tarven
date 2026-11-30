@@ -27,6 +27,7 @@ public sealed class AiHelperHost : ObservableObject, IDisposable
         Func<IAiHelperTransport, AiHelperWorker>? createWorker = null)
     {
         this.store = store;
+        AiTools.MaximumCores = AiHelperPreferences.Load(store).MaximumCores;
         Models = models;
         Power = power;
         this.playing = playing;
@@ -49,6 +50,7 @@ public sealed class AiHelperHost : ObservableObject, IDisposable
         set
         {
             value.Save(store);
+            AiTools.MaximumCores = value.MaximumCores;
             OnPropertyChanged();
             Restart();
         }

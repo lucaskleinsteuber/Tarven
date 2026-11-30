@@ -80,3 +80,33 @@ test("a card's fingerprint changes with progress, favorite and watched state onl
   assert.notEqual(logic.liveCardSignature(item), logic.liveCardSignature({ ...item, progress: { positionMilliseconds: 900000, durationMilliseconds: 6000000 } }));
   assert.notEqual(logic.liveCardSignature(item), logic.liveCardSignature({ ...item, isFavorite: true }));
 });
+
+test("Cast and Crew is found by name or role, 50 at a time", () => {
+  const list = [{ name: "Mara Quill", character: "Captain" }, { name: "Ivo Brandt", job: "Director", department: "Directing" }, { name: "Lena Hart", character: "Quill's Sister" }];
+  assert.deepEqual(logic.matchingCredits(list, ""), [0, 1, 2]);
+  assert.deepEqual(logic.matchingCredits(list, "QUILL"), [0, 2]);
+  assert.deepEqual(logic.matchingCredits(list, "director"), [1]);
+  assert.equal(logic.CREDIT_PAGE, 50);
+});
+
+test("sidebar and Home choices follow the profile and keep other apps' places", () => {
+  const general = logic.normalizeGeneralPreferences(null);
+  // The Mac hid History and Statistics and moved TV Shows first; Downloads is unknown here.
+  const fromMac = logic.generalFromProfile(general, { sidebarHidden: ["history", "statistics", "downloads"], sidebarOrder: ["home", "tvShows", "library", "downloads"], continueWatchingMonths: 3, startScreen: "series" });
+  assert.deepEqual(fromMac.hiddenPlaces, ["history", "statistics"]);
+  assert.equal(fromMac.sectionOrder[0], "shows");
+  assert.equal(fromMac.continueWatchingMonths, 3);
+  assert.equal(fromMac.defaultStartScreen, "shows");
+  // Showing History again keeps Downloads hidden for the Mac.
+  const shown = { ...fromMac, hiddenPlaces: ["statistics"] };
+  const change = logic.profilePreferenceChange(fromMac, shown, { sidebarHidden: ["history", "statistics", "downloads"] });
+  assert.deepEqual(Object.keys(change), ["sidebarHidden"]);
+  assert.deepEqual(change.sidebarHidden.sort(), ["downloads", "statistics"]);
+  // Moving a section keeps other apps' places in their slots.
+  const moved = { ...fromMac, sectionOrder: logic.moveSection(fromMac.sectionOrder, "library", -1) };
+  const order = logic.profilePreferenceChange(fromMac, moved, { sidebarOrder: ["home", "tvShows", "library", "downloads"] }).sidebarOrder;
+  assert.equal(order[0], "home");
+  assert.equal(order[1], "library");
+  assert.ok(order.includes("downloads"));
+  assert.deepEqual(logic.profilePreferenceChange(fromMac, fromMac, {}), {});
+});

@@ -23,6 +23,15 @@ enum DefaultProfile {
     return profiles.count == 1 && canStart(profiles[0]) ? profiles[0] : nil
   }
 
+  /// Whether the picker shows nothing yet because Tarven is about to open a profile by itself:
+  /// before the list arrives when a profile was chosen on this Mac, and while the chosen (or
+  /// only) profile is being opened, so the profile choice never flashes (owner, 30.11.2026).
+  static func waitsForStart(offered: Bool, profiles: [WatchingProfile], chosen: [UUID]) -> Bool {
+    guard !offered else { return false }
+    if profiles.isEmpty { return !chosen.isEmpty }
+    return starting(in: profiles, chosen: chosen) != nil
+  }
+
   /// The new list after turning "Start with This Profile" on or off for one profile.
   static func choosing(
     _ profile: WatchingProfile, isDefault: Bool, among profiles: [WatchingProfile],

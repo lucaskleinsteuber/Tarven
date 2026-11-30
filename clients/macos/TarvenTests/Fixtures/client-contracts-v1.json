@@ -93,7 +93,9 @@
       "server-hardware-v1",
       "household-languages-v1",
       "setup-assistant-v1",
-      "ai-helper-v1"
+      "ai-helper-v1",
+      "profile-preferences-v1",
+      "folder-browser-v1"
     ]
   },
   "problem": {

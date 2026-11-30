@@ -61,7 +61,6 @@ home network; details and artwork from [TMDB](https://www.themoviedb.org) are op
   time a title ends.
 - Cinema Mode on the Mac: a made-up ad and trailers of films you haven't watched yet before the
   film starts.
-- *Play On* sends a title to another screen at home and controls it from there.
 - Downloads on Mac, Linux, iPhone and iPad for watching without the server, with an offline
   mode when the server is out of reach.
 

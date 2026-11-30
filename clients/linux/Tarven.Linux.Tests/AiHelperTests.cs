@@ -353,4 +353,18 @@ public sealed class AiHelperTests : IDisposable
         Assert.True(AiHelperPreferences.Load(store).Enabled);
         Assert.Equal(0, made);
     }
+
+    [Fact]
+    public void OnlyBetweenCertainHoursAndAtMostSomeCores()
+    {
+        var power = new Battery(false, false);
+        var night = new AiHelperPreferences(Enabled: true, OnlyWhilePluggedIn: false, OnlyBetweenHours: true, HoursFrom: 22, HoursTo: 7);
+        Assert.Equal("Waiting for the hours you chose (22:00–07:00).", AiHelperPause.Reason(night, power, playing: false, hourNow: 15));
+        Assert.Null(AiHelperPause.Reason(night, power, playing: false, hourNow: 23));
+        Assert.Null(AiHelperPause.Reason(night, power, playing: false, hourNow: 3));
+        Assert.Null(AiHelperPause.Reason(night with { OnlyBetweenHours = false }, power, playing: false, hourNow: 15));
+        Assert.Equal(8, AiTools.ThreadsFor(10, 0));
+        Assert.Equal(2, AiTools.ThreadsFor(10, 2));
+        Assert.Equal(1, AiTools.ThreadsFor(2, 4));
+    }
 }

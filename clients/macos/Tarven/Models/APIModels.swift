@@ -179,6 +179,26 @@ enum LibraryScanTrigger: String, Codable, Sendable {
 struct ServerFolder: Codable, Hashable, Sendable {
   let name: String
   let path: String
+  /// With "folder-browser-v1": whether the server may read it, and about how many videos are
+  /// directly inside (counted up to 100).
+  var readable: Bool? = nil
+  var videos: Int? = nil
+
+  /// "12 videos", "100+ videos", "Not readable", or nothing.
+  var countText: String {
+    if readable == false { return "Not readable" }
+    guard let videos, videos > 0 else { return "" }
+    if videos > 100 { return "100+ videos" }
+    return videos == 1 ? "1 video" : "\(videos) videos"
+  }
+}
+
+/// A drive the server sees, for the folder browser's side list ("folder-browser-v1").
+struct ServerDrive: Codable, Hashable, Sendable {
+  let name: String
+  let path: String
+  let totalBytes: Int64
+  let freeBytes: Int64
 }
 
 /// The folders inside one folder on the server; without a path, the usual places for drives.
@@ -1796,62 +1816,6 @@ struct InspectedServer: Equatable, Sendable {
   var displayFingerprint: String {
     FingerprintFormatter.display(publicKeyFingerprint)
   }
-}
-
-// MARK: Remote Playback Models
-
-struct PlayerHeartbeatRequest: Codable, Sendable {
-  let deviceId: String
-  let deviceName: String
-  let clientType: String
-  let isPlaying: Bool
-  let mediaId: UUID?
-  let title: String?
-  let positionSeconds: Double?
-  let durationSeconds: Double?
-  let isPaused: Bool
-}
-
-// Times arrive as ISO 8601 text, like every other server time; ServerDate reads them.
-struct PlayerHeartbeatResponse: Codable, Sendable {
-  let success: Bool
-  let timestamp: String
-}
-
-struct RemotePlayerDevice: Codable, Identifiable, Equatable, Sendable {
-  var id: String { deviceId }
-  let deviceId: String
-  let deviceName: String
-  let clientType: String
-  let isPlaying: Bool
-  let mediaId: UUID?
-  let title: String?
-  let positionSeconds: Double?
-  let durationSeconds: Double?
-  let isPaused: Bool
-  let lastSeen: String
-}
-
-struct RemotePlaybackCommandRequest: Codable, Sendable {
-  let action: String
-  let mediaId: UUID?
-  let positionSeconds: Double?
-  let skipSeconds: Double?
-}
-
-struct RemotePlaybackCommandResponse: Codable, Sendable {
-  let commandId: UUID
-  let status: String
-}
-
-struct RemotePlaybackCommand: Codable, Identifiable, Sendable {
-  var id: UUID { commandId }
-  let commandId: UUID
-  let action: String
-  let mediaId: UUID?
-  let positionSeconds: Double?
-  let skipSeconds: Double?
-  let createdAt: String
 }
 
 // MARK: - Subtitle downloads

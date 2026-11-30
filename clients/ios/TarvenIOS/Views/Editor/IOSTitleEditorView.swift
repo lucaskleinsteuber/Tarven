@@ -21,7 +21,7 @@ struct IOSTitleEditorView: View {
   @State private var newGenre = ""
   @State private var newStudio = ""
   @State private var personQuery = ""
-  @State private var peopleShown = 30
+  @State private var peopleShown = 50
   @State private var editingCredit: IOSEditorCredit?
   @State private var posterItem: PhotosPickerItem?
   @State private var backdropItem: PhotosPickerItem?

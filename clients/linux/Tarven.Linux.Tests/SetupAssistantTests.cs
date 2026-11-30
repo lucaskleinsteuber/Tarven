@@ -169,6 +169,12 @@ public sealed class SetupAssistantTests
         Click(Button(window, "Start Watching"));
 
         Assert.False(window.Flow.Guide.IsGuiding);
+        // The tour's pages come first (30.11.2026), then the spotlight on the library.
+        FakeLibrary.Pump(() => window.Shell?.SheetHost.IsShowing == true);
+        Assert.True(Shows(window, "Home and Continue Watching"));
+        Snapshot(window, "assistant-guide");
+        for (var page = 0; page < 10 && !Visible<Button>(window).Any(b => b.Content as string == "Start Watching"); page++) Click(Button(window, "Next"));
+        Click(Button(window, "Start Watching"));
         FakeLibrary.Pump(() => window.Shell?.Tour is not null);
         var tour = Assert.IsType<SpotlightTour>(window.Shell?.Tour);
         Assert.Equal(0, tour.Index);

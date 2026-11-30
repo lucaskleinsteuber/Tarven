@@ -61,15 +61,13 @@ public sealed class SettingsViewTests
     public void ListsTheCategoriesAndSearchesThem()
     {
         var (_, settings, _) = Open();
-        Assert.Equal(
-            [SettingsCategory.General, SettingsCategory.Sidebar, SettingsCategory.Activity, SettingsCategory.Playback,
-             SettingsCategory.Library, SettingsCategory.Metadata, SettingsCategory.ProfilesAndDevices, SettingsCategory.Server,
-             SettingsCategory.Power, SettingsCategory.Updates, SettingsCategory.Advanced, SettingsCategory.About],
-            settings.VisibleCategories);
+        // The owner sees every page, each in its own place (30.11.2026).
+        Assert.Equal(Enum.GetValues<SettingsCategory>(), settings.VisibleCategories);
         Snapshot(settings, "settings-general");
-        Assert.Equal([SettingsCategory.Playback], SettingsView.Matching("subtitle"));
-        Assert.Contains(SettingsCategory.Advanced, SettingsView.Matching("fingerprint"));
-        Assert.Equal(12, SettingsView.Matching(" ").Count);
+        Assert.Equal([SettingsCategory.SubtitlesAndIntros], SettingsView.Matching("subtitle"));
+        Assert.Contains(SettingsCategory.Server, SettingsView.Matching("fingerprint"));
+        Assert.Equal(Enum.GetValues<SettingsCategory>().Length, SettingsView.Matching(" ").Count);
+        Assert.All(Enum.GetValues<SettingsCategory>(), category => Assert.False(string.IsNullOrEmpty(SettingsView.CategorySummary(category))));
         Assert.Contains(SettingsCategory.Power, SettingsView.Matching("wake"));
     }
 
@@ -163,8 +161,8 @@ public sealed class SettingsViewTests
     [AvaloniaFact]
     public void ChangingTheOwnPinChecksTheEntryAndLocksTheProfile()
     {
-        var (window, settings, server) = Open(SettingsCategory.ProfilesAndDevices);
-        Snapshot(settings, "settings-profiles");
+        var (window, settings, server) = Open(SettingsCategory.Profile);
+        Snapshot(settings, "settings-profile");
         TextBox Field(string name) => settings.Page!.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == name);
         Field("Current PIN").Text = "1234";
         Field("New PIN").Text = "5678";
@@ -193,9 +191,9 @@ public sealed class SettingsViewTests
             Server = new StoredServer(FakeServer.ServerId, "Living Room Server", new Uri("https://192.168.1.20:43111"), FakeServer.Fingerprint,
                 "device-token-synthetic-0000000000000000000001", Guid.NewGuid(), DateTimeOffset.UtcNow.AddDays(30)),
         };
-        var (window, settings, server) = Open(SettingsCategory.Advanced, keyring);
+        var (window, settings, server) = Open(SettingsCategory.Server, keyring);
         Assert.Contains(settings.Page!.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "A1B2-C3D4-E5F6-0718-293A-4B5C");
-        Snapshot(settings, "settings-advanced");
+        Snapshot(settings, "settings-server-connection");
         settings.Page!.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Disconnect This PC…")
             .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         FakeLibrary.Pump(() => settings.Sheets.IsShowing);

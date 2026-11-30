@@ -305,59 +305,6 @@ struct ServerSwitchRow: View {
   }
 }
 
-struct ServerAdvancedDisclosure<Content: View>: View {
-  @Binding var isExpanded: Bool
-  let content: Content
-
-  init(isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
-    _isExpanded = isExpanded
-    self.content = content()
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      Button {
-        withAnimation(TarvenDesign.responsiveSpring) { isExpanded.toggle() }
-      } label: {
-        HStack(spacing: 12) {
-          Image(systemName: "slider.horizontal.3")
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .frame(width: 22)
-          VStack(alignment: .leading, spacing: 3) {
-            Text("Advanced Settings").font(TarvenDesign.sectionTitle)
-            Text(
-              "Network, limits, maintenance, backup details and diagnostics. Most people never need to change these."
-            )
-            .font(.callout).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-          }
-          Spacer()
-          Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .rotationEffect(.degrees(isExpanded ? 90 : 0))
-        }
-        .padding(20)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(TarvenPressableButtonStyle())
-      .background(
-        TarvenDesign.surface,
-        in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-      )
-      .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-          .stroke(TarvenDesign.hairline, lineWidth: 1)
-      }
-      .accessibilityLabel("Advanced Settings")
-      .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-      .accessibilityIdentifier("server-advanced-settings")
-      if isExpanded { content }
-    }
-  }
-}
-
 struct ServerDetailsBox: View {
   let status: ServerStatusSummary
 

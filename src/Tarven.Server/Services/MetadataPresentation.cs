@@ -41,7 +41,7 @@ public static class MetadataPresentation
         var contentRating = !automatic ? metadata?.ManualContentRating ?? metadata?.ProviderContentRating : metadata?.ProviderContentRating;
         return new MediaMetadataSummary(
             item.Id,
-            (!automatic ? metadata?.ManualTitle : null) ?? metadata?.ProviderTitle ?? item.OverrideTitle ?? item.DetectedTitle,
+            (!automatic ? metadata?.ManualTitle : null) ?? metadata?.ProviderTitle ?? item.OverrideTitle ?? FilenameMetadataParser.DisplayText(item.DetectedTitle),
             metadata?.ManualOriginalTitle ?? metadata?.ProviderOriginalTitle,
             fields.Contains("overview") ? metadata?.ManualOverview : metadata?.ProviderOverview,
             metadata?.ManualReleaseDate ?? metadata?.ProviderReleaseDate,

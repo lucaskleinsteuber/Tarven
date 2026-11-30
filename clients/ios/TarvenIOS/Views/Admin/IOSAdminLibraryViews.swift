@@ -863,11 +863,16 @@ private struct IOSServerFolderBrowser: View {
   let open: (String) -> Void
   @State private var typing = false
   @State private var typed = ""
+  @State private var find = ""
 
   var body: some View {
     IOSAdminLoader {
       try await $0.serverFolders(path: path)
     } content: { listing, _ in
+      let shown =
+        find.isEmpty
+        ? listing.folders
+        : listing.folders.filter { $0.name.localizedCaseInsensitiveContains(find) }
       List {
         if let current = listing.path {
           Section {
@@ -895,14 +900,19 @@ private struct IOSServerFolderBrowser: View {
           }
         }
         Section {
-          if listing.folders.isEmpty { Text("No folders inside").foregroundStyle(.secondary) }
-          ForEach(listing.folders, id: \.path) { folder in
+          if shown.isEmpty {
+            Text(find.isEmpty ? "No folders inside" : "No folder here matches.")
+              .foregroundStyle(.secondary)
+          }
+          ForEach(shown, id: \.path) { folder in
             NavigationLink(value: folder.path) {
               Label {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(folder.name)
                   if listing.path == nil {
                     Text(folder.path).font(.caption).foregroundStyle(.secondary)
+                  } else if !folder.countText.isEmpty {
+                    Text(folder.countText).font(.caption).foregroundStyle(.secondary)
                   }
                 }
               } icon: {
@@ -918,6 +928,7 @@ private struct IOSServerFolderBrowser: View {
           if listing.path == nil { Text("Places") }
         }
       }
+      .searchable(text: $find, prompt: "Find in This Folder")
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
       .navigationTitle(
@@ -930,7 +941,7 @@ private struct IOSServerFolderBrowser: View {
             typed = listing.path ?? ""
             typing = true
           } label: {
-            Label("Type a Path", systemImage: "character.cursor.ibeam")
+            Label("Enter a Path", systemImage: "character.cursor.ibeam")
           }
         }
       }

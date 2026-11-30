@@ -1,68 +1,32 @@
 using Tarven.Contracts;
-using Tarven.Server.Authentication;
-using Tarven.Server.Services;
 
 namespace Tarven.Server.Endpoints;
 
+/// <summary>
+/// Play On was removed (owner, 30.11.2026): nobody used it. Apps from before still report what
+/// they play and ask for commands; both are answered quietly, so those apps neither show errors
+/// nor ask again at once. Nothing is kept.
+/// </summary>
 public static class RemotePlaybackEndpoints
 {
+    private const int LongestWaitMilliseconds = 25_000;
+
     public static void MapRemotePlayback(this WebApplication app)
     {
         var group = app.MapGroup("/api/v1/devices").RequireAuthorization();
-
-        group.MapPost("/player/heartbeat", (HttpContext context, PlayerHeartbeatRequest request, RemotePlaybackService service) =>
-        {
-            return Execute(() => service.RecordHeartbeat(context.User.RequireUserId(), context.User.RequireSessionId(), request));
-        });
-
-        group.MapGet("/players", (HttpContext context, string? currentDeviceId, RemotePlaybackService service) =>
-        {
-            return Execute(() => service.GetActiveDevices(context.User.RequireUserId(), currentDeviceId));
-        });
-
-        group.MapGet("/players/{deviceId}/status", (HttpContext context, string deviceId, RemotePlaybackService service) =>
-        {
-            return Execute(() => service.GetDeviceStatus(context.User.RequireUserId(), deviceId));
-        });
-
-        group.MapPost("/players/{deviceId}/commands", (HttpContext context, string deviceId, RemotePlaybackCommandRequest request, RemotePlaybackService service) =>
-        {
-            return Execute(() => service.SendCommand(context.User.RequireUserId(), deviceId, request));
-        });
-
-        group.MapGet("/player/commands", async (HttpContext context, string deviceId, int? waitMs, RemotePlaybackService service) =>
+        group.MapPost("/player/heartbeat", (PlayerHeartbeatRequest _, TimeProvider clock) =>
+            Results.Ok(new PlayerHeartbeatResponse(true, clock.GetUtcNow())));
+        group.MapGet("/player/commands", async (string deviceId, int? waitMs, CancellationToken token) =>
         {
             try
             {
-                var commands = await service.GetCommandsAsync(
-                    context.User.RequireUserId(),
-                    context.User.RequireSessionId(),
-                    deviceId,
-                    waitMs ?? 0,
-                    context.RequestAborted);
-                return Results.Ok(commands);
+                await Task.Delay(Math.Clamp(waitMs ?? 0, 0, LongestWaitMilliseconds), token);
             }
-            catch (AccountException exception)
+            catch (OperationCanceledException)
             {
-                return Problem(exception.Code, exception.Message, exception.StatusCode);
+                // The app left; nothing waits for it.
             }
+            return Results.Ok(Array.Empty<RemotePlaybackCommand>());
         });
-    }
-
-    private static IResult Execute<T>(Func<T> action)
-    {
-        try
-        {
-            return Results.Ok(action());
-        }
-        catch (AccountException exception)
-        {
-            return Problem(exception.Code, exception.Message, exception.StatusCode);
-        }
-    }
-
-    private static IResult Problem(string code, string message, int statusCode)
-    {
-        return Results.Json(new ApiProblem(code, message), statusCode: statusCode);
     }
 }

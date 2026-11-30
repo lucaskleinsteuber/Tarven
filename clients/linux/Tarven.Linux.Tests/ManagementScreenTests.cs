@@ -181,8 +181,10 @@ public sealed class ManagementScreenTests
         Assert.False(SettingsView.IsAvailable(SettingsCategory.Server, admin));
         Assert.True(SettingsView.IsAvailable(SettingsCategory.Library, admin));
         Assert.False(SettingsView.IsAvailable(SettingsCategory.Library, limited));
-        Assert.True(SettingsView.IsAvailable(SettingsCategory.Metadata, limited));
-        Assert.False(SettingsView.IsAvailable(SettingsCategory.Metadata, viewer));
+        Assert.True(SettingsView.IsAvailable(SettingsCategory.Maintenance, limited));
+        Assert.False(SettingsView.IsAvailable(SettingsCategory.Maintenance, viewer));
+        Assert.False(SettingsView.IsAvailable(SettingsCategory.Backups, admin));
+        Assert.True(SettingsView.IsAvailable(SettingsCategory.SubtitlesAndIntros, viewer));
         Assert.True(SettingsView.IsAvailable(SettingsCategory.Playback, viewer));
         Assert.False(SettingsView.IsAvailable(SettingsCategory.Library, null));
     }
@@ -196,7 +198,7 @@ public sealed class ManagementScreenTests
         Assert.True(Shows(page, "Your Server"));
         Assert.True(Shows(page, "Linux Server"));
         Assert.True(Shows(page, "Server Health"));
-        Assert.True(Shows(page, "Tarven Server 1.26.3 (120) is available."));
+        Assert.True(Shows(page, "Sign-In & Streaming Limits"));
         Assert.True(Shows(page, "Last backup:"));
         Assert.True(NamedButton(page, "Restart Server").IsEnabled);
         Snapshot(settings, "settings-server");
@@ -208,13 +210,21 @@ public sealed class ManagementScreenTests
         Assert.False(saved.GetProperty("pairingEnabled").GetBoolean());
         Assert.Equal("kept", saved.GetProperty("futureField").GetString());
 
-        var advanced = All<Expander>(page).Single(e => e.Header as string == "Advanced Settings");
-        advanced.IsExpanded = true;
-        FakeLibrary.Pump(() => false, rounds: 40);
-        Assert.True(Shows(page, "Sign-In & Streaming Limits"));
-        Assert.True(Shows(page, "sudo tarven setup"));
-        Assert.True(Shows(page, "scan_slow"));
-        Snapshot(settings, "settings-server-advanced");
+        // What hid behind "Advanced Settings" has its own pages now (30.11.2026).
+        Assert.Empty(All<Expander>(page));
+        foreach (var (category, text) in new[]
+                 {
+                     (SettingsCategory.ServerUpdates, "Tarven Server 1.26.3 (120) is available."),
+                     (SettingsCategory.Backups, "Manual · "),
+                     (SettingsCategory.Network, "sudo tarven setup"),
+                     (SettingsCategory.Diagnostics, "scan_slow"),
+                 })
+        {
+            settings.Category = category;
+            FakeLibrary.Pump(() => settings.Page is { } shown && Shows(shown, text), rounds: 200);
+            Assert.True(Shows(settings.Page!, text), $"{category}: {text}");
+        }
+        Snapshot(settings, "settings-server-diagnostics");
     }
 
     [AvaloniaFact]
@@ -223,7 +233,7 @@ public sealed class ManagementScreenTests
         var server = Server().Replace("GET", "/api/v1/server/updates",
             Json(new ServerUpdateStatus(true, "2.21.0 (169)", "2.22.0 (170)", true, "installing", DateTimeOffset.UtcNow, null,
                 ProgressPercent: 54, Phase: "downloading")));
-        var (window, settings, _) = Open(SettingsCategory.Server, server);
+        var (window, settings, _) = Open(SettingsCategory.ServerUpdates, server);
         var page = settings.Page!;
         FakeLibrary.Pump(() => Shows(page, "Downloading server update… 54%"), rounds: 40);
         var bar = All<ProgressBar>(page).Single(p => AutomationProperties.GetName(p) == "Server Update Progress");
@@ -380,7 +390,7 @@ public sealed class ManagementScreenTests
     [AvaloniaFact]
     public void TheMetadataSettingsShowTmdb()
     {
-        var (_, settings, _) = Open(SettingsCategory.Metadata);
+        var (_, settings, _) = Open(SettingsCategory.Maintenance);
         var page = settings.Page!;
         FakeLibrary.Pump(() => Shows(page, "Enabled"), rounds: 40);
         Assert.True(Shows(page, "TMDB"));

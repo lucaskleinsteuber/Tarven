@@ -123,22 +123,17 @@ public sealed class LibraryScreenTests
     }
 
     [AvaloniaFact]
-    public void PlayOnAppearsOnlyWhileAnotherPlayerIsOpen()
+    public void TheDetailPagesMoreMenuRepeatsNoneOfItsButtons()
     {
         var server = FakeLibrary.Create();
-        var tv = new RemotePlayerDevice("synthetic-tv", "Living Room TV", "tvos", false, null, null, null, null, false, DateTimeOffset.UtcNow);
-        server.Answer("GET", "/api/v1/devices/players", System.Text.Json.JsonSerializer.Serialize(new[] { tv }, Tarven.Linux.Core.Api.TarvenJson.Options));
         var window = FakeLibrary.ShowLibrary(server);
         var movie = window.Session.Library!.Catalog.First(item => item.Kind == MediaKind.Movie);
         window.Shell!.OpenDetail(movie);
         FakeLibrary.Pump(() => (window.Shell.CurrentPage as DetailPage)?.GetVisualDescendants().OfType<Button>()
-            .Any(b => AutomationProperties.GetName(b) == "Play On…" && b.IsVisible) == true);
+            .Any(b => AutomationProperties.GetName(b) == "More Actions") == true);
         var detail = Assert.IsType<DetailPage>(window.Shell.CurrentPage);
-        var playOn = detail.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Play On…");
-        var flyout = Assert.IsType<MenuFlyout>(playOn.Flyout);
-        Assert.Equal(["Play on Living Room TV"], flyout.ItemsSource!.OfType<MenuItem>().Select(m => m.Header as string));
-
-        // The menu beside the buttons repeats none of them.
+        // Play On was removed (30.11.2026).
+        Assert.DoesNotContain(detail.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetName(b) == "Play On…");
         var more = detail.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "More Actions");
         var headers = Assert.IsType<MenuFlyout>(more.Flyout).ItemsSource!.OfType<MenuItem>().Select(m => m.Header as string).ToList();
         Assert.DoesNotContain("Play", headers);
@@ -302,7 +297,7 @@ public sealed class LibraryScreenTests
         statistics.SidebarOverlap = 236;
         FakeLibrary.Pump(() => statistics.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Year in Review"));
         var numbers = statistics.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("1 d 7 h", numbers);
+        Assert.Contains("31 h 30 min", numbers);
         Assert.Contains("72 %", numbers);
         Assert.Contains("Saturday, evening", numbers);
         Snapshot(window, "library-statistics");

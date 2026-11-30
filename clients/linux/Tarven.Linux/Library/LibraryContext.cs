@@ -29,8 +29,6 @@ public interface ILibraryNavigator
     void EditCollection(CollectionSummary? collection, CatalogItemSummary? preselected, int? seasonNumber) =>
         EditCollection(collection, preselected);
 
-    /// <summary>Play On: other players in the household, or null before a profile is open.</summary>
-    RemotePlayback? Remote { get; }
 
     /// <summary>Asks the person to confirm a change; true when they chose <paramref name="confirmLabel"/>.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel, bool destructive);

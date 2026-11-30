@@ -15,6 +15,10 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
+- Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
+- Server and all apps: sidebar and Home choices follow your profile to every app: which places the sidebar shows and in which order, Home's rows, Remove from Continue Watching After, the start page and Show Watched in Rows. Window and poster sizes stay on each device.
+- Browser: Settings › General › Sidebar can hide People, Wishes, History and Statistics.
 - Server and browser: a new server is set up without commands. Installing on Linux ends with the address, usually http://tarven.local, and the one-time setup code; Docker shows both in `docker compose logs tarven`. The server announces tarven.local (tarven-2.local beside another Tarven server), and on the Linux package http://tarven.local opens a page that explains the browser's certificate warning and leads to the server.
 - Server and browser: a setup assistant after the owner and the PIN, one short step at a time and each skippable: Who Watches (a name and whether it is a child), Your Media, Power & Updates (a server that can be woken sleeps by default; Beta Versions), Language & Info (the household's audio and subtitles, where every new app starts, and the TMDB token), AI Subtitles and a summary.
 - Server and browser: new apps ask to connect, and the owner allows them in a banner on any page after checking the code the device shows; typing a code stays as the other way.
@@ -43,7 +47,6 @@ versioned commit, so their skipped numbers are preserved.
 - iPhone & iPad: a server without an owner is set up right there with the setup code from the server computer: the owner's name, the Server Password and a viewing PIN, or Move from Another Server with a move code or a moving file and where the storage locations are now. The owner finds Settings › Server › Move to a New Server (move code or encrypted moving file, Mark as Moved, Undo) and Location Moved… on a storage location, which suggests the new folder and checks its sample files.
 - iPhone & iPad: Smart Lists can be made and changed in the collection editor: movies or shows, genres, a decade or years, a minimum rating, when added, watched, favorites, the watchlist and words in the title, matching all rules or any.
 - iPhone & iPad: Edit… on a title's page, for administrators: title, year, runtime, FSK, overview, genres, studios, country, cast and crew, a poster and backdrop chosen from Photos and cropped, and another video file of its storage location, with Use Found Values. Subtitles there lists the downloaded ones, searches OpenSubtitles by language and has the server write subtitles from speech or sync them to it; Intro and Credits corrects the times over a strip of pictures, goes back to the server's times or looks again.
-- iPhone & iPad: Play On… in a title's More menu starts it on another Aurelia player signed in to the server (Apple TV, Mac, Linux, browser) and turns the sheet into its remote with play and pause, skipping, the position and stop. Commands from other devices now also pause, resume, seek and skip on an iPhone or iPad.
 - iPhone & iPad: Settings › Playback › Audio & Subtitles has Default Audio Language, Default Subtitle Language, Subtitle Size and Subtitle Background; the languages apply until you choose tracks, a series keeps its own choice. The lock screen and Control Center show the playing title with its poster and play, pause, skip, seek and the next episode. Picture in Picture and AirPlay to an Apple TV move the title to Apple's player at the same position, over the server's live conversion (with the title's default sound and without subtitles), and back when they end.
 - Server: a new server can be set up from an app with the setup code from the server computer (`setup-code-v1`), as from a browser; the app keeps the sign-in it gets back.
 - Linux: Settings › Playback › Subtitle Size and Subtitle Background, as in the browser; they apply from the next title. Download Season in a series' season menu loads its episodes one after another in one chosen quality; downloads now run one at a time, and the Downloads page shows the waiting ones.
@@ -80,6 +83,9 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
+- All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
+- All apps: Subtitles & Intros brings together subtitle languages and look, skipping intros and, for the owner, speech recognition, translation, where that work runs and intro detection. On the Mac and Linux, This Computer (once AI Helper) can help only between chosen hours and with at most a chosen number of processor cores.
 - Server: the one-line Linux install no longer asks setup questions in the terminal; `sudo tarven setup --terminal` still sets the server up there. A folder Tarven may not read says what lets it read there on that system.
 - Server: Linux packages and the Docker image bring Tarven's own whisper.cpp and llama.cpp, so subtitles from speech and translation work the same on every distribution (before, only where Debian or Ubuntu had whisper.cpp).
 - Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
@@ -104,6 +110,16 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
+- Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
+- Browser: the profile and PIN screens have the apps' colored background, and the PIN shows as large dots.
+- Browser: Edit Metadata closes with Cancel at once; only real changes ask "Discard your changes?" with Keep Editing and Don't Save. Typing in a search there is no change.
+- Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.
+- Server: names from file and folder names show "|", ":", "?" and "/" instead of the full-width look-alikes downloaders write (such as "｜"), which many fonts drew as a box. The files are not touched.
+- Browser, Mac and Linux: a title's backdrop and Home's picture start at the sidebar's edge, so nothing in them hides beneath it; Home's picture is 420 high with two lines of text and a quiet Suggested for You.
+- Browser and Linux: another settings page fades in where the last one was; the list of categories stays still.
+- Browser: Watch History has the page's margins, and Monthly Wrapped's heading and months line up with the cards below in even rows.
+- All apps: watch time reads in hours and minutes ("25 h 12 min"), never in days.
 - Browser: the page stays still while another device plays something. Progress changes only the progress bars, Continue Watching and the title's Play or Resume, in place; menus stay open, an expanded biography stays expanded, and library changes rebuild only the pages that show the library.
 - Server: the log and the "wrong code" message pointed to a `tarven setup-code` command the Linux server didn't have; it has it now.
 - Server: the speech service no longer holds a database connection for the server's whole lifetime; each saved subtitle uses its own.
@@ -170,6 +186,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Removed
 
+- Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. Older apps get quiet answers.
 - Server and all apps: Watch Together and Movie Night.
 - Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
 

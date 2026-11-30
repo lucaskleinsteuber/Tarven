@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Tarven.Linux.Core.Api;
 using Tarven.Linux.Library;
+using Tarven.Linux.Management;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Xunit;
@@ -111,5 +112,27 @@ public sealed class PreparedDetailTests
         Assert.Null(store.PreparedDetail(ids[^1]));
         main.Session.Rest();
         main.Close();
+    }
+
+    [Fact]
+    public void AReloadWithTheSameAnswerIsNotPutInAgain()
+    {
+        var plan = new Tarven.Contracts.PlaybackPlanResponse(null, null, [], Tarven.Contracts.PlaybackPlanAction.Play, true);
+        var again = new Tarven.Contracts.PlaybackPlanResponse(null, null, [], Tarven.Contracts.PlaybackPlanAction.Play, true);
+        Assert.True(DetailReload.Same(plan, again));
+        Assert.False(DetailReload.Same(plan, again with { Action = Tarven.Contracts.PlaybackPlanAction.Resume }));
+        Assert.False(DetailReload.Same<Tarven.Contracts.PlaybackPlanResponse>(null, again));
+    }
+
+    [Fact]
+    public void CastAndCrewFindsPeopleByNameOrRole()
+    {
+        Tarven.Contracts.EditorCredit Person(string name, string? character, string? job = null) =>
+            new(Guid.NewGuid(), name, job is null ? "Acting" : "Directing", job, character, null);
+        var list = new List<Tarven.Contracts.EditorCredit> { Person("Mara Quill", "Captain"), Person("Ivo Brandt", null, "Director"), Person("Lena Hart", "Quill's Sister") };
+        Assert.Equal([0, 1, 2], MetadataEditorSheet.MatchingCredits(list, "  "));
+        Assert.Equal([0, 2], MetadataEditorSheet.MatchingCredits(list, "quill"));
+        Assert.Equal([1], MetadataEditorSheet.MatchingCredits(list, "director"));
+        Assert.Equal(50, MetadataEditorSheet.CreditPage);
     }
 }

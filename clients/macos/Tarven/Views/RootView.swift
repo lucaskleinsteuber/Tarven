@@ -26,7 +26,7 @@ struct RootView: View {
     if model.needsInitialLibrarySetup, model.canManageStorage { return "first-library" }
     if showsHostExtras { return "host-extras" }
     if model.profile == nil { return "connect" }
-    if guide.isGuiding { return "finish" }
+    if guide.isGuiding && model.isLocalHost { return "finish" }
     return "library"
   }
 
@@ -81,7 +81,7 @@ struct RootView: View {
           HostSetupExtrasView(guide: guide)
         } else if model.profile == nil {
           ConnectionView().setupStep(.connect, guide: guide, hosting: false)
-        } else if guide.isGuiding {
+        } else if guide.isGuiding && model.isLocalHost {
           SetupFinishView(
             guide: guide, offersPeople: SetupFinishView.offersPeople(model: model, guide: guide))
         } else {
@@ -90,6 +90,11 @@ struct RootView: View {
       }
       // Moving between starting, choosing a profile and the library fades instead of cutting.
       .id(phase)
+      // A Mac that joins a server someone already set up asks nothing more after "Who's
+      // watching?": the library opens and the tour is offered once (owner, 30.11.2026).
+      .task(id: phase) {
+        if phase == "library", guide.isGuiding, !model.isLocalHost { guide.finish() }
+      }
       .transition(.opacity)
       // Under Settings the library isn't drawn: its hero and blurred sidebar no longer redraw
       // with every frame of Settings (audit M3). It keeps its state and shows again at once.
@@ -180,6 +185,17 @@ struct RootView: View {
     .sheet(isPresented: $model.isMediaManagerPresented) {
       MediaManagerView().environmentObject(model)
     }
+    // The tour's pages come first after the first connection; the spotlight tour follows them.
+    .onChange(of: guide.tourPending, initial: true) { _, pending in
+      if pending, !guide.isGuiding, model.profile != nil { model.isGuidePresented = true }
+    }
+    .sheet(isPresented: $model.isGuidePresented) {
+      TarvenGuideSheet(
+        pages: TarvenGuide.pages(owner: model.profile?.user?.role == .owner),
+        onSkip: { guide.tourShown() }
+      )
+      .environmentObject(model)
+    }
     .sheet(isPresented: $model.isKeyboardShortcutsPresented) {
       KeyboardShortcutsSheet()
     }
@@ -217,7 +233,7 @@ struct RootView: View {
           power: .current(),
           onlyWhilePluggedIn: UserDefaults.standard.object(
             forKey: AIHelperController.onlyWhilePluggedInKey) as? Bool ?? true,
-          playing: model.playback != nil)
+          playing: model.playback != nil, hours: .chosen())
       }
     }
   }

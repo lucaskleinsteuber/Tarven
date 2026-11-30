@@ -54,11 +54,14 @@ export function createManagementEditors(app) {
     function requestClose() {
       if (busy && !canCancel) return;
       if (!dirty) return dialog.close();
-      message.textContent = "Discard unsaved changes?";
+      // As on the Mac: asked once, and only when something really changed.
+      if (!discard.hidden) return;
+      message.textContent = "Discard your changes?";
       clear(discard);
       discard.hidden = false;
-      discard.append(button("Keep Editing", () => { discard.hidden = true; message.textContent = ""; }),
-        button("Discard", () => dialog.close(), "danger-button"));
+      const keep = button("Keep Editing", () => { discard.hidden = true; message.textContent = ""; });
+      discard.append(keep, button("Don’t Save", () => dialog.close(), "danger-button"));
+      keep.focus();
     }
     function showUnlock(retry) {
       clear(unlock);
@@ -114,8 +117,14 @@ export function createManagementEditors(app) {
       event.preventDefault();
       if (ready && valid && saveLabel) run(() => onSave(context), { complete: true });
     });
-    form.addEventListener("input", () => { dirty = true; discard.hidden = true; });
-    form.addEventListener("change", () => { dirty = true; discard.hidden = true; });
+    // Typing a search (Find Movie Info, subtitles) changes nothing that Save would keep.
+    const edits = (event) => {
+      if (event.target?.type === "search") return;
+      dirty = true;
+      discard.hidden = true;
+    };
+    form.addEventListener("input", edits);
+    form.addEventListener("change", edits);
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); requestClose(); });
     dialog.addEventListener("close", () => {
       controller.abort();

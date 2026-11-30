@@ -57,6 +57,7 @@ public static class ApiEndpointMappings
         libraries.MapGet(string.Empty, ListLibrariesAsync);
         libraries.MapPost(string.Empty, CreateLibraryAsync);
         libraries.MapGet("/folders", (string? path) => ExecuteAsync(() => Task.FromResult(ServerFolderBrowser.List(path))));
+        libraries.MapGet("/folders/drives", () => Results.Ok(ServerFolderBrowser.Drives()));
         libraries.MapDelete("/{libraryId:guid}", RemoveLibraryAsync);
         libraries.MapPut("/{libraryId:guid}/monitoring", UpdateLibraryMonitoringAsync);
         libraries.MapPost("/{libraryId:guid}/scans", StartLibraryScanAsync);

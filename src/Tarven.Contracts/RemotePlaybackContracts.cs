@@ -1,5 +1,8 @@
 namespace Tarven.Contracts;
 
+// Play On was removed (owner, 30.11.2026). Apps from before still send these; the server answers
+// them quietly (RemotePlaybackEndpoints).
+
 public sealed record PlayerHeartbeatRequest(
     string DeviceId,
     string DeviceName,
@@ -14,28 +17,6 @@ public sealed record PlayerHeartbeatRequest(
 public sealed record PlayerHeartbeatResponse(
     bool Success,
     DateTimeOffset Timestamp);
-
-public sealed record RemotePlayerDevice(
-    string DeviceId,
-    string DeviceName,
-    string ClientType,
-    bool IsPlaying,
-    Guid? MediaId,
-    string? Title,
-    double? PositionSeconds,
-    double? DurationSeconds,
-    bool IsPaused,
-    DateTimeOffset LastSeen);
-
-public sealed record RemotePlaybackCommandRequest(
-    string Action,
-    Guid? MediaId = null,
-    double? PositionSeconds = null,
-    double? SkipSeconds = null);
-
-public sealed record RemotePlaybackCommandResponse(
-    Guid CommandId,
-    string Status);
 
 public sealed record RemotePlaybackCommand(
     Guid CommandId,

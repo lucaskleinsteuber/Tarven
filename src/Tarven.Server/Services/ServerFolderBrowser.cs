@@ -46,17 +46,78 @@ public static class ServerFolderBrowser
                     && (child.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0
                     && !(OperatingSystem.IsLinux() && LinuxSystemFolders.Contains(child.FullName)))
                 .Take(MaximumFolders + 1)
-                .Select(child => new ServerFolder(child.Name, child.FullName))
                 .ToList();
             if (folders.Count > MaximumFolders)
                 throw new LibraryException("folder_too_large", "This folder contains too many folders. Choose a folder further down.", StatusCodes.Status413PayloadTooLarge);
+            // Only the first level is looked at, and only names: whether the server may read the
+            // folder and about how many videos are right inside it, so the owner sees where movies are.
             return new(full, directory.Parent?.FullName,
-                [.. folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)]);
+                [.. folders.Select(Describe).OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)]);
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
         {
             throw new LibraryException("folder_unreadable", UnreadableHelp(full), StatusCodes.Status403Forbidden);
         }
+    }
+
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { ".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".wmv", ".webm", ".mpg", ".mpeg", ".flv", ".3gp" };
+
+    /// <summary>A folder with whether it can be read and how many videos are directly inside it.</summary>
+    internal static ServerFolder Describe(DirectoryInfo folder)
+    {
+        try
+        {
+            var videos = folder.EnumerateFiles()
+                .Where(file => !file.Name.StartsWith('.') && VideoExtensions.Contains(file.Extension))
+                .Take(ServerFolderLimits.CountedVideos + 1)
+                .Count();
+            return new ServerFolder(folder.Name, folder.FullName, true, videos);
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            return new ServerFolder(folder.Name, folder.FullName, false, null);
+        }
+    }
+
+    /// <summary>
+    /// The drives the server sees, with their size and free space, for the browser's side list:
+    /// fixed, removable and network drives that are mounted where media usually are.
+    /// </summary>
+    public static IReadOnlyList<ServerDrive> Drives()
+    {
+        static bool Interesting(DriveInfo drive)
+        {
+            if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable or DriveType.Network)) return false;
+            var root = drive.RootDirectory.FullName;
+            if (OperatingSystem.IsWindows()) return true;
+            if (root == "/") return true;
+            string[] places = OperatingSystem.IsMacOS() ? ["/Volumes/"] : ["/mnt/", "/media/", "/run/media/", "/srv/", "/home/"];
+            return places.Any(place => (root + "/").StartsWith(place, StringComparison.Ordinal));
+        }
+        try
+        {
+            return [.. DriveInfo.GetDrives().Where(Interesting)
+                .Select(drive =>
+                {
+                    var label = SafeLabel(drive);
+                    var path = drive.RootDirectory.FullName;
+                    return new ServerDrive(string.IsNullOrWhiteSpace(label) ? (path == "/" ? "System Drive" : Path.GetFileName(path.TrimEnd('/'))) : label,
+                        path, drive.TotalSize, drive.AvailableFreeSpace);
+                })
+                .DistinctBy(drive => drive.Path)
+                .OrderBy(drive => drive.Path == "/" ? 1 : 0).ThenBy(drive => drive.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+        {
+            return [];
+        }
+    }
+
+    private static string? SafeLabel(DriveInfo drive)
+    {
+        try { return drive.VolumeLabel; }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or PlatformNotSupportedException) { return null; }
     }
 
     /// <summary>

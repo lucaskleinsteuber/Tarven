@@ -167,6 +167,32 @@ public static partial class FilenameMetadataParser
         return builder.ToString();
     }
 
+    /// <summary>
+    /// A name from a file or folder as people read it. Downloaders such as yt-dlp and Downie replace
+    /// characters a file name can't hold ("|", ":", "?", "/") with full-width or look-alike forms
+    /// ("｜", "：", "？", "⧸") that many fonts can't draw. They become the usual characters again;
+    /// letters such as "è" stay. Display only: the file is never touched (owner, 30.11.2026).
+    /// </summary>
+    public static string DisplayText(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value)
+        {
+            builder.Append(character switch
+            {
+                >= '\uFF01' and <= '\uFF5E' => (char)(character - 0xFEE0),
+                '\u3000' => ' ',
+                '\u29F8' or '\u2215' or '\u2044' => '/',
+                '\u29F9' or '\u2216' => '\\',
+                '\uFF5F' => '(',
+                '\uFF60' => ')',
+                _ => character,
+            });
+        }
+        return builder.ToString().Normalize(NormalizationForm.FormC);
+    }
+
     public static string CleanTitle(string value)
     {
         return CleanTitleOrNull(value) ?? value.Trim();
@@ -254,7 +280,7 @@ public static partial class FilenameMetadataParser
 
     private static string? CleanTitleOrNull(string value)
     {
-        var title = value.Replace('.', ' ').Replace('_', ' ');
+        var title = DisplayText(value).Replace('.', ' ').Replace('_', ' ');
         title = NoiseExpression().Replace(title, string.Empty);
         // Edition and container words at the end ("Remastered", "Mini Series", "Mp4") are not
         // part of the title; a year before them stays, so it can still be recognized.

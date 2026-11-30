@@ -507,7 +507,8 @@ public static class ServerSegmentsSection
         var current = Note("");
         var movies = Note("");
         var series = new StackPanel { Spacing = 6 };
-        var expander = new Expander { Header = "Series", Content = series, HorizontalAlignment = HorizontalAlignment.Stretch };
+        // Always shown, under its own heading (owner, 30.11.2026: nothing hides behind a disclosure).
+        var expander = new StackPanel { Spacing = 6, Children = { new TextBlock { Text = "Series", FontWeight = FontWeight.SemiBold }, series } };
         // Switches like every other setting that turns something on (audit Linux D2).
         var enabled = new ToggleSwitch { OnContent = "", OffContent = "" };
         var pictures = new ToggleSwitch { OnContent = "", OffContent = "" };
@@ -570,7 +571,7 @@ public static class ServerSegmentsSection
             }
             if (list.Count == 0) series.Children.Add(Note("No series yet."));
         }
-        expander.Expanded += (_, _) => _ = LoadSeries();
+        _ = LoadSeries();
         var everything = Button("Re-analyze Everything", async () =>
         {
             MediaSegmentSettingsResponse? value = null;

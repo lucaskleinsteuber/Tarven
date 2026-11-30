@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// Settings › AI Helper: this Mac does the server's speech recognition and translation while
+/// Settings › Subtitles & Intros › This Computer (once "AI Helper"): this Mac does the server's
+/// speech recognition and translation while
 /// Tarven is open ("ai-helper-v1"), off until the owner turns it on, with its own models.
 struct AIHelperSettingsSections: View {
   @ObservedObject var helper: AIHelperController
   @ObservedObject var store: AIHelperModelStore
   @AppStorage(AIHelperController.enabledKey) private var enabled = false
   @AppStorage(AIHelperController.onlyWhilePluggedInKey) private var onlyWhilePluggedIn = true
+  @AppStorage(AIHelperController.onlyBetweenHoursKey) private var onlyBetweenHours = false
+  @AppStorage(AIHelperController.hoursFromKey) private var hoursFrom = 22
+  @AppStorage(AIHelperController.hoursToKey) private var hoursTo = 7
+  @AppStorage(AIHelperController.maximumCoresKey) private var maximumCores = 0
   @State private var power = PowerSourceState.current()
   @State private var modelToRemove: AIHelperModel?
 
@@ -17,19 +22,46 @@ struct AIHelperSettingsSections: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "AI Helper", symbol: "cpu",
+      "This Computer", symbol: "cpu",
       description:
         "This Mac can write subtitles from speech and translate subtitles for the server with Tarven's own whisper.cpp and llama.cpp, often much faster than a small server. The work comes over this Mac's connection while Tarven is open. Text and sound stay in memory; only the server keeps the finished subtitles."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        Toggle("Let the server use this Mac for AI subtitles", isOn: $enabled)
+        Toggle("Help the Server with Subtitles", isOn: $enabled)
           .accessibilityIdentifier("ai-helper-enabled")
+        Text("The server sends this Mac speech recognition and translation while Tarven is open.")
+          .font(.caption).foregroundStyle(.secondary)
         if power.hasBattery {
           Toggle("Only While Plugged In", isOn: $onlyWhilePluggedIn)
             .accessibilityIdentifier("ai-helper-plugged-in")
           Text("On battery, the work waits for another computer or until this Mac is plugged in.")
             .font(.caption).foregroundStyle(.secondary)
         }
+        Toggle("Only Between Certain Hours", isOn: $onlyBetweenHours)
+          .accessibilityIdentifier("ai-helper-hours")
+        if onlyBetweenHours {
+          HStack {
+            TarvenSettingPicker("From", selection: $hoursFrom) {
+              ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+            }
+            TarvenSettingPicker("To", selection: $hoursTo) {
+              ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
+            }
+          }
+          Text("Outside these hours the work waits; 22:00 to 07:00 lets it run at night.")
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        LabeledContent("Processor Cores") {
+          TarvenSettingPicker("Processor Cores", selection: $maximumCores) {
+            Text("Automatic").tag(0)
+            ForEach(1...max(1, ProcessInfo.processInfo.activeProcessorCount), id: \.self) {
+              Text("At Most \($0)").tag($0)
+            }
+          }
+          .accessibilityIdentifier("ai-helper-cores")
+        }
+        Text("Fewer cores leave more for everything else on this Mac; the work takes longer.")
+          .font(.caption).foregroundStyle(.secondary)
         if enabled {
           Divider()
           status

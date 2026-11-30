@@ -241,7 +241,6 @@ struct IOSCapabilities: Codable, Equatable, Sendable {
   /// People: everyone in the library's credits, and a person's life and other titles from TMDB.
   var supportsPeople: Bool { capabilities?.contains("people-v1") == true }
   /// Play On: send a title to another player and control it from here.
-  var supportsRemotePlayback: Bool { capabilities?.contains("remote-playback-v1") == true }
   /// A new server can be set up here with the code from the server computer.
   var supportsSetupCode: Bool { capabilities?.contains("setup-code-v1") == true }
   /// Intro and credits times that administrators can correct.
@@ -778,18 +777,6 @@ struct IOSMediaSegments: Codable, Equatable, Sendable {
     else { return nil }
     return (start, end)
   }
-}
-
-// MARK: Remote Playback Commands
-
-public struct IOSRemotePlaybackCommand: Decodable, Sendable {
-  public let commandId: UUID
-  public let action: String
-  public let mediaId: UUID?
-  public let positionSeconds: Double?
-  public let skipSeconds: Double?
-  /// ISO 8601 text, as the server writes every time.
-  public let createdAt: String
 }
 
 /// What an empty Home says. A children's profile or one with chosen titles may see nothing

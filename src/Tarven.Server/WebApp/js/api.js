@@ -225,11 +225,6 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
       request(`/api/v1/library/health/files/${id(mediaId)}/ignore`, { method: ignored ? "POST" : "DELETE" }),
     drives: (options = {}) => request("/api/v1/library/health/drives", options),
     refreshDrives: () => request("/api/v1/library/health/drives/refresh", { method: "POST" }),
-    activePlayers: (currentDeviceId) => request(`/api/v1/devices/players${currentDeviceId ? `?currentDeviceId=${encodeURIComponent(currentDeviceId)}` : ""}`),
-    playerStatus: (deviceId) => request(`/api/v1/devices/players/${id(deviceId)}/status`),
-    sendPlayerCommand: (deviceId, body) => request(`/api/v1/devices/players/${id(deviceId)}/commands`, { method: "POST", body }),
-    playerCommands: (deviceId, waitMs = 0) => request(`/api/v1/devices/player/commands?deviceId=${encodeURIComponent(deviceId)}&waitMs=${waitMs}`),
-    playerHeartbeat: (body) => request("/api/v1/devices/player/heartbeat", { method: "POST", body }),
     watchlist: (options = {}) => request("/api/v1/watchlist", options),
     setWatchlist: (mediaId, isWatchlisted, options = {}) =>
       request(`/api/v1/media/${id(mediaId)}/watchlist`, { method: "PUT", body: { isWatchlisted }, signal: options.signal }),
@@ -369,6 +364,9 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
     pendingDevices: (options = {}) => request("/api/v1/server/device-pairings", options),
     // The household's audio and subtitles, where a new app starts ("household-languages-v1").
     householdLanguages: (options = {}) => request("/api/v1/household/languages", options),
+    // Sidebar and Home choices that follow the profile ("profile-preferences-v1").
+    profilePreferences: (options = {}) => request("/api/v1/profile/preferences", options),
+    saveProfilePreferences: (body) => request("/api/v1/profile/preferences", { method: "PUT", body }),
     saveHouseholdLanguages: (body) => request("/api/v1/server/languages", { method: "PUT", body }),
     // Beta Versions on or off on a Linux package server ("setup-assistant-v1").
     setUpdateChannel: (channel) => request("/api/v1/server/updates/channel", { method: "PUT", body: { channel } }),
@@ -412,6 +410,8 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
 
     // Library
     serverFolders: (path, options = {}) => request(`/api/v1/libraries/folders${path ? `?${new URLSearchParams({ path })}` : ""}`, options),
+    // The server's drives with size and free space ("folder-browser-v1").
+    serverDrives: (options = {}) => request("/api/v1/libraries/folders/drives", options),
     libraryExclusions: (libraryId, options = {}) => request(`/api/v1/libraries/${id(libraryId)}/exclusions`, options),
     restoreExclusion: (libraryId, exclusionId) => request(`/api/v1/libraries/${id(libraryId)}/exclusions/${id(exclusionId)}`, { method: "DELETE" }),
     analyzeImport: (libraryId, options = {}) => request(`/api/v1/libraries/${id(libraryId)}/import-preview`, { ...options, method: "POST" }),

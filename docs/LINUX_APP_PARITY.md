@@ -101,12 +101,10 @@ source and coverage map; private test receipts record which tests actually ran f
 | Server-generated scrub images | `Playback/PlayerHelpers.ScrubPreviews` | Source review; served through authenticated HTTPS. |
 | Local in-memory scrub fallback when the server has no still | Dedicated silent preview decoder and authenticated preview relay | `PlaybackPreviewTests.MissingServerPictureUsesASilentLocalDecoderThroughItsOwnRelay`, `FastPointerMovementCancelsStalePreviewWork`, `ProductionFrameCallbacksCaptureSmallStillsFromABackgroundThread`; no real decode runs in tests. |
 | Scene notes, cues and note editor | `SceneNotes`, `SceneNoteCues` | `PlaybackControllerTests.SceneNotesShowOnceForSixSecondsAndNotAfterAJump`; `PlaybackFlowTests.KeepsSceneNotes`. |
-| Play On sender and remote control | Detail-page device menu and remote bar | `PlaybackFlowTests.PlayOnSendsAPlayCommandToAnotherPlayer`; remote bar controls are source reviewed. |
-| Play On receiver with initial position and pause state | `Core/Playback/PlayOn`, `MainWindow` command handling | `PlayOnReceiverTests.EveryRemoteCommandUsesTheProductionPlayerAndHonorsItsState`, `TheHeartbeatReportsPausedPlaybackThroughTheUiDispatch` use simulated engines through the production window/controller. |
 | OS media keys/Now Playing | MPRIS adapter in `Platform/LinuxPlaybackSystem` | Platform counterpart; D-Bus adapter is source reviewed, needs desktop verification. |
 | Keep screen awake during playback | ScreenSaver/portal inhibition | Simulated controller tests verify keep-awake state; actual D-Bus permission/inhibitor behavior needs desktop verification. |
 | Export playback diagnostics from player/error screen | Bounded sanitized diagnostics collector and save action | `PlaybackPreviewTests.DiagnosticsAreBoundedAndExcludeUnrecognizedErrorText`, `ControllerDiagnosticsRecordActionsAndSanitizeServerFailures`; `PlayerViewTests.ExportsSanitizedDiagnosticsOnlyWhenADestinationIsChosen`. |
-| AirPlay route picker | Apple-only framework; Linux exposes Play On and desktop media controls | Platform difference: Tarven's Linux client does not provide an AirPlay audio-output route picker. |
+| AirPlay route picker | Apple-only framework; Linux exposes desktop media controls | Platform difference: Tarven's Linux client does not provide an AirPlay audio-output route picker. |
 
 ## App settings and updates
 

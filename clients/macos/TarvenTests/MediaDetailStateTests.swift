@@ -156,6 +156,31 @@ struct MediaDetailStateTests {
         == "This file is offline; its details and progress are kept.")
   }
 
+  @Test func reloadingAShownPlanNeverPassesThroughNothing() {
+    let series = item(kind: .series)
+    let episode = item(kind: .episode, season: 1, episode: 3)
+    let plan = PlaybackPlanResponse(
+      target: episode, seriesId: series.id, queue: [], action: .play,
+      continueWatchingEligible: true)
+    var shown: PlaybackPlanResponse? = plan
+    var states: [PlaybackPlanResponse?] = [shown]
+    #expect(
+      !DetailReloadPolicy.showsLoading(supportsLibraryState: true, hasShownPlan: shown != nil))
+    for loaded in [plan, plan] {
+      if let changed = DetailReloadPolicy.replacement(shown: shown, loaded: loaded) {
+        shown = changed
+        states.append(shown)
+      }
+    }
+    #expect(states.count == 1)
+    #expect(states.allSatisfy { $0 != nil })
+    let resumed = PlaybackPlanResponse(
+      target: episode, seriesId: series.id, queue: [], action: .resume,
+      continueWatchingEligible: true)
+    #expect(DetailReloadPolicy.replacement(shown: shown, loaded: resumed) == resumed)
+    #expect(DetailReloadPolicy.showsLoading(supportsLibraryState: true, hasShownPlan: false))
+  }
+
   @Test func primaryLabelNamesResolvedEpisodeAndCompletedStateDoesNotShowProgress() {
     let series = item(kind: .series)
     let detail = CatalogDetailPresentation(

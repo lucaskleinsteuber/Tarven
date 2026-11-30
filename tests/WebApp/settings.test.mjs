@@ -161,7 +161,7 @@ test("metadata validation rejects invalid years, runtimes, FSK, long lists and e
   assert.throws(() => metadataPayload(document, {}, ["sourcePath"]), /Unknown/);
   // Cast and pictures are edited too, within bounds.
   assert.throws(() => metadataPayload(document, { credits: [{ id: "p", name: " " }] }), /name/);
-  assert.throws(() => metadataPayload(document, { credits: Array.from({ length: 201 }, (_, index) => ({ id: String(index), name: "Invented" })) }), /200/);
+  assert.throws(() => metadataPayload(document, { credits: Array.from({ length: 501 }, (_, index) => ({ id: String(index), name: "Invented" })) }), /500/);
   assert.throws(() => metadataPayload(document, { poster: { assetId: "a", uploadId: "u" } }), /one picture/);
   assert.throws(() => metadataPayload(document, { poster: { uploadId: "u", crop: { x: 0, y: 0, width: 0, height: 1 } } }), /crop/);
 });
@@ -532,7 +532,7 @@ test("Settings updates isCurrent ignores stale update checks after a profile cha
   const state = {
     profile: { id: "owner-1", role: "owner", accessMode: "entireLibrary" },
     server: { version: "2.22.0", capabilities: [] },
-    route: { name: "settings", page: "updates" },
+    route: { name: "settings", page: "server-updates" },
   };
   const api = {
     metadataJobs: async () => [],
@@ -556,7 +556,8 @@ test("Settings updates isCurrent ignores stale update checks after a profile cha
     confirmSignOut: () => {},
   });
   t.after(() => settings.closeEditors());
-  const screen = await settings.settingsScreen({ name: "settings", page: "updates" });
+  // Server updates have their own page in the server's part of Settings (30.11.2026).
+  const screen = await settings.settingsScreen({ name: "settings", page: "server-updates" });
   button(screen, "Check for Updates").click();
   // Switch profile without calling closeEditors() first; captured profileId must reject stale result.
   state.profile = { id: "other-profile", role: "user" };
@@ -597,13 +598,15 @@ test("Name and Picture uses readable accessible names and Signed-In Devices enco
     confirmSignOut: () => {},
   });
   t.after(() => settings.closeEditors());
-  const screen = await settings.settingsScreen({ name: "settings", page: "profiles" });
-  const labels = all(screen).filter((node) => node.tagName === "BUTTON").map((node) => node.getAttribute("aria-label")).filter(Boolean);
+  // Name and picture are on the profile's own page; the devices under Profiles and Devices.
+  const own = await settings.settingsScreen({ name: "settings", page: "profile" });
+  const labels = all(own).filter((node) => node.tagName === "BUTTON").map((node) => node.getAttribute("aria-label")).filter(Boolean);
   assert.ok(labels.includes("Game Controller"));
   assert.ok(labels.includes("Blue"));
   assert.equal(labels.includes("Picture gamecontroller"), false);
   assert.equal(labels.includes("Color blue"), false);
 
+  const screen = await settings.settingsScreen({ name: "settings", page: "profiles" });
   button(screen, "Sign Out…").click();
   await flush();
   const sheet = globalThis.document.body.children.at(-1);
@@ -612,4 +615,52 @@ test("Name and Picture uses readable accessible names and Signed-In Devices enco
   button(sheet, "Sign Out").click();
   await flush();
   assert.deepEqual(calls, [{ path: "/api/v1/auth/sessions/dev%2F1%3Fa%3Db", method: "DELETE" }]);
+});
+
+test("every settings page has its own place, says what it is for and is found by search", async (t) => {
+  const { createSettings } = await import("../../src/Tarven.Server/WebApp/js/settings.js");
+  const { installDOM, all } = await import("./dom-fixture.mjs");
+  installDOM(t);
+  const state = {
+    profile: { id: "owner-1", role: "owner", accessMode: "entireLibrary" },
+    server: { version: "3.3.0", capabilities: ["media-segments-v2"] },
+    route: { name: "settings", page: "general" },
+  };
+  const api = {
+    metadataJobs: async () => [], devices: async () => [], libraries: async () => [], serverUsers: async () => [],
+    serverBackups: async () => [], serverUpdates: async () => ({ available: false }), serverPower: async () => ({ available: false }),
+    serverStatus: async () => ({ state: "ok", version: "3.3.0", uptimeSeconds: 10, activeStreams: 0 }),
+  };
+  const settings = createSettings({ api, state, navigate: () => {}, toast: () => {}, handleError: () => false,
+    profilePicture: () => globalThis.document.createElement("span"), switchProfile: () => {}, confirmSignOut: () => {} });
+  t.after(() => settings.closeEditors());
+  const first = await settings.settingsScreen(state.route);
+  const pages = all(first).filter((node) => node.tagName === "A" && node.className?.includes("settings-tab")).map((node) => node.getAttribute("href"));
+  for (const expected of ["/settings", "/settings/home", "/settings/sidebar", "/settings/subtitles", "/settings/profile", "/settings/library",
+    "/settings/maintenance", "/settings/backups", "/settings/move", "/settings/network", "/settings/profiles", "/settings/performance", "/settings/diagnostics"]) {
+    assert.ok(pages.includes(expected), expected);
+  }
+  // Old addresses still open the page where their settings are now.
+  for (const [old, title] of [["advanced", "Diagnostics"], ["metadata", "Library Maintenance"], ["account", "Profile"]]) {
+    const screen = await settings.settingsScreen({ name: "settings", page: old });
+    assert.match(screen.textContent, new RegExp(title));
+  }
+  const home = await settings.settingsScreen({ name: "settings", page: "home" });
+  assert.match(home.textContent, /Which rows Home shows/);
+  assert.match(home.textContent, /Continue Watching/);
+});
+
+test("every settings page has an address that survives a reload, and the tour leads to them", async () => {
+  const logic = await import("../../src/Tarven.Server/WebApp/js/logic.js");
+  const { guidePages } = await import("../../src/Tarven.Server/WebApp/js/guide.js");
+  for (const page of ["home", "sidebar", "subtitles", "profile", "maintenance", "backups", "move", "network", "security", "server-updates", "performance", "diagnostics"]) {
+    assert.deepEqual(logic.parseRoute(`/settings/${page}`, ""), { name: "settings", page });
+    assert.equal(logic.routePath({ name: "settings", page }), `/settings/${page}`);
+  }
+  const viewer = guidePages();
+  const owner = guidePages({ owner: true });
+  assert.equal(owner.length, viewer.length + 1);
+  assert.ok(viewer.every((page) => page.title && page.text && page.symbol));
+  for (const page of owner) if (page.settings) assert.ok(logic.SETTINGS_PAGES.includes(page.settings.page), page.settings.page);
+  assert.ok(viewer.some((page) => /Still watching/.test(page.text)));
 });

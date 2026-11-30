@@ -72,6 +72,20 @@ struct TVAPIClient: Sendable {
   }
 
   /// The household's audio and subtitle languages ("household-languages-v1").
+  /// Sidebar and Home choices that follow the profile ("profile-preferences-v1").
+  func profilePreferences() async throws -> TVSharedPreferencesResponse {
+    try await get("/api/v1/profile/preferences")
+  }
+
+  func saveProfilePreferences(_ change: TVSharedPreferences) async throws
+    -> TVSharedPreferencesResponse
+  {
+    try Self.decode(
+      TVSharedPreferencesResponse.self,
+      data: await send(
+        "/api/v1/profile/preferences", method: "PUT", body: JSONEncoder().encode(change)))
+  }
+
   func householdLanguages() async throws -> TVHouseholdLanguages {
     try await get("/api/v1/household/languages")
   }
@@ -569,43 +583,6 @@ struct TVAPIClient: Sendable {
     return own.status
   }
 
-  func sendPlayerHeartbeat(
-    deviceId: String, deviceName: String, clientType: String, isPlaying: Bool, mediaId: UUID? = nil,
-    title: String? = nil, positionSeconds: Double? = nil, durationSeconds: Double? = nil,
-    isPaused: Bool = false
-  ) async throws {
-    struct HeartbeatBody: Encodable {
-      let deviceId: String
-      let deviceName: String
-      let clientType: String
-      let isPlaying: Bool
-      let mediaId: UUID?
-      let title: String?
-      let positionSeconds: Double?
-      let durationSeconds: Double?
-      let isPaused: Bool
-    }
-    let body = HeartbeatBody(
-      deviceId: deviceId, deviceName: deviceName, clientType: clientType, isPlaying: isPlaying,
-      mediaId: mediaId, title: title, positionSeconds: positionSeconds,
-      durationSeconds: durationSeconds, isPaused: isPaused)
-    _ = try await send(
-      "/api/v1/devices/player/heartbeat", method: "POST", body: try JSONEncoder().encode(body))
-  }
-
-  func pollPlayerCommands(deviceId: String, waitMs: Int = 0) async throws
-    -> [TVRemotePlaybackCommand]
-  {
-    // The query goes in query items: a path with "?" is refused before any request is sent.
-    try Self.decode(
-      [TVRemotePlaybackCommand].self,
-      data: await send(
-        "/api/v1/devices/player/commands",
-        query: [
-          URLQueryItem(name: "deviceId", value: deviceId),
-          URLQueryItem(name: "waitMs", value: String(waitMs)),
-        ]))
-  }
   func progress(mediaID: UUID) async throws -> TVPlaybackProgress {
     let value: TVPlaybackProgress = try await get("/api/v1/media/\(mediaID.uuidString)/progress")
     try value.validate(mediaID: mediaID)

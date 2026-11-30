@@ -165,6 +165,8 @@ enum ServerFeatureNames {
   static let serverHardware = "server-hardware-v1"
   /// The household's audio and subtitle languages, the start for a new app.
   static let householdLanguages = "household-languages-v1"
+  /// The folder browser shows drives, readable folders and video counts ("folder-browser-v1").
+  static let folderBrowser = "folder-browser-v1"
   /// A Mac or Linux PC with Tarven does the server's speech recognition and translation.
   static let aiHelper = "ai-helper-v1"
 }

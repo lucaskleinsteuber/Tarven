@@ -79,6 +79,20 @@ struct IOSAPIClient: Sendable {
   }
 
   /// The household's audio and subtitle languages ("household-languages-v1").
+  /// Sidebar and Home choices that follow the profile ("profile-preferences-v1").
+  func profilePreferences() async throws -> IOSSharedPreferencesResponse {
+    try await get("/api/v1/profile/preferences")
+  }
+
+  func saveProfilePreferences(_ change: IOSSharedPreferences) async throws
+    -> IOSSharedPreferencesResponse
+  {
+    try Self.decode(
+      IOSSharedPreferencesResponse.self,
+      data: await send(
+        "/api/v1/profile/preferences", method: "PUT", body: JSONEncoder().encode(change)))
+  }
+
   func householdLanguages() async throws -> IOSHouseholdLanguages {
     try await get("/api/v1/household/languages")
   }
@@ -742,70 +756,6 @@ struct IOSAPIClient: Sendable {
     return own.status
   }
 
-  func sendPlayerHeartbeat(
-    deviceId: String, deviceName: String, clientType: String, isPlaying: Bool, mediaId: UUID? = nil,
-    title: String? = nil, positionSeconds: Double? = nil, durationSeconds: Double? = nil,
-    isPaused: Bool = false
-  ) async throws {
-    struct HeartbeatBody: Encodable {
-      let deviceId: String
-      let deviceName: String
-      let clientType: String
-      let isPlaying: Bool
-      let mediaId: UUID?
-      let title: String?
-      let positionSeconds: Double?
-      let durationSeconds: Double?
-      let isPaused: Bool
-    }
-    let body = HeartbeatBody(
-      deviceId: deviceId, deviceName: deviceName, clientType: clientType, isPlaying: isPlaying,
-      mediaId: mediaId, title: title, positionSeconds: positionSeconds,
-      durationSeconds: durationSeconds, isPaused: isPaused)
-    _ = try await send(
-      "/api/v1/devices/player/heartbeat", method: "POST", body: try JSONEncoder().encode(body))
-  }
-
-  /// The other players signed in to this server, without this device (Play On).
-  func remotePlayers(currentDeviceId: String) async throws -> [IOSRemotePlayer] {
-    try await get(
-      "/api/v1/devices/players",
-      query: [URLQueryItem(name: "currentDeviceId", value: currentDeviceId)])
-  }
-
-  func remotePlayerStatus(deviceId: String) async throws -> IOSRemotePlayer {
-    try await get("/api/v1/devices/players/\(Self.pathSegment(deviceId))/status")
-  }
-
-  @discardableResult
-  func sendRemoteCommand(_ action: IOSRemoteAction, to deviceId: String) async throws
-    -> IOSRemotePlaybackCommandResponse
-  {
-    try await post(
-      "/api/v1/devices/players/\(Self.pathSegment(deviceId))/commands", payload: action.request,
-      authentication: .profile)
-  }
-
-  /// A device id as one path segment; ids are the server's own, this keeps them inert.
-  static func pathSegment(_ value: String) -> String {
-    var allowed = CharacterSet.urlPathAllowed
-    allowed.remove(charactersIn: "/?#")
-    return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
-  }
-
-  func pollPlayerCommands(deviceId: String, waitMs: Int = 0) async throws
-    -> [IOSRemotePlaybackCommand]
-  {
-    // The query goes in query items: a path with "?" is refused before any request is sent.
-    try Self.decode(
-      [IOSRemotePlaybackCommand].self,
-      data: await send(
-        "/api/v1/devices/player/commands",
-        query: [
-          URLQueryItem(name: "deviceId", value: deviceId),
-          URLQueryItem(name: "waitMs", value: String(waitMs)),
-        ]))
-  }
   func progress(mediaID: UUID) async throws -> IOSPlaybackProgress {
     let value: IOSPlaybackProgress = try await get("/api/v1/media/\(mediaID.uuidString)/progress")
     try value.validate(mediaID: mediaID)

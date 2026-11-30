@@ -18,7 +18,7 @@ using Avalonia.Threading;
 
 namespace Tarven.Linux.Views;
 
-public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
+public sealed partial class MainWindow : Window, IDisposable
 {
     private readonly AppServices services;
     private LibraryShell? shell;
@@ -71,7 +71,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
             if (e.PropertyName == nameof(AppSession.IsResting)) SyncRestView();
             if (e.PropertyName != nameof(AppSession.Library)) return;
             AttachWishNotifications(Session.Library);
-            StartPlayOn();
             AiHelper?.Attach(Session.Library?.Client);
         };
         // The offline mode remembers each profile that opens with the server (with only a PIN check
@@ -95,6 +94,16 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
             Tray().IsVisible = true;
         };
         KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.OemComma, KeyModifiers.Control), Command = new RelayCommand(() => OpenSettings()) });
+        // F1: the tour's pages, from anywhere in the library (owner, 30.11.2026).
+        KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.F1),
+            Command = new RelayCommand(() =>
+        {
+            if (shell is not null && Flow.Screen == AppScreen.Library && Player is null && settings is null)
+                shell.ShowGuide(Session.Profile?.User.Role == Tarven.Contracts.UserRole.Owner);
+        })
+        });
         AddHandler(PointerMovedEvent, (_, _) => NoteUse(wake: IsActive), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, (_, _) => NoteUse(wake: true), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, _) => NoteUse(wake: true), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -198,7 +207,8 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         {
             if (shell is null || !Flow.Guide.TourPending) return;
             Flow.Guide.TourShown();
-            shell.StartTour(() => shell?.Focus());
+            // The tour's pages first; the spotlight on the library follows them.
+            shell.ShowGuide(Session.Profile?.User.Role == Tarven.Contracts.UserRole.Owner, () => shell?.StartTour(() => shell?.Focus()));
         }, DispatcherPriority.Background);
     }
 
@@ -217,6 +227,13 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
     {
         if (Flow.Screen != AppScreen.Library) shell = null;
         var guiding = Flow.Guide.IsGuiding;
+        // A PC that joins a server someone already set up asks nothing more after "Who's
+        // watching?": the library opens and the tour is offered once (owner, 30.11.2026).
+        if (guiding && Flow.Screen == AppScreen.Library && Session.Server is not { LocallyManaged: true })
+        {
+            Flow.Guide.Finish();
+            guiding = false;
+        }
         Control screen = Flow.Screen switch
         {
             AppScreen.Starting => new StartingView(Session, Session.EnterOffline, () => CanOfferOffline),
@@ -446,7 +463,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         var created = new LibraryShell { LeadingInset = Chrome.LeadingWidth, Session = Session, Engines = services.Engines };
         // Settings, the player and other layers over the library keep their own keys.
         created.IsCovered = () => settings is not null || Player is not null;
-        if (Remote is not null) created.AttachRemote(Remote);
         created.PlayRequested += (item, resume) => _ = PlayAsync(item, resume);
         created.PlayCollectionRequested += (playlist, target, resume) => _ = PlayAsync(target, resume, playlist: playlist);
         created.HostWindow = this;
@@ -459,10 +475,10 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
                 if (PlaybackPreferences.Load(services.Settings).RemoveWatchedDownloads) offline.RemoveWatched();
             });
         created.SettingsRequested += () => OpenSettings();
+        created.SettingsPageRequested += category => OpenSettings(category);
         return created;
     }
 
-    private CancellationTokenSource? playOn;
     private readonly DispatcherTimer restCheck;
     private DateTimeOffset lastUse = DateTimeOffset.UtcNow;
     private Settings.SettingsView? settings;
@@ -559,7 +575,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         {
             return;
         }
-        playOn?.Cancel();
         Session.Rest();
         SyncRestView();
     }
@@ -603,10 +618,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         restCheck.Stop();
         AiHelper?.Dispose();
         services.Updater?.Dispose();
-        playOn?.Cancel();
-        playOn?.Dispose();
-        playOn = null;
-        Remote?.Dispose();
         // The server runs only while Tarven does, unless it keeps running in the background.
         if (hosting is not null) _ = hosting.Host.DisposeAsync().AsTask();
         awake?.Dispose();
@@ -615,10 +626,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
         tray = null;
     }
 
-    /// <summary>Remote control of another device in the household, for the open profile.</summary>
-    public RemotePlayback? Remote { get; private set; }
-
-    /// <summary>Play On while a profile is open: announce this computer and follow commands from other devices.</summary>
     private void AttachWishNotifications(LibraryStore? library)
     {
         if (observedLibrary is not null) observedLibrary.WishNotificationRequested -= OnWishNotificationRequested;
@@ -629,38 +636,6 @@ public sealed partial class MainWindow : Window, IPlayOnTarget, IDisposable
     private void OnWishNotificationRequested(WishNotificationEvent notification)
     {
         if (services.Notifications is { } notifier) _ = notifier.NotifyAsync(notification);
-    }
-
-    private void StartPlayOn()
-    {
-        playOn?.Cancel();
-        playOn = null;
-        Remote?.Stop();
-        Remote = null;
-        if (Session.Library is not { } library) return;
-        var client = new PlaybackClient(Session.Api, library.Client);
-        Remote = new RemotePlayback(client, services.Settings, services.Time);
-        shell?.AttachRemote(Remote);
-        if (services.Engines is null) return;
-        playOn = new CancellationTokenSource();
-        _ = new PlayOnReceiver(client, services.Settings, services.DeviceName, this, action => Dispatcher.UIThread.Post(action), services.Time).RunAsync(playOn.Token);
-    }
-
-    /// <summary>Another device asked this computer to play a title.</summary>
-    void IPlayOnTarget.Play(Guid mediaId, double? positionSeconds) => _ = PlayRemoteAsync(mediaId, positionSeconds);
-
-    private async Task PlayRemoteAsync(Guid mediaId, double? positionSeconds)
-    {
-        if (Session.Library is not { } library) return;
-        try
-        {
-            var item = await library.Client.SummaryAsync(mediaId, CancellationToken.None);
-            await PlayAsync(item, resume: true, positionSeconds is { } seconds ? (long)(seconds * 1000) : null);
-        }
-        catch (TarvenApiException failure)
-        {
-            library.Report(failure);
-        }
     }
 
     // MARK: Offline downloads

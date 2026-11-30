@@ -3,7 +3,7 @@
 // to the server's editor drafts; the crop is saved with the rest of the form.
 
 import { h, icon, clear } from "./dom.js";
-import { cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE, TRANSLATION_FEATURE, translationJobRunning, translationJobText } from "./logic.js";
+import { CREDIT_PAGE, matchingCredits, cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE, TRANSLATION_FEATURE, translationJobRunning, translationJobText } from "./logic.js";
 
 const PICTURES = [
   { key: "poster", label: "Poster", aspect: 2 / 3 },
@@ -111,6 +111,12 @@ export function createMetadataExtras({ api, app, kit }) {
   function creditsSection(document, changes, automatic, changed) {
     const people = h("ol", { class: "credit-editor" });
     let list = structuredClone(changes.credits ?? document.values.credits ?? []);
+    // 50 at a time with Show More, and a search by name or role, as in the Mac's editor.
+    let shown = CREDIT_PAGE;
+    const search = input("", { type: "search", placeholder: "Find by Name or Role", "aria-label": "Find in Cast and Crew" });
+    const more = h("button", { type: "button", class: "secondary-button", hidden: true, onclick: () => { shown += CREDIT_PAGE; draw(); } }, "Show More");
+    const count = h("p", { class: "muted small", role: "status" });
+    search.addEventListener("input", () => { shown = CREDIT_PAGE; draw(); });
     const commit = () => {
       changes.credits = list;
       automatic.delete("credits");
@@ -118,7 +124,13 @@ export function createMetadataExtras({ api, app, kit }) {
     };
     const draw = () => {
       clear(people);
-      list.forEach((person, index) => {
+      const found = matchingCredits(list, search.value);
+      const filtering = Boolean(search.value.trim());
+      more.hidden = found.length <= shown;
+      count.textContent = list.length > CREDIT_PAGE || filtering
+        ? `${Math.min(shown, found.length)} of ${found.length}${filtering ? ` found among ${list.length}` : ""} people` : "";
+      found.slice(0, shown).forEach((index) => {
+        const person = list[index];
         const name = input(person.name, { maxlength: 256, "aria-label": "Name" });
         const department = choice(DEPARTMENTS.includes(person.department) ? DEPARTMENTS.map((value) => [value, value]) : [[person.department, person.department], ...DEPARTMENTS.map((value) => [value, value])], person.department || "Acting");
         const role = input(person.department === "Acting" ? person.character ?? "" : person.job ?? "", { maxlength: 256, "aria-label": "Role", placeholder: person.department === "Acting" ? "Character" : "Job" });
@@ -141,18 +153,22 @@ export function createMetadataExtras({ api, app, kit }) {
         };
         people.append(h("li", { class: "credit-row" }, name, department, role,
           h("div", { class: "credit-actions" },
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} up`, disabled: index === 0, onclick: () => move(-1) }, "↑"),
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} down`, disabled: index === list.length - 1, onclick: () => move(1) }, "↓"),
+            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} up`, disabled: filtering || index === 0, onclick: () => move(-1) }, "↑"),
+            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} down`, disabled: filtering || index === list.length - 1, onclick: () => move(1) }, "↓"),
             h("button", { type: "button", class: "icon-button danger", "aria-label": `Remove ${person.name || "person"}`, onclick: () => { list.splice(index, 1); commit(); draw(); } }, icon("close", { size: 15 })))));
       });
       if (!list.length) people.append(h("li", { class: "muted small" }, "No cast or crew listed."));
+      else if (!found.length) people.append(h("li", { class: "muted small" }, "Nobody matches this search."));
     };
     draw();
     return block("Cast and Crew",
-      h("p", { class: "muted small" }, "The order here is the order on the title’s page."),
+      h("p", { class: "muted small" }, "The order here is the order on the title’s page, which shows the first 50 actors."),
+      list.length > CREDIT_PAGE ? search : null,
+      count,
       people,
+      more,
       h("div", { class: "button-row" },
-        button("Add Person", () => { list.push({ id: crypto.randomUUID(), name: "", department: "Acting", job: null, character: null, profile: null }); commit(); draw(); }),
+        button("Add Person", () => { list.push({ id: crypto.randomUUID(), name: "", department: "Acting", job: null, character: null, profile: null }); search.value = ""; shown = Math.max(shown, list.length); commit(); draw(); }),
         button("Automatic", () => {
           delete changes.credits;
           automatic.add("credits");

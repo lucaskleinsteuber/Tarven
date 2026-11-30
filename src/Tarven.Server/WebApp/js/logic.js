@@ -519,7 +519,7 @@ export function metadataPayload(document, changes = {}, automatic = []) {
       if (value !== null && ![0, 6, 12, 16, 18].includes(value)) throw new Error("Choose a valid FSK age.");
     } else if (field === "genres" || field === "studios") value = editorList(raw);
     else if (field === "credits") {
-      if (!Array.isArray(raw) || raw.length > 200) throw new Error("Use up to 200 people in Cast and Crew.");
+      if (!Array.isArray(raw) || raw.length > 500) throw new Error("Use up to 500 people in Cast and Crew.");
       value = raw.map(editorCredit);
     } else if (field === "poster" || field === "backdrop") value = editorArtwork(raw);
     else value = String(raw ?? "").trim();
@@ -783,7 +783,7 @@ export function runtime(minutes) {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/** Watch time as people say it, like the Mac app: "45 min", "2 h 5 min", "3 days 4 h". */
+/** Watch time as people say it: "45 min", "2 h 5 min", "76 h 12 min"; never days (owner, 30.11.2026). */
 export function watchTime(seconds) {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
   if (total === 0) return "0 min";
@@ -792,11 +792,7 @@ export function watchTime(seconds) {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const restMinutes = minutes % 60;
-  if (hours < 24) return restMinutes === 0 ? `${hours} h` : `${hours} h ${restMinutes} min`;
-  const days = Math.floor(hours / 24);
-  const restHours = hours % 24;
-  const dayText = days === 1 ? "1 day" : `${days} days`;
-  return restHours === 0 ? dayText : `${dayText} ${restHours} h`;
+  return restMinutes === 0 ? `${hours} h` : `${hours} h ${restMinutes} min`;
 }
 
 /** watchTime for the hours the statistics report. */
@@ -912,7 +908,10 @@ export function scrubPreviewUsageText(settings) {
 }
 
 const BROWSE_SECTIONS = ["library", "recent", "movies", "shows"];
-export const SETTINGS_PAGES = ["general", "playback", "library", "metadata", "profiles", "server", "power", "updates", "advanced", "about", "account"];
+// Every settings page (30.11.2026), and the old ones whose links still lead to their settings.
+export const SETTINGS_PAGES = ["general", "home", "sidebar", "playback", "subtitles", "profile", "updates", "about", "server", "library",
+  "maintenance", "backups", "move", "network", "power", "profiles", "security", "server-updates", "performance", "diagnostics",
+  "metadata", "advanced", "account"];
 
 /** Library filters from an address's query, without the defaults. */
 function parseFilters(query) {
@@ -1476,7 +1475,11 @@ export const GENERAL_DEFAULTS = Object.freeze({
   homeRowOrder: null,
   hiddenHomeRows: [],
   continueWatchingMonths: 0,
+  hiddenPlaces: [],
 });
+
+/** Sidebar places after the sections that can be hidden, but not moved, in this browser. */
+export const EXTRA_PLACES = Object.freeze([["people", "People"], ["wishes", "Wishes"], ["history", "History"], ["statistics", "Statistics"]]);
 
 /** The top bar's sections after Home, in the Mac sidebar's default order. */
 export const TOP_BAR_SECTIONS = Object.freeze([["library", "Library"], ["watchlist", "Watchlist"], ["recent", "Recently Added"], ["shows", "TV Shows"], ["movies", "Movies"], ["collections", "Collections"]]);
@@ -1516,6 +1519,8 @@ export function normalizeGeneralPreferences(value) {
     hiddenHomeRows: Array.isArray(merged.hiddenHomeRows)
       ? [...new Set(merged.hiddenHomeRows.filter((id) => HOME_ROWS.some(([known]) => known === id)))] : [],
     continueWatchingMonths: CONTINUE_WATCHING_MONTHS.includes(Number(merged.continueWatchingMonths)) ? Number(merged.continueWatchingMonths) : 0,
+    hiddenPlaces: Array.isArray(merged.hiddenPlaces)
+      ? [...new Set(merged.hiddenPlaces.filter((id) => EXTRA_PLACES.some(([known]) => known === id)))] : [],
   };
 }
 
@@ -2562,4 +2567,91 @@ export function restoreUiState(root, saved) {
 /** The fingerprint of a title card: what a change elsewhere can alter on it. */
 export function liveCardSignature(item) {
   return [item?.isFavorite ? 1 : 0, item?.watchState ?? "", Math.round(progressFraction(item?.progress) * 1000), item?.availability ?? "", item?.title ?? ""].join(";");
+}
+
+/** The editor shows Cast and Crew 50 at a time (owner, 30.11.2026), found by name or role. */
+export const CREDIT_PAGE = 50;
+
+/** The positions of the credits a search finds: by name, character or job, ignoring case. */
+export function matchingCredits(list, query) {
+  const words = String(query ?? "").trim().toLowerCase();
+  return (list ?? []).flatMap((person, index) => !words
+    || [person.name, person.character, person.job, person.department].some((value) => String(value ?? "").toLowerCase().includes(words)) ? [index] : []);
+}
+
+// MARK: Choices that follow the profile ("profile-preferences-v1", owner feedback 30.11.2026)
+
+export const PROFILE_PREFERENCES_FEATURE = "profile-preferences-v1";
+
+// This browser's sidebar names and the shared ones (the Mac app's).
+const PLACE_TO_SHARED = { library: "library", watchlist: "watchlist", recent: "recentlyAdded", shows: "tvShows", movies: "movies", collections: "collections",
+  people: "people", wishes: "wishes", history: "history", statistics: "statistics" };
+const SHARED_TO_PLACE = Object.fromEntries(Object.entries(PLACE_TO_SHARED).map(([place, shared]) => [shared, place]));
+const SECTION_SWITCHES = { movies: "showMoviesInSidebar", shows: "showSeriesInSidebar", watchlist: "showWatchlistInSidebar", collections: "showCollectionsInSidebar" };
+const START_TO_SHARED = { continueWatching: "home", watchlist: "watchlist", movies: "movies", shows: "series" };
+const SHARED_TO_START = { home: "continueWatching", continueWatching: "continueWatching", lastScreen: "continueWatching", watchlist: "watchlist", movies: "movies", series: "shows" };
+
+function browserHiddenPlaces(general) {
+  return [
+    ...Object.entries(SECTION_SWITCHES).filter(([, key]) => general[key] === false).map(([place]) => PLACE_TO_SHARED[place]),
+    ...(general.hiddenPlaces ?? []).map((place) => PLACE_TO_SHARED[place]),
+  ];
+}
+
+/** An order with this browser's places in its own order, in the slots they had, and other apps' places kept. */
+function mergedOrder(stored, mine, known) {
+  const base = Array.isArray(stored) && stored.length ? stored : mine;
+  const queue = [...mine];
+  const merged = base.map((id) => known.includes(id) ? (queue.shift() ?? null) : id).filter(Boolean);
+  return [...new Set([...merged, ...queue])];
+}
+
+/**
+ * What a change in Settings writes to the profile: only the choices that changed, with lists
+ * merged into the stored ones so places and rows this browser doesn't have stay as other apps set them.
+ */
+export function profilePreferenceChange(before, after, stored = {}) {
+  const change = {};
+  const known = Object.values(PLACE_TO_SHARED);
+  const differs = (pick) => JSON.stringify(pick(before)) !== JSON.stringify(pick(after));
+  if (differs(browserHiddenPlaces)) {
+    const others = (stored.sidebarHidden ?? []).filter((id) => !known.includes(id));
+    change.sidebarHidden = [...new Set([...others, ...browserHiddenPlaces(after)])];
+  }
+  if (differs((value) => value.sectionOrder)) {
+    change.sidebarOrder = mergedOrder(stored.sidebarOrder, after.sectionOrder.map((place) => PLACE_TO_SHARED[place]), known);
+  }
+  if (differs((value) => value.homeRowOrder)) {
+    change.homeRowOrder = mergedOrder(stored.homeRowOrder, after.homeRowOrder, HOME_ROWS.map(([id]) => id));
+  }
+  if (differs((value) => value.hiddenHomeRows)) {
+    const others = (stored.homeRowsHidden ?? []).filter((id) => !HOME_ROWS.some(([known]) => known === id));
+    change.homeRowsHidden = [...new Set([...others, ...after.hiddenHomeRows])];
+  }
+  if (before.continueWatchingMonths !== after.continueWatchingMonths) change.continueWatchingMonths = after.continueWatchingMonths;
+  if (before.defaultStartScreen !== after.defaultStartScreen) change.startScreen = START_TO_SHARED[after.defaultStartScreen] ?? "home";
+  if (before.showWatchedInRows !== after.showWatchedInRows) change.showWatchedInRows = after.showWatchedInRows;
+  if (before.hideOfflineTitles !== after.hideOfflineTitles) change.hideOfflineTitles = after.hideOfflineTitles;
+  return change;
+}
+
+/** This browser's General settings with the profile's choices put in; what isn't chosen stays. */
+export function generalFromProfile(general, preferences) {
+  const next = structuredClone(general);
+  const chosen = preferences ?? {};
+  if (Array.isArray(chosen.sidebarHidden)) {
+    const hidden = new Set(chosen.sidebarHidden.map((id) => SHARED_TO_PLACE[id]).filter(Boolean));
+    for (const [place, key] of Object.entries(SECTION_SWITCHES)) next[key] = !hidden.has(place);
+    next.hiddenPlaces = EXTRA_PLACES.map(([id]) => id).filter((place) => hidden.has(place));
+  }
+  if (Array.isArray(chosen.sidebarOrder)) {
+    next.sectionOrder = sectionOrder(chosen.sidebarOrder.map((id) => SHARED_TO_PLACE[id]).filter(Boolean));
+  }
+  if (Array.isArray(chosen.homeRowOrder)) next.homeRowOrder = homeRowOrder(chosen.homeRowOrder);
+  if (Array.isArray(chosen.homeRowsHidden)) next.hiddenHomeRows = chosen.homeRowsHidden.filter((id) => HOME_ROWS.some(([known]) => known === id));
+  if (CONTINUE_WATCHING_MONTHS.includes(chosen.continueWatchingMonths)) next.continueWatchingMonths = chosen.continueWatchingMonths;
+  if (SHARED_TO_START[chosen.startScreen]) next.defaultStartScreen = SHARED_TO_START[chosen.startScreen];
+  if (typeof chosen.showWatchedInRows === "boolean") next.showWatchedInRows = chosen.showWatchedInRows;
+  if (typeof chosen.hideOfflineTitles === "boolean") next.hideOfflineTitles = chosen.hideOfflineTitles;
+  return normalizeGeneralPreferences(next);
 }

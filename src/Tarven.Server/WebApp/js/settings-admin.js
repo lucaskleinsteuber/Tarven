@@ -8,6 +8,17 @@ import { confirmSheet } from "./sheet.js";
 import { codeCountdown, folderCrumbs, shownName, subtitleLanguages, SUBTITLE_LANGUAGE_CHOICES } from "./logic.js";
 import { deviceConfirmationMessage } from "./security.js";
 
+const FOLDER_VIDEO_LIMIT = 100;
+
+/** "1.8 TB": sizes for the drive list. */
+function bytesText(value) {
+  const units = ["bytes", "KB", "MB", "GB", "TB"];
+  let size = Number(value) || 0;
+  let unit = 0;
+  while (size >= 1000 && unit < units.length - 1) { size /= 1000; unit += 1; }
+  return `${unit === 0 ? size : size.toFixed(size >= 10 ? 0 : 1)} ${units[unit]}`;
+}
+
 export function createAdminTools({ api, app, editors }) {
   const { editor, input, field, choice, button } = editors.kit;
 
@@ -249,37 +260,78 @@ export function createAdminTools({ api, app, editors }) {
    * Lets a person walk the server's folders and pick one, instead of typing a path they can't
    * see from this computer. `onPick(path)` receives the chosen absolute path.
    */
+  /**
+   * The folder browser, like the Finder: the server's drives and places on the left, the folders
+   * of the open one on the right with breadcrumbs, how many videos each holds, a search in the
+   * folder's names and, under Enter a Path, typing the path instead (owner feedback 30.11.2026).
+   */
   function chooseServerFolder(onPick, startPath) {
     const crumbs = h("nav", { class: "folder-crumbs", "aria-label": "Folder" });
     const list = h("ul", { class: "folder-list" });
+    const places = h("ul", { class: "folder-places", "aria-label": "Drives and Places" });
+    const find = h("input", { type: "search", class: "text-field folder-find", placeholder: "Find in This Folder", "aria-label": "Find in This Folder" });
+    const typed = h("input", { type: "text", class: "text-field", placeholder: "/path/on/the/server", spellcheck: false, autocomplete: "off", "aria-label": "Folder Path" });
     let current = null;
+    let parent = null;
+    let shown = [];
     // Choosing hands the path back and closes only this sheet; the form that asked stays open.
     const context = editor("Choose a Folder on the Server", null);
+    context.dialog.classList.add("folder-browser");
     const pick = button("Choose This Folder", () => {
       if (!current) return;
       onPick(current);
       context.dialog.close();
     }, "primary-button");
     pick.disabled = true;
+    const videoText = (count) => count == null ? "" : count === 0 ? "" : count > FOLDER_VIDEO_LIMIT ? `${FOLDER_VIDEO_LIMIT}+ videos` : `${count} video${count === 1 ? "" : "s"}`;
+    const fill = () => {
+      clear(list);
+      if (parent) list.append(h("li", {}, h("button", { type: "button", class: "folder-entry up", onclick: () => open(parent) }, [icon("arrowUp", { size: 14 }), "Up One Folder"])));
+      const words = find.value.trim().toLowerCase();
+      const matching = shown.filter((folder) => !words || folder.name.toLowerCase().includes(words));
+      for (const folder of matching) list.append(h("li", {},
+        h("button", { type: "button", class: `folder-entry${folder.readable === false ? " unreadable" : ""}`, onclick: () => open(folder.path),
+          title: folder.readable === false ? "Tarven may not read this folder." : null },
+          h("span", { class: "folder-icon", "aria-hidden": "true" }), h("span", { class: "folder-name" }, folder.name),
+          h("span", { class: "muted small folder-count" }, folder.readable === false ? "Not readable" : videoText(folder.videos)))));
+      if (!matching.length) list.append(h("li", { class: "muted small" }, words ? "No folder here matches." : "No folders inside."));
+    };
+    find.addEventListener("input", fill);
     // The sheet re-enables its controls after each step, so the choice is set once a folder opened.
     const open = (path) => context.run(async () => {
       const listing = await api.serverFolders(path, { signal: context.signal });
       if (!context.alive()) return;
       current = listing.path ?? null;
+      typed.value = current ?? "";
+      find.value = "";
       clear(crumbs);
       crumbs.append(button("Places", () => open(null), "link-button"),
         ...folderCrumbs(current).map((crumb) => button(crumb.name, () => open(crumb.path), "link-button")));
-      clear(list);
-      if (listing.parent) list.append(h("li", {}, h("button", { type: "button", class: "folder-entry up", onclick: () => open(listing.parent) }, [icon("arrowUp", { size: 14 }), "Up One Folder"])));
-      for (const folder of listing.folders ?? []) list.append(h("li", {},
-        h("button", { type: "button", class: "folder-entry", onclick: () => open(folder.path) }, h("span", { class: "folder-icon", "aria-hidden": "true" }), folder.name)));
-      if (!listing.folders?.length) list.append(h("li", { class: "muted small" }, "No folders inside."));
+      parent = listing.parent ?? null;
+      shown = listing.folders ?? [];
+      fill();
     }).then(() => { pick.disabled = !current; });
-    context.body.append(h("p", { class: "muted small" }, "Tarven only reads the folder you choose; it never changes your media."), crumbs, list,
+    const loadPlaces = async () => {
+      clear(places);
+      let drives = [];
+      if (app.state?.server?.capabilities?.includes?.("folder-browser-v1") && typeof api.serverDrives === "function") {
+        try { drives = await api.serverDrives({ signal: context.signal }) ?? []; } catch { drives = []; }
+      }
+      for (const drive of drives) places.append(h("li", {}, h("button", { type: "button", class: "folder-place", onclick: () => open(drive.path) },
+        icon("folder", { size: 15 }), h("span", {}, drive.name), h("span", { class: "muted small" }, `${bytesText(drive.freeBytes)} free of ${bytesText(drive.totalBytes)}`))));
+      if (!drives.length) places.append(h("li", {}, h("button", { type: "button", class: "folder-place", onclick: () => open(null) }, icon("folder", { size: 15 }), h("span", {}, "Places"))));
+    };
+    const go = button("Go", () => { const path = typed.value.trim(); if (path) open(path); });
+    typed.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); go.click(); } });
+    context.body.append(h("p", { class: "muted small" }, "Tarven only reads the folder you choose; it never changes your media."),
+      h("div", { class: "folder-browser-body" }, places, h("div", { class: "folder-main" }, crumbs, find, list)),
+      h("div", { class: "folder-path" }, h("span", { class: "muted small" }, "Enter a Path"), typed, go),
       h("div", { class: "button-row end" }, pick));
     context.ready();
+    void loadPlaces();
     open(startPath ?? null);
   }
+
 
   /** Files and folders a scan leaves out because a title was removed; each can come back. */
   function exclusions(library, refresh) {

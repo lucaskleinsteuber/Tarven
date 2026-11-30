@@ -13,7 +13,6 @@ struct IOSDetailView: View {
   @StateObject private var actions = IOSLibraryActions()
   private var margin: CGFloat { IOSDesign.margin(for: sizeClass) }
   /// The title to start on another player (Play On).
-  @State private var playOn: IOSCatalogItem?
   /// Edit… for administrators.
   @State private var editing = false
   @State private var launching = false
@@ -125,11 +124,6 @@ struct IOSDetailView: View {
     )
     .sheet(isPresented: $editing, onDismiss: { Task { await load(background: true) } }) {
       IOSTitleEditorView(mediaID: item.id, title: item.title)
-    }
-    .sheet(item: $playOn) { target in
-      IOSPlayOnView(
-        mediaID: target.id,
-        title: target.episodeLabel.map { "\(item.title) · \($0)" } ?? target.title)
     }
     .modifier(IOSLibraryActionPresentation(actions: actions))
     .onDisappear {
@@ -295,12 +289,6 @@ struct IOSDetailView: View {
       ).administrator {
         Button("Edit…", systemImage: "pencil") { editing = true }
           .accessibilityIdentifier("detail-edit")
-      }
-      if model.supportsRemotePlayback, let target = plan?.target, target.isPlayable {
-        Button("Play On…", systemImage: "airplayvideo") {
-          playOn = target
-        }
-        .accessibilityIdentifier("detail-play-on")
       }
       IOSMediaContextActions(item: item, actions: actions, includeFavorite: false)
       if item.kind == .series, let selectedSeason {
@@ -633,9 +621,10 @@ struct IOSDetailView: View {
       guard !Task.isCancelled, requestID == request, model.session?.sessionId == sessionID else {
         return
       }
-      detail = newDetail
-      plan = newPlan
-      error = nil
+      // The same answer again changes nothing on the page (owner, 30.11.2026).
+      if detail != newDetail { detail = newDetail }
+      if plan != newPlan { plan = newPlan }
+      if error != nil { error = nil }
       model.updateSummary(newDetail.item)
       if selectedSeason == nil
         || !newDetail.seasons.contains(where: { $0.number == selectedSeason })

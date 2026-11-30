@@ -102,8 +102,14 @@ struct TVAboutView: View {
           Text(version).font(.system(size: 26)).foregroundStyle(.secondary)
             .accessibilityIdentifier("about-version")
         }
-        // Seeing the introduction and tour again is for trying them out in the test edition; the
-        // real app shows them once, at setup.
+        NavigationLink {
+          TVGuideView()
+        } label: {
+          Label("Tarven Tour", systemImage: "sparkles").frame(width: 560)
+        }
+        .accessibilityIdentifier("about-tour")
+        // Seeing the introduction again is for trying it out in the test edition; the real app
+        // shows it once, at setup.
         if TVTestEdition.isActive {
           VStack(spacing: 18) {
             Text("See again how Tarven works, or take the short tour.")

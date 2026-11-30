@@ -184,7 +184,20 @@ public sealed record CreateLibraryRequest(
 public sealed record UpdateLibraryMonitoringRequest(bool Enabled);
 
 /// <summary>A folder on the server computer that can become a storage location.</summary>
-public sealed record ServerFolder(string Name, string Path);
+/// <summary>
+/// A folder on the server. With "folder-browser-v1" it also says whether the server may read it
+/// and about how many videos are directly inside (counted up to <see cref="ServerFolderLimits.CountedVideos"/>).
+/// </summary>
+public sealed record ServerFolder(string Name, string Path, bool? Readable = null, int? Videos = null);
+
+/// <summary>A drive the server sees, for the folder browser's side list ("folder-browser-v1").</summary>
+public sealed record ServerDrive(string Name, string Path, long TotalBytes, long FreeBytes);
+
+public static class ServerFolderLimits
+{
+    /// <summary>Videos directly in a folder are counted up to this many; more shows as "100+".</summary>
+    public const int CountedVideos = 100;
+}
 
 /// <summary>
 /// The folders inside one folder on the server, for choosing a storage location from another

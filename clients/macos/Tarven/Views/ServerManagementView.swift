@@ -1,9 +1,13 @@
 import SwiftUI
 
 struct ServerManagementView: View {
-  /// Settings shows the server under Server and the people who use it under Profiles and
-  /// Devices; both pages share this view's loading, approval and deletion handling.
-  enum Part { case server, people, power }
+  /// Each settings page about the server shows one part; all share this view's loading,
+  /// approval and deletion handling. Nothing hides behind an "Advanced" disclosure any more
+  /// (owner, 30.11.2026): network, limits, backups and diagnostics have their own pages.
+  enum Part {
+    case server, people, power, maintenance, subtitles, backups, move, network, security
+    case performance, diagnostics
+  }
 
   @EnvironmentObject private var model: AppModel
   private let part: Part
@@ -20,11 +24,8 @@ struct ServerManagementView: View {
   @State private var deletingProfile: UUID?
   @State private var deletionTask: Task<Void, Never>?
   @State private var deletionRun = UUID()
-  @State private var showsAdvanced: Bool
-
-  init(_ part: Part = .server, showsAdvanced: Bool = false) {
+  init(_ part: Part = .server) {
     self.part = part
-    _showsAdvanced = State(initialValue: showsAdvanced)
   }
 
   private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
@@ -43,14 +44,13 @@ struct ServerManagementView: View {
         ErrorBanner(
           message: error, retry: { Task { await reload() } }, retryDisabled: loading, inline: true)
       }
-      if part == .people {
+      switch part {
+      case .people:
         profiles
         ServerDevicesSection()
-        ServerSecuritySection()
-      } else if part == .power {
-        powerParts
-      } else {
-        serverParts
+      case .power: powerParts
+      case .server: serverParts
+      default: configurationParts
       }
     }
     .task(id: model.administrationGeneration) {
@@ -130,36 +130,53 @@ struct ServerManagementView: View {
     if let health {
       ServerHealthCard(health: health)
     }
-    if let client, health != nil {
-      ServerPerformanceCard(client: client)
-    }
     if let configuration, let client {
       // The boxes keep their unsaved edits when another box saves, so they are not keyed on
       // the settings' revision.
       ServerEssentialsEditor(configuration: configuration, client: client) {
         self.configuration = $0
       }
-      ServerScrubPreviewsEditor(client: client)
-      ServerMediaSegmentsEditor(client: client)
-      if model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech) {
-        ServerSpeechEditor(client: client)
-      }
-      if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
-        ServerTranslationEditor(client: client)
-      }
-      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
-        model.profile?.user?.role == .owner
-      {
-        ServerAIPlaceEditor(client: client)
-      }
-      if model.libraryCapabilities.contains(ServerFeatureNames.fileChecks) {
-        ServerFileWatchEditor(client: client)
-      }
       ServerVideoConversionCard(client: client)
     }
-    ServerAdvancedDisclosure(isExpanded: $showsAdvanced) {
-      if let status { ServerDetailsBox(status: status) }
-      if let configuration, let client {
+  }
+
+  /// The pages that edit one part of the server's settings.
+  @ViewBuilder private var configurationParts: some View {
+    if configuration == nil && status == nil && error == nil {
+      TarvenDelayedProgress().frame(maxWidth: .infinity)
+        .accessibilityLabel("Loading server settings")
+    }
+    if let configuration, let client {
+      switch part {
+      case .maintenance:
+        ServerLibraryJobsEditor(configuration: configuration, client: client) {
+          self.configuration = $0
+        }
+        ServerScrubPreviewsEditor(client: client)
+        if model.libraryCapabilities.contains(ServerFeatureNames.fileChecks) {
+          ServerFileWatchEditor(client: client)
+        }
+      case .subtitles:
+        if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
+          model.profile?.user?.role == .owner
+        {
+          ServerAIPlaceEditor(client: client)
+        }
+        if model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech) {
+          ServerSpeechEditor(client: client)
+        }
+        if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
+          ServerTranslationEditor(client: client)
+        }
+        ServerMediaSegmentsEditor(client: client)
+      case .backups:
+        ServerBackupsEditor(
+          configuration: configuration, client: client,
+          nativeHostAvailable: capabilities?.nativeHostOperations == true
+        ) { self.configuration = $0 }
+      case .move:
+        ServerMoveSection(client: client)
+      case .network:
         if hosting == .linuxPackage {
           ServerLinuxNetworkBox(configuration: configuration)
         } else {
@@ -168,24 +185,22 @@ struct ServerManagementView: View {
             nativeHostAvailable: capabilities?.nativeHostOperations == true
           ) { Task { await reload() } }
         }
+      case .security:
         ServerSecurityEditor(configuration: configuration, client: client) { configuration in
           self.configuration = configuration
         }
-        ServerLibraryJobsEditor(configuration: configuration, client: client) {
-          self.configuration = $0
-        }
-        ServerBackupsEditor(
-          configuration: configuration, client: client,
-          nativeHostAvailable: capabilities?.nativeHostOperations == true
-        ) { self.configuration = $0 }
+        ServerSecuritySection()
+      case .performance:
+        ServerPerformanceCard(client: client)
+      case .diagnostics:
+        if let status { ServerDetailsBox(status: status) }
         ServerDiagnosticsEditor(configuration: configuration, client: client) {
           self.configuration = $0
         }
-        ServerMoveSection(client: client)
+      default:
+        EmptyView()
       }
     }
-    .disabled(status == nil && configuration == nil)
-    .opacity(status == nil && configuration == nil ? 0.5 : 1)
   }
 
   private var profiles: some View {

@@ -21,6 +21,21 @@ namespace Tarven.Linux.Management;
 /// updates and power saving for a Linux package server, devices and backups, scrub previews, and
 /// the advanced settings (details, network, limits, library maintenance, backups, diagnostics).
 /// </summary>
+/// <summary>The settings pages about the server (owner, 30.11.2026: one page each).</summary>
+public enum ServerPart
+{
+    Server,
+    Power,
+    Subtitles,
+    Maintenance,
+    Backups,
+    Move,
+    Network,
+    Updates,
+    Performance,
+    Diagnostics,
+}
+
 public sealed class ServerPage : StackPanel
 {
     private static readonly int[] IdleChoices = [10, 15, 20, 30, 45, 60, 90, 120, 180];
@@ -33,19 +48,19 @@ public sealed class ServerPage : StackPanel
     private ServerHealthResponse? health;
     private ServerManagementCapabilities? capabilities;
     private JsonObject? configuration;
-    private bool showsAdvanced;
-
     private readonly Control? localHosting;
 
-    private readonly bool powerOnly;
+    private readonly ServerPart part;
+
+    private bool PowerOnly => part == ServerPart.Power;
 
     /// <param name="localHosting">When this computer hosts the server: when it runs, set here.</param>
-    /// <param name="powerOnly">Settings › Power: only when the server runs and what it does when unused.</param>
-    public ServerPage(AdminScope scope, Control? localHosting = null, bool powerOnly = false)
+    /// <param name="part">The settings page this shows: the server itself, or one of its parts.</param>
+    public ServerPage(AdminScope scope, Control? localHosting = null, ServerPart part = ServerPart.Server)
     {
         this.scope = scope;
         this.localHosting = localHosting;
-        this.powerOnly = powerOnly;
+        this.part = part;
         Spacing = 22;
         Children.Add(new TextBlock { Text = "Loading server settings…", Classes = { "subdued" } });
         _ = ReloadAsync();
@@ -86,9 +101,9 @@ public sealed class ServerPage : StackPanel
         Children.Clear();
         Children.Add(message);
         // A server that moved away answers only its move: its owner can still undo it here.
-        if (!loaded && moved && scope.IsOwner && !powerOnly) Children.Add(new ServerMoveSection(scope));
+        if (!loaded && moved && scope.IsOwner && !PowerOnly) Children.Add(new ServerMoveSection(scope));
         if (!loaded && status is null) return;
-        if (powerOnly)
+        if (PowerOnly)
         {
             if (localHosting is not null) Children.Add(localHosting);
             else if (Hosting is ServerHosting.MacApp or ServerHosting.DesktopApp)
@@ -99,40 +114,47 @@ public sealed class ServerPage : StackPanel
             if (scope.IsOwner && PowerNowText.IsOffered(Client.Library.Supports)) Children.Add(new PowerNowSection(scope));
             return;
         }
-        Children.Add(Summary());
-        Children.Add(Health());
-        if (await PerformanceAsync() is { } performance) Children.Add(performance);
-        if (Hosting == ServerHosting.LinuxPackage) Children.Add(await UpdatesAsync());
-        Children.Add(await EssentialsAsync());
-        Children.Add(await ScrubPreviewsAsync());
-        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.MediaSegments)) Children.Add(await ServerSegmentsSection.BuildAsync(scope));
-        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.ServerSpeech)) Children.Add(await ServerSpeechSection.BuildAsync(scope));
-        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.SubtitleTranslation)) Children.Add(await ServerTranslationSection.BuildAsync(scope));
-        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.AiHelper)) Children.Add(await AiPlacesSection.BuildAsync(scope));
-        if (scope.IsOwner && Client.Library.Supports(ServerFeatures.FileChecks)) Children.Add(await ServerFileWatchSection.BuildAsync(scope));
-        if (await VideoConversionAsync() is { } conversion) Children.Add(conversion);
-        if (scope.IsOwner) Children.Add(new ServerMoveSection(scope, status?.NetworkAddresses));
-        var advanced = new Expander { Header = "Advanced Settings", IsExpanded = showsAdvanced, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var advancedContent = new StackPanel { Spacing = 22, Margin = new Thickness(0, 12, 0, 0) };
-        advanced.Content = advancedContent;
-        advanced.Expanding += async (_, _) =>
+        // Each settings page shows its own part; nothing hides behind "Advanced" (owner, 30.11.2026).
+        switch (part)
         {
-            showsAdvanced = true;
-            if (advancedContent.Children.Count == 0) await FillAdvancedAsync(advancedContent);
-        };
-        advanced.Collapsing += (_, _) => showsAdvanced = false;
-        if (showsAdvanced) await FillAdvancedAsync(advancedContent);
-        Children.Add(advanced);
-    }
-
-    private async Task FillAdvancedAsync(StackPanel content)
-    {
-        content.Children.Add(Details());
-        content.Children.Add(Network());
-        content.Children.Add(Limits());
-        content.Children.Add(await MaintenanceAsync());
-        content.Children.Add(await BackupsAsync());
-        content.Children.Add(await DiagnosticsAsync());
+            case ServerPart.Server:
+                Children.Add(Summary());
+                Children.Add(Health());
+                Children.Add(await EssentialsAsync());
+                Children.Add(Limits());
+                if (await VideoConversionAsync() is { } conversion) Children.Add(conversion);
+                break;
+            case ServerPart.Subtitles:
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.AiHelper)) Children.Add(await AiPlacesSection.BuildAsync(scope));
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.ServerSpeech)) Children.Add(await ServerSpeechSection.BuildAsync(scope));
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.SubtitleTranslation)) Children.Add(await ServerTranslationSection.BuildAsync(scope));
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.MediaSegments)) Children.Add(await ServerSegmentsSection.BuildAsync(scope));
+                break;
+            case ServerPart.Maintenance:
+                Children.Add(await MaintenanceAsync());
+                Children.Add(await ScrubPreviewsAsync());
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.FileChecks)) Children.Add(await ServerFileWatchSection.BuildAsync(scope));
+                break;
+            case ServerPart.Backups:
+                Children.Add(await BackupsAsync());
+                break;
+            case ServerPart.Move:
+                if (scope.IsOwner) Children.Add(new ServerMoveSection(scope, status?.NetworkAddresses));
+                break;
+            case ServerPart.Network:
+                Children.Add(Network());
+                break;
+            case ServerPart.Updates:
+                Children.Add(await UpdatesAsync());
+                break;
+            case ServerPart.Performance:
+                if (await PerformanceAsync() is { } performance) Children.Add(performance);
+                break;
+            case ServerPart.Diagnostics:
+                Children.Add(Details());
+                Children.Add(await DiagnosticsAsync());
+                break;
+        }
     }
 
     private Border Summary()
@@ -688,7 +710,8 @@ public sealed class ServerPage : StackPanel
                         new SelectableTextBlock { Text = query.Statement, FontFamily = new FontFamily("monospace"), FontSize = 11, TextWrapping = TextWrapping.Wrap },
                     },
                 });
-            panel.Children.Add(new Expander { Header = $"Slow Database Queries ({current.SlowQueries.Count}, over {current.SlowQueryMilliseconds} ms)", Content = queries, HorizontalAlignment = HorizontalAlignment.Stretch });
+            panel.Children.Add(new TextBlock { Text = $"Slow Database Queries ({current.SlowQueries.Count}, over {current.SlowQueryMilliseconds} ms)", FontWeight = FontWeight.SemiBold });
+            panel.Children.Add(queries);
         }
         if (scope.IsOwner)
             panel.Children.Add(Buttons(Button("Reset Measurements", async () =>

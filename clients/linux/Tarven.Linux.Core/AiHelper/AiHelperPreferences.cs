@@ -3,11 +3,18 @@ using Tarven.Linux.Core.Settings;
 namespace Tarven.Linux.Core.AiHelper;
 
 /// <summary>
-/// Settings › AI Helper: whether the server may use this PC for AI subtitles (off until the person
-/// turns it on), and whether it helps only while the PC is plugged in (on).
+/// Settings › Subtitles and Intros › This Computer (once "AI Helper"): whether the server may use
+/// this PC for AI subtitles (off until the person turns it on), whether it helps only while the PC
+/// is plugged in (on), only between certain hours, and with at most how many processor cores (0:
+/// Tarven chooses).
 /// </summary>
-public sealed record AiHelperPreferences(bool Enabled = false, bool OnlyWhilePluggedIn = true)
+public sealed record AiHelperPreferences(bool Enabled = false, bool OnlyWhilePluggedIn = true,
+    bool OnlyBetweenHours = false, int HoursFrom = 22, int HoursTo = 7, int MaximumCores = 0)
 {
+    /// <summary>Whether the hour of the day falls in the chosen hours; a window past midnight works too.</summary>
+    public bool AllowsHour(int hour) => !OnlyBetweenHours || HoursFrom == HoursTo
+        || (HoursFrom < HoursTo ? hour >= HoursFrom && hour < HoursTo : hour >= HoursFrom || hour < HoursTo);
+
     public const string Key = "aiHelper.preferences.v1";
 
     public static AiHelperPreferences Load(ISettingsStore store)
@@ -96,11 +103,13 @@ public sealed class SysPowerSupply(string root = "/sys/class/power_supply") : IP
 public static class AiHelperPause
 {
     /// <returns>Null when this PC may work; otherwise what to show.</returns>
-    public static string? Reason(AiHelperPreferences preferences, IPowerSupply power, bool playing)
+    public static string? Reason(AiHelperPreferences preferences, IPowerSupply power, bool playing, int? hourNow = null)
     {
         if (!preferences.Enabled) return "Off.";
         if (playing) return "Paused while Tarven plays something on this PC.";
         if (preferences.OnlyWhilePluggedIn && power.OnBattery) return "Paused while this PC runs on its battery.";
+        if (!preferences.AllowsHour(hourNow ?? DateTime.Now.Hour))
+            return $"Waiting for the hours you chose ({preferences.HoursFrom:00}:00–{preferences.HoursTo:00}:00).";
         return null;
     }
 }

@@ -57,7 +57,6 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     /// <summary>The connected server's library client, for settings that depend on what the server offers.</summary>
     public LibraryClient? Client => context?.Store.Client;
     private bool restoring;
-    private RemotePlayback? remote;
 
     /// <summary>The decoder factory, for previews outside the player such as the intro and credits editor.</summary>
     public Tarven.Linux.Core.Playback.IVideoEngineFactory? Engines { get; set; }
@@ -138,10 +137,6 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
             listening?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
             listening = null;
         };
-        RemoteBack.Click += (_, _) => _ = remote?.SendAsync("skip", -10);
-        RemoteForward.Click += (_, _) => _ = remote?.SendAsync("skip", 10);
-        RemotePlayPause.Click += (_, _) => _ = remote?.SendAsync(remote.Device?.IsPaused == true ? "resume" : "pause");
-        RemoteStop.Click += (_, _) => _ = remote?.SendAsync("stop");
         SidebarList.SelectedIndex = 0;
         ShowCurrentPage();
         UpdateSidebarLayout();
@@ -206,30 +201,6 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     internal LibraryPageBase? CurrentPage => PageHost.Content as LibraryPageBase;
 
     internal SheetHost SheetHost => Sheets;
-
-    public RemotePlayback? Remote => remote;
-
-    /// <summary>Shows the remote control while another device plays a title sent from here.</summary>
-    public void AttachRemote(RemotePlayback playback)
-    {
-        if (remote is not null) remote.PropertyChanged -= OnRemoteChanged;
-        remote = playback;
-        remote.PropertyChanged += OnRemoteChanged;
-        UpdateRemote();
-    }
-
-    private void OnRemoteChanged(object? sender, PropertyChangedEventArgs e) => UpdateRemote();
-
-    private void UpdateRemote()
-    {
-        var device = remote?.Device;
-        RemoteBar.IsVisible = device is not null;
-        if (device is null) return;
-        RemoteDevice.Text = "Playing on " + device.DeviceName;
-        RemoteTitle.Text = device.Title ?? "";
-        RemotePlayPauseIcon.Data = Icon(device.IsPaused ? "IconPlay" : "IconPause");
-    }
-
     internal int DetailDepth => details.Count;
 
     public void OpenDetail(CatalogItemSummary item)
@@ -260,13 +231,100 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
     /// <summary>Raised by the gear next to the profile; the window opens Settings.</summary>
     public event Action? SettingsRequested;
 
+    /// <summary>Raised by the tour's buttons: the window opens Settings on that page.</summary>
+    public event Action<Settings.SettingsCategory>? SettingsPageRequested;
+
+    /// <summary>
+    /// The tour's pages (F1, and once after the first connection): what Tarven does, each with a
+    /// way to its settings. Done or Skip Tour close it; <paramref name="closed"/> follows.
+    /// </summary>
+    public void ShowGuide(bool owner, Action? closed = null)
+    {
+        var pages = Core.Flow.TarvenGuide.Pages(owner);
+        var index = 0;
+        var picture = new PathIcon { Width = 52, Height = 52, Foreground = Brushes.White };
+        var tile = new Border
+        {
+            Width = 108,
+            Height = 108,
+            CornerRadius = new CornerRadius(28),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.FromRgb(51, 66, 158), 0), new GradientStop(Color.FromRgb(13, 97, 112), 1) },
+            },
+            Child = picture,
+        };
+        var title = new TextBlock { FontSize = 20, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
+        var text = new TextBlock { Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 420 };
+        var open = new Button { Classes = { "chip" }, HorizontalAlignment = HorizontalAlignment.Center };
+        var counter = new TextBlock { Classes = { "subdued" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var back = new Button { Content = "Back", Classes = { "chip" } };
+        var next = new Button { Classes = { "primary" }, IsDefault = true };
+        var skip = new Button { Content = "Skip Tour", Classes = { "chip" } };
+        AutomationProperties.SetName(next, "Next");
+        void Show()
+        {
+            var page = pages[index];
+            picture.Data = Application.Current?.FindResource(page.Icon) as Geometry;
+            title.Text = page.Title;
+            text.Text = page.Text;
+            open.IsVisible = page.Settings is not null;
+            open.Content = page.Settings is null ? "" : $"Open Settings › {(Enum.TryParse<Settings.SettingsCategory>(page.Settings, out var shown) ? Settings.SettingsView.CategoryName(shown) : page.Settings)}";
+            counter.Text = $"{index + 1} of {pages.Count}";
+            back.IsEnabled = index > 0;
+            next.Content = index == pages.Count - 1 ? "Start Watching" : "Next";
+        }
+        back.Click += (_, _) => { if (index > 0) { index--; Show(); } };
+        next.Click += (_, _) =>
+        {
+            if (index < pages.Count - 1) { index++; Show(); }
+            else Sheets.Close(true);
+        };
+        skip.Click += (_, _) => Sheets.Close(false);
+        open.Click += (_, _) =>
+        {
+            if (!Enum.TryParse<Settings.SettingsCategory>(pages[index].Settings, out var category)) return;
+            Sheets.Close(true);
+            SettingsPageRequested?.Invoke(category);
+        };
+        var panel = new StackPanel
+        {
+            Spacing = 14,
+            Width = 480,
+            Children =
+            {
+                tile, title, text, open,
+                new DockPanel
+                {
+                    Margin = new Thickness(0, 10, 0, 0),
+                    Children =
+                    {
+                        new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { back, next } }.Also(p => DockPanel.SetDock(p, Dock.Right)),
+                        new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { skip, counter } },
+                    },
+                },
+            },
+        };
+        Show();
+        _ = ShowGuideAsync(panel, closed);
+    }
+
+    private async Task ShowGuideAsync(Control panel, Action? closed)
+    {
+        await Sheets.ShowAsync(panel);
+        closed?.Invoke();
+    }
+
     /// <summary>Lists the keyboard shortcuts, as the Mac app's Keyboard Shortcuts sheet.</summary>
     public void ShowShortcuts()
     {
         var rows = new (string Keys, string Action)[]
         {
             ("Ctrl+F", "Search the library"), ("F9", "Show or hide the sidebar"), ("Alt+Left, Esc", "Back from a title"),
-            ("Ctrl+,", "Settings"), ("F11", "Full screen"), ("Ctrl+Q", "Quit"),
+            ("Ctrl+,", "Settings"), ("F1", "Tarven Tour"), ("F11", "Full screen"), ("Ctrl+Q", "Quit"),
             ("Space", "Play or pause"), ("Left / Right", "Seek back or forward"), ("M", "Mute"), ("F", "Full screen in the player"),
             ("P / N", "Previous or next episode"), ("Esc", "Leave full screen, then close the player"),
         };

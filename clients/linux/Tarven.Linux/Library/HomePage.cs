@@ -15,7 +15,7 @@ namespace Tarven.Linux.Library;
 /// </summary>
 public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
 {
-    public const double HeroHeight = 500;
+    public const double HeroHeight = 420;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -145,10 +145,12 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
             HorizontalAlignment = HorizontalAlignment.Left,
             Children =
             {
+                // Home's hero is the server's suggestion; a quiet label says so (owner, 30.11.2026).
+                new TextBlock { Text = "Suggested for You", FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0x9E, 0xFF, 0xFF, 0xFF)) },
                 new TextBlock { Text = LibraryPresentation.Eyebrow(item), Classes = { "eyebrow" }, Foreground = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)) },
                 new TextBlock { Text = item.Title, Classes = { "heroTitle" }, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White },
                 new TextBlock { Text = string.Join("  ·  ", item.Genres.Take(3)), FontWeight = FontWeight.SemiBold, Foreground = Brushes.White },
-                new TextBlock { Text = item.Overview ?? "", TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.WordEllipsis, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), LineHeight = 21 },
+                new TextBlock { Text = item.Overview ?? "", TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.WordEllipsis, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), LineHeight = 21 },
                 open,
             },
         };
@@ -157,8 +159,9 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
             Height = HeroHeight,
             Children =
             {
-                new ArtworkImage(Context.Store, LibraryPresentation.LandscapeArtwork(item), 1920),
-                new Border { Background = HeroShade(0) },
+                // The picture starts at the sidebar's edge, so nothing in it hides beneath the sidebar.
+                new ArtworkImage(Context.Store, LibraryPresentation.LandscapeArtwork(item), 1920) { Margin = new Thickness(SidebarOverlap, 0, 0, 0) },
+                new Border { Background = HeroShade(0), Margin = new Thickness(SidebarOverlap, 0, 0, 0) },
                 new Border { Background = HeroShade(1) },
                 text,
             },
@@ -171,7 +174,8 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
         {
             StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
             EndPoint = new RelativePoint(0.75, 0.5, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.FromArgb(0xB3, 0x10, 0x12, 0x15), 0), new GradientStop(Color.FromArgb(0, 0x10, 0x12, 0x15), 1) },
+            // The picture's left edge fades into the canvas beside the sidebar.
+            GradientStops = { new GradientStop(Color.FromArgb(255, 32, 35, 38), 0), new GradientStop(Color.FromArgb(0xB3, 0x10, 0x12, 0x15), 0.1), new GradientStop(Color.FromArgb(0, 0x10, 0x12, 0x15), 1) },
         }
         : new LinearGradientBrush
         {

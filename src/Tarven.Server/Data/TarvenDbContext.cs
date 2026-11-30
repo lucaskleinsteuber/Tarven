@@ -65,6 +65,7 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
     public DbSet<ContinueWatchingState> ContinueWatchingStates => Set<ContinueWatchingState>();
     public DbSet<LibraryStateMutation> LibraryStateMutations => Set<LibraryStateMutation>();
     public DbSet<SceneNote> SceneNotes => Set<SceneNote>();
+    public DbSet<ProfilePreferenceRecord> ProfilePreferences => Set<ProfilePreferenceRecord>();
     public DbSet<MediaSegment> MediaSegments => Set<MediaSegment>();
     public DbSet<MediaFileCheck> MediaFileChecks => Set<MediaFileCheck>();
     public DbSet<MediaKeywords> MediaKeywords => Set<MediaKeywords>();
@@ -434,6 +435,13 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
         modelBuilder.Entity<LibraryStateMutation>().HasQueryFilter(mutation => AccessUserId == null || mutation.UserId == AccessUserId);
         modelBuilder.Entity<SceneNote>().HasQueryFilter(note => AccessUserId == null
             || (note.UserId == AccessUserId && MediaItems.Any(media => media.Id == note.MediaItemId)));
+        modelBuilder.Entity<ProfilePreferenceRecord>().HasQueryFilter(record => AccessUserId == null || record.UserId == AccessUserId);
+        modelBuilder.Entity<ProfilePreferenceRecord>(entity =>
+        {
+            entity.HasKey(record => record.UserId);
+            entity.Property(record => record.Json).HasMaxLength(Tarven.Server.Services.ProfilePreferenceService.MaximumBytes).IsRequired();
+            entity.HasOne(record => record.User).WithMany().HasForeignKey(record => record.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<SceneNote>(entity =>
         {
             entity.HasKey(note => new { note.UserId, note.Id });

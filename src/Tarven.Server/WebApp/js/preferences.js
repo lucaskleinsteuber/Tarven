@@ -23,12 +23,24 @@ export function loadGeneral() {
   }
 }
 
-export function saveGeneral(value) {
+// Who hears about a change made in Settings: the app writes it to the profile.
+const listeners = new Set();
+export function onGeneralSaved(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Keeps the General settings; `fromProfile` marks choices read from the profile, which aren't written back. */
+export function saveGeneral(value, { fromProfile = false } = {}) {
+  const before = loadGeneral();
   const normalized = normalizeGeneralPreferences(value);
   try {
     localStorage.setItem(GENERAL_KEY, JSON.stringify(normalized));
   } catch { /* Private browsing: the setting lasts for this page only. */ }
+  lastRaw = undefined;
+  lastValue = normalized;
   applyAppearance(normalized);
+  if (!fromProfile) for (const listener of listeners) listener(before, normalized);
   return normalized;
 }
 

@@ -501,6 +501,11 @@ struct TVConnectionMenu: View {
             Label("Playback Settings", systemImage: "play.rectangle").frame(width: 560)
           }.accessibilityIdentifier("profile-playback-settings")
           NavigationLink {
+            TVPlaybackSettingsView(part: .subtitles)
+          } label: {
+            Label("Subtitles & Intros", systemImage: "captions.bubble").frame(width: 560)
+          }.accessibilityIdentifier("profile-subtitle-settings")
+          NavigationLink {
             TVInterfaceSettingsView()
           } label: {
             Label("Interface", systemImage: "rectangle.3.group").frame(width: 560)

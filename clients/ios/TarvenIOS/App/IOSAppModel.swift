@@ -23,9 +23,51 @@ final class IOSAppModel: ObservableObject {
   }
 
   func saveInterface(_ value: IOSInterfacePreferences) {
+    let before = interface
     interface = value.normalized
     guard let server = connection?.serverID, let profile = session?.user.id else { return }
     interfaceStore.save(interface, serverID: server, profileID: profile)
+    writeProfilePreferences(from: before, to: interface)
+  }
+
+  /// The profile's choices as the server last answered ("profile-preferences-v1").
+  private var storedProfilePreferences = IOSSharedPreferences()
+
+  /// Home's rows and the start screen chosen in any app follow the profile here.
+  private func adoptProfilePreferences(client: IOSAPIClient, profileID: UUID) {
+    storedProfilePreferences = IOSSharedPreferences()
+    guard capabilities?.capabilities?.contains(IOSProfilePreferenceSync.feature) == true else {
+      return
+    }
+    Task {
+      guard let response = try? await client.profilePreferences(),
+        session?.user.id == profileID
+      else { return }
+      storedProfilePreferences = response.preferences
+      let next = IOSProfilePreferenceSync.applying(response.preferences, to: interface)
+      guard next != interface, let server = connection?.serverID else { return }
+      interface = next
+      interfaceStore.save(next, serverID: server, profileID: profileID)
+    }
+  }
+
+  private func writeProfilePreferences(
+    from before: IOSInterfacePreferences, to after: IOSInterfacePreferences
+  ) {
+    guard capabilities?.capabilities?.contains(IOSProfilePreferenceSync.feature) == true,
+      let connection, let session
+    else { return }
+    let change = IOSProfilePreferenceSync.change(
+      from: before, to: after, stored: storedProfilePreferences)
+    guard !change.isEmpty else { return }
+    let client = makeClient(connection: connection, session: session)
+    Task {
+      if let response = try? await client.saveProfilePreferences(change),
+        self.session?.user.id == session.user.id
+      {
+        storedProfilePreferences = response.preferences
+      }
+    }
   }
   @Published private(set) var inspected: IOSInspectedServer?
   /// The inspected server has no owner yet and can be set up here (setup-code-v1).
@@ -50,6 +92,16 @@ final class IOSAppModel: ObservableObject {
   /// "Who's watching?" opens the profile this device starts with only once, never after Switch Profile.
   private var startingProfileOffered = false
   @Published private(set) var defaultProfileIDs = IOSDefaultProfile.chosen()
+  /// The profile without a PIN that opens by itself right now.
+  @Published private var startingProfileID: UUID?
+
+  /// The profile choice stays hidden while Tarven opens the chosen profile by itself: before the
+  /// list arrives when one was chosen on this device, and while it opens (owner, 30.11.2026).
+  var waitsForStartingProfile: Bool {
+    guard session == nil, selectedProfile == nil, error == nil else { return false }
+    if startingProfileID != nil { return true }
+    return !startingProfileOffered && profiles.isEmpty && !defaultProfileIDs.isEmpty
+  }
   /// Counts rejected PINs, so the entry clears and shakes even when the message repeats.
   @Published private(set) var pinRejections = 0
   @Published private(set) var detailRefresh = UUID()
@@ -76,7 +128,6 @@ final class IOSAppModel: ObservableObject {
   var supportsAdaptiveStreaming: Bool { capabilities?.supportsAdaptiveStreaming ?? false }
   var supportsWishes: Bool { capabilities?.supportsWishes ?? false }
   var supportsPeople: Bool { capabilities?.supportsPeople ?? false }
-  var supportsRemotePlayback: Bool { capabilities?.supportsRemotePlayback ?? false }
   var isWishAdmin: Bool { IOSWishPresentation.isAdministrator(session?.user) }
   @Published private(set) var wishSummary: IOSWishSummaryResponse?
   @Published var wishNotificationsEnabled: Bool = IOSWishNotificationCenter.shared
@@ -96,12 +147,11 @@ final class IOSAppModel: ObservableObject {
   @Published private(set) var pendingProgress: [UUID: IOSProgressSnapshot] = [:]
   @Published private(set) var acknowledgedProgress: [UUID: IOSPlaybackProgress] = [:]
   @Published private var mutationSummaries: [UUID: IOSCatalogItem] = [:]
-  @Published var remotePlaybackItem: IOSCatalogItem?
   /// Watch Now on a suggestion in the player: Home closes the player and plays this title.
   @Published var suggestedPlaybackItem: IOSCatalogItem?
-  /// Counts Stop requests from another device; the screen showing the player closes it.
+  /// Counts requests to close the player; the screen showing it closes it.
   @Published private(set) var remoteStopRequests = 0
-  /// The player on screen, so the heartbeat can tell other devices what plays.
+  /// The player on screen.
   private weak var openPlayer: IOSPlaybackController?
   /// Downloads on this device; the synthetic UI fixtures get an empty store of their own.
   let offline: IOSOfflineStore
@@ -116,22 +166,12 @@ final class IOSAppModel: ObservableObject {
   private var syncTask: Task<Void, Never>?
   private var progressObserver: Task<Void, Never>?
   private var refreshTask: Task<Void, Never>?
-  private var remoteDeviceHeartbeatTask: Task<Void, Never>?
-  private var remoteDeviceCommandTask: Task<Void, Never>?
   private var deferredRefresh = false
   private var homeRequest = UUID()
   var playerPresented = false {
     didSet { if !playerPresented && deferredRefresh { scheduleLibraryRefresh() } }
   }
 
-  var tvDeviceId: String {
-    if let saved = UserDefaults.standard.string(forKey: "TarvenIOSDeviceId") {
-      return saved
-    }
-    let newId = UUID().uuidString
-    UserDefaults.standard.set(newId, forKey: "TarvenIOSDeviceId")
-    return newId
-  }
   /// The name the Mac and other devices show for this one.
   var deviceName: String {
     IOSDeviceName.display(
@@ -645,12 +685,15 @@ final class IOSAppModel: ObservableObject {
           end > Date()
         else { throw IOSCoreError.invalidResponse }
         session = opened
+        startingProfileID = nil
         selectedProfile = nil
         rememberForOffline(profile, pin: pin, serverID: connection.serverID)
         phase = .library
         browser.stop()
         activateProgress(connection: connection, session: opened)
         adoptHouseholdLanguages(connection: connection, session: opened)
+        adoptProfilePreferences(
+          client: makeClient(connection: connection, session: opened), profileID: opened.user.id)
         expiry?.cancel()
         expiry = Task { [weak self] in
           do { try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow))) } catch {
@@ -699,18 +742,21 @@ final class IOSAppModel: ObservableObject {
       selectedProfile = profile
     } else {
       // Opens once the profile list's own work has finished.
+      startingProfileID = profile.id
       Task { [weak self] in self?.openProfile(profile) }
     }
   }
 
   func cancelProfileSelection() {
     retireWork()
+    startingProfileID = nil
     selectedProfile = nil
     error = nil
   }
 
   func switchProfile() async {
     startingProfileOffered = true
+    startingProfileID = nil
     let old = client
     retireWork()
     clearPersonalState()
@@ -1003,7 +1049,6 @@ final class IOSAppModel: ObservableObject {
     pendingProgress.removeAll()
     acknowledgedProgress.removeAll()
     mutationSummaries.removeAll()
-    remotePlaybackItem = nil
     suggestedPlaybackItem = nil
     downloadChoice = nil
     downloadChoiceTask?.cancel()
@@ -1227,70 +1272,10 @@ final class IOSAppModel: ObservableObject {
   private func observePersonalState(connection: IOSStoredConnection, session: IOSProfileSession) {
     syncTask?.cancel()
     progressObserver?.cancel()
-    remoteDeviceHeartbeatTask?.cancel()
-    remoteDeviceCommandTask?.cancel()
     let api = makeClient(connection: connection, session: session).background
     let sessionID = session.sessionId
     let scope = IOSProgressScope(connection: connection, session: session)
-    let deviceId = tvDeviceId
-    let deviceName = self.deviceName
 
-    remoteDeviceHeartbeatTask = Task { [weak self] in
-      while !Task.isCancelled {
-        guard let self, self.session?.sessionId == sessionID else { return }
-        _ = try? await api.sendPlayerHeartbeat(
-          deviceId: deviceId,
-          deviceName: deviceName,
-          clientType: "ios",
-          isPlaying: self.openPlayer != nil || self.playerPresented,
-          mediaId: self.openPlayer?.currentMediaID,
-          title: self.openPlayer?.title,
-          positionSeconds: self.openPlayer.map { Double($0.position) / 1_000 },
-          durationSeconds: self.openPlayer.flatMap {
-            $0.duration > 0 ? Double($0.duration) / 1_000 : nil
-          },
-          isPaused: self.openPlayer.map { !$0.isPlaying } ?? false
-        )
-        do { try await Task.sleep(for: .seconds(15)) } catch { return }
-      }
-    }
-
-    remoteDeviceCommandTask = Task { [weak self] in
-      while !Task.isCancelled {
-        guard let self, self.session?.sessionId == sessionID else { return }
-        do {
-          let commands = try await api.pollPlayerCommands(deviceId: deviceId, waitMs: 10000)
-          guard !Task.isCancelled, self.session?.sessionId == sessionID else { return }
-          for cmd in commands {
-            switch IOSRemoteAction(cmd) {
-            case .play(let mediaId):
-              if let item = try? await api.summary(id: mediaId) {
-                guard !Task.isCancelled, self.session?.sessionId == sessionID else { return }
-                self.remotePlaybackItem = item
-              }
-            case .stop:
-              self.remotePlaybackItem = nil
-              self.stopPlayer()
-            case .pause:
-              if let player = self.openPlayer, player.isPlaying { player.togglePlayPause() }
-            case .resume:
-              if let player = self.openPlayer, !player.isPlaying { player.togglePlayPause() }
-            case .seek(let milliseconds):
-              self.openPlayer?.seek(to: milliseconds)
-            case .skip(let milliseconds):
-              self.openPlayer?.seek(by: milliseconds, revealControls: false)
-            case nil:
-              break
-            }
-          }
-          // Older servers and test transports can answer an empty long poll immediately.
-          // Bound that case instead of spinning on MainActor and flooding the server.
-          try await Task.sleep(for: .seconds(1))
-        } catch {
-          do { try await Task.sleep(for: .seconds(2)) } catch { return }
-        }
-      }
-    }
     progressObserver = Task { [weak self] in
       guard let self else { return }
       let stream = await environment.outbox.changes(scope: scope)
@@ -1363,10 +1348,6 @@ final class IOSAppModel: ObservableObject {
     syncTask = nil
     progressObserver?.cancel()
     progressObserver = nil
-    remoteDeviceHeartbeatTask?.cancel()
-    remoteDeviceHeartbeatTask = nil
-    remoteDeviceCommandTask?.cancel()
-    remoteDeviceCommandTask = nil
     let previous = outboxTransition
     outboxTransition = Task {
       await previous?.value

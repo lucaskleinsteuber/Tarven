@@ -386,6 +386,14 @@ public sealed class LibraryClient(TarvenApi api, StoredServer server, ProfileSes
     public Task<HouseholdLanguages> HouseholdLanguagesAsync(CancellationToken cancellation) =>
         Get<HouseholdLanguages>("/api/v1/household/languages", cancellation, TimeSpan.FromSeconds(10));
 
+    /// <summary>GET /api/v1/profile/preferences: sidebar and Home choices that follow the profile ("profile-preferences-v1").</summary>
+    public Task<ProfilePreferencesResponse> ProfilePreferencesAsync(CancellationToken cancellation) =>
+        Get<ProfilePreferencesResponse>("/api/v1/profile/preferences", cancellation, TimeSpan.FromSeconds(10));
+
+    /// <summary>PUT /api/v1/profile/preferences: only the fields that changed.</summary>
+    public Task<ProfilePreferencesResponse> SaveProfilePreferencesAsync(ProfilePreferences change, CancellationToken cancellation) =>
+        Send<ProfilePreferencesResponse>(HttpMethod.Put, "/api/v1/profile/preferences", change, cancellation);
+
     // The AI helper ("ai-helper-v1"): this PC fetches the server's AI work over its own connection.
 
     /// <summary>POST /api/v1/ai/helper/heartbeat: what this PC has and whether it takes work now.</summary>

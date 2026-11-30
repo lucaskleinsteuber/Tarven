@@ -277,31 +277,6 @@ struct PlaybackRenewalReliabilityTests {
     #expect(fixture.engine.addedSubtitleSlaves.count == 2)
     #expect(fixture.engine.addedSubtitleSlaves[0] == fixture.engine.addedSubtitleSlaves[1])
 
-    // Remote commands control the active registered player.
-    PlaybackShutdownCoordinator.shared.register(fixture.controller)
-    defer { PlaybackShutdownCoordinator.shared.unregister(fixture.controller) }
-    let app = AppModel(store: InMemoryServerProfileStore())
-    app.handleIncomingRemoteCommand(
-      RemotePlaybackCommand(
-        commandId: UUID(), action: "pause", mediaId: nil, positionSeconds: nil, skipSeconds: nil,
-        createdAt: "2026-11-22T00:00:00Z"))
-    #expect(!fixture.engine.isPlaying)
-    app.handleIncomingRemoteCommand(
-      RemotePlaybackCommand(
-        commandId: UUID(), action: "resume", mediaId: nil, positionSeconds: nil, skipSeconds: nil,
-        createdAt: "2026-11-22T00:00:00Z"))
-    #expect(fixture.engine.isPlaying)
-    app.handleIncomingRemoteCommand(
-      RemotePlaybackCommand(
-        commandId: UUID(), action: "seek", mediaId: nil, positionSeconds: 45, skipSeconds: nil,
-        createdAt: "2026-11-22T00:00:00Z"))
-    #expect(fixture.engine.seekTargets.last == 45_000)
-    app.handleIncomingRemoteCommand(
-      RemotePlaybackCommand(
-        commandId: UUID(), action: "skip", mediaId: nil, positionSeconds: nil, skipSeconds: 15,
-        createdAt: "2026-11-22T00:00:00Z"))
-    #expect(fixture.engine.seekTargets.last == 60_000)
-
     await fixture.controller.shutdown(saveProgress: false)
   }
 }

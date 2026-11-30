@@ -10,7 +10,7 @@ import {
   ageLimitSummary, loadManagementSections, managementPermissions, normalizeGeneralPreferences, parsePicture,
   picturePaletteLabel, pictureSymbolLabel, rateLabel, scrubPreviewUsageText, shownName, transcodingSummary,
   DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES,
-  TOP_BAR_SECTIONS, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
+  TOP_BAR_SECTIONS, EXTRA_PLACES, PROFILE_PREFERENCES_FEATURE, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
   powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft,
   performanceDuration, performanceRoute, performanceSummary,
   HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel, AI_HELPER_FEATURE,
@@ -33,18 +33,34 @@ import { POWER_ACTIONS, powerNowActions, powerNowOptionsPath, supportsPowerNow }
 import { confirmSheet, openSheet } from "./sheet.js";
 import { createSetupAssistant } from "./setup-assistant.js";
 
+// Settings in the Mac app's order: personal pages for every profile, then the server's pages for
+// its owner (administrators see the ones they may change). Each says in one sentence what it is
+// for; nothing hides behind an "Advanced" disclosure (owner feedback 30.11.2026).
 const CATEGORIES = [
-  { id: "general", label: "General", symbol: "gear", adminOnly: false },
-  { id: "playback", label: "Playback", symbol: "play", adminOnly: false },
-  { id: "library", label: "Library", symbol: "library", adminOnly: true },
-  { id: "metadata", label: "Metadata", symbol: "star", adminOnly: true },
-  { id: "profiles", label: "Profiles and Devices", symbol: "lock", adminOnly: false },
-  { id: "server", label: "Server", symbol: "tv", adminOnly: true },
-  { id: "power", label: "Power", symbol: "power", adminOnly: true, ownerOnly: true, needsPower: true },
-  { id: "updates", label: "Updates", symbol: "arrow", adminOnly: false },
-  { id: "advanced", label: "Advanced", symbol: "gear", adminOnly: true },
-  { id: "about", label: "About", symbol: "star", adminOnly: false },
+  { id: "general", label: "General", symbol: "gear", group: "personal", description: "How Tarven looks and starts in this browser." },
+  { id: "home", label: "Home", symbol: "home", group: "personal", description: "Which rows Home shows and in which order." },
+  { id: "sidebar", label: "Sidebar", symbol: "sidebar", group: "personal", description: "Which places the sidebar shows and in which order." },
+  { id: "playback", label: "Playback", symbol: "play", group: "personal", description: "How titles start, continue, sound and finish in this browser." },
+  { id: "subtitles", label: "Subtitles & Intros", symbol: "captions", group: "personal", description: "Subtitle languages and look, skipping intros, and for the owner the server's subtitles and intro detection." },
+  { id: "profile", label: "Profile", symbol: "people", group: "personal", description: "Your name, picture and PIN, and switching profiles." },
+  { id: "updates", label: "Updates", symbol: "refresh", group: "personal", description: "Which version this browser app runs." },
+  { id: "about", label: "About", symbol: "info", group: "personal", description: "Version, the tour, source code and legal notes." },
+  { id: "server", label: "Server", symbol: "tv", group: "server", adminOnly: true, description: "The server's state, name, limits and restart." },
+  { id: "library", label: "Storage Locations", symbol: "folder", group: "server", adminOnly: true, description: "The folders on the server that Tarven reads your movies and shows from." },
+  { id: "maintenance", label: "Library Maintenance", symbol: "library", group: "server", adminOnly: true, description: "Scans, movie and TV info, matches, previews, the file watch and drives." },
+  { id: "backups", label: "Backups", symbol: "clock", group: "server", adminOnly: true, ownerOnly: true, description: "Automatic and encrypted backups of the server's data, and restoring them." },
+  { id: "move", label: "Move to a New Server", symbol: "arrow", group: "server", adminOnly: true, ownerOnly: true, description: "Takes this server with everything in it to another computer." },
+  { id: "network", label: "Network & Remote Access", symbol: "airplay", group: "server", adminOnly: true, ownerOnly: true, description: "Where the server can be reached at home and from outside." },
+  { id: "power", label: "Power", symbol: "power", group: "server", adminOnly: true, ownerOnly: true, needsPower: true, description: "Sleep, turning off and waking the server." },
+  { id: "profiles", label: "Profiles and Devices", symbol: "lock", group: "server", adminOnly: true, description: "Who watches, what they may see, and the devices signed in." },
+  { id: "security", label: "Security", symbol: "lock", group: "server", adminOnly: true, ownerOnly: true, needsSecurity: true, description: "New sign-ins, blocked devices and the security log." },
+  { id: "server-updates", label: "Server Updates", symbol: "arrow", group: "server", adminOnly: true, description: "Which version the server runs and updating it." },
+  { id: "performance", label: "Performance", symbol: "chart", group: "server", adminOnly: true, description: "How quickly the server answers, and its slowest requests and queries." },
+  { id: "diagnostics", label: "Diagnostics", symbol: "warning", group: "server", adminOnly: true, description: "What the server runs on, a report for troubleshooting, and resetting the library." },
 ];
+
+/** Pages from before (old links, bookmarks) and where they are now. */
+const MOVED_PAGES = { account: "profile", metadata: "maintenance", advanced: "diagnostics" };
 
 /**
  * @param {object} app  what settings needs from the app: api, state, navigate, toast, handleError,
@@ -78,15 +94,15 @@ export function createSettings(app) {
   async function settingsScreen(route) {
     closeUpdates();
     let page = route.page ?? "general";
-    if (page === "account") page = "profiles";
+    page = MOVED_PAGES[page] ?? page;
+    if (!CATEGORIES.some((category) => category.id === page)) page = "general";
     const owner = state.profile?.role === "owner";
-    if (["library", "metadata", "server", "power", "advanced"].includes(page) && !canManage()) {
-      page = "general";
-    }
-    if (page === "power" && !owner) page = "server";
+    const chosen = CATEGORIES.find((category) => category.id === page);
+    if ((chosen.adminOnly && !canManage()) || (chosen.ownerOnly && !owner)) page = "general";
 
     let sections = null;
-    const needsManagement = canManage() && (["library", "metadata", "server", "advanced", "updates", "profiles"].includes(page) || searchQuery !== "");
+    const serverPage = CATEGORIES.find((category) => category.id === page)?.group === "server";
+    const needsManagement = canManage() && ((serverPage && page !== "power") || page === "subtitles" || searchQuery !== "");
     if (needsManagement) {
       try {
         sections = await loadManagementSections(api, state.profile, { signal: serverRead.signal });
@@ -120,7 +136,7 @@ export function createSettings(app) {
     }
     if (page === "power" && !powerAvailable) page = "general";
     const availableCategories = CATEGORIES.filter((c) => (!c.adminOnly || canManage()) && (!c.ownerOnly || owner)
-      && (!c.needsPower || powerAvailable));
+      && (!c.needsPower || powerAvailable) && (!c.needsSecurity || supportsSecurity(state.server)));
 
     const refresh = () => app.navigate(state.route, { replace: true, quiet: true });
 
@@ -174,7 +190,8 @@ export function createSettings(app) {
         })()));
 
     const nav = h("nav", { class: "settings-tabs", "aria-label": "Settings" },
-      availableCategories.map(({ id, label, symbol }) =>
+      availableCategories.flatMap(({ id, label, symbol, group }, index, list) => [
+        group === "server" && list[index - 1]?.group !== "server" ? h("div", { class: "settings-tab-group", role: "presentation" }, "Server") : null,
         h("a", {
           class: `settings-tab ${page === id ? "selected" : ""}`,
           href: id === "general" ? "/settings" : `/settings/${id}`,
@@ -182,11 +199,12 @@ export function createSettings(app) {
           "aria-current": page === id ? "page" : null,
           // Choosing a category ends a search (audit S13).
           onclick: () => { searchQuery = ""; searchIndex = null; },
-        }, icon(symbol, { size: 17 }), label)));
+        }, icon(symbol, { size: 17 }), label)]));
 
     const contentContainer = h("div", { class: "settings-content" });
     const heading = h("h1", { class: "settings-heading" });
-    const pageLabel = availableCategories.find((category) => category.id === page)?.label ?? "General";
+    const pageCategory = availableCategories.find((category) => category.id === page) ?? CATEGORIES[0];
+    const pageLabel = pageCategory.label;
 
     function renderContent() {
       clear(contentContainer);
@@ -196,7 +214,7 @@ export function createSettings(app) {
         contentContainer.append(searchResultsPage(sections, refresh));
       } else {
         heading.textContent = pageLabel;
-        contentContainer.append(categoryPage(page, sections, refresh));
+        contentContainer.append(h("p", { class: "muted settings-page-intro" }, pageCategory.description), categoryPage(page, sections, refresh));
       }
     }
 
@@ -251,8 +269,8 @@ export function createSettings(app) {
           h("td", {}, Number(endpoint.queriesPerRequest ?? 0).toFixed(1))))))
       : h("p", { class: "muted small" }, "Nothing measured yet.");
     const queries = summary.allQueries.length
-      ? h("details", { class: "performance-queries" },
-        h("summary", {}, `Slow Database Queries (${summary.allQueries.length}, over ${performance.slowQueryMilliseconds} ms)`),
+      ? h("div", { class: "performance-queries settings-group" },
+        h("h3", { class: "settings-subheading" }, `Slow Database Queries (${summary.allQueries.length}, over ${performance.slowQueryMilliseconds} ms)`),
         ...summary.allQueries.slice(0, 50).map((query) => h("div", { class: "settings-card small" },
           h("div", { class: "settings-card-main" },
             h("div", {}, `${performanceDuration(query.milliseconds)} · ${query.kind}${query.warmUp ? " · while starting" : ""}`),
@@ -343,20 +361,54 @@ export function createSettings(app) {
 
   // MARK: Pages
 
-  function categoryPage(page, sections, refresh) {
+  /** The sections of one page, built from the same parts as search. */
+  function pageSections(page, sections, refresh) {
+    const manage = canManage() && sections;
+    const server = manage ? serverSections(sections, refresh) : [];
+    const pick = (list, ...titles) => list.filter((element) => titles.includes(element._searchMeta?.title ?? element.dataset?.part));
     switch (page) {
-      case "general": return generalPage(refresh);
-      case "playback": return playbackPage(refresh);
-      case "library": return libraryPage(sections, refresh);
-      case "metadata": return metadataPage(sections, refresh);
-      case "profiles": return profilesPage(sections, refresh);
-      case "server": return serverPage(sections, refresh);
-      case "power": return h("div", { class: "settings-stack" }, ...powerSections(sections, refresh));
-      case "updates": return updatesPage(sections, refresh);
-      case "advanced": return advancedPage(sections, refresh);
-      case "about": return h("div", { class: "settings-stack" }, ...aboutSections());
-      default: return generalPage(refresh);
+      case "general": return pick(generalSections(refresh), "Start Screen & Layout", "Tarven in This Browser");
+      case "home": return pick(generalSections(refresh), "Home");
+      case "sidebar": return pick(generalSections(refresh), "Sidebar");
+      case "playback": return pick(playbackSections(refresh), "Playback Behavior", "Cinema Mode", "Controls & Comfort");
+      case "subtitles": return [...pick(playbackSections(refresh), "Audio & Subtitles", "Skipping Intros & Credits"),
+        ...(manage ? pick(metadataSections(sections, refresh), "Subtitles") : []),
+        ...pick(server, "Where AI Runs", "Speech Recognition", "Translation", "Intros and Credits")];
+      case "profile": return pick(profilesSections(sections, refresh), "Current Profile", "Name and Picture");
+      case "updates": return pick(updatesSections(sections, refresh), "Server Version");
+      case "about": return aboutSections();
+      case "server": return pick(server, "Your Server", "Problems", "Server Health", "Sign-In & Streaming", "Video Conversion", "Live Conversion", "Restart");
+      case "library": return manage ? pick(librarySections(sections, refresh), "Storage Locations") : [];
+      case "maintenance": return manage ? [...pick(librarySections(sections, refresh), "Library Maintenance"), ...pick(server, "Automatic Library Maintenance"),
+        ...pick(metadataSections(sections, refresh), "Movie & TV Info", "Review Matches", "Artwork & Search"), ...pick(server, "Scrub Previews", "File Watch")] : [];
+      case "backups": return pick(server, "Backups", "Backup Schedule");
+      case "move": return pick(server, "Move to a New Server");
+      case "network": return networkSections();
+      case "power": return powerSections(sections, refresh);
+      case "profiles": return pick(profilesSections(sections, refresh), "Add a Device", "Signed-In Devices", "User Accounts");
+      case "security": return pick(profilesSections(sections, refresh), "Security");
+      case "server-updates": return updatesSections(sections, refresh).filter((element) => element._searchMeta?.title !== "Server Version");
+      case "performance": return pick(server, "Performance");
+      case "diagnostics": return [...pick(server, "Diagnostics", "Event Log"), ...(manage ? advancedSections(sections, refresh) : [])];
+      default: return pick(generalSections(refresh), "Start Screen & Layout", "Tarven in This Browser");
     }
+  }
+
+  function categoryPage(page, sections, refresh) {
+    const list = pageSections(page, sections, refresh);
+    return h("div", { class: "settings-stack" }, ...(list.length ? list
+      : [h("p", { class: "muted" }, "Nothing to set here on this server yet.")]));
+  }
+
+  /** "Network & Remote Access": where the server answers, and how to reach it from outside. */
+  function networkSections() {
+    return [
+      section("This Server's Address", "airplay", "The address this browser uses. Other devices at home find the server by itself.",
+        row("Address", value(globalThis.location?.origin ?? "")),
+        row("Name in the Network", value("tarven.local"), "The Linux package announces this name at home; apps also find the server without it.")),
+      section("From Outside Your Home", "lock", "Tarven is never opened to the internet. To watch away from home, connect your devices with Tailscale, a private network for your own devices.",
+        h("p", { class: "small" }, h("a", { class: "link-button", href: "https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/REMOTE_ACCESS.md", target: "_blank", rel: "noopener" }, "Read the Remote Access Guide"))),
+    ];
   }
 
   function searchResultsPage(sections, refresh) {
@@ -379,18 +431,17 @@ export function createSettings(app) {
   /** Every section a search looks through, built once per search. */
   function searchableSections(sections, refresh) {
     const owner = state.profile?.role === "owner";
-    return [
-      ...generalSections(refresh),
-      ...playbackSections(refresh),
-      ...(canManage() && sections ? librarySections(sections, refresh) : []),
-      ...(canManage() && sections ? metadataSections(sections, refresh) : []),
-      ...profilesSections(sections, refresh),
-      ...(canManage() && sections ? serverSections(sections, refresh) : []),
-      ...(canManage() && sections ? powerSections(sections, refresh) : []),
-      ...updatesSections(sections, refresh),
-      ...(canManage() && sections ? advancedSections(sections, refresh) : []),
-      ...aboutSections(),
-    ];
+    const seen = new Set();
+    // Every page's sections once, from the same builders the pages use, so no setting is missing.
+    return CATEGORIES.filter((category) => (!category.adminOnly || canManage()) && (!category.ownerOnly || owner)
+      && (category.id !== "power" || (canManage() && sections?.power)))
+      .flatMap((category) => pageSections(category.id, sections, refresh))
+      .filter((element) => {
+        const key = element._searchMeta?.title ?? element.textContent?.slice(0, 40);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   }
 
   // MARK: General Sections
@@ -444,11 +495,15 @@ export function createSettings(app) {
             h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} earlier`, disabled: index === 0, onclick: () => saveG({ sectionOrder: moveSection(order, name, -1) }) }, icon("arrowUp", { size: 15 })),
             h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} later`, disabled: index === order.length - 1, onclick: () => saveG({ sectionOrder: moveSection(order, name, 1) }) }, icon("arrowDown", { size: 15 })),
             key ? toggle(general[key], (on) => saveG({ [key]: on }), `Show ${label}`) : null));
-        })),
+        }),
+        ...EXTRA_PLACES.map(([id, label]) => row(label, toggle(!general.hiddenPlaces.includes(id),
+          (on) => saveG({ hiddenPlaces: on ? general.hiddenPlaces.filter((other) => other !== id) : [...general.hiddenPlaces, id] }), `Show ${label}`))),
+        state.server?.capabilities?.includes(PROFILE_PREFERENCES_FEATURE)
+          ? h("p", { class: "muted small" }, "Sidebar and Home choices follow your profile to every app.") : null),
 
       section("Tarven in This Browser", "gear", "The browser app comes from your Tarven Server; its version is under About.",
         row("Server", value(server.name ?? "Tarven")),
-        row("Address", value(location.origin)),
+        row("Address", value(globalThis.location?.origin ?? "")),
         row("Keep Profile Open", toggle(general.keepProfileOpen, (on) => saveG({ keepProfileOpen: on }), "Keep Profile Open"),
           "Off: closing this tab or the browser locks the profile, and its PIN is asked again. On: the profile stays open in this browser until you switch or sign out.")),
     ];
@@ -498,12 +553,6 @@ export function createSettings(app) {
           [5, "5 seconds"], [10, "10 seconds"], [15, "15 seconds"], [20, "20 seconds"], [30, "30 seconds"],
         ], preferences.upNextCountdownSeconds, (sec) => save({ upNextCountdownSeconds: Number(sec) }), "Up Next Countdown"),
           "How long before the end the next episode is offered."),
-        state.server?.capabilities?.includes("media-segments-v2") ? row("Intros", select(INTRO_SKIPPING_CHOICES, preferences.introSkipping,
-          (choice) => save({ introSkipping: choice }), "Intros"),
-          "Your server finds where an episode’s intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.") : null,
-        state.server?.capabilities?.includes("media-segments-v2") ? row("Offer Next Episode When Credits Begin",
-          toggle(preferences.upNextAtCredits, (on) => save({ upNextAtCredits: on }), "Offer Next Episode When Credits Begin"),
-          "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.") : null,
         state.server?.capabilities?.includes("suggestions-v1") ? row("Play Suggestions Automatically",
           toggle(preferences.playSuggestionsAutomatically, (on) => save({ playSuggestionsAutomatically: on }), "Play Suggestions Automatically"),
           "When a movie or a series’ last episode reaches its credits, your server suggests what to watch next, with Watch Now, Watch Credits and Done. Turned on, the suggestion starts by itself when the title ends; otherwise an end screen shows it with two more.") : null,
@@ -524,6 +573,14 @@ export function createSettings(app) {
           select(hours, preferences.nightSoundFrom, (hour) => save({ nightSoundFrom: Number(hour) }), "Night Sound From"),
           h("span", { class: "settings-value narrow" }, "until"),
           select(hours, preferences.nightSoundUntil, (hour) => save({ nightSoundUntil: Number(hour) }), "Night Sound Until"))) : null),
+
+      state.server?.capabilities?.includes("media-segments-v2") ? section("Skipping Intros & Credits", "play", "What happens when an episode's intro or credits begin.",
+        state.server?.capabilities?.includes("media-segments-v2") ? row("Intros", select(INTRO_SKIPPING_CHOICES, preferences.introSkipping,
+          (choice) => save({ introSkipping: choice }), "Intros"),
+          "Your server finds where an episode’s intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.") : null,
+        state.server?.capabilities?.includes("media-segments-v2") ? row("Offer Next Episode When Credits Begin",
+          toggle(preferences.upNextAtCredits, (on) => save({ upNextAtCredits: on }), "Offer Next Episode When Credits Begin"),
+          "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.") : null) : null,
 
       section("Cinema Mode", "play", "A night at the cinema: before a film that starts from the beginning comes a made-up ad, trailers of films you haven’t watched, and the curtain.",
         row("Cinema Mode", toggle(preferences.cinemaMode, (on) => save({ cinemaMode: on }), "Cinema Mode"),
@@ -769,7 +826,7 @@ export function createSettings(app) {
           row("Free Disk Space", value(status.freeDiskBytes != null ? bytes(status.freeDiskBytes) : "—")),
         ] : row("Version", value(state.server?.version))),
 
-      issues?.length ? h("div", { class: "error-banner", role: "status" }, icon("warning", { size: 16 }), h("span", {}, issues.map((issue) => `${capitalize(issue.section)}: ${issue.message}`).join(" ")),
+      issues?.length ? h("div", { class: "error-banner", role: "status", dataset: { part: "Problems" } }, icon("warning", { size: 16 }), h("span", {}, issues.map((issue) => `${capitalize(issue.section)}: ${issue.message}`).join(" ")),
         h("button", { type: "button", class: "secondary-button small", onclick: () => refresh() }, "Try Again")) : null,
 
       health ? section("Server Health", "library", "Storage, background work and recent problems. How long it runs is under Your Server.",
@@ -836,15 +893,20 @@ export function createSettings(app) {
         sections?.capabilities && !sections.capabilities.nativeHostOperations && !sections.capabilities.linuxPackage
           ? h("p", { class: "muted small" }, "Restoring swaps the server’s data, which a server hosted by Tarven for Mac or installed from the Linux package can do. Encrypted backups from here can be restored there.") : null) : null,
 
-      permissions.owner && sections?.policy?.stored ? serverPolicySection(sections.policy.stored, refresh) : null,
+      ...(permissions.owner && sections?.policy?.stored ? [
+        serverPolicySection(sections.policy.stored, refresh, "Sign-In & Streaming", "lock", "How long sign-ins last and how many streams may run at once.", ["limits"]),
+        serverPolicySection(sections.policy.stored, refresh, "Automatic Library Maintenance", "library", "Noticing new and removed files by itself, and when the server tidies the library. Hours use the server's local time.", ["maintenance"]),
+        serverPolicySection(sections.policy.stored, refresh, "Backup Schedule", "clock", "Whether the server backs up its database by itself, when, and how many backups it keeps.", ["backups"]),
+        serverPolicySection(sections.policy.stored, refresh, "Event Log", "warning", "How long the server keeps its record of recent events for troubleshooting.", ["events"]),
+      ] : []),
 
       permissions.owner && typeof api.serverMove === "function" ? section("Move to a New Server", "arrow", "Takes this server to another computer, as on the Mac. Asks for the Server Password.",
         move.moveSection(refresh)) : null,
 
-      permissions.owner ? section("Maintenance", "gear", "Restart the server or save a report of recent events for troubleshooting. The report holds no passwords, tokens or media paths.",
-        h("div", { class: "button-row" },
-          openButton("Restart Server…", () => admin.restart(refresh)),
-          openButton("Download Diagnostics", () => admin.downloadDiagnostics()))) : null,
+      permissions.owner ? section("Restart", "refresh", "Starts the server again. Whatever plays stops for a moment and continues.",
+        h("div", { class: "button-row" }, openButton("Restart Server…", () => admin.restart(refresh)))) : null,
+      permissions.owner ? section("Diagnostics", "warning", "Saves a report of recent events for troubleshooting. It holds no passwords, tokens or media paths.",
+        h("div", { class: "button-row" }, openButton("Download Diagnostics", () => admin.downloadDiagnostics()))) : null,
     ].filter(Boolean);
   }
 
@@ -852,7 +914,7 @@ export function createSettings(app) {
    * The Mac app's Sign-In & Streaming Limits, Library Maintenance, Backup and Diagnostics
    * settings, in one place with one Save.
    */
-  function serverPolicySection(stored, refresh) {
+  function serverPolicySection(stored, refresh, title, symbol, description, groups) {
     const changes = {};
     const message = h("p", { class: "muted small", role: "status" });
     const save = h("button", { class: "primary-button", disabled: true }, "Save Server Settings");
@@ -876,15 +938,14 @@ export function createSettings(app) {
       if (problem) throw new Error(problem);
       await api.saveServerSettings(draft);
     }, "Server settings saved.", refresh));
-    return section("Server Settings", "gear", "Sign-in, streaming, library maintenance, backups and diagnostics. Maintenance hours use the server's local time.",
-      h("h3", { class: "settings-subheading" }, "Sign-In & Streaming Limits"), ...group("limits"),
-      h("p", { class: "muted small" }, "Existing sessions keep their expiry. Removing a device stops its streams at once."),
-      h("h3", { class: "settings-subheading" }, "Library Maintenance"),
-      flag("monitoringEnabled", "Notice New and Removed Files Automatically"), ...group("maintenance"),
-      h("h3", { class: "settings-subheading" }, "Backups"),
-      flag("automaticBackupsEnabled", "Automatic Backups"), ...group("backups"),
-      h("h3", { class: "settings-subheading" }, "Diagnostics"), ...group("events"),
-      message, h("div", { class: "button-row" }, save));
+    // Each page shows its own part of the server's settings; Save keeps the others as they are.
+    const parts = {
+      limits: [...group("limits"), h("p", { class: "muted small" }, "Existing sessions keep their expiry. Removing a device stops its streams at once.")],
+      maintenance: [flag("monitoringEnabled", "Notice New and Removed Files Automatically", "The server notices added and removed files by itself instead of only at a scan."), ...group("maintenance")],
+      backups: [flag("automaticBackupsEnabled", "Automatic Backups", "The server backs up its database by itself on the schedule below."), ...group("backups")],
+      events: group("events"),
+    };
+    return section(title, symbol, description, ...groups.flatMap((name) => parts[name]), message, h("div", { class: "button-row" }, save));
   }
 
   function videoConversionSection(summary, hint) {

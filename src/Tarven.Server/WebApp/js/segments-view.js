@@ -306,7 +306,7 @@ export function serverSegmentsSection({ api, section, row, toggle }) {
   let settings = null;
   const enabled = toggle(false, (on) => change({ enabled: on }), "Find Intros and Credits");
   const pictures = toggle(true, (on) => change({ enabled: settings?.enabled ?? true, usePictures: on }), "Look at Pictures Too");
-  const details = h("details", {}, h("summary", {}, "Series"), series);
+  const details = h("div", { class: "settings-group" }, h("h3", { class: "settings-subheading" }, "Series"), series);
   const reanalyzeMovies = reanalyzeMoviesButton();
   const element = section("Intros and Credits", "play",
     "The server finds where episodes’ intros and credits are, in the background and only while nobody watches. Only the times are stored.",

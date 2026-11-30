@@ -273,6 +273,18 @@ struct IOSDeviceAuthorizationPreview: Codable, Equatable, Sendable {
 struct IOSServerFolder: Codable, Hashable, Sendable {
   let name: String
   let path: String
+  /// With "folder-browser-v1": whether the server may read it and about how many videos are
+  /// directly inside (counted up to 100).
+  var readable: Bool? = nil
+  var videos: Int? = nil
+
+  /// "12 videos", "100+ videos", "Not readable", or nothing.
+  var countText: String {
+    if readable == false { return "Not readable" }
+    guard let videos, videos > 0 else { return "" }
+    if videos > 100 { return "100+ videos" }
+    return videos == 1 ? "1 video" : "\(videos) videos"
+  }
 }
 
 struct IOSServerFolderListing: Codable, Equatable, Sendable {

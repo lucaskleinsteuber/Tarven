@@ -219,8 +219,20 @@ public sealed class MetadataEditorSheet : UserControl
     private EditorArtwork? backdrop;
     private string? relativeSource;
     /// <summary>Only the first people get their fields at once; long casts made the editor slow to open.</summary>
-    private const int CreditsShownFirst = 10;
-    private bool showAllCredits;
+    /// <summary>Cast and Crew shows 50 people at a time, found by name or role (owner, 30.11.2026).</summary>
+    internal const int CreditPage = 50;
+    private int creditsShown = CreditPage;
+    private string creditQuery = "";
+
+    /// <summary>The positions of the people a search finds by name, character or job.</summary>
+    internal static List<int> MatchingCredits(IReadOnlyList<EditorCredit> list, string query)
+    {
+        var words = query.Trim();
+        return [.. list.Select((credit, index) => (credit, index))
+            .Where(entry => words.Length == 0 || new[] { entry.credit.Name, entry.credit.Character, entry.credit.Job, entry.credit.Department }
+                .Any(value => value?.Contains(words, StringComparison.OrdinalIgnoreCase) == true))
+            .Select(entry => entry.index)];
+    }
     private readonly TextBox title = new() { PlaceholderText = "Title" };
     private readonly TextBox year = new() { PlaceholderText = "Year", Width = 100 };
     private readonly TextBox overview = new() { PlaceholderText = "Overview", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 130, VerticalContentAlignment = VerticalAlignment.Top };
@@ -448,10 +460,58 @@ public sealed class MetadataEditorSheet : UserControl
 
     private StackPanel CastAndCrew()
     {
-        var panel = Group("Cast and Crew", "IconPerson", Note("Changes apply to this title only."));
+        var panel = Group("Cast and Crew", "IconPerson", Note("Changes apply to this title only. The title's page shows the first 50 actors."));
         if (credits.Count == 0) panel.Children.Add(Note("No cast or crew. Add a person to begin."));
-        var shown = showAllCredits ? credits.Count : Math.Min(credits.Count, CreditsShownFirst);
-        for (var index = 0; index < shown; index++)
+        var rows = new StackPanel { Spacing = 8 };
+        var count = Note("");
+        var more = Button("Show More", () => Task.CompletedTask);
+        more.Click += (_, _) =>
+        {
+            creditsShown += CreditPage;
+            Fill();
+        };
+        if (credits.Count > CreditPage)
+        {
+            var search = new TextBox { Text = creditQuery, PlaceholderText = "Find by Name or Role", Width = 280, HorizontalAlignment = HorizontalAlignment.Left };
+            AutomationProperties.SetName(search, "Find in Cast and Crew");
+            search.TextChanged += (_, _) =>
+            {
+                creditQuery = search.Text ?? "";
+                creditsShown = CreditPage;
+                Fill();
+            };
+            panel.Children.Add(search);
+        }
+        panel.Children.Add(count);
+        panel.Children.Add(rows);
+        panel.Children.Add(more);
+        Fill();
+        panel.Children.Add(Buttons(Button("Add Person", () =>
+        {
+            credits.Add(new EditorCredit(Guid.NewGuid(), "", "Acting", null, null, null));
+            creditQuery = "";
+            creditsShown = Math.Max(creditsShown, credits.Count);
+            Build();
+            return Task.CompletedTask;
+        }), Automatic("credits")));
+        return panel;
+
+        void Fill()
+        {
+            rows.Children.Clear();
+            var found = MatchingCredits(credits, creditQuery);
+            var filtering = creditQuery.Trim().Length > 0;
+            more.IsVisible = found.Count > creditsShown;
+            count.Text = credits.Count > CreditPage || filtering
+                ? $"{Math.Min(creditsShown, found.Count)} of {found.Count}{(filtering ? $" found among {credits.Count}" : "")} people" : "";
+            count.IsVisible = count.Text.Length > 0;
+            if (filtering && found.Count == 0) rows.Children.Add(Note("Nobody matches this search."));
+            foreach (var index in found.Take(creditsShown)) rows.Children.Add(CreditRow(index, filtering));
+        }
+    }
+
+    private Border CreditRow(int index, bool filtering)
+    {
         {
             var position = index;
             var credit = credits[index];
@@ -472,8 +532,8 @@ public sealed class MetadataEditorSheet : UserControl
             job.TextChanged += (_, _) => Update();
             character.TextChanged += (_, _) => Update();
             department.SelectionChanged += (_, _) => Update();
-            var up = IconButton("IconChevronUp", index > 0);
-            var down = IconButton("IconChevronDown", index < credits.Count - 1);
+            var up = IconButton("IconChevronUp", !filtering && index > 0);
+            var down = IconButton("IconChevronDown", !filtering && index < credits.Count - 1);
             var remove = IconButton("IconWindowClose", true);
             AutomationProperties.SetName(up, $"Move {credit.Name} Up");
             AutomationProperties.SetName(down, $"Move {credit.Name} Down");
@@ -489,7 +549,7 @@ public sealed class MetadataEditorSheet : UserControl
                     Build();
                 }
             });
-            panel.Children.Add(new Border
+            return new Border
             {
                 Classes = { "nestedCard" },
                 Padding = new Thickness(12),
@@ -509,26 +569,8 @@ public sealed class MetadataEditorSheet : UserControl
                         },
                     },
                 },
-            });
+            };
         }
-        if (shown < credits.Count)
-        {
-            var hidden = credits.Count - shown;
-            panel.Children.Add(Button(hidden == 1 ? "Show 1 More Person" : $"Show {hidden} More People", () =>
-            {
-                showAllCredits = true;
-                Build();
-                return Task.CompletedTask;
-            }));
-        }
-        panel.Children.Add(Buttons(Button("Add Person", () =>
-        {
-            credits.Add(new EditorCredit(Guid.NewGuid(), "", "Acting", null, null, null));
-            showAllCredits = true;
-            Build();
-            return Task.CompletedTask;
-        }), Automatic("credits")));
-        return panel;
     }
 
     private static Button IconButton(string icon, bool enabled) => new()

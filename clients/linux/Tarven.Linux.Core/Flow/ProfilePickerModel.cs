@@ -57,6 +57,18 @@ public sealed class ProfilePickerModel : ObservableObject
 
     public bool IsEnteringPin => Selected is not null;
 
+    private bool opensStartingProfile;
+
+    /// <summary>
+    /// True while Tarven opens the chosen (or only) profile by itself: the profile choice stays
+    /// hidden, so it never flashes before the PIN or the library (owner, 30.11.2026).
+    /// </summary>
+    public bool OpensStartingProfile
+    {
+        get => opensStartingProfile;
+        private set => SetProperty(ref opensStartingProfile, value);
+    }
+
     public string Pin
     {
         get => pin;
@@ -86,16 +98,19 @@ public sealed class ProfilePickerModel : ObservableObject
             var response = await session.Api.ProfilesAsync(server, CancellationToken.None);
             await session.RememberWakeOnLanAsync(response.WakeOnLanAddresses, response.Hosting, response.PowerSavingEnabled);
             NeedsSetup = response.ManagementSetupRequired;
+            // The profile that opens by itself is decided before the list is shown.
+            var starting = !NeedsSetup && !session.StartingProfileOffered && Selected is null
+                ? DefaultProfile.Starting(response.Profiles.ToList(), DefaultProfile.Chosen(session.Preferences.Store))
+                : null;
+            if (!NeedsSetup && Selected is null) session.StartingProfileOffered = true;
+            if (starting is not null) OpensStartingProfile = true;
             Profiles.Clear();
             foreach (var profile in response.Profiles) Profiles.Add(profile);
-            if (!NeedsSetup && !session.StartingProfileOffered && Selected is null)
+            if (starting is not null)
             {
-                session.StartingProfileOffered = true;
-                if (DefaultProfile.Starting(Profiles, DefaultProfile.Chosen(session.Preferences.Store)) is { } starting)
-                {
-                    IsLoading = false;
-                    await ChooseAsync(starting);
-                }
+                IsLoading = false;
+                try { await ChooseAsync(starting); }
+                finally { OpensStartingProfile = false; }
             }
         }
         catch (TarvenApiException failure)

@@ -12,7 +12,7 @@ import { supportsSecurity } from "./security.js";
 import { createSecurityAlerts } from "./security-view.js";
 import { describeWishError, formatWishNotification, supportsWishes, wishBadgeCount, wishPosterUrl } from "./wishes.js";
 import { openWrapped, readyMonth, readyMonths, wrappedYears, monthIsNew, MONTHS } from "./wrapped.js";
-import { Player, loadPreferences, savePreferences, seekGlyph } from "./player.js";
+import { Player, loadPreferences, savePreferences } from "./player.js";
 import { clockTime, closedLabel } from "./screen-time.js";
 import { LIVE_FEATURE } from "./live-logic.js";
 import { ADAPTIVE_FEATURE } from "./hls-logic.js";
@@ -20,9 +20,10 @@ import { createSettings } from "./settings.js";
 import { createSetupMove, movedNotice } from "./server-move-view.js";
 import { movedDestination } from "./server-move.js";
 import { adScene, cinemaActs, cinemaWanted, comingUp, curtain, nextAd, AD_SECONDS, CURTAIN_EARLIEST, CURTAIN_LONGEST_WAIT, CURTAIN_OPENING, LAST_AD_KEY, TRAILER_LONGEST_SECONDS, TRAILER_START_SECONDS } from "./cinema.js";
-import { applyAppearance, loadGeneral, motionAllowed, sidebarShows, startPath, visibleTitles } from "./preferences.js";
+import { applyAppearance, loadGeneral, motionAllowed, onGeneralSaved, saveGeneral, sidebarShows, startPath, visibleTitles } from "./preferences.js";
 import { confirmSheet, openSheet } from "./sheet.js";
 import { createDeviceRequests } from "./device-requests.js";
+import { openGuide } from "./guide.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -30,8 +31,7 @@ const SVG = "http://www.w3.org/2000/svg";
 // changes on the server, and every change the server reports, forgets them.
 const reads = logic.createReadCache();
 const prefetches = logic.createPrefetcher();
-const api = createApi(undefined, { onChange: (path) => {
-  if (path.endsWith("/player/heartbeat")) return;
+const api = createApi(undefined, { onChange: () => {
   reads.clear();
   prefetches.forget();
 }, onMoved: (error) => showServerMoved(movedDestination(error)),
@@ -155,7 +155,6 @@ function showServerOff() {
   catalog.close();
   settings.closeEditors();
   stopSync();
-  closeMiniRemote();
   const name = state.server?.name ? `“${state.server.name}”` : "The server";
   // A server inside Tarven on a desktop or laptop is started there, not woken over the network.
   const computer = logic.appHostName(logic.rememberedHosting());
@@ -195,7 +194,7 @@ function showServerOff() {
 // Settings needs these app functions; they are declarations, so they exist already.
 const deviceRequests = createDeviceRequests({ api, app: { state, toast } });
 const settings = createSettings({ api, state, navigate, toast, handleError, profilePicture, switchProfile, confirmSignOut, closeSettings: () => closeSettings(), deviceRequests,
-  rememberPhoto, updateProfile, pictureAddress, startTour: () => { navigate({ name: "home" }); setTimeout(() => startTour(), 400); } });
+  rememberPhoto, updateProfile, pictureAddress, startTour: () => showGuide() });
 
 const catalog = createCatalogView({ api, navigate, artwork: (...args) => artwork(...args), progressBar: (progress) => progressBar(progress), posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
   play: playTitle, canManage: () => logic.managementPermissions(state.profile).administrator, profileId: () => state.profile?.id,
@@ -277,6 +276,13 @@ document.addEventListener("keydown", (event) => {
 
 function screenFrame(...children) {
   return h("div", { class: "screen ambient" }, h("div", { class: "glow one" }), h("div", { class: "glow two" }), h("main", { class: "screen-content" }, children));
+}
+
+/** The profile choice and the PIN on the Mac's and iPhone's colored wash (owner, 30.11.2026). */
+function profileFrame(...children) {
+  const frame = screenFrame(...children);
+  frame.classList.add("wash");
+  return frame;
 }
 
 function render(element) {
@@ -445,7 +451,6 @@ function showServerMoved(destination) {
   catalog.close();
   settings.closeEditors();
   stopSync();
-  closeMiniRemote();
   closePlayer();
   state.profile = null;
   document.title = "Tarven";
@@ -532,7 +537,7 @@ async function showProfiles(note) {
     ? "Choose the owner’s profile to give it a viewing PIN."
     : "Finish setting up profiles in Tarven on your Mac first.";
   clear(root);
-  root.append(screenFrame(h("div", { class: "center-stack wide" },
+  root.append(profileFrame(h("div", { class: "center-stack wide" },
     h("h1", { class: "picker-title" }, "Who’s watching?"),
     list, message,
     h("button", { class: "link-button", onclick: () => confirmSignOut() }, "Sign Out of This Browser"))));
@@ -636,6 +641,9 @@ function showPin(profile, profiles = [profile]) {
   });
   const message = h("p", { class: "error-text", role: "alert" });
   const confirm = h("button", { class: "pin-submit is-empty", type: "submit", "aria-label": "Unlock", disabled: true }, icon("arrow", { size: 18 }));
+  // Large round dots as in the apps; the real field beneath them takes the typing.
+  const dots = h("span", { class: "pin-dots", "aria-hidden": "true" });
+  const showDots = () => dots.replaceChildren(...Array.from({ length: field.value.length }, () => h("i")));
   const shake = () => {
     field.classList.remove("shake");
     void field.offsetWidth;
@@ -643,6 +651,7 @@ function showPin(profile, profiles = [profile]) {
   };
   const failed = (text) => {
     field.value = "";
+    showDots();
     confirm.classList.add("is-empty");
     message.textContent = text;
     shake();
@@ -669,6 +678,7 @@ function showPin(profile, profiles = [profile]) {
   field.addEventListener("input", () => {
     const digits = field.value.replace(/[^0-9]/g, "").slice(0, 8);
     if (digits !== field.value) field.value = digits;
+    showDots();
     confirm.disabled = digits.length < 4;
     confirm.classList.toggle("is-empty", digits.length === 0);
     message.textContent = "";
@@ -682,9 +692,9 @@ function showPin(profile, profiles = [profile]) {
   const form = h("form", { class: "pin-form", onsubmit: (event) => {
     event.preventDefault();
     submit();
-  } }, field, confirm);
+  } }, field, dots, confirm);
   clear(root);
-  root.append(screenFrame(h("div", { class: "center-stack pin-layout" },
+  root.append(profileFrame(h("div", { class: "center-stack pin-layout" },
     h("button", { class: "profile-back", type: "button", onclick: () => showProfiles(), "aria-label": `${profile.name}, back to profiles` },
       profilePicture(profile, "large"), h("span", { class: "profile-name pin-name" }, profile.name)),
     h("p", { class: "muted pin-prompt" }, "Enter your PIN"),
@@ -780,8 +790,44 @@ async function enterProfile(user) {
   void refreshWishSummary();
   void adoptHouseholdLanguages();
   startSync();
+  // The profile's sidebar and Home choices arrive with the first page when they come quickly.
+  await Promise.race([adoptProfilePreferences(user), new Promise((resolve) => setTimeout(resolve, 600))]);
+  if (state.profile?.id !== user.id) return;
   renderRoute();
 }
+
+/** Sidebar and Home choices made in any app follow the profile here ("profile-preferences-v1"). */
+let profilePreferences = null;
+async function adoptProfilePreferences(user) {
+  profilePreferences = null;
+  if (!state.server?.capabilities?.includes(logic.PROFILE_PREFERENCES_FEATURE)) return;
+  try {
+    const response = await api.profilePreferences();
+    if (state.profile?.id !== user.id) return;
+    profilePreferences = response?.preferences ?? {};
+    const before = loadGeneral();
+    const after = logic.generalFromProfile(before, profilePreferences);
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    saveGeneral(after, { fromProfile: true });
+    // Arrived after the first page: the sidebar and Home show them now.
+    if (root.querySelector("#page")) renderRoute({ quiet: true });
+  } catch { /* An older or busy server: this browser's own choices stay. */ }
+}
+
+let profileWrite = Promise.resolve();
+onGeneralSaved((before, after) => {
+  if (!state.profile || !state.server?.capabilities?.includes(logic.PROFILE_PREFERENCES_FEATURE)) return;
+  const change = logic.profilePreferenceChange(before, after, profilePreferences ?? {});
+  if (!Object.keys(change).length) return;
+  const profileId = state.profile.id;
+  // One write after the other, so a quick second change never lands before the first.
+  profileWrite = profileWrite.then(async () => {
+    try {
+      const response = await api.saveProfilePreferences(change);
+      if (state.profile?.id === profileId) profilePreferences = response?.preferences ?? profilePreferences;
+    } catch { /* Kept in this browser; the next change tries again. */ }
+  });
+});
 
 /** A browser with no sound and subtitle choice of its own starts with the household's. */
 async function adoptHouseholdLanguages() {
@@ -833,7 +879,6 @@ async function signOut() {
   scrollMemory.clear();
   settings.closeEditors();
   stopSync();
-  closeMiniRemote();
   closePlayer();
   try {
     await api.signOut();
@@ -851,7 +896,6 @@ async function switchProfile() {
   scrollMemory.clear();
   settings.closeEditors();
   stopSync();
-  closeMiniRemote();
   closePlayer();
   state.wishSummary = null;
   wishes.reset();
@@ -869,7 +913,6 @@ async function sessionEnded() {
   catalog.close();
   settings.closeEditors();
   stopSync();
-  closeMiniRemote();
   closePlayer();
   state.wishSummary = null;
   wishes.reset();
@@ -994,10 +1037,10 @@ function shell(content) {
   const places = [["search", "Search", "/search"], ["home", "Home", "/"], ...general.sectionOrder.map((name) => [name, labels[name], `/${name}`])]
     .filter(([name]) => sidebarShows(name, general));
   // People ("people-v1"): everyone in the library's credits, with search.
-  if (supportsPeople(state.server)) places.push(["people", "People", "/people"]);
-  const hasWishes = supportsWishes(state.server);
+  if (supportsPeople(state.server) && !general.hiddenPlaces.includes("people")) places.push(["people", "People", "/people"]);
+  const hasWishes = supportsWishes(state.server) && !general.hiddenPlaces.includes("wishes");
   if (hasWishes) places.push(["wishes", "Wishes", "/wishes"]);
-  const yours = [["history", "History", "/history"], ["statistics", "Statistics", "/statistics"]];
+  const yours = [["history", "History", "/history"], ["statistics", "Statistics", "/statistics"]].filter(([name]) => !general.hiddenPlaces.includes(name));
   const badgeCount = hasWishes ? wishBadgeCount(state.wishSummary, state.profile) : 0;
   const wishBadge = () => h("span", { class: "nav-badge", "data-wish-badge": true, hidden: badgeCount <= 0 }, badgeCount > 0 ? String(badgeCount) : "");
   const current = state.route.name === "person" || state.route.name === "title" || state.route.name === "collection" ? null : state.route.name;
@@ -1101,7 +1144,7 @@ function shell(content) {
     h("div", { class: "sidebar-head" }, hide),
     h("nav", { class: "sidebar-list", "aria-label": "Library" },
       places.map(item),
-      h("div", { class: "sidebar-heading" }, "Yours"),
+      yours.length ? h("div", { class: "sidebar-heading" }, "Yours") : null,
       yours.map(item)),
     h("div", { class: "sidebar-foot" },
       h("div", { class: "menu-anchor", style: { flex: "1", minWidth: "0", display: "flex" } }, profileButton, menu),
@@ -1158,6 +1201,27 @@ function restoreFocus(mark) {
   const match = candidates.find((element) => element.getAttribute("aria-label") === mark.label
     && element.getAttribute("href") === mark.href && (element.textContent?.trim().slice(0, 80) ?? "") === mark.text);
   match?.focus?.({ preventScroll: true });
+}
+
+/**
+ * Another settings page: the frame and the list of categories stay where they are (and keep
+ * their scroll position); only the sidebar's contents and the page beside it change, so nothing
+ * goes blank in between (owner, 30.11.2026).
+ */
+function swapSettingsPage(content) {
+  const shown = root.querySelector(".settings-layer > .settings");
+  const oldAside = shown?.querySelector(".settings-sidebar");
+  const oldMain = shown?.querySelector(".settings-main");
+  const newAside = content?.querySelector?.(".settings-sidebar");
+  const newMain = content?.querySelector?.(".settings-main");
+  if (!oldAside || !oldMain || !newAside || !newMain) return false;
+  dispatchEvent(new Event("tarven:page"));
+  const top = oldAside.scrollTop;
+  oldAside.replaceChildren(...newAside.childNodes);
+  oldAside.scrollTop = top;
+  oldMain.replaceWith(newMain);
+  state.settingsDirty = false;
+  return true;
 }
 
 /** Puts the page in place: the library pages in the sidebar's shell, Settings as its own layer. */
@@ -1243,7 +1307,7 @@ async function renderRoute({ quiet = false, restoreScroll = false, resetScroll =
   // A page built again quietly keeps open disclosures, an expanded biography and the focus.
   const kept = quiet ? logic.keptUiState(root.querySelector("#page")) : null;
   const focus = quiet ? focusMark() : null;
-  placePage(route, content);
+  if (!(inPlace && swapSettingsPage(content))) placePage(route, content);
   if (quiet || inPlace) root.querySelector(".app-shell")?.classList.add("still");
   if (kept) logic.restoreUiState(root.querySelector("#page"), kept);
   if (focus) restoreFocus(focus);
@@ -1275,7 +1339,7 @@ async function renderRoute({ quiet = false, restoreScroll = false, resetScroll =
     }
   }
   const hasHomeTitles = Boolean(content.querySelector?.(".hero, .poster-card, .continue-card"));
-  if (route.name === "home" && hasHomeTitles && !quiet && logic.tourPending(safeStorage())) setTimeout(() => startTour(), 600);
+  if (route.name === "home" && hasHomeTitles && !quiet && logic.tourPending(safeStorage())) setTimeout(() => showGuide(), 600);
   // The tab's title is set only for the page that is really shown (audit L13).
   const label = { home: "Home", library: "Library", watchlist: "Watchlist", recent: "Recently Added", movies: "Movies", shows: "TV Shows", search: "Search", collections: "Collections", history: "Watch History", statistics: "Statistics", settings: "Settings", wishes: "Wishes", people: "People" }[route.name];
   const named = content.dataset?.pageTitle ?? label;
@@ -1283,6 +1347,19 @@ async function renderRoute({ quiet = false, restoreScroll = false, resetScroll =
 }
 
 // MARK: Tour
+
+/**
+ * The tour: short pages about what Tarven does, each with a way to its settings (owner feedback
+ * 30.11.2026). Offered once on the first sign-in in this browser and from Settings › About.
+ */
+function showGuide() {
+  if (!state.profile) return;
+  logic.markTourSeen(safeStorage());
+  openGuide({
+    owner: logic.managementPermissions(state.profile).owner,
+    openSettings: (page) => navigate({ name: "settings", page: page === "general" ? undefined : page }),
+  });
+}
 
 let tour = null;
 
@@ -1450,16 +1527,17 @@ async function homeScreen() {
       )
       : emptyState("search", empty.title, empty.text);
   }
-  return h("div", { class: "home" }, hero ? heroBanner(hero) : null, h("div", { class: "sections" }, monthIsNew() ? monthlyWrappedLaunch({ compact: true }) : null, sections));
+  return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() ? monthlyWrappedLaunch({ compact: true }) : null, sections));
 }
 
-function heroBanner(item) {
+function heroBanner(item, { suggested = false } = {}) {
   const target = item.kind === "episode" && item.parentId ? item.parentId : item.id;
   const started = logic.progressFraction(item.progress) > 0;
   return h("section", { class: "hero", "data-live": "hero", "data-live-sig": `${item.id};${started}` },
     artwork(item.backdrop ?? item.poster, 1920, "hero-art", ""),
     h("div", { class: "hero-shade" }),
     h("div", { class: "hero-content" },
+      suggested ? h("div", { class: "hero-label" }, "Suggested for You") : null,
       h("div", { class: "eyebrow" }, logic.eyebrow(item)),
       h("h1", { class: "hero-title" }, item.kind === "episode" ? item.parentTitle ?? item.title : item.title),
       item.genres?.length ? h("div", { class: "hero-meta" }, item.genres.slice(0, 3).join(" · ")) : null,
@@ -1630,34 +1708,6 @@ async function titleScreen(id) {
     ? h("button", { class: "primary-button large", onclick: () => playTitle(target, seasons, { intent: plan?.action === "resume" ? "resume" : "play" }) }, icon("play", { size: 17 }), logic.detailPlayLabel(item, plan))
     : h("button", { class: "primary-button large", disabled: true }, icon("play", { size: 17 }), target ? "Unavailable" : "No Episodes");
 
-  const playOnButton = target && target.availability === "available"
-    ? h("button", { class: "secondary-button large play-on-btn", "aria-label": "Play on another device", "aria-haspopup": "menu" }, icon("airplay", { size: 17 }), "Play on…")
-    : null;
-  if (playOnButton) {
-    playOnButton.addEventListener("click", async (event) => {
-      event.stopPropagation();
-      playOnButton.disabled = true;
-      try {
-        const devices = await api.activePlayers();
-        if (!devices || devices.length === 0) {
-          toast("No active Tarven devices found.");
-          return;
-        }
-        const items = devices.map((device) => {
-          return h("button", { class: "menu-item", onclick: () => {
-            closePopupMenu();
-            startRemotePlayback(device, target, plan);
-          }}, icon("airplay", { size: 16 }), device.deviceName);
-        });
-        openMenu(playOnButton, items);
-      } catch (error) {
-        if (!handleError(error)) toast(error.message);
-      } finally {
-        playOnButton.disabled = false;
-      }
-    });
-  }
-
   let isFavorite = item.isFavorite;
   const favoriteButton = h("button", { class: "secondary-button large favorite-button" });
   const showFavorite = () => favoriteButton.replaceChildren(icon(isFavorite ? "starFill" : "star", { size: 17 }), isFavorite ? "Remove from Favorites" : "Add to Favorites");
@@ -1721,7 +1771,7 @@ async function titleScreen(id) {
       metadata.overview ?? item.overview ? h("p", { class: "hero-overview rise", style: { "--rise": 3 } }, metadata.overview ?? item.overview) : null,
       h("div", { class: "button-row rise", style: { "--rise": 4 }, "data-live": `actions:${item.id}`,
         "data-live-sig": JSON.stringify([plan?.action, target?.id, target?.availability, logic.detailPlayLabel(item, plan), item.watchState, isFavorite, isWatchlisted]) },
-      playButton, playOnButton, favoriteButton, watchlistButton,
+      playButton, favoriteButton, watchlistButton,
         logic.isTitleOffline(item, target) ? h("span", { class: "detail-offline-notice" }, icon("warning", { size: 14 }), logic.OFFLINE_FILE_NOTICE) : null,
         item.watchState === "completed" ? h("span", { class: "watched-label" }, icon("checkCircle", { size: 15 }), "Watched") : null),
       h("div", { class: "live-slot", "data-live": `progress:${item.id}`, "data-live-sig": `${target?.id};${logic.liveCardSignature(target)}` }, target ? progressLine(target) : null)),
@@ -2353,163 +2403,6 @@ function aboutSection(detail) {
     fields.length ? h("div", { class: `info-grid ${detail.item.kind === "series" ? "series" : ""}` }, fields.map((field) =>
       h("div", { class: "info-value" }, h("div", { class: "info-title" }, field.title), h("div", {}, field.value)))) : null);
 }
-
-let activeMiniRemote = null;
-
-/** The mini remote ends with the session it belongs to: sign-out, another profile, a refused session or a sleeping server (audit C-L2). */
-function closeMiniRemote() {
-  activeMiniRemote?.close(false);
-}
-
-async function startRemotePlayback(device, target, plan) {
-  try {
-    const position = plan?.action === "resume" ? (target?.progress?.positionMilliseconds ?? 0) / 1000 : 0;
-    await api.sendPlayerCommand(device.deviceId, {
-      action: "play",
-      mediaId: target.id,
-      positionSeconds: position,
-    });
-    showMiniRemote(device, target);
-  } catch (error) {
-    if (!handleError(error)) toast(error.message || "Failed to start playback on remote device.");
-  }
-}
-
-function showMiniRemote(device, target) {
-  if (activeMiniRemote) activeMiniRemote.close();
-
-  let isPlaying = true;
-  let currentPosition = 0;
-  let duration = (target.progress?.durationMilliseconds ? target.progress.durationMilliseconds / 1000 : 0)
-    || (target.runtimeMinutes ? target.runtimeMinutes * 60 : 0);
-  let pollTimer = null;
-
-  const titleEl = h("div", { class: "mini-remote-title" }, target.title);
-  const deviceEl = h("div", { class: "mini-remote-device" }, icon("airplay", { size: 14 }), `Playing on ${device.deviceName}`);
-  const playBtn = h("button", { class: "icon-button mini-remote-btn", "aria-label": "Pause" }, icon("pause", { size: 18 }));
-  const skipBackBtn = h("button", { class: "icon-button mini-remote-btn", "aria-label": "Back 10 Seconds" }, seekGlyph(false, 10, 18));
-  const skipForwardBtn = h("button", { class: "icon-button mini-remote-btn", "aria-label": "Forward 10 Seconds" }, seekGlyph(true, 10, 18));
-  const closeBtn = h("button", { class: "icon-button mini-remote-btn", "aria-label": "Stop Remote Playback" }, icon("delete", { size: 16 }));
-
-  const progressSlider = h("input", {
-    class: "timeline mini-remote-slider",
-    type: "range",
-    min: "0",
-    max: "1000",
-    value: "0",
-    disabled: !(duration > 0),
-    "aria-label": "Remote Playback Position",
-  });
-
-  playBtn.addEventListener("click", async () => {
-    try {
-      const action = isPlaying ? "pause" : "resume";
-      await api.sendPlayerCommand(device.deviceId, { action });
-      isPlaying = !isPlaying;
-      playBtn.replaceChildren(icon(isPlaying ? "pause" : "play", { size: 18 }));
-      playBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
-    } catch (e) {
-      if (!handleError(e)) toast(e.message);
-    }
-  });
-
-  skipBackBtn.addEventListener("click", async () => {
-    try {
-      await api.sendPlayerCommand(device.deviceId, { action: "skip", skipSeconds: -10 });
-    } catch (e) {
-      if (!handleError(e)) toast(e.message);
-    }
-  });
-
-  skipForwardBtn.addEventListener("click", async () => {
-    try {
-      await api.sendPlayerCommand(device.deviceId, { action: "skip", skipSeconds: 10 });
-    } catch (e) {
-      if (!handleError(e)) toast(e.message);
-    }
-  });
-
-  progressSlider.addEventListener("change", async () => {
-    if (!(duration > 0)) return;
-    try {
-      const fraction = Number(progressSlider.value) / 1000;
-      const seekPos = fraction * duration;
-      await api.sendPlayerCommand(device.deviceId, { action: "seek", positionSeconds: seekPos });
-    } catch (e) {
-      if (!handleError(e)) toast(e.message);
-    }
-  });
-
-  const remoteWidget = h("div", { class: "mini-remote glass slide-up", role: "region", "aria-label": `Remote Control for ${device.deviceName}` },
-    h("div", { class: "mini-remote-meta" }, deviceEl, titleEl),
-    h("div", { class: "mini-remote-controls" }, skipBackBtn, playBtn, skipForwardBtn),
-    h("div", { class: "mini-remote-scrub" }, progressSlider),
-    closeBtn);
-
-  const close = async (sendStop = false) => {
-    clearInterval(pollTimer);
-    remoteWidget.remove();
-    activeMiniRemote = null;
-    if (sendStop) {
-      try {
-        await api.sendPlayerCommand(device.deviceId, { action: "stop" });
-      } catch {}
-    }
-  };
-
-  closeBtn.addEventListener("click", () => close(true));
-
-  // It asks every 2.5 s while this tab is visible, as the page's own background read, and ends
-  // when the other device stopped playing, went away, or doesn't answer (audit L6).
-  let stoppedPolls = 0;
-  let failedPolls = 0;
-  pollTimer = setInterval(async () => {
-    if (document.hidden) return;
-    try {
-      const status = await api.background(() => api.playerStatus(device.deviceId));
-      failedPolls = 0;
-      if (status) {
-        isPlaying = status.isPlaying && !status.isPaused;
-        playBtn.replaceChildren(icon(isPlaying ? "pause" : "play", { size: 18 }));
-        playBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
-        stoppedPolls = status.isPlaying || status.isPaused ? 0 : stoppedPolls + 1;
-        if (stoppedPolls >= 3) {
-          toast(`${device.deviceName} stopped playing.`);
-          close(false);
-          return;
-        }
-        if (status.durationSeconds && status.durationSeconds > 0) {
-          duration = status.durationSeconds;
-          progressSlider.disabled = false;
-          if (status.positionSeconds !== undefined && status.positionSeconds !== null) {
-            currentPosition = status.positionSeconds;
-            const fraction = Math.min(1, Math.max(0, currentPosition / duration));
-            progressSlider.value = String(Math.round(fraction * 1000));
-          }
-        }
-      }
-    } catch (error) {
-      if (error?.status === 404 || error?.code === "target_offline") {
-        toast(`${device.deviceName} went offline.`);
-        close(false);
-      } else if (error?.status === 409 || error?.code === "target_profile_mismatch") {
-        toast(`Profile changed on ${device.deviceName}.`);
-        close(false);
-      } else if (error?.status === 401 || error?.status === 403) {
-        // A refused session never answers again; asking every few seconds only adds load.
-        close(false);
-      } else if (++failedPolls >= 5) {
-        toast(`${device.deviceName} isn’t answering.`);
-        close(false);
-      }
-    }
-  }, 2500);
-
-  activeMiniRemote = { close };
-  document.body.append(remoteWidget);
-}
-
-// MARK: Playing
 
 async function playTitle(item, seasons, { intent = "play", skipCinema = false, onFinished, playlist } = {}) {
   let target = item;

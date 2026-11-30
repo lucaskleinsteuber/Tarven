@@ -191,23 +191,6 @@ final class AppModel: ObservableObject {
   @Published private(set) var scanStatusUnavailable: Set<UUID> = []
   @Published private(set) var recentScans: [LibraryScanSummary] = []
 
-  // MARK: Remote Playback / Device Coordination
-  @Published private(set) var activeRemotePlayer: RemotePlayerDevice?
-  @Published private(set) var remotePlaybackTitle: String?
-  @Published private(set) var remotePlaybackPosition: Double = 0
-  @Published private(set) var remotePlaybackDuration: Double = 0
-  @Published private(set) var isRemotePlaying: Bool = false
-
-  private var remoteDeviceHeartbeatTask: Task<Void, Never>?
-  private var remoteDeviceCommandTask: Task<Void, Never>?
-  private var remoteDeviceStatusTask: Task<Void, Never>?
-  var hasActiveRemoteDeviceTasks: Bool {
-    remoteDeviceHeartbeatTask != nil || remoteDeviceCommandTask != nil
-      || remoteDeviceStatusTask != nil
-  }
-  /// A seek sent to the remote player; status polls older than it would move the slider back.
-  private var remoteSeekSentAt: Date?
-
   let macDeviceId: String
 
   static func loadOrCreateMacDeviceId(defaults: UserDefaults = .standard) -> String {
@@ -258,6 +241,8 @@ final class AppModel: ObservableObject {
   }
   @Published var isMediaManagerPresented = false
   @Published var isKeyboardShortcutsPresented = false
+  /// The tour's pages (Help › Tarven Tour, and once after the first connection).
+  @Published var isGuidePresented = false
   /// Settings show inside the window, over the library, rather than in a window of their own.
   @Published var isSettingsPresented = false
   /// The settings page to show when Settings opens next (Settings clears it).
@@ -423,28 +408,6 @@ final class AppModel: ObservableObject {
     scanStatusUnavailable = []
     syncStartTask?.cancel()
     syncStartTask = nil
-    stopRemoteDeviceTasks()
-    clearRemotePlaybackState()
-  }
-
-  private func clearRemotePlaybackState() {
-    remoteDeviceStatusTask?.cancel()
-    remoteDeviceStatusTask = nil
-    activeRemotePlayer = nil
-    remotePlaybackTitle = nil
-    remotePlaybackPosition = 0
-    remotePlaybackDuration = 0
-    isRemotePlaying = false
-    remoteSeekSentAt = nil
-  }
-
-  private func stopRemoteDeviceTasks() {
-    remoteDeviceHeartbeatTask?.cancel()
-    remoteDeviceHeartbeatTask = nil
-    remoteDeviceCommandTask?.cancel()
-    remoteDeviceCommandTask = nil
-    remoteDeviceStatusTask?.cancel()
-    remoteDeviceStatusTask = nil
   }
   private var isTerminationProtectionActive = false
   private var hostHealth = HostHealthPolicy()
@@ -1392,6 +1355,14 @@ final class AppModel: ObservableObject {
   }
 
   /// Folders on the connected server, for choosing a storage location on another computer.
+  /// The server's drives for the folder browser's side list; empty on an older server.
+  func serverDrives() async -> [ServerDrive] {
+    guard let profile, canManageStorage,
+      libraryCapabilities.contains(ServerFeatureNames.folderBrowser)
+    else { return [] }
+    return (try? await APIClient(profile: profile).serverDrives()) ?? []
+  }
+
   func serverFolders(at path: String?) async throws -> ServerFolderListing {
     guard let profile, canManageStorage else { throw APIClientError.invalidResponse }
     return try await APIClient(profile: profile).serverFolders(path: path)
@@ -2016,6 +1987,21 @@ final class AppModel: ObservableObject {
     if approve { await reloadDevices() }
   }
 
+  /// Sidebar and Home choices follow the profile to every app ("profile-preferences-v1"): read
+  /// once per opened profile, written back when they change here.
+  private let profilePreferenceSync = ProfilePreferenceSyncController()
+  private var profilePreferencesSession: UUID?
+
+  private func startProfilePreferencesIfNeeded() {
+    guard !Self.isTestProcess, let profile, profile.user != nil,
+      libraryCapabilities.contains(ProfilePreferenceSync.feature),
+      profilePreferencesSession != profile.sessionId
+    else { return }
+    profilePreferencesSession = profile.sessionId
+    let client = APIClient(profile: profile)
+    Task { await profilePreferenceSync.start(client: client) }
+  }
+
   /// Right after connecting, a Mac without language choices of its own starts with the
   /// household's ("household-languages-v1").
   func adoptHouseholdLanguages(capabilities: [String]) async {
@@ -2110,6 +2096,7 @@ final class AppModel: ObservableObject {
     if catalogItems != newCatalog { catalogVisibilityRevision &+= 1 }
     catalogItems = newCatalog
     libraryCapabilities = Set(info.capabilities ?? [])
+    startProfilePreferencesIfNeeded()
     collections = newCollections
     home = newHome
     libraryLoaded = true
@@ -3083,7 +3070,6 @@ final class AppModel: ObservableObject {
     scanPollingRun = UUID()
     syncStartTask?.cancel()
     syncStartTask = nil
-    stopRemoteDeviceTasks()
     browseWarmup?.cancel()
     browseWarmup = nil
     for task in detailPreparations.values { task.cancel() }
@@ -3104,8 +3090,6 @@ final class AppModel: ObservableObject {
     if !activeScans.isEmpty { startScanPolling() }
     await setApplicationActive(NSApplication.shared.isActive)
     if !isResting, !requiresProfileSelection, profile != nil {
-      startRemoteDeviceService()
-      if let device = activeRemotePlayer { startRemoteStatusPolling(device: device) }
       scheduleHomeRefresh()
     }
     if operatingMode != .host, profile != nil { await refreshFromUI() }
@@ -3985,7 +3969,6 @@ final class AppModel: ObservableObject {
     downloadChoice = nil
     showingCollectionEditor = false
     preselectedCollectionItem = nil
-    clearRemotePlaybackState()
     isMediaManagerPresented = false
     importPreviewLibrary = nil
     sceneNotesVersion &+= 1
@@ -4069,7 +4052,6 @@ final class AppModel: ObservableObject {
     wishPosterCache.clearDisk()
     offlineMode = nil
     offlineProfileChoices = []
-    clearRemotePlaybackState()
     wrappedLaunch = nil
     requestedMediaDetail = nil
     requestedPersonDetail = nil
@@ -4541,7 +4523,6 @@ final class AppModel: ObservableObject {
   private func startSync() {
     guard !requiresProfileSelection, !isResting else { return }
     guard let profile else { return }
-    startRemoteDeviceService()
     let generation = connectionGeneration
     syncStartTask?.cancel()
     syncStartTask = Task { [weak self, profile] in
@@ -5014,224 +4995,6 @@ final class AppModel: ObservableObject {
     #else
       return false
     #endif
-  }
-
-  // MARK: Remote Playback Controls
-
-  func activeRemotePlayers() async -> [RemotePlayerDevice] {
-    guard let profile else { return [] }
-    return (try? await APIClient(profile: profile).activePlayers(currentDeviceId: macDeviceId))
-      ?? []
-  }
-
-  func startRemotePlayback(
-    on device: RemotePlayerDevice, item: CatalogItemSummary, startPosition: Double = 0
-  ) {
-    guard let profile else { return }
-    let generation = connectionGeneration
-    let sessionId = profile.sessionId
-    activeRemotePlayer = device
-    remotePlaybackTitle = item.title
-    remotePlaybackPosition = startPosition
-    remotePlaybackDuration = Double(item.progress?.durationMilliseconds ?? 0) / 1000.0
-    isRemotePlaying = true
-
-    Task { [weak self] in
-      guard let self else { return }
-      do {
-        _ = try await APIClient(profile: profile).sendPlayerCommand(
-          deviceId: device.deviceId,
-          action: "play",
-          mediaId: item.id,
-          positionSeconds: startPosition
-        )
-      } catch {
-        await MainActor.run {
-          guard self.isCurrent(generation), self.profile?.sessionId == sessionId else { return }
-          self.clearRemotePlaybackState()
-          self.errorMessage = self.failureMessage(error)
-        }
-      }
-    }
-
-    startRemoteStatusPolling(device: device)
-  }
-
-  func sendRemotePlaybackCommand(
-    action: String, positionSeconds: Double? = nil, skipSeconds: Double? = nil
-  ) {
-    guard let profile, let device = activeRemotePlayer else { return }
-    let generation = connectionGeneration
-    let sessionId = profile.sessionId
-    let previousPlaying = isRemotePlaying
-    let previousPosition = remotePlaybackPosition
-    if action == "pause" { isRemotePlaying = false }
-    if action == "resume" { isRemotePlaying = true }
-    if let pos = positionSeconds { remotePlaybackPosition = pos }
-    if let skip = skipSeconds { remotePlaybackPosition = max(0, remotePlaybackPosition + skip) }
-    if positionSeconds != nil || skipSeconds != nil { remoteSeekSentAt = Date() }
-
-    Task { [weak self] in
-      guard let self else { return }
-      do {
-        _ = try await APIClient(profile: profile).sendPlayerCommand(
-          deviceId: device.deviceId,
-          action: action,
-          positionSeconds: positionSeconds,
-          skipSeconds: skipSeconds
-        )
-      } catch {
-        await MainActor.run {
-          guard self.isCurrent(generation), self.profile?.sessionId == sessionId else { return }
-          if action == "pause" || action == "resume" { self.isRemotePlaying = previousPlaying }
-          if positionSeconds != nil || skipSeconds != nil {
-            self.remotePlaybackPosition = previousPosition
-            self.remoteSeekSentAt = nil
-          }
-          self.errorMessage = self.failureMessage(error)
-        }
-      }
-    }
-  }
-
-  func stopRemotePlayback() {
-    let device = activeRemotePlayer
-    let capturedProfile = profile
-    clearRemotePlaybackState()
-    if let device, let capturedProfile {
-      Task {
-        _ = try? await APIClient(profile: capturedProfile).sendPlayerCommand(
-          deviceId: device.deviceId, action: "stop")
-      }
-    }
-  }
-
-  private func startRemoteStatusPolling(device: RemotePlayerDevice) {
-    remoteDeviceStatusTask?.cancel()
-    remoteDeviceStatusTask = nil
-    guard !isResting, profile != nil else { return }
-    remoteDeviceStatusTask = Task { [weak self] in
-      while !Task.isCancelled {
-        do { try await Task.sleep(nanoseconds: 2_500_000_000) } catch { return }
-        guard let self, !self.isResting, let profile = self.profile else { return }
-        do {
-          let status = try await APIClient(profile: profile).playerStatus(deviceId: device.deviceId)
-          await MainActor.run {
-            self.isRemotePlaying = status.isPlaying && !status.isPaused
-            let seekSettled =
-              self.remoteSeekSentAt.map { Date().timeIntervalSince($0) > 3 } ?? true
-            if seekSettled, let pos = status.positionSeconds { self.remotePlaybackPosition = pos }
-            if let dur = status.durationSeconds, dur > 0 { self.remotePlaybackDuration = dur }
-          }
-        } catch let err as APIClientError where err.httpStatus == 404 || err.httpStatus == 409 {
-          await MainActor.run {
-            self.stopRemotePlayback()
-            self.errorMessage = err.localizedDescription
-          }
-          break
-        } catch {}
-      }
-    }
-  }
-
-  func startRemoteDeviceService() {
-    remoteDeviceHeartbeatTask?.cancel()
-    remoteDeviceHeartbeatTask = nil
-    remoteDeviceCommandTask?.cancel()
-    remoteDeviceCommandTask = nil
-    guard profile != nil, !isResting, !requiresProfileSelection else { return }
-    let deviceId = macDeviceId
-    let deviceName = TarvenDeviceName.current
-
-    remoteDeviceHeartbeatTask = Task { [weak self] in
-      while !Task.isCancelled {
-        guard let self, !self.isResting, let profile = self.profile else { return }
-        let activeController = PlaybackShutdownCoordinator.shared.activeController
-        let isPlaying = self.playback != nil
-        let mediaId = activeController?.presentation.mediaId ?? self.playback?.mediaId
-        let title = activeController?.presentation.title ?? self.playback?.title
-        let positionSeconds = activeController.map { Double($0.currentTimeMilliseconds) / 1_000.0 }
-        let durationSeconds = activeController.flatMap {
-          $0.durationMilliseconds > 0 ? Double($0.durationMilliseconds) / 1_000.0 : nil
-        }
-        let isPaused = activeController.map { !$0.isPlaying } ?? false
-        let req = PlayerHeartbeatRequest(
-          deviceId: deviceId,
-          deviceName: deviceName,
-          clientType: "macos",
-          isPlaying: isPlaying,
-          mediaId: mediaId,
-          title: title,
-          positionSeconds: positionSeconds,
-          durationSeconds: durationSeconds,
-          isPaused: isPaused
-        )
-        _ = try? await APIClient(profile: profile).sendPlayerHeartbeat(req)
-        do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return }
-      }
-    }
-
-    remoteDeviceCommandTask = Task { [weak self] in
-      var retryDelaySeconds: UInt64 = 2
-      while !Task.isCancelled {
-        guard let self, !self.isResting, let profile = self.profile else { return }
-        do {
-          let commands = try await APIClient(profile: profile).pollPlayerCommands(
-            deviceId: deviceId, waitMs: 10000)
-          retryDelaySeconds = 2
-          for cmd in commands {
-            self.handleIncomingRemoteCommand(cmd)
-          }
-        } catch is CancellationError {
-          return
-        } catch {
-          guard !self.isResting, !Task.isCancelled else { return }
-          do { try await Task.sleep(nanoseconds: retryDelaySeconds * 1_000_000_000) } catch {
-            return
-          }
-          retryDelaySeconds = min(retryDelaySeconds * 2, 30)
-        }
-      }
-    }
-  }
-
-  func handleIncomingRemoteCommand(_ command: RemotePlaybackCommand) {
-    let controller = PlaybackShutdownCoordinator.shared.activeController
-    switch command.action.lowercased() {
-    case "play":
-      if let mediaId = command.mediaId {
-        let intent: PlaybackStartIntent
-        if let pos = command.positionSeconds, pos > 0 {
-          intent = .position(Int64((pos * 1_000).rounded()))
-        } else {
-          intent = .play
-        }
-        Task { @MainActor [weak self] in
-          guard let self else { return }
-          self.startPlayback(mediaId: mediaId, title: "", startIntent: intent)
-        }
-      } else {
-        _ = controller?.play()
-      }
-    case "resume":
-      _ = controller?.play()
-    case "pause":
-      _ = controller?.pause()
-    case "skip":
-      if let seconds = command.skipSeconds {
-        controller?.skip(seconds: Int64(seconds.rounded()))
-      }
-    case "seek":
-      if let pos = command.positionSeconds {
-        controller?.seek(to: Int64(max(0, pos * 1_000).rounded()))
-      }
-    case "stop":
-      Task { @MainActor [weak self] in
-        self?.dismissPlayback()
-      }
-    default:
-      break
-    }
   }
 }
 

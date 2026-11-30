@@ -209,7 +209,7 @@ struct ProfilePickerLifecycleTests {
     await controller.stop()
   }
 
-  @Test func switchingWatchingProfileClearsOverlaysRoutesAndRemotePlayback() async throws {
+  @Test func switchingWatchingProfileClearsOverlaysAndRoutes() async throws {
     let selection = choice()
     let response = session(selection)
     let controller = LibrarySyncController(fetchChanges: { _, _, _, _ in throw CancellationError() }
@@ -230,7 +230,6 @@ struct ProfilePickerLifecycleTests {
     #expect(model.requestedMediaDetail == nil)
     #expect(model.requestedDestination == nil)
     #expect(!model.showingCollectionEditor)
-    #expect(model.activeRemotePlayer == nil)
     await controller.stop()
   }
 

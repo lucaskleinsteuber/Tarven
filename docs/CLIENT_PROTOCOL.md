@@ -776,25 +776,23 @@ Since server 2.22.0, capability `people-v1` adds People to every app.
 
 When a player's sleep timer expires, `POST /api/v1/playback/sleep-timer-ended` notifies the server and returns `{ powerMode, afterSleepTimer, minutes }`. Clients with **Show Good Night When the Sleep Timer Ends** enabled (off by default) reuse the Good-Night screen without profile locking or wake-time text and auto-close after five minutes; see [Screen time](SCREEN_TIME.md#good-night-after-the-sleep-timer).
 
-## Play on another device
+## Choices that follow the profile
 
-A player that can take commands announces itself while it is open:
+With `profile-preferences-v1`, `GET /api/v1/profile/preferences` answers the open profile's
+sidebar and Home choices as `{ preferences, updatedAt }`, and `PUT` with the same `preferences`
+object changes only the fields it names (a missing or null field keeps what is stored). Fields:
+`sidebarOrder`, `sidebarHidden`, `homeRowOrder`, `homeRowsHidden` (the Mac app's ids, at most 40
+each, letters and digits only), `continueWatchingMonths` (0, 1, 3 or 6), `startScreen`,
+`showWatchedInRows` and `hideOfflineTitles`. An app reads them when a profile opens, puts in the
+ones it knows and, when it writes a list, keeps the ids of other apps it doesn't know.
+Device-only choices (window size, poster size, subtitle size) stay on the device.
 
-- `POST /api/v1/devices/player/heartbeat` with `deviceId` (at most 128 characters, chosen by
-  the client and kept per installation), `deviceName`, `clientType` (`macos`, `linux`, `tvos`,
-  `ios`, `web`; older clients may send `mac`), `isPlaying`, `isPaused`, `mediaId`, `title`,
-  `positionSeconds`, `durationSeconds`.
-  The first paired device that claims a `deviceId` owns it: another device sending the same id
-  while it is active gets `409 device_id_in_use`. Players not heard from for 45 seconds are no
-  longer offered; after ten minutes they are forgotten.
-- `GET /api/v1/devices/players?currentDeviceId={id}` lists the profile's other active players,
-  and `GET /api/v1/devices/players/{deviceId}/status` one of them.
-- `POST /api/v1/devices/players/{deviceId}/commands` queues `play` (with `mediaId` and optional
-  `positionSeconds`), `pause`, `resume`, `stop`, `seek` (`positionSeconds`) or `skip`
-  (`skipSeconds`). Only the profile signed in on that player can command it; commands expire
-  after 60 seconds, and switching the player's profile drops any still queued.
-- `GET /api/v1/devices/player/commands?deviceId={id}&waitMs={ms}` waits up to 15 seconds for
-  the player's commands. Only the device that registered the player may read them.
+## Play On (removed)
+
+Play On was removed on 30.11.2026 and `remote-playback-v1` is no longer reported. For apps from
+before, `POST /api/v1/devices/player/heartbeat` still answers success and
+`GET /api/v1/devices/player/commands` an empty list after its wait (at most 25 seconds); nothing is
+kept. The player list and the commands to other players are gone.
 
 ## Setting up a new server
 

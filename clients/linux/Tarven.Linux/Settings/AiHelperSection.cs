@@ -12,14 +12,14 @@ namespace Tarven.Linux.Settings;
 
 /// <summary>
 /// Settings › Advanced › AI Helper ("ai-helper-v1"): the server may use this PC for subtitles from
-/// speech and translations while Tarven is open here. Off until turned on; on a laptop only while it
+/// speech and translations while Tarven is open here (Settings › Subtitles and Intros › This Computer). Off until turned on; on a laptop only while it
 /// is plugged in, unless that is turned off. The models come from the server's list, each with its
 /// size, to download (checked by size and SHA-256) or remove. Linux builds run them on the processor,
 /// so the smaller ones are recommended.
 /// </summary>
 internal static class AiHelperSection
 {
-    public const string Title = "AI Helper";
+    public const string Title = "This Computer";
 
     public static StackPanel Build(AiHelperHost host)
     {
@@ -36,13 +36,27 @@ internal static class AiHelperSection
         var plugged = Toggle("Only While Plugged In", "On its battery, this PC doesn't take work.", current.OnlyWhilePluggedIn,
             value => host.Preferences = host.Preferences with { OnlyWhilePluggedIn = value });
         plugged.IsVisible = host.Power.HasBattery;
-        var enabled = Toggle("Let the Server Use This PC for AI Subtitles", "While Tarven is open here. It pauses while Tarven plays something on this PC.",
+        var enabled = Toggle("Help the Server with Subtitles", "The server sends this PC speech recognition and translation while Tarven is open here. It pauses while Tarven plays something on this PC.",
             current.Enabled, value => host.Preferences = host.Preferences with { Enabled = value });
+        var hourChoices = Enumerable.Range(0, 24).Select(hour => (hour, $"{hour:00}:00")).ToList();
+        var from = Choice("From", null, hourChoices, current.HoursFrom, value => host.Preferences = host.Preferences with { HoursFrom = value });
+        var to = Choice("To", null, hourChoices, current.HoursTo, value => host.Preferences = host.Preferences with { HoursTo = value });
+        from.IsVisible = to.IsVisible = current.OnlyBetweenHours;
+        var hours = Toggle("Only Between Certain Hours", "Outside these hours the work waits; 22:00 to 07:00 lets it run at night.", current.OnlyBetweenHours,
+            value =>
+            {
+                host.Preferences = host.Preferences with { OnlyBetweenHours = value };
+                from.IsVisible = to.IsVisible = value;
+            });
+        var coreChoices = new List<(int, string)> { (0, "Automatic") };
+        coreChoices.AddRange(Enumerable.Range(1, Math.Max(1, cores)).Select(count => (count, $"At Most {count}")));
+        var limit = Choice("Processor Cores", "Fewer cores leave more for everything else on this PC; the work takes longer.", coreChoices, current.MaximumCores,
+            value => host.Preferences = host.Preferences with { MaximumCores = value });
         var notes = Padded(
             AdminNote("Subtitles from speech and translations can run here instead of on the server, often much faster. This PC fetches the work over its own connection; sound and text stay in memory, and only the server keeps the finished subtitles."),
             state);
         if (!AiHelperHost.ToolsAvailable) notes.Children.Add(AdminNote("This Tarven build has no AI programs beside it. Install Tarven from its package to help."));
-        var section = Section(Title, enabled, plugged, notes, Padded(models));
+        var section = Section(Title, enabled, plugged, hours, from, to, limit, notes, Padded(models));
         void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(Refresh);
         section.AttachedToVisualTree += (_, _) => host.PropertyChanged += OnChanged;
         section.DetachedFromVisualTree += (_, _) => host.PropertyChanged -= OnChanged;

@@ -329,8 +329,18 @@ struct IOSAboutView: View {
         .frame(maxWidth: .infinity).padding(.vertical, 8)
         .listRowBackground(Color.clear)
       }
-      // Seeing the introduction and tour again is for trying them out in the test edition; the
-      // real app shows them once, at setup.
+      Section {
+        NavigationLink {
+          IOSGuideView()
+        } label: {
+          Label("Tarven Tour", systemImage: "sparkles")
+        }
+        .accessibilityIdentifier("about-tour")
+      } footer: {
+        Text("What Tarven does, in short pages.")
+      }
+      // Seeing the introduction again is for trying it out in the test edition; the real app
+      // shows it once, at setup.
       if IOSTestEdition.isActive {
         Section {
           Button("Show Introduction") {

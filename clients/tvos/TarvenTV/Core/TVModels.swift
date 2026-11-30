@@ -749,18 +749,6 @@ struct TVMediaSegments: Codable, Equatable, Sendable {
   }
 }
 
-// MARK: Remote Playback Commands
-
-public struct TVRemotePlaybackCommand: Decodable, Sendable {
-  public let commandId: UUID
-  public let action: String
-  public let mediaId: UUID?
-  public let positionSeconds: Double?
-  public let skipSeconds: Double?
-  /// ISO 8601 text, as the server writes every time.
-  public let createdAt: String
-}
-
 /// What an empty Home says, as on iPhone and iPad. A children's profile or one with chosen titles
 /// may see nothing while the library is full, so it is not told the library is empty.
 struct TVEmptyLibraryText {

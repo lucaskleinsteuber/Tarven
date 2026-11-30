@@ -117,22 +117,4 @@ public sealed class PlaybackFlowTests : IDisposable
         await client.DeleteNoteAsync(movie.Id, id, listed.Revision, TestContext.Current.CancellationToken);
         Assert.Empty(await client.NotesAsync(movie.Id, TestContext.Current.CancellationToken));
     }
-
-    [Fact]
-    public async Task PlayOnSendsAPlayCommandToAnotherPlayer()
-    {
-        var (client, store) = await OpenAsync();
-        var movie = store.Catalog.First(item => item.Kind == MediaKind.Movie);
-        await client.HeartbeatAsync(new PlayerHeartbeatRequest("living-room-tv", "Living Room TV", "tvos", false), TestContext.Current.CancellationToken);
-        var settings = new MemorySettingsStore();
-        var remote = new RemotePlayback(client, settings, TimeProvider.System);
-        var players = await remote.PlayersAsync();
-        var tv = Assert.Single(players, p => p.DeviceId == "living-room-tv");
-        await remote.PlayAsync(tv, movie);
-        var commands = await client.CommandsAsync("living-room-tv", TestContext.Current.CancellationToken);
-        var play = Assert.Single(commands);
-        Assert.Equal("play", play.Action);
-        Assert.Equal(movie.Id, play.MediaId);
-        remote.Stop();
-    }
 }
