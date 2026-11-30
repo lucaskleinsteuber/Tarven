@@ -105,7 +105,7 @@ public sealed class DatabaseBackupService(
             .FirstOrDefault();
         string? latestPath = null;
         string? createdDailyPath = null;
-        if (daily is null || now - daily.CreatedAt >= TimeSpan.FromHours(configuration?.Current.BackupIntervalHours ?? 24))
+        if (daily is null || DailyBackupDue(daily.CreatedAt, now, configuration?.Current))
         {
             latestPath = await CreateBackupLockedAsync(DatabaseBackupKind.Daily, cancellationToken);
             createdDailyPath = latestPath;
@@ -125,6 +125,27 @@ public sealed class DatabaseBackupService(
         }
 
         return latestPath;
+    }
+
+    /// <summary>
+    /// Without a backup hour, the next automatic backup is due once the interval has passed. With
+    /// one (0–23, the server's local time), it is due once a day from that hour on; a backup that
+    /// had to wait while someone watched runs as soon as the server is idle again that day.
+    /// </summary>
+    internal static bool DailyBackupDue(DateTimeOffset latest, DateTimeOffset now, ServerHostSettings? settings)
+    {
+        var hour = settings?.BackupHour ?? -1;
+        if (hour is < 0 or > 23) return now - latest >= TimeSpan.FromHours(settings?.BackupIntervalHours ?? 24);
+        return latest < LatestBackupSlot(now, hour);
+    }
+
+    /// <summary>The most recent moment at the backup hour in the server's local time, today or yesterday.</summary>
+    internal static DateTimeOffset LatestBackupSlot(DateTimeOffset now, int hour)
+    {
+        var local = now.ToLocalTime();
+        var slot = new DateTimeOffset(local.Year, local.Month, local.Day, hour, 0, 0, local.Offset);
+        if (slot > local) slot = slot.AddDays(-1);
+        return slot;
     }
 
     private string DuplicateVerifiedBackupLocked(string sourcePath, DatabaseBackupKind targetKind)

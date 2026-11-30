@@ -573,6 +573,17 @@ test("the server policy keeps numbers in range and refuses impossible combinatio
   assert.match(serverPolicyDraft(stored, { userStreamLimit: 10, globalStreamLimit: 6 }).problem, /per profile/);
   assert.match(serverPolicyDraft(stored, { maintenanceStartHour: 5, maintenanceEndHour: 5 }).problem, /different hours/);
   assert.equal(serverPolicyDraft(stored, { maximumEvents: "abc" }).draft.maximumEvents, 1000);
+  // A server without a backup hour gets none sent; one with it keeps the hour in the day.
+  assert.equal("backupHour" in serverPolicyDraft(stored, {}).draft, false);
+  assert.equal(serverPolicyDraft({ ...stored, backupHour: -1 }, { backupHour: 30 }).draft.backupHour, 23);
+  assert.equal(serverPolicyDraft({ ...stored, backupHour: 3 }, { backupHour: -1 }).draft.backupHour, -1);
+});
+
+test("the backup hour reads as a time of day or Any Time", async () => {
+  const { backupHourLabel } = await import("../../src/Tarven.Server/WebApp/js/logic.js");
+  assert.equal(backupHourLabel(-1), "Any Time");
+  assert.equal(backupHourLabel(3), "03:00");
+  assert.equal(backupHourLabel(23), "23:00");
 });
 
 test("box set helpers format provider labels, stats, play labels, and continuous playlists", () => {

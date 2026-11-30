@@ -734,6 +734,8 @@ struct IOSServerHealthBackup: Codable, Equatable, Sendable {
   let lastSucceededAt: String?
   let totalBackups: Int
   let totalBackupBytes: Int64
+  /// Where the server keeps its database backups, on the server computer.
+  var folder: String?
 }
 
 struct IOSServerHealth: Codable, Equatable, Sendable {

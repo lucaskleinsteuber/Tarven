@@ -68,6 +68,7 @@ struct ServerSettingsDraft: Equatable {
     take(\.maintenanceEndHour)
     take(\.jobQueueLimit)
     take(\.automaticBackupsEnabled)
+    take(\.backupHour)
     take(\.backupIntervalHours)
     take(\.dailyBackupsRetained)
     take(\.weeklyBackupsRetained)
@@ -641,6 +642,10 @@ struct ServerBackupsEditor: View {
   let saved: (ServerConfigurationResponse) -> Void
   @State private var draft: ServerSettingsDraft
   @State private var backups: [ServerBackupSummary] = []
+  @State private var backupFolder: String?
+  private var backupHour: Binding<Int> {
+    Binding(get: { draft.value.backupHour ?? -1 }, set: { draft.value.backupHour = $0 })
+  }
   @State private var passphrase = ""
   @State private var confirmation = ""
   @State private var restorePassphrase = ""
@@ -666,10 +671,23 @@ struct ServerBackupsEditor: View {
       description: "Encrypted backups you keep yourself, and restoring from one."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        Stepper(
-          "Automatic backup every \(draft.value.backupIntervalHours) hours",
-          value: $draft.value.backupIntervalHours,
-          in: 1...168)
+        if draft.value.backupHour != nil {
+          Picker("Back Up At", selection: backupHour) {
+            Text("Any Time").tag(-1)
+            ForEach(0..<24, id: \.self) { hour in Text(ServerBackupHour.label(hour)).tag(hour) }
+          }
+          Text(
+            "With a time, the server backs up once a day from then on, in its own local time; while someone watches, it waits until they finish."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+        }
+        if (draft.value.backupHour ?? -1) < 0 {
+          Stepper(
+            "Automatic backup every \(draft.value.backupIntervalHours) hours",
+            value: $draft.value.backupIntervalHours,
+            in: 1...168)
+        }
         Stepper(
           "Keep \(draft.value.dailyBackupsRetained) daily backups",
           value: $draft.value.dailyBackupsRetained, in: 1...30)
@@ -684,6 +702,11 @@ struct ServerBackupsEditor: View {
         }.disabled(!draft.isDirty)
         Button("Refresh Backups") {
           run { scope in backups = try await scope.request { try await client.serverBackups() } }
+        }
+        if let backupFolder {
+          LabeledContent("Stored In") {
+            Text(backupFolder).font(.caption).textSelection(.enabled)
+          }
         }
         ForEach(backups.prefix(8)) { backup in
           HStack {
@@ -776,6 +799,9 @@ struct ServerBackupsEditor: View {
         backups = try await model.currentAdministration {
           try await scope.request { try await client.serverBackups() }
         }
+        backupFolder = try? await model.currentAdministration {
+          try await scope.request { try await client.serverHealth() }
+        }.backup?.folder
       } catch { if let failure = scope.message(for: error) { message = failure } }
     }.onChange(of: model.administrationGeneration) { _, _ in clearSecrets() }
     .onDisappear {
@@ -908,5 +934,12 @@ struct ServerDiagnosticsEditor: View {
         }
       } catch { if let failure = scope.message(for: error) { message = failure } }
     }
+  }
+}
+
+/// The backup hour as Settings shows it: "Any Time" for -1, otherwise "03:00" (server time).
+enum ServerBackupHour {
+  static func label(_ hour: Int) -> String {
+    (0...23).contains(hour) ? String(format: "%02d:00", hour) : "Any Time"
   }
 }

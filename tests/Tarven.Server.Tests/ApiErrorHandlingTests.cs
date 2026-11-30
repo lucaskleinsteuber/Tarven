@@ -249,8 +249,8 @@ public sealed class ApiErrorHandlingTests
             Assert.Equal("invalid_metadata_job", (await ApiTestClient.ReadAsync<ApiProblem>(resp)).Code);
         }
 
-        // SRV-API-007: missing required query parameter returns 400 with ApiProblem body.
-        using (var missingQuery = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/devices/player/commands", owner.Token))
+        // SRV-API-007: a query parameter that doesn't parse returns 400 with ApiProblem body.
+        using (var missingQuery = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/sync/changes?after=not-a-number", owner.Token))
         using (var resp = await client.SendAsync(missingQuery))
         {
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);

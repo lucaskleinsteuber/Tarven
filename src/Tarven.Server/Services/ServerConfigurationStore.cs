@@ -89,7 +89,7 @@ public sealed class ServerConfigurationStore
             || value.MaintenanceStartHour == value.MaintenanceEndHour
             || value.BackupIntervalHours is < 1 or > 168 || value.DailyBackupsRetained is < 1 or > 30
             || value.WeeklyBackupsRetained is < 1 or > 12 || value.EventRetentionDays is < 1 or > 90
-            || value.MaximumEvents is < 100 or > 10000
+            || value.MaximumEvents is < 100 or > 10000 || value.BackupHour is < -1 or > 23
             || (value.AllowedNetworks?.Any(network => !System.Net.IPNetwork.TryParse(network, out _)) ?? false))
             throw new AccountException("invalid_settings", "The server settings contain an invalid value.", 400);
     }

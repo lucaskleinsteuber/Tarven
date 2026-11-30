@@ -261,7 +261,8 @@ public sealed record ServerHostSettings(
     int DailyBackupsRetained = 7,
     int WeeklyBackupsRetained = 4,
     int EventRetentionDays = 30,
-    int MaximumEvents = 10000)
+    int MaximumEvents = 10000,
+    int BackupHour = -1)
 {
     public const string FileName = "server-settings.json";
     private static readonly System.Text.Json.JsonSerializerOptions JsonOptions =

@@ -634,7 +634,6 @@ app.MapHls();
 app.MapScrubPreviews();
 app.MapMediaSegments();
 app.MapFileChecks();
-app.MapRemotePlayback();
 app.MapSubtitleDownloads();
 app.MapSpeechSubtitles();
 app.MapServerSpeech();

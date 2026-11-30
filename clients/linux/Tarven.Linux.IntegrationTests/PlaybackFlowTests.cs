@@ -11,7 +11,7 @@ namespace Tarven.Linux.IntegrationTests;
 
 /// <summary>
 /// The player's server side against the real server and the synthetic one-byte library: tickets,
-/// the relay, progress, scene notes, subtitles and Play On. Nothing is decoded or played.
+/// the relay, progress, scene notes and subtitles. Nothing is decoded or played.
 /// </summary>
 public sealed class PlaybackFlowTests : IDisposable
 {

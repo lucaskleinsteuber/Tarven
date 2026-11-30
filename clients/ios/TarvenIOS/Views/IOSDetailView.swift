@@ -12,7 +12,6 @@ struct IOSDetailView: View {
   var selectedEpisodeID: UUID? = nil
   @StateObject private var actions = IOSLibraryActions()
   private var margin: CGFloat { IOSDesign.margin(for: sizeClass) }
-  /// The title to start on another player (Play On).
   /// Edit… for administrators.
   @State private var editing = false
   @State private var launching = false

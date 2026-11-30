@@ -11,7 +11,7 @@ import {
   picturePaletteLabel, pictureSymbolLabel, rateLabel, scrubPreviewUsageText, shownName, transcodingSummary,
   DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES,
   TOP_BAR_SECTIONS, EXTRA_PLACES, PROFILE_PREFERENCES_FEATURE, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
-  powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft,
+  powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft, backupHourLabel,
   performanceDuration, performanceRoute, performanceSummary,
   HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel, AI_HELPER_FEATURE,
 } from "./logic.js";
@@ -883,6 +883,7 @@ export function createSettings(app) {
         row("Active Live Conversions", value(health?.activeLiveConversions != null ? `${health.activeLiveConversions}` : "0"))),
 
       permissions.owner ? section("Backups", "library", "The server backs up its database every day. An encrypted backup also keeps accounts and settings and can move a server to another computer.",
+        health?.backup?.folder ? row("Stored In", value(health.backup.folder), "A folder in the server's data, on the server computer.") : null,
         (backups ?? []).slice(0, 5).map((backup) => row(new Date(backup.createdAt).toLocaleString(),
           h("div", { class: "inline-control" }, value(`${capitalize(backup.kind)} · ${bytes(backup.bytes)}`), openButton("Check", () => admin.verifyBackup(backup))))),
         h("div", { class: "button-row" },
@@ -925,7 +926,15 @@ export function createSettings(app) {
       message.className = problem ? "error-text" : "muted small";
       save.disabled = Boolean(problem) || !changed;
     };
+    const hours = (field) => {
+      const control = h("select", { class: "text-field", "aria-label": field.label },
+        Array.from({ length: 25 }, (_, index) => index - 1).map((hour) =>
+          h("option", { value: String(hour), selected: (stored[field.key] ?? -1) === hour }, backupHourLabel(hour))));
+      control.addEventListener("change", () => { changes[field.key] = Number(control.value); check(); });
+      return row(field.label, control, "With a time, the server backs up once a day from then on, in its own local time; while someone watches, it waits until they finish.");
+    };
     const number = (field) => {
+      if (field.hours) return stored[field.key] === undefined ? null : hours(field);
       const control = h("input", { class: "text-field number-field", type: "number", inputmode: "numeric",
         min: String(field.min), max: String(field.max), step: String(field.step ?? 1), value: String(stored[field.key]), "aria-label": field.label });
       control.addEventListener("input", () => { changes[field.key] = control.value; check(); });

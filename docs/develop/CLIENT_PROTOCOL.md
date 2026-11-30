@@ -789,10 +789,9 @@ Device-only choices (window size, poster size, subtitle size) stay on the device
 
 ## Play On (removed)
 
-Play On was removed on 30.11.2026 and `remote-playback-v1` is no longer reported. For apps from
-before, `POST /api/v1/devices/player/heartbeat` still answers success and
-`GET /api/v1/devices/player/commands` an empty list after its wait (at most 25 seconds); nothing is
-kept. The player list and the commands to other players are gone.
+Play On was removed on 30.11.2026: `remote-playback-v1` is no longer reported, and the player
+list, `/api/v1/devices/player/heartbeat`, `/api/v1/devices/player/commands` and the commands to
+other players are gone.
 
 ## Setting up a new server
 

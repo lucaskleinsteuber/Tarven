@@ -90,7 +90,8 @@ public sealed class ServerHealthService(
                 backups.Count,
                 totalBackupBytes,
                 daily?.CreatedAt,
-                weekly?.CreatedAt);
+                weekly?.CreatedAt,
+                backupService.BackupDirectory);
         }
         catch
         {

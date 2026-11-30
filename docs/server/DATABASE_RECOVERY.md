@@ -17,7 +17,10 @@ file to eliminate redundant backup cycles. Backup health, total snapshots, and
 storage usage are surfaced in the Server Health view in the macOS client and browser app.
 
 The server retains the newest seven daily and four weekly snapshots by default;
-owners can change interval and retention in Server settings. It also makes a
+owners can change interval and retention in Settings › Backups. Back Up At sets an hour (the
+server's local time): the daily backup then runs once a day from that hour on, and later that day
+if someone was watching; Any Time keeps the interval. Settings › Backups also shows the folder the
+backups are stored in. The server also makes a
 verified snapshot immediately before an upgrade migration. Backup files live in the
 private `Backups` subdirectory of the server data directory; their file and directory
 permissions are restricted to the account running Tarven.

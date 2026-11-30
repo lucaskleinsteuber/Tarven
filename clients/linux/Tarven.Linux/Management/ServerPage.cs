@@ -953,6 +953,17 @@ public sealed class ServerPage : StackPanel
     {
         var note = Message();
         var interval = Number(Stored["backupIntervalHours"]?.GetValue<int>() ?? 24, 1, 168, 1);
+        // The hour of the daily backup (server time), or Any Time with the interval; only a server that knows it.
+        var knowsHour = Stored["backupHour"] is not null;
+        var hour = new ComboBox
+        {
+            ItemsSource = Enumerable.Range(-1, 25).Select(BackupHourText.Label).ToList(),
+            SelectedIndex = Math.Clamp((Stored["backupHour"]?.GetValue<int>() ?? -1) + 1, 0, 24),
+            MinWidth = 140,
+        };
+        Control intervalRow = Row("Automatic backup every", "Hours, at Any Time", interval);
+        intervalRow.IsVisible = hour.SelectedIndex == 0;
+        hour.SelectionChanged += (_, _) => intervalRow.IsVisible = hour.SelectedIndex == 0;
         var daily = Number(Stored["dailyBackupsRetained"]?.GetValue<int>() ?? 7, 1, 30, 1);
         var weekly = Number(Stored["weeklyBackupsRetained"]?.GetValue<int>() ?? 4, 1, 12, 1);
         var list = new StackPanel { Spacing = 4 };
@@ -1051,16 +1062,19 @@ public sealed class ServerPage : StackPanel
         });
         restore.IsEnabled = capabilities?.EncryptedBackups != false;
         return Section("Backup Details",
-            Row("Automatic backup every", "Hours", interval),
+            knowsHour ? Row("Back up at", "With a time, the server backs up once a day from then on, in its own local time; while someone watches, it waits until they finish.", hour) : null,
+            intervalRow,
             Row("Keep daily backups", null, daily),
             Row("Keep weekly backups", null, weekly),
             Block(Buttons(SaveButton("Backup Settings", () => SaveAsync(settings =>
                 {
                     settings["backupIntervalHours"] = (int)interval.Value!;
+                    if (knowsHour) settings["backupHour"] = hour.SelectedIndex - 1;
                     settings["dailyBackupsRetained"] = (int)daily.Value!;
                     settings["weeklyBackupsRetained"] = (int)weekly.Value!;
                 }, note), "primary"), Button("Refresh Backups", ShowBackupsAsync)),
                 list),
+            health?.Backup?.Folder is { } folder ? Row("Stored in", "A folder in the server's data, on the server computer.", new SelectableTextBlock { Text = folder, TextWrapping = TextWrapping.Wrap }) : null,
             Block(new TextBlock { Text = "Encrypted Full Server Backup", FontWeight = FontWeight.SemiBold },
                 Note("Includes the database, configuration, TLS identity, server secrets, and your imported images and crops. Videos and downloadable artwork are excluded. Keep the passphrase safely; it cannot be recovered."),
                 passphrase, repeat, export, signsOut, otherServer, restore, apply, note));

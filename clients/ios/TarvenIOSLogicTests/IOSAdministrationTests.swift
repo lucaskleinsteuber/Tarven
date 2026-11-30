@@ -139,6 +139,16 @@ struct IOSAdministrationTests {
     #expect(IOSServerPolicy.draft(stored: stored).problem == nil)
   }
 
+  @Test func backupHourReadsAsATimeOrAnyTime() throws {
+    let hour = try #require(IOSServerPolicy.fields.first { $0.key == "backupHour" })
+    #expect(IOSServerPolicy.valueText(hour, -1) == "Any Time")
+    #expect(IOSServerPolicy.valueText(hour, 3) == "03:00")
+    let stored: [String: IOSJSONValue] = ["backupHour": .number(-1)]
+    #expect(
+      IOSServerPolicy.draft(stored: stored, numbers: ["backupHour": 30]).draft["backupHour"]?.int
+        == 23)
+  }
+
   @Test func policyEncodesWholeNumbersAsIntegers() throws {
     let encoded = try JSONEncoder().encode(["deviceSessionDays": IOSJSONValue.number(30)])
     #expect(String(decoding: encoded, as: UTF8.self) == #"{"deviceSessionDays":30}"#)

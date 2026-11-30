@@ -15,6 +15,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
 - All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
 - Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
 - Server and all apps: sidebar and Home choices follow your profile to every app: which places the sidebar shows and in which order, Home's rows, Remove from Continue Watching After, the start page and Show Watched in Rows. Window and poster sizes stay on each device.
@@ -186,7 +187,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Removed
 
-- Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. Older apps get quiet answers.
+- Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. The server no longer answers Play On requests from older apps.
 - Server and all apps: Watch Together and Movie Night.
 - Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
 

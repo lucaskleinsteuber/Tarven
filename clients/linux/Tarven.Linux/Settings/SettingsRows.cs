@@ -12,8 +12,10 @@ internal static class SettingsRows
     public static TextBlock PageTitle(string text) => new() { Text = text, FontSize = 26, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 6) };
 
     /// <summary>A group of rows in one card, its title with a symbol at the top inside it, as the Mac's settings sections.</summary>
-    public static StackPanel Section(string? title, params Control[] rows)
+    public static StackPanel Section(string? title, params Control?[] shown)
     {
+        // A row that doesn't apply here is passed as null and left out.
+        var rows = shown.OfType<Control>().ToArray();
         var card = new StackPanel { Spacing = 0 };
         if (title is not null)
         {

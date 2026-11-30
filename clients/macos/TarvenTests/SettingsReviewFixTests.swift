@@ -24,6 +24,17 @@ import Testing
     #expect(!draft.isDirty)
   }
 
+  @Test func theBackupHourIsSavedOnlyWhenThisBoxChangedIt() {
+    var draft = ServerSettingsDraft(settings())
+    draft.value.backupHour = 3
+    var latest = settings(revision: 2)
+    latest.backupHour = -1
+    #expect(draft.merged(onto: latest).backupHour == 3)
+    #expect(ServerSettingsDraft(settings()).merged(onto: latest).backupHour == -1)
+    #expect(ServerBackupHour.label(3) == "03:00")
+    #expect(ServerBackupHour.label(-1) == "Any Time")
+  }
+
   @Test func anotherBoxSavingKeepsThisBoxsEdits() {
     var draft = ServerSettingsDraft(settings())
     draft.value.dailyBackupsRetained = 10

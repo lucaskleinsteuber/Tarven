@@ -401,11 +401,8 @@ struct IOSAdminPolicyView: View {
               ) {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(field.label)
-                  Text(
-                    field.unit == ":00"
-                      ? String(format: "%02d:00", value) : "\(value) \(field.unit)"
-                  )
-                  .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                  Text(IOSServerPolicy.valueText(field, value))
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 }
               }
             }
@@ -942,11 +939,11 @@ private struct IOSAdminBackupsView: View {
   let encrypted: Bool
 
   var body: some View {
-    IOSAdminLoader {
-      try await $0.serverBackups()
-    } content: { backups, reload in
+    IOSAdminLoader { client in
+      (try await client.serverBackups(), (try? await client.serverHealth())?.backup?.folder)
+    } content: { loaded, reload in
       IOSAdminBackupsForm(
-        backups: backups, configuration: configuration, canRestore: canRestore,
+        backups: loaded.0, folder: loaded.1, configuration: configuration, canRestore: canRestore,
         encrypted: encrypted, reload: reload)
     }
     .navigationTitle("Backups")
@@ -959,6 +956,7 @@ private struct IOSAdminBackupsForm: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let backups: [IOSServerBackup]
+  let folder: String?
   let configuration: IOSServerConfiguration?
   let canRestore: Bool
   let encrypted: Bool
@@ -1011,6 +1009,9 @@ private struct IOSAdminBackupsForm: View {
         }
         Button("Back Up Now") {
           Task { await admin.perform("Backing up the database…") { try await $0.createBackup() } }
+        }
+        if let folder {
+          LabeledContent("Stored In") { Text(folder).textSelection(.enabled) }
         }
       }
       if let configuration {

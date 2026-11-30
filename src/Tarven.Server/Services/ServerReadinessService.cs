@@ -151,7 +151,7 @@ public sealed class ServerReadinessService(
             var latest = backups.ListBackups().Where(value => value.Kind is DatabaseBackupKind.Daily or DatabaseBackupKind.Manual)
                 .Select(value => (DateTimeOffset?)value.CreatedAt).Max();
             return latest is null ? new("backups", "pending", "first_backup_pending")
-                : now - latest > TimeSpan.FromHours(configuration.Current.BackupIntervalHours + 1)
+                : now - latest > TimeSpan.FromHours((configuration.Current.BackupHour is >= 0 and <= 23 ? 24 : configuration.Current.BackupIntervalHours) + 1)
                     ? new("backups", "degraded", "scheduled_backup_overdue") : new("backups", "ready");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)

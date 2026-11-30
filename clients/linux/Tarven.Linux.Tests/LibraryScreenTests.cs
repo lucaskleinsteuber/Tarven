@@ -107,8 +107,8 @@ public sealed class LibraryScreenTests
         Assert.Contains("Resume S01 E01", buttons);
         Assert.Contains("Add to Favorites", buttons);
         Assert.Contains("Add to Watchlist", buttons);
-        // No other player is open, so there is nothing to Play On.
-        Assert.DoesNotContain(detail.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetName(b) == "Play On…" && b.IsVisible);
+        // Play On was removed (30.11.2026).
+        Assert.DoesNotContain("Play On…", buttons);
         var texts = detail.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Cast & Crew", texts);
         Assert.Contains("Captain Rhea, Writer", texts);

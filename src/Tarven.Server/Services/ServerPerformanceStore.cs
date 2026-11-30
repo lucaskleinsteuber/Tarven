@@ -60,7 +60,6 @@ public sealed partial class ServerPerformanceStore(
         if (!path.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase)) return false;
         if (path.StartsWith("/api/v1/streams/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/sync/changes", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/v1/devices/player/commands", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/server/backups/uploads/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/server/backups/transfers/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/server/security/alerts", StringComparison.OrdinalIgnoreCase))

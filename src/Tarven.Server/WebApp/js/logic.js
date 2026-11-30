@@ -124,17 +124,24 @@ export const SERVER_POLICY_FIELDS = Object.freeze([
   { key: "maintenanceStartHour", label: "Maintenance From", unit: ":00", min: 0, max: 23, group: "maintenance" },
   { key: "maintenanceEndHour", label: "Maintenance Until", unit: ":00", min: 1, max: 24, group: "maintenance" },
   { key: "jobQueueLimit", label: "Maximum Waiting Tasks", unit: "tasks", min: 10, max: 10000, step: 10, group: "maintenance" },
-  { key: "backupIntervalHours", label: "Automatic Backup Every", unit: "hours", min: 1, max: 168, group: "backups" },
+  { key: "backupHour", label: "Back Up At", unit: "", min: -1, max: 23, group: "backups", hours: true },
+  { key: "backupIntervalHours", label: "Automatic Backup Every", unit: "hours, at Any Time", min: 1, max: 168, group: "backups" },
   { key: "dailyBackupsRetained", label: "Daily Backups Kept", unit: "backups", min: 1, max: 30, group: "backups" },
   { key: "weeklyBackupsRetained", label: "Weekly Backups Kept", unit: "backups", min: 1, max: 12, group: "backups" },
   { key: "eventRetentionDays", label: "Keep Events For", unit: "days", min: 1, max: 90, group: "events" },
   { key: "maximumEvents", label: "Maximum Events", unit: "events", min: 100, max: 10000, step: 100, group: "events" },
 ]);
 
+/** "Any Time" for -1, otherwise the hour as "03:00" in the server's local time. */
+export function backupHourLabel(hour) {
+  return hour >= 0 && hour <= 23 ? `${String(hour).padStart(2, "0")}:00` : "Any Time";
+}
+
 /** The stored policy with `changes` applied and every number kept in range; null when a rule is broken. */
 export function serverPolicyDraft(stored, changes) {
   const draft = { ...stored, ...changes };
   for (const field of SERVER_POLICY_FIELDS) {
+    if (draft[field.key] === undefined) continue;
     const number = Math.round(Number(draft[field.key]));
     draft[field.key] = Number.isFinite(number) ? Math.min(field.max, Math.max(field.min, number)) : stored[field.key];
   }

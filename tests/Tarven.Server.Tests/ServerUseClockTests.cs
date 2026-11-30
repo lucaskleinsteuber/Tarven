@@ -12,8 +12,6 @@ public sealed class ServerUseClockTests
     [InlineData("PUT", "/api/v1/playback/progress/00000000-0000-0000-0000-000000000001", true, true)]
     [InlineData("GET", "/api/v1/streams/00000000-0000-0000-0000-000000000001", true, true)]
     [InlineData("GET", "/api/v1/sync/changes", true, false)]
-    [InlineData("POST", "/api/v1/devices/player/heartbeat", true, false)]
-    [InlineData("GET", "/api/v1/devices/player/commands", true, false)]
     [InlineData("GET", "/api/v1/server/info", false, false)]
     [InlineData("GET", "/api/v1/health", true, false)]
     [InlineData("GET", "/api/v1/catalog/home", false, false)]

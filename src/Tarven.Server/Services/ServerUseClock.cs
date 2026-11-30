@@ -23,8 +23,6 @@ public sealed class ServerUseClock(ServerRuntimeOptions runtime, TimeProvider cl
     private static readonly PathString[] Background =
     [
         "/api/v1/sync/changes",
-        "/api/v1/devices/player/heartbeat",
-        "/api/v1/devices/player/commands",
         "/api/v1/health",
         "/api/v1/server/info",
         "/api/v1/server/security/alerts",

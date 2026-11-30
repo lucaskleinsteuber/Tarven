@@ -8,7 +8,18 @@
       defer { AppModel.active = previous }
       let model = AppModel.serverSettingsRenderPreview()
       let view = NSHostingView(
-        rootView: ServerManagementView(.network).environmentObject(model)
+        // Every server page under one another, as the single page with "Advanced" showed them
+        // before each part got its own page (30.11.2026).
+        rootView: VStack(alignment: .leading, spacing: 24) {
+          ForEach(
+            [
+              ServerManagementView.Part.server, .network, .backups, .maintenance, .security,
+              .diagnostics,
+            ], id: \.self
+          ) { part in
+            ServerManagementView(part)
+          }
+        }.environmentObject(model)
           .padding(24).frame(width: 712, alignment: .topLeading)
           .background(TarvenDesign.canvas).environment(\.colorScheme, .dark))
       let window = NSWindow(

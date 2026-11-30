@@ -80,8 +80,11 @@ enum IOSServerPolicy {
       key: "jobQueueLimit", label: "Maximum Waiting Tasks", unit: "tasks", range: 10...10000,
       step: 10, group: .maintenance),
     .init(
-      key: "backupIntervalHours", label: "Automatic Backup Every", unit: "hours", range: 1...168,
-      step: 1, group: .backups),
+      key: "backupHour", label: "Back Up At", unit: ":00", range: -1...23, step: 1,
+      group: .backups),
+    .init(
+      key: "backupIntervalHours", label: "Automatic Backup Every (at Any Time)", unit: "hours",
+      range: 1...168, step: 1, group: .backups),
     .init(
       key: "dailyBackupsRetained", label: "Daily Backups Kept", unit: "backups", range: 1...30,
       step: 1, group: .backups),
@@ -104,6 +107,13 @@ enum IOSServerPolicy {
   ]
 
   static func value(_ stored: [String: IOSJSONValue], _ key: String) -> Int? { stored[key]?.int }
+
+  /// A field's value as the screen shows it: an hour as "03:00" ("Any Time" for -1), otherwise
+  /// the number and its unit.
+  static func valueText(_ field: IOSPolicyField, _ value: Int) -> String {
+    guard field.unit == ":00" else { return "\(value) \(field.unit)" }
+    return value < 0 ? "Any Time" : String(format: "%02d:00", value)
+  }
 
   /// The stored policy with `changes` applied, every number kept inside its range, and the
   /// problem that would make the server refuse it, if any.

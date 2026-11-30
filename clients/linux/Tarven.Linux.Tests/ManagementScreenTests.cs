@@ -43,14 +43,14 @@ public sealed class ManagementScreenTests
             {"stored":{"version":2,"serverName":"Living Room Server","lanAccessEnabled":true,"lanHttpsPort":43111,"revision":4,"pairingEnabled":true,
               "deviceSessionDays":90,"globalStreamLimit":32,"userStreamLimit":4,"bonjourEnabled":true,"allowedNetworks":null,"monitoringEnabled":true,
               "reconciliationMinutes":360,"maintenanceStartHour":0,"maintenanceEndHour":24,"jobQueueLimit":1000,"automaticBackupsEnabled":true,
-              "backupIntervalHours":24,"dailyBackupsRetained":7,"weeklyBackupsRetained":4,"eventRetentionDays":30,"maximumEvents":10000,"futureField":"kept"},
+              "backupIntervalHours":24,"dailyBackupsRetained":7,"weeklyBackupsRetained":4,"eventRetentionDays":30,"maximumEvents":10000,"backupHour":3,"futureField":"kept"},
              "active":{"serverName":"Living Room Server","lanAccessEnabled":true,"lanHttpsPort":43111},"restartRequired":false}
             """;
         return FakeLibrary.Create(pictures: false)
             .Answer("GET", "/api/v1/server/status", Json(new ServerStatusResponse("ready", "1.26.3 (120)", 93_600, 1, 52_000_000, 3, 1, 420_000_000_000, DateTime.UtcNow.AddYears(1), ["192.168.1.20"], readiness, [])))
             .Answer("GET", "/api/v1/server/health", Json(new ServerHealthResponse(93_600, 420_000_000_000, 52_000_000, 4, 12_000_000, 0, 0, 1, 0,
                 new ServerHealthScanSummary(Guid.NewGuid(), "completed", now.AddHours(-2), now.AddHours(-2), 12, 3, 0, 1, 0), new ServerHealthBackgroundJobs(0, 0, 0),
-                [new ServerHealthEvent(now.AddMinutes(-20), "scan_slow", "warning", null)], new ServerHealthBackupSummary(true, false, now.AddHours(-3), 6, 300_000_000, now, now))))
+                [new ServerHealthEvent(now.AddMinutes(-20), "scan_slow", "warning", null)], new ServerHealthBackupSummary(true, false, now.AddHours(-3), 6, 300_000_000, now, now, "/var/lib/tarven/Backups"))))
             .Answer("GET", "/api/v1/server/capabilities", Json(new ServerManagementCapabilities(false, true, true, "linux", true)))
             .Answer("GET", "/api/v1/server/settings", settings)
             .Answer("PUT", "/api/v1/server/settings", settings)
@@ -225,6 +225,28 @@ public sealed class ManagementScreenTests
             Assert.True(Shows(settings.Page!, text), $"{category}: {text}");
         }
         Snapshot(settings, "settings-server-diagnostics");
+    }
+
+    [AvaloniaFact]
+    public void BackupsShowTheBackupHourAndWhereBackupsAreKept()
+    {
+        var (window, settings, server) = Open(SettingsCategory.Backups);
+        FakeLibrary.Pump(() => settings.Page is { } shown && Shows(shown, "Manual · "), rounds: 200);
+        var page = settings.Page!;
+        Assert.True(Shows(page, "/var/lib/tarven/Backups"));
+        var hour = All<ComboBox>(page).Single(box => box.ItemCount == 25);
+        Assert.Equal("03:00", hour.SelectedItem);
+        // With a time, the interval doesn't apply and is hidden; Any Time shows it again.
+        var interval = page.GetVisualDescendants().OfType<NumericUpDown>().First(n => n.Maximum == 168);
+        Assert.False(interval.IsEffectivelyVisible);
+        hour.SelectedIndex = 0;
+        Assert.True(interval.IsEffectivelyVisible);
+        hour.SelectedIndex = 23 + 1;
+        Click(NamedButton(page, "Save Backup Settings"));
+        FakeLibrary.Pump(() => server.Bodies.ContainsKey("PUT /api/v1/server/settings"), rounds: 40);
+        var saved = JsonDocument.Parse(server.Bodies["PUT /api/v1/server/settings"]).RootElement;
+        Assert.Equal(23, saved.GetProperty("backupHour").GetInt32());
+        window.Close();
     }
 
     [AvaloniaFact]

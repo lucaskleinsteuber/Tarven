@@ -8,7 +8,7 @@ final class IOSPlaybackController: ObservableObject {
   enum TrackMenu: Equatable { case audio, rate, sleep, chapters, notes }
 
   let engine: any IOSPlaybackEngine
-  /// Plays a download from this device with no server; Play On is off.
+  /// Plays a download from this device with no server.
   let isOffline: Bool
   private let runtime: IOSPlaybackRuntime
   @Published private(set) var isScrubbing = false

@@ -11,6 +11,40 @@ namespace Tarven.Server.Tests;
 public sealed class DatabaseBackupTests
 {
     [Fact]
+    public void ABackupHourMakesTheAutomaticBackupDueOnceADayFromThatHour()
+    {
+        var settings = new ServerHostSettings(2, "Test", false, 8443, BackupIntervalHours: 6, BackupHour: 3);
+        var local = TimeZoneInfo.Local;
+        DateTimeOffset At(int day, int hour, int minute = 0)
+        {
+            var time = new DateTime(2026, 11, day, hour, minute, 0, DateTimeKind.Unspecified);
+            return new DateTimeOffset(time, local.GetUtcOffset(time));
+        }
+
+        // Before 3:00 the backup of the night before still counts, however short the interval.
+        Assert.False(DatabaseBackupService.DailyBackupDue(At(10, 3, 5), At(11, 2, 59), settings));
+        // From 3:00 on a new one is due, and once it ran, not again that day.
+        Assert.True(DatabaseBackupService.DailyBackupDue(At(10, 3, 5), At(11, 3, 0), settings));
+        Assert.False(DatabaseBackupService.DailyBackupDue(At(11, 3, 1), At(11, 23, 0), settings));
+        // A backup that waited while someone watched runs later that day.
+        Assert.True(DatabaseBackupService.DailyBackupDue(At(10, 3, 5), At(11, 21, 30), settings));
+
+        // Any Time (-1) keeps the interval.
+        var anyTime = settings with { BackupHour = -1 };
+        Assert.False(DatabaseBackupService.DailyBackupDue(At(11, 1, 0), At(11, 6, 59), anyTime));
+        Assert.True(DatabaseBackupService.DailyBackupDue(At(11, 1, 0), At(11, 7, 0), anyTime));
+    }
+
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(24)]
+    public void ABackupHourOutsideTheDayIsRefused(int hour)
+    {
+        var settings = new ServerHostSettings(2, "Test", false, 8443, BackupHour: hour);
+        Assert.Throws<AccountException>(() => ServerConfigurationStore.Validate(settings));
+    }
+
+    [Fact]
     public async Task RestoreCommandRequiresConfirmationAndAnAvailableServerLock()
     {
         var dataDirectory = TestPaths.CreateDataDirectory();

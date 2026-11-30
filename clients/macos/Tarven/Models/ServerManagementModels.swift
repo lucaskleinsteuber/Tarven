@@ -23,6 +23,8 @@ struct ServerPolicySettings: Codable, Equatable, Sendable {
   var weeklyBackupsRetained: Int
   var eventRetentionDays: Int
   var maximumEvents: Int
+  /// The hour (0–23, the server's local time) of the daily automatic backup; -1 for any time.
+  var backupHour: Int?
 }
 struct ServerCapabilities: Decodable, Sendable {
   let nativeHostOperations: Bool
@@ -424,6 +426,8 @@ struct ServerHealthBackupSummary: Decodable, Sendable {
   let totalBackupBytes: Int64
   let latestDailyAt: String?
   let latestWeeklyAt: String?
+  /// Where the server keeps its database backups, on the server computer.
+  let folder: String?
 }
 
 struct ServerHealthResponse: Decodable, Sendable {
