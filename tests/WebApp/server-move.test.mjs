@@ -1,4 +1,4 @@
-// Moving a server to another computer in the browser (docs/SERVER_MOVE.md), with invented data only.
+// Moving a server to another computer in the browser (docs/server/SERVER_MOVE.md), with invented data only.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {

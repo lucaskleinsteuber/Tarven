@@ -63,7 +63,7 @@ public static class ServerFeatures
     public const string DeviceRequests = "device-requests-v1";
 
     /// <summary>
-    /// Subtitles translated on the server ("subtitle-translation-v1", docs/CLIENT_PROTOCOL.md):
+    /// Subtitles translated on the server ("subtitle-translation-v1", docs/develop/CLIENT_PROTOCOL.md):
     /// a small Qwen model through llama.cpp, the owner's own model file, or an own service in the
     /// home network. Saved as "German · Translated".
     /// </summary>
@@ -77,17 +77,17 @@ public static class ServerFeatures
 
     /// <summary>
     /// Intro and credits times found by the server come with the playback ticket and can be
-    /// corrected ("media-segments-v2", docs/CLIENT_PROTOCOL.md). "media-segments-v1" was removed in
+    /// corrected ("media-segments-v2", docs/develop/CLIENT_PROTOCOL.md). "media-segments-v1" was removed in
     /// 1.7.9 and is never reported again.
     /// </summary>
     public const string MediaSegments = "media-segments-v2";
 
-    /// <summary>A profile's year as slides with cheeky lines ("year-wrapped-v1", docs/CLIENT_PROTOCOL.md).</summary>
+    /// <summary>A profile's year as slides with cheeky lines ("year-wrapped-v1", docs/develop/CLIENT_PROTOCOL.md).</summary>
     public const string YearWrapped = "year-wrapped-v1";
 
     /// <summary>
     /// Wrapped for one month, ready from the 2nd of the following month ("monthly-wrapped-v1",
-    /// docs/CLIENT_PROTOCOL.md).
+    /// docs/develop/CLIENT_PROTOCOL.md).
     /// </summary>
     public const string MonthlyWrapped = "monthly-wrapped-v1";
 
@@ -99,7 +99,7 @@ public static class ServerFeatures
 
     /// <summary>
     /// Trailers of films the profile has not watched yet, for a film's pre-show in cinema mode
-    /// ("cinema-trailers-v1", docs/CLIENT_PROTOCOL.md).
+    /// ("cinema-trailers-v1", docs/develop/CLIENT_PROTOCOL.md).
     /// </summary>
     public const string CinemaTrailers = "cinema-trailers-v1";
 
@@ -121,7 +121,7 @@ public static class ServerFeatures
     /// <summary>Children's profiles limited by FSK age, with per-title exceptions ("age-limits-v1").</summary>
     public const string AgeLimits = "age-limits-v1";
 
-    /// <summary>Bedtime, a daily limit and "one more episode" for children's profiles ("screen-time-v1", docs/SCREEN_TIME.md).</summary>
+    /// <summary>Bedtime, a daily limit and "one more episode" for children's profiles ("screen-time-v1", docs/server/SCREEN_TIME.md).</summary>
     public const string ScreenTime = "screen-time-v1";
 
     /// <summary>Security log, new-device alerts, the block list and Face ID / Touch ID for management ("security-v1").</summary>
@@ -158,7 +158,7 @@ public static class ServerFeatures
     /// </summary>
     public const string People = "people-v1";
 
-    /// <summary>Family wishlist ("wishes-v1", docs/WISHES.md).</summary>
+    /// <summary>Family wishlist ("wishes-v1", docs/server/WISHES.md).</summary>
     public const string Wishes = "wishes-v1";
 
     /// <summary>
@@ -177,7 +177,7 @@ public static class ServerFeatures
     /// </summary>
     public const string PreviewStreams = "preview-streams-v1";
 
-    /// <summary>The server serves the browser app and its cookie sign-in (docs/WEB_APP.md).</summary>
+    /// <summary>The server serves the browser app and its cookie sign-in (docs/apps/WEB_APP.md).</summary>
     public const string WebApp = "web-app-v1";
 
     /// <summary>
@@ -186,7 +186,7 @@ public static class ServerFeatures
     public const string WatchlistAndPeople = "watchlist-people-v1";
 
     /// <summary>
-    /// The server can convert a title live into fragmented MP4 (docs/CLIENT_PROTOCOL.md). It is
+    /// The server can convert a title live into fragmented MP4 (docs/develop/CLIENT_PROTOCOL.md). It is
     /// only reported when the server found a working ffmpeg, so it is not part of <see cref="All"/>.
     /// </summary>
     public const string LiveConversion = "live-conversion-v1";
@@ -199,19 +199,19 @@ public static class ServerFeatures
 
     /// <summary>
     /// A sound track can be read as 16 kHz mono PCM and subtitles written from it saved
-    /// (docs/CLIENT_PROTOCOL.md). Reported when the server's ffmpeg can write plain PCM.
+    /// (docs/develop/CLIENT_PROTOCOL.md). Reported when the server's ffmpeg can write plain PCM.
     /// </summary>
     public const string SpeechSubtitles = "speech-subtitles-v1";
 
     /// <summary>
     /// Subtitles a device moved to fit the speech can be saved as a "Synced" copy
-    /// (docs/CLIENT_PROTOCOL.md). Reported together with <see cref="SpeechSubtitles"/>.
+    /// (docs/develop/CLIENT_PROTOCOL.md). Reported together with <see cref="SpeechSubtitles"/>.
     /// </summary>
     public const string SubtitleSync = "subtitle-sync-v1";
 
     /// <summary>
     /// A title can be streamed over HLS in several qualities, converted live and kept in memory
-    /// only (docs/CLIENT_PROTOCOL.md). Reported when the server's ffmpeg can encode pictures.
+    /// only (docs/develop/CLIENT_PROTOCOL.md). Reported when the server's ffmpeg can encode pictures.
     /// </summary>
     public const string AdaptiveStreaming = "adaptive-streaming-v1";
 

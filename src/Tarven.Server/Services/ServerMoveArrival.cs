@@ -11,7 +11,7 @@ public sealed record MoveArrivalRecord(int Version, Guid ServerId, string MoveTo
 
 /// <summary>
 /// What a new server that finished a move must still do once it runs with the moved data
-/// (docs/SERVER_MOVE.md): make a certificate for this computer with the moved key, and tell the old
+/// (docs/server/SERVER_MOVE.md): make a certificate for this computer with the moved key, and tell the old
 /// server where it went. The record lives in the data folder, outside the restored state files, so
 /// it survives the restart that applies the move.
 /// </summary>

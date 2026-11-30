@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Tarven.Server.Endpoints;
 
 /// <summary>
-/// Speech recognition on the server ("server-speech-v1", docs/CLIENT_PROTOCOL.md): the owner
+/// Speech recognition on the server ("server-speech-v1", docs/develop/CLIENT_PROTOCOL.md): the owner
 /// downloads or removes the model; administrators start, follow and stop a title's job.
 /// </summary>
 public static class ServerSpeechEndpoints

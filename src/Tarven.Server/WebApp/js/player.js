@@ -140,7 +140,7 @@ export class Player {
     // Cinema mode's trailers: the end hands over to the next part instead of Up Next.
     this.onFinished = onFinished;
     this.onSessionEnded = onSessionEnded;
-    // A children's profile's screen time, from the ticket and then every minute (docs/SCREEN_TIME.md).
+    // A children's profile's screen time, from the ticket and then every minute (docs/server/SCREEN_TIME.md).
     this.profileName = profileName;
     this.onGoodNight = onGoodNight;
     this.screenTime = null;

@@ -53,7 +53,7 @@ public sealed class ServerTlsIdentity : IDisposable
     }
 
     /// <summary>
-    /// A server that moved to another computer (docs/SERVER_MOVE.md) brings its key along: a new
+    /// A server that moved to another computer (docs/server/SERVER_MOVE.md) brings its key along: a new
     /// certificate names this computer and its addresses but is made with the same key, so every
     /// device that pins the key keeps trusting the server. Does nothing without both identity files.
     /// </summary>

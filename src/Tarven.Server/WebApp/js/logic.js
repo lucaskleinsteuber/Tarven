@@ -2152,7 +2152,7 @@ const BOOST_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16
 const BOOST_GAINS = { standard: [-3, -2, -1, 0, 2, 3, 1, 0, -1, -2], strong: [-6, -4, -2, 0, 3, 5, 2, 0, -2, -3] };
 
 /**
- * The same Dialogue Boost and Volume Leveling presets as the other apps (docs/AUDIO_PROCESSING.md),
+ * The same Dialogue Boost and Volume Leveling presets as the other apps (docs/develop/AUDIO_PROCESSING.md),
  * as numbers for the browser's Web Audio nodes: equalizer bands with a preamp, then a compressor
  * with makeup gain. Web Audio's compressor has no RMS detection, so both levels use its peak.
  */

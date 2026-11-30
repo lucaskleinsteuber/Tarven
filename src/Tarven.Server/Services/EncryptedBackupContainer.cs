@@ -23,7 +23,7 @@ public static class EncryptedBackupContainer
         : name.StartsWith("Subtitles/", StringComparison.Ordinal) ? 4 * 1_048_576
         : name == MoveManifestName ? 16 * 1_048_576 : 1_048_576;
 
-    /// <summary>The storage locations and sample files of a move bundle (docs/SERVER_MOVE.md); never restored as state.</summary>
+    /// <summary>The storage locations and sample files of a move bundle (docs/server/SERVER_MOVE.md); never restored as state.</summary>
     public const string MoveManifestName = "move.json";
 
     /// <summary>

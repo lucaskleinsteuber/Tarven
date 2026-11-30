@@ -2,7 +2,7 @@ import Foundation
 @preconcurrency import UserNotifications
 
 /// Bridges `UNUserNotificationCenterDelegate` callbacks from arbitrary system dispatch queues
-/// onto `MainActor` per `docs/SYSTEM_CALLBACKS.md`.
+/// onto `MainActor` per `docs/develop/SYSTEM_CALLBACKS.md`.
 final class IOSWishNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
   private let onOpenWishes: @MainActor @Sendable () -> Void
 

@@ -19,7 +19,7 @@ using static Tarven.Linux.Tests.TestWindows;
 
 namespace Tarven.Linux.Tests;
 
-/// <summary>The production move screens with a scripted server and invented data (docs/SERVER_MOVE.md).</summary>
+/// <summary>The production move screens with a scripted server and invented data (docs/server/SERVER_MOVE.md).</summary>
 public sealed class ServerMoveScreenTests
 {
     private static readonly Guid FilmsId = Guid.Parse("b0000000-0000-4000-8000-000000000001");

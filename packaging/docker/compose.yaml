@@ -1,7 +1,7 @@
 # Tarven Server with Docker Compose. Save this file, change the media folder below, then:
 #   docker compose up -d
 #   docker compose logs tarven      (shows where to set it up in a browser, and the one-time code)
-# See https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/DOCKER.md
+# See https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/server/DOCKER.md
 services:
   tarven:
     build: https://github.com/lucaskleinsteuber/Tarven.git#main:packaging/docker
@@ -15,7 +15,7 @@ services:
       # Your movies and shows, read-only. Change the left side to your folder.
       - /srv/media:/media:ro
     # A video chip converts titles much faster. Intel or AMD: uncomment both, and put the number
-    # from `getent group render | cut -d: -f3` into group_add. Nvidia: see docs/DOCKER.md.
+    # from `getent group render | cut -d: -f3` into group_add. Nvidia: see docs/server/DOCKER.md.
     # devices:
     #   - /dev/dri:/dev/dri
     # group_add:

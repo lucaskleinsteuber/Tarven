@@ -2,7 +2,7 @@ using Tarven.Linux.Core.Api;
 
 namespace Tarven.Linux.Core.Moving;
 
-// Moving a whole server to another computer (docs/SERVER_MOVE.md). The answers are shaped as the
+// Moving a whole server to another computer (docs/server/SERVER_MOVE.md). The answers are shaped as the
 // server sends them; they live here and not in Tarven.Contracts, because only this app reads them.
 
 /// <summary>Where a server that moved went: its id, name and the addresses it answers at now.</summary>

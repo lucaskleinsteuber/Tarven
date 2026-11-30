@@ -59,7 +59,7 @@ public class ServerMoveApplier(ServerRuntimeOptions runtime, NativeHostOperation
 }
 
 /// <summary>
-/// The new server's side of a move while it has no owner (docs/SERVER_MOVE.md): fetching the bundle
+/// The new server's side of a move while it has no owner (docs/server/SERVER_MOVE.md): fetching the bundle
 /// from the old server or opening a moving file, suggesting where each storage location's files are
 /// now, rewriting the staged database's paths and applying it. Nothing is applied before Finish, and
 /// the staged data lives in the data folder's restore stage, never next to the media.

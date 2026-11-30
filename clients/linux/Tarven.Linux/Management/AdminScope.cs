@@ -70,7 +70,7 @@ public sealed class AdminScope
                 message.Text = Describe(failure);
                 message.IsVisible = true;
             }
-            // The server moved to another computer: the app follows it (docs/SERVER_MOVE.md).
+            // The server moved to another computer: the app follows it (docs/server/SERVER_MOVE.md).
             if (failure is TarvenApiException { IsServerMoved: true } moved) session.HandleSessionFailure(moved);
             return false;
         }

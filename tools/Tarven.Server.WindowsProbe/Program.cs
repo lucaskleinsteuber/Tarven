@@ -6,7 +6,7 @@ using Tarven.Server.Services;
 // Exercises the server's platform file code on synthetic media: scanning with file identities,
 // handle-checked opening for playback, the editor's folder listing, and refusal of anything that
 // leaves the library through a link or a relative path. Built for Windows and run under Wine by
-// scripts/test-server-wine.sh; it also runs natively for comparison. Expects a prepared folder:
+// scripts/test/test-server-wine.sh; it also runs natively for comparison. Expects a prepared folder:
 //   <root>/Movies/Synthetic Movie (2020)/Synthetic Movie (2020).mkv  (bytes i % 251)
 //   <root>/Movies/Linked -> <root>/Outside (a link), <root>/Outside/Secret (2021).mkv
 if (args.Length != 1 || !Directory.Exists(Path.Combine(args[0], "Movies")))

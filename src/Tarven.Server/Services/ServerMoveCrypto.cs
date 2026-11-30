@@ -5,7 +5,7 @@ using System.Text;
 namespace Tarven.Server.Services;
 
 /// <summary>
-/// The move code and the two values derived from it (docs/SERVER_MOVE.md). The code itself never
+/// The move code and the two values derived from it (docs/server/SERVER_MOVE.md). The code itself never
 /// travels: the new server proves it knows the code with an HMAC bound to the public key it saw in
 /// TLS, and the old server encrypts the bundle under a key derived from the code and that key.
 /// </summary>

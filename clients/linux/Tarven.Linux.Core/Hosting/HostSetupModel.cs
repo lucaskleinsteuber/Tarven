@@ -34,7 +34,7 @@ public enum HostPhase
 /// earlier. The profile picker then asks for the owner's PIN, and a new server offers its first
 /// storage locations. A forgotten owner PIN is reset here with the Server Password. Instead of a new
 /// owner, a new server can take over another Tarven server ("Move from another Tarven server",
-/// docs/SERVER_MOVE.md): its data arrives over the network or from a moving file, each storage
+/// docs/server/SERVER_MOVE.md): its data arrives over the network or from a moving file, each storage
 /// location gets its folder on this computer, and the server restarts with the old one's identity.
 /// </summary>
 public sealed class HostSetupModel : ObservableObject

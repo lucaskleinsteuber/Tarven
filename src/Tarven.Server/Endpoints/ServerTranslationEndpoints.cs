@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Tarven.Server.Endpoints;
 
 /// <summary>
-/// Translated subtitles ("subtitle-translation-v1", docs/CLIENT_PROTOCOL.md): the owner chooses the
+/// Translated subtitles ("subtitle-translation-v1", docs/develop/CLIENT_PROTOCOL.md): the owner chooses the
 /// engine and downloads or removes its model; administrators start, follow and stop a title's job.
 /// </summary>
 public static class ServerTranslationEndpoints

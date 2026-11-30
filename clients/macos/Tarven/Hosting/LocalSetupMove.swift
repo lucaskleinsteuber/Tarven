@@ -1,6 +1,6 @@
 import Foundation
 
-/// The new server's side of a move while it has no owner yet (docs/SERVER_MOVE.md, "On the new
+/// The new server's side of a move while it has no owner yet (docs/server/SERVER_MOVE.md, "On the new
 /// server while it has no owner"). This Mac's own server answers on 127.0.0.1 and accepts the
 /// bootstrap token its host passed it at start, the same authority that creates the owner.
 struct SetupMoveStatus: Codable, Equatable, Sendable {

@@ -72,7 +72,7 @@ public sealed class PlaybackService(
             await screenTime.RequireDownloadsAllowedAsync(userId, cancellationToken);
         }
 
-        // A children's profile's bedtime or daily limit may refuse a new title (docs/SCREEN_TIME.md).
+        // A children's profile's bedtime or daily limit may refuse a new title (docs/server/SCREEN_TIME.md).
         var (screenTimeStatus, screenTimeExtraEndsAt) = screenTime is null ? (null, null)
             : await screenTime.AdmitTitleAsync(userId, media.Id, cancellationToken);
 

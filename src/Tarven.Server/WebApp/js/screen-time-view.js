@@ -1,5 +1,5 @@
 // The "Screen Time" part of the profile editor, like the Mac's: bedtime, daily limit, what closes
-// and how a title ends, and today's exceptions (docs/SCREEN_TIME.md).
+// and how a title ends, and today's exceptions (docs/server/SCREEN_TIME.md).
 
 import { h, clear } from "./dom.js";
 import { DEFAULT_SCREEN_TIME, rulesFromForm, todaySummary } from "./screen-time.js";

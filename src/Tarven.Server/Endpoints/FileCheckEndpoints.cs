@@ -4,7 +4,7 @@ using Tarven.Server.Services.FileChecks;
 namespace Tarven.Server.Endpoints;
 
 /// <summary>
-/// The file watch ("file-checks-v1", docs/CLIENT_PROTOCOL.md): the owner turns it on and chooses
+/// The file watch ("file-checks-v1", docs/develop/CLIENT_PROTOCOL.md): the owner turns it on and chooses
 /// how thoroughly files are examined; administrators see the problems and the drives' health in
 /// Library Health and examine a title again or set its problem aside.
 /// </summary>

@@ -53,7 +53,7 @@ struct IOSNowPlayingState: Equatable, Sendable {
 }
 
 /// The eligibility snapshot that MediaPlayer's own queues may read. Playback itself stays on the
-/// main actor (docs/SYSTEM_CALLBACKS.md).
+/// main actor (docs/develop/SYSTEM_CALLBACKS.md).
 final class IOSNowPlayingGate: @unchecked Sendable {
   private let lock = NSLock()
   private var generation: UUID?

@@ -71,7 +71,7 @@ public sealed class PlayerView : UserControl, IDisposable
     private readonly Border stillWatching = new() { Classes = { "upNext" }, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Width = 380 };
     private Guid? shownSuggestion;
     private bool endScreenBuilt;
-    /// <summary>Screen time is over (docs/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven opens.</summary>
+    /// <summary>Screen time is over (docs/server/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven opens.</summary>
     private readonly Border goodNight = new()
     {
         IsVisible = false,

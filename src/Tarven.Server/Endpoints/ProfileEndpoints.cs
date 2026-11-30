@@ -106,7 +106,7 @@ public static class ProfileEndpoints
             service.AgeLimitAsync(id, token)).RequireAuthorization("Owner");
         app.MapPut("/api/v1/users/{id:guid}/age-limit", (Guid id, UpdateProfileAgeLimitRequest request, ProfileService service, HttpContext context) =>
             service.UpdateAgeLimitAsync(context.User.RequireUserId(), id, request, context.RequestAborted)).RequireAuthorization("Owner");
-        // Screen time of a children's profile (docs/SCREEN_TIME.md): rules, and exceptions for today.
+        // Screen time of a children's profile (docs/server/SCREEN_TIME.md): rules, and exceptions for today.
         app.MapGet("/api/v1/users/{id:guid}/screen-time", (Guid id, ScreenTimeService service, CancellationToken token) =>
             service.ProfileAsync(id, token)).RequireAuthorization("Owner");
         app.MapPut("/api/v1/users/{id:guid}/screen-time", (Guid id, UpdateProfileScreenTimeRequest request, ScreenTimeService service, CancellationToken token) =>

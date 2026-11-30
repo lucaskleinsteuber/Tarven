@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Tarven.Server.Services;
 
 /// <summary>
-/// Bedtime, a daily limit and today's exceptions for children's profiles (docs/SCREEN_TIME.md). The server's
+/// Bedtime, a daily limit and today's exceptions for children's profiles (docs/server/SCREEN_TIME.md). The server's
 /// local time decides; only profiles without server access can have screen time.
 /// </summary>
 public sealed class ScreenTimeService(TarvenDbContext database, TimeProvider clock)

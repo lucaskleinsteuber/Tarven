@@ -6,7 +6,7 @@ namespace Tarven.Linux.Core.Library;
 /// <summary>
 /// Keeps the library current while the app is open: a long poll of /api/v1/sync/changes (30 s),
 /// applying what changed and only then moving the cursor on. The cursor and generation are kept
-/// per server, profile and session, as docs/CLIENT_PROTOCOL.md asks. Transient failures back off
+/// per server, profile and session, as docs/develop/CLIENT_PROTOCOL.md asks. Transient failures back off
 /// (3, 6, 12 … 30 s or the server's Retry-After); a server without sync (404) is left alone.
 /// </summary>
 public sealed class LibrarySync(LibraryStore store, ISettingsStore settings, TimeProvider time)

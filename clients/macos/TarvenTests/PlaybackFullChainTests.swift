@@ -7,7 +7,7 @@ import XCTest
 
 @testable import Tarven
 
-/// A required release gate, provisioned by scripts/test-playback-full-chain.sh.
+/// A required release gate, provisioned by scripts/test/test-playback-full-chain.sh.
 /// This deliberately fails when unconfigured instead of silently skipping playback.
 /// All requests and decoding use production implementations; only media/setup are synthetic.
 @MainActor

@@ -11,7 +11,7 @@ earlier habit suggests:
    (GitHub pre-release) and is never promoted to stable, until the owner explicitly
    says otherwise or has bought a paid Apple Developer membership and says so. Since
    17.11.2026 every earlier Mac release is a pre-release too, each with a note that it
-   runs only on registered Macs and a link to `docs/BUILD_MAC_APP.md`; the Mac app has
+   runs only on registered Macs and a link to `docs/apps/BUILD_MAC_APP.md`; the Mac app has
    Beta Updates on by default and explains why (`AppUpdateBetaOnly`). When this rule
    ends, remove that note and text and turn the default off again.
 2. **Ask before every new version.** After each round of work, list the products
@@ -29,7 +29,7 @@ earlier habit suggests:
 - Tarven is a self-hosted media server with native clients. Do not replace it
   with a browser-only product or a shortcut that merely opens localhost.
 - The server also serves a browser app (`src/Tarven.Server/WebApp`, see
-  `docs/WEB_APP.md`) for devices without a Tarven app. It is an additional
+  `docs/apps/WEB_APP.md`) for devices without a Tarven app. It is an additional
   client, not a replacement: it is plain HTML, CSS and JavaScript modules with
   no framework, build step, npm package or anything loaded from the internet;
   its credentials stay in HttpOnly cookies that scripts never read; and its
@@ -43,10 +43,10 @@ earlier habit suggests:
   apps from older releases: `LegacyNames` (server), `LegacyAppData` (Linux app),
   `AureliaHandover` (Mac), the legacy header, cookie, mDNS and configuration fallbacks, the
   `Aurelia-Server-…` bridge packages and the frozen values listed in `LegacyNames`.
-  `scripts/verify-product-names.sh` allows the old names only there. Git history and historical
+  `scripts/tools/verify-product-names.sh` allows the old names only there. Git history and historical
   changelog entries keep the old name; never rewrite them.
 - Keep all user-facing text in English until localization is an explicit task.
-- The website (`website/`, see `docs/WEBSITE.md`) is private (owner, 28.11.2026): it is served
+- The website (`website/`, see `docs/develop/WEBSITE.md`) is private (owner, 28.11.2026): it is served
   only behind Cloudflare Access, nothing public links to it, and it holds no personal data (no
   names, addresses or email addresses). It is static files with no build step, nothing loaded from
   other sites except GitHub's release list, and no cookies or tracking. Making it public is the
@@ -80,9 +80,9 @@ earlier habit suggests:
   writes only to its standard output, straight into the HTTP response.
   `LiveConversionTests` guards that no file appears in the data, temporary or
   media folder; keep it. The Mac app ships its own LGPL ffmpeg from
-  `scripts/build-ffmpeg-macos.sh`, never a GPL build; the Linux server uses the
+  `scripts/build/build-ffmpeg-macos.sh`, never a GPL build; the Linux server uses the
   distribution's ffmpeg, which Tarven does not distribute.
-  For the same reason the Docker image (`packaging/docker`, `docs/DOCKER.md`) is built
+  For the same reason the Docker image (`packaging/docker`, `docs/server/DOCKER.md`) is built
   on the user's computer from a verified server release and Debian's ffmpeg; do not
   publish a built image.
 - Intro and credits detection (owner, 11.11.2026): The server may decode and compare the audio
@@ -155,7 +155,7 @@ earlier habit suggests:
   callbacks that may run off-main, use nonisolated factories and `@Sendable`
   closures with Sendable captures, then hop to MainActor for UI/model access.
   Exercise the production callback from a background queue in regression tests;
-  fake transports alone do not test framework adapters. See `docs/SYSTEM_CALLBACKS.md`.
+  fake transports alone do not test framework adapters. See `docs/develop/SYSTEM_CALLBACKS.md`.
 
 ## Repository and workspace hygiene
 
@@ -164,18 +164,18 @@ earlier habit suggests:
 - Never commit build products, result bundles, logs, caches, runtime data,
   SQLite files, artwork, media, credentials, tokens, or signing material. The one
   exception is the README screenshots in `docs/assets/screenshots/` and their copies in
-  `website/screens/`: they come only from `scripts/capture-showcase.sh`, whose library, titles, names and pictures are
-  invented by `scripts/make-showcase.swift`; never show a personal library.
+  `website/screens/`: they come only from `scripts/tools/capture-showcase.sh`, whose library, titles, names and pictures are
+  invented by `scripts/tools/make-showcase.swift`; never show a personal library.
 - Generated output and private local files live in the git-ignored `Local/`
   folder of the checkout (`TARVEN_OTHER_ROOT` may select another place). Never
   commit anything from it and never remove `/Local/` from `.gitignore`. Standard
   subdirectories are `Build/`, `Package Cache/`, `Test Results/` and `Logs/`;
   `Local/` also holds icon drafts, the Linux server's SSH
   access and the archived desktop client. Build and test scripts first run
-  `scripts/prune-workspace.sh`, which keeps the newest build per platform, ten
+  `scripts/tools/prune-workspace.sh`, which keeps the newest build per platform, ten
   test results and 30 days of logs; new scripts that write there should call it
   too. Builds are not kept as archives: a published Mac or server version is
-  deleted locally by `scripts/publish-release.sh`, and only the newest tvOS, iOS and
+  deleted locally by `scripts/release/publish-release.sh`, and only the newest tvOS, iOS and
   iPad build folder is kept.
 - Runnable Mac test products must be staged under a unique
   `~/Library/Caches/Tarven/TestRuns/<run-id>` directory. Pre-install smoke
@@ -202,40 +202,40 @@ earlier habit suggests:
   Tarven product library. A third-party playback engine is allowed.
 - The iPhone and iPad client (`clients/ios`) follows the same
   rules as tvOS: its own Xcode project and version counter, code copied from the
-  Apple TV app rather than linked, logic tests with `scripts/test-ios-logic.sh`, a
-  warning-free simulator build with `scripts/build-ios.sh`, synthetic data only,
+  Apple TV app rather than linked, logic tests with `scripts/test/test-ios-logic.sh`, a
+  warning-free simulator build with `scripts/build/build-ios.sh`, synthetic data only,
   no real playback in tests, and it is not published as a download (built from source, see
-  `docs/IOS_APP.md`).
+  `docs/apps/IOS_APP.md`).
 - Tarven for Linux (`clients/linux`) is the native Linux desktop
   app, with library browsing, playback, settings, server administration and optional hosting
   on this PC. It is meant to become the full Mac app on Linux. It is a separate product with
   its own version counter (`Version` and `TarvenLinuxBuildNumber` in
   `clients/linux/Directory.Build.props`), written in C# with Avalonia, for Linux x64 and arm64 (one build each),
   with platform specifics behind small adapters. It shares only `src/Tarven.Contracts`
-  with the server and copies no Mac code. Verify it with `scripts/test-linux-app.sh`
+  with the server and copies no Mac code. Verify it with `scripts/test/test-linux-app.sh`
   (formatting, warning-free build, headless Avalonia tests, which need no screen and no
-  question first) and build it with `scripts/build-linux-app.sh`. Its packages are always made
+  question first) and build it with `scripts/build/build-linux-app.sh`. Its packages are always made
   on the owner's Linux server (owner, 16.11.2026: slower, but the laptop's fans are too loud),
   never on the laptop: `TARVEN_LINUX_PACKAGE_HOST=tarven-test`,
   `TARVEN_LINUX_PACKAGE_SSH_CONFIG=Local/LinuxServer/ssh_config` and
-  `TARVEN_LINUX_PACKAGE_DOCKER=1` run `scripts/package-linux-app.sh` there in a throwaway Arch
-  Linux container (`scripts/package-linux-app-in-docker.sh`) at the lowest priority, without
+  `TARVEN_LINUX_PACKAGE_DOCKER=1` run `scripts/build/package-linux-app.sh` there in a throwaway Arch
+  Linux container (`scripts/build/package-linux-app-in-docker.sh`) at the lowest priority, without
   touching the Tarven server running there. The server turns itself off when unused: wake it
   with Wake-on-LAN (address in `Local/LinuxServer/wake-on-lan.txt`), and while the packages are
   made pause only `tarven-autosleep.timer` (`aurelia-autosleep.timer` while it still runs a server
   from before the rename) (with a fallback that starts it again after three
   hours) and start it again right after; never change its power settings. Install each verified
   test build on the owner's CachyOS laptop (`Local/LinuxLaptop/ssh_config`) with
-  `scripts/install-linux-app.sh` without asking when the laptop answers (ssh with a short
+  `scripts/release/install-linux-app.sh` without asking when the laptop answers (ssh with a short
   `ConnectTimeout`); installing replaces only the package. When it is off, don't ask to switch
   it on just for that; say the build is ready to install. Never keep the laptop awake or change
   its power settings. Synthetic data only, no real
   playback in tests. Hosting and network-trial tests use isolated server processes and temporary
   state; never start a second host over the installed server or use personal libraries for them.
-  Publish its deb, rpm, Arch and Flatpak packages with `scripts/publish-release.sh --linux-app`
+  Publish its deb, rpm, Arch and Flatpak packages with `scripts/release/publish-release.sh --linux-app`
   under its independent `linux-app-<version>-<build>` tag, never as GitHub's Latest release.
   Verify native package lifecycle tests in Ubuntu, Fedora and Arch, the actual Flatpak bundle,
-  and native Wayland/X11 startup separately from headless app tests. See `docs/LINUX_APP.md`.
+  and native Wayland/X11 startup separately from headless app tests. See `docs/apps/LINUX_APP.md`.
 - The former Windows/Linux desktop client (last 0.2.0 (6)) is archived outside the
   repository in `Local/Aurelia Desktop (archived)`. Do not
   restore, build or test it unless the user asks for it.
@@ -362,11 +362,11 @@ earlier habit suggests:
 - Release channels: 2.0.0 of every product was published directly as a stable release by the
   owner's decision. After that, publish every new Mac, Server and Linux Desktop version the owner
   agreed to (Hard rule 2) as a beta
-  (`scripts/publish-release.sh --beta`, with `--server` or `--linux-app`), a GitHub pre-release
+  (`scripts/release/publish-release.sh --beta`, with `--server` or `--linux-app`), a GitHub pre-release
   that only apps with **Beta updates** turned on offer (servers: `sudo tarven update --beta on`);
   the owner's apps and server have it on. Make a
   stable release only when the owner says the tested beta is good, with
-  `scripts/publish-release.sh --promote <tag>` (same downloads, no rebuild), usually one or two
+  `scripts/release/publish-release.sh --promote <tag>` (same downloads, no rebuild), usually one or two
   a week and never several a day. Only security or data-loss fixes may go stable directly.
   Record a version in `docs/RELEASE_VERSIONS.json` and the changelog when it becomes stable.
 - Track verified product releases in `docs/RELEASE_VERSIONS.json`. End each GitHub
@@ -379,7 +379,7 @@ earlier habit suggests:
   server Latest), so `tarven update`, the one-line install and Docker find it directly; they also read
   the release list page by page, never only the last 30. Mac 2.12.1 (170), once stable, is a pre-release
   like every Mac release. Everyone else builds the Mac app themselves
-  (`scripts/build-mac-app-yourself.sh`, `docs/BUILD_MAC_APP.md`, any free Apple ID via `TARVEN_TEAM_ID`)
+  (`scripts/build/build-mac-app-yourself.sh`, `docs/apps/BUILD_MAC_APP.md`, any free Apple ID via `TARVEN_TEAM_ID`)
   or uses Tarven in a browser, so the browser gets every Mac feature.
 - The main `lucaskleinsteuber/Tarven` repository is public and stays public (owner's
   decision, 06.11.2026). Never change its visibility. Updates of the Mac app, the Linux app and
@@ -395,15 +395,15 @@ earlier habit suggests:
   the target; never install the target directly to claim a successful update.
   Never rely on NSWorkspace launch arguments from the sandboxed Mac app. Use the
   bounded App Group request and matching acknowledgement before quitting; verify
-  changes with `scripts/test-update-installer.sh` and the windowless real-sandbox
-  `scripts/test-update-handoff-sandbox.sh`.
+  changes with `scripts/test/test-update-installer.sh` and the windowless real-sandbox
+  `scripts/test/test-update-handoff-sandbox.sh`.
   Finish asynchronous application cleanup before the final AppKit quit; do not
   enter `terminateLater` from the updater's MainActor task. Verify the real,
-  windowless AppKit termination with `scripts/test-macos-termination.sh`.
+  windowless AppKit termination with `scripts/test/test-macos-termination.sh`.
   The installer must retain visible UI (progress window and menu-bar item) through
   replacement and relaunch. macOS can kill both invisible helpers and submitted
   background update jobs after the app quits. Launch the visible native helper directly.
-  `scripts/test-update-worker.sh --build-only` compiles its complete signed synthetic
+  `scripts/test/test-update-worker.sh --build-only` compiles its complete signed synthetic
   fixture without UI. Running the fixture shows installer/test-app windows, requires
   the per-run UI-test approval above, and uses `TARVEN_UPDATE_UI_TESTS=1` only after
   that approval. Match the real app's normal application type, termination properties
@@ -411,10 +411,10 @@ earlier habit suggests:
   Client updates must remain available before profile unlock and while the server is
   unreachable. Local update settings must not fetch server administration or depend on
   its errors. No personal app state, server, credentials or media may be used by fixtures.
-  See `docs/UPDATE_TEST.md`. Audio acceptance uses logic/configuration/migration
+  See `docs/release/UPDATE_TEST.md`. Audio acceptance uses logic/configuration/migration
   tests and the owner's listening check; no automatic signal or hearing tests.
   Keep the four clients’ independent speech EQ/compressor presets aligned with
-  `docs/AUDIO_PROCESSING.md`, preserving legacy Night Mode settings and full filter chains.
+  `docs/develop/AUDIO_PROCESSING.md`, preserving legacy Night Mode settings and full filter chains.
 - Keep the README concise and user-facing. Put build/test/API details in linked
   documentation, not the README. Do not add personal names or machine paths.
 - Preserve bundle IDs, App Groups, Keychain identifiers, and signing identity
@@ -431,12 +431,12 @@ earlier habit suggests:
   profile, App Group, or Keychain entitlements work on another user's Mac.
 - Never change repository visibility or rewrite historical author information
   without explicit user authorization.
-- Publish verified Mac builds with `scripts/publish-release.sh` and server builds
-  with `scripts/publish-release.sh --server`. Push the source first. The Mac release
+- Publish verified Mac builds with `scripts/release/publish-release.sh` and server builds
+  with `scripts/release/publish-release.sh --server`. Push the source first. The Mac release
   contains the arm64 and x64 DMGs. The server release has a
   `server-<version>-<build>` tag with Linux x64 and arm64 packages. Verify all
   release downloads. Never update the owner's own server yourself, not after a release
   and not to test one (owner's decision, 13.11.2026): the owner updates it. Say which
   version is ready instead. For the first standalone server release, follow the
-  compatibility note in `docs/LINUX_SERVER.md` if Latest is still a combined release.
+  compatibility note in `docs/server/LINUX_SERVER.md` if Latest is still a combined release.
   tvOS builds are not published.

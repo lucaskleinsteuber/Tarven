@@ -407,7 +407,7 @@ export function createSettings(app) {
         row("Address", value(globalThis.location?.origin ?? "")),
         row("Name in the Network", value("tarven.local"), "The Linux package announces this name at home; apps also find the server without it.")),
       section("From Outside Your Home", "lock", "Tarven is never opened to the internet. To watch away from home, connect your devices with Tailscale, a private network for your own devices.",
-        h("p", { class: "small" }, h("a", { class: "link-button", href: "https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/REMOTE_ACCESS.md", target: "_blank", rel: "noopener" }, "Read the Remote Access Guide"))),
+        h("p", { class: "small" }, h("a", { class: "link-button", href: "https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/server/REMOTE_ACCESS.md", target: "_blank", rel: "noopener" }, "Read the Remote Access Guide"))),
     ];
   }
 

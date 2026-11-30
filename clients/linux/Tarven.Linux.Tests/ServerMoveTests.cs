@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Tarven.Linux.Tests;
 
-/// <summary>Moving a server to another computer (docs/SERVER_MOVE.md): the rules without a screen, with invented data only.</summary>
+/// <summary>Moving a server to another computer (docs/server/SERVER_MOVE.md): the rules without a screen, with invented data only.</summary>
 public sealed class ServerMoveTextTests
 {
     private static SetupMoveLocation Location(string name, params MoveSuggestion[] suggestions) =>

@@ -2,8 +2,8 @@
   import Foundation
 
   /// README screenshots: answers the library requests from the fictional showcase library that
-  /// scripts/make-showcase.swift writes as server-format JSON with generated pictures.
-  /// TARVEN_SHOWCASE_DIR is that folder or the loopback address scripts/capture-showcase.sh
+  /// scripts/tools/make-showcase.swift writes as server-format JSON with generated pictures.
+  /// TARVEN_SHOWCASE_DIR is that folder or the loopback address scripts/tools/capture-showcase.sh
   /// serves it from; there is no server, media or personal data.
   actor IOSShowcaseTransport: IOSHTTPTransport {
     static let session = IOSProfileSession(

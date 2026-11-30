@@ -9,7 +9,7 @@ public sealed record LibraryRelocateRequest(string? Path, bool Force = false);
 public sealed record LibraryRelocateResult(int Sampled, int Matched, int Titles, Guid? ScanId);
 
 /// <summary>
-/// Storage Location Moved (docs/SERVER_MOVE.md): points a storage location at the folder that now
+/// Storage Location Moved (docs/server/SERVER_MOVE.md): points a storage location at the folder that now
 /// holds its files, after a move or when a disk moved. Only the server's database changes; the
 /// following scan finds the titles by path and only reads the media.
 /// </summary>

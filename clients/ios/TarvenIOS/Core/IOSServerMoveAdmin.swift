@@ -1,6 +1,6 @@
 import Foundation
 
-// Moving a whole server to another computer and Storage Location Moved (docs/SERVER_MOVE.md), as
+// Moving a whole server to another computer and Storage Location Moved (docs/server/SERVER_MOVE.md), as
 // the browser and the Mac do it. The owner starts a move on the old server; the new server, set up
 // here, takes it in with the setup code.
 

@@ -17,7 +17,7 @@ namespace Tarven.Server.Tests;
 /// and 5,000 movies. Each path has two limits in <c>Benchmarks/limits.json</c>: the database
 /// queries one request may run (exact, so a new query per item fails at once) and the median of
 /// five runs after a warm-up (generous, about three times what a Mac measured, so a slower path
-/// fails without the test flickering). Run with <c>scripts/test-server-benchmarks.sh</c>.
+/// fails without the test flickering). Run with <c>scripts/test/test-server-benchmarks.sh</c>.
 /// </summary>
 public sealed class ServerBenchmarkTests(ITestOutputHelper output)
 {

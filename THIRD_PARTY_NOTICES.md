@@ -21,7 +21,7 @@ The Mac app's server includes ffmpeg and ffprobe 9.0.2 from the FFmpeg project f
 conversion in web browsers, in `Contents/Resources/Server/ffmpeg`. They are built from the
 unmodified official source (<https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz>, SHA-256
 `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e`) by
-`scripts/build-ffmpeg-macos.sh`, without GPL or non-free parts, and are licensed under the GNU
+`scripts/build/build-ffmpeg-macos.sh`, without GPL or non-free parts, and are licensed under the GNU
 Lesser General Public License version 2.1 or later; the license text is beside them as
 `COPYING.LGPLv2.1`. The Linux server and the Docker image use the distribution's own ffmpeg, which
 Tarven does not distribute. Source and license information: <https://ffmpeg.org/legal.html>
@@ -33,10 +33,10 @@ The Mac app's server includes `whisper-cli` from **whisper.cpp 1.8.3** (with `gg
 `Contents/Resources/Server/whisper`. It is built from the pinned official source
 (<https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.8.3.tar.gz>, SHA-256
 `870ba21409cdf66697dc4db15ebdb13bc67037d76c7cc63756c81471d8f1731a`) by
-`scripts/build-whisper-macos.sh`, is licensed under the MIT License, and carries its complete
+`scripts/build/build-whisper-macos.sh`, is licensed under the MIT License, and carries its complete
 license text beside the binary at `Contents/Resources/Server/whisper/LICENSE`. The Linux server
 packages, the Linux app and the Docker image carry the same whisper.cpp 1.8.3, built for Linux x64
-and arm64 by `scripts/build-ai-tools-linux.sh`, in `whisper/` with its `LICENSE` (and in the
+and arm64 by `scripts/build/build-ai-tools-linux.sh`, in `whisper/` with its `LICENSE` (and in the
 notices as `whisper.cpp-LICENSE.txt`). Source and license information:
 <https://github.com/ggml-org/whisper.cpp>
 
@@ -46,8 +46,8 @@ The servers include `llama-server` from **llama.cpp 1.1.0** (with `ggml`) for tr
 subtitles, built from the pinned official source
 (<https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.0.tar.gz>, SHA-256
 `370603b8d973f4c02cd68ff2b815859c0f71878a57075cf2758015ceb7fc7990`) by
-`scripts/build-llama-macos.sh` (Mac, in `Contents/Resources/Server/llama`) and
-`scripts/build-ai-tools-linux.sh` (Linux x64 and arm64, in `llama/`), without its web page. It is
+`scripts/build/build-llama-macos.sh` (Mac, in `Contents/Resources/Server/llama`) and
+`scripts/build/build-ai-tools-linux.sh` (Linux x64 and arm64, in `llama/`), without its web page. It is
 licensed under the MIT License and carries its license text beside the binary (and in the Linux
 notices as `llama.cpp-LICENSE.txt`). Source and license information:
 <https://github.com/ggml-org/llama.cpp>

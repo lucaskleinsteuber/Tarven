@@ -4,7 +4,7 @@ using Tarven.Contracts;
 namespace Tarven.Linux.Core.Playback;
 
 /// <summary>
-/// What the app shows for a children's profile's screen time (docs/SCREEN_TIME.md): the server decides; the
+/// What the app shows for a children's profile's screen time (docs/server/SCREEN_TIME.md): the server decides; the
 /// player ends with a good-night screen, "Who's watching?" shows a closed profile, and parents see today's line.
 /// </summary>
 public static class ScreenTimeText

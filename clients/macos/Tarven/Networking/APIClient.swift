@@ -1878,7 +1878,7 @@ struct APIClient: Sendable {
     timeout: TimeInterval = 15
   ) async throws -> Data {
     #if DEBUG
-      // Offscreen screen renders (scripts/audit-render-screens.sh) never send a request.
+      // Offscreen screen renders (scripts/tools/audit-render-screens.sh) never send a request.
       if AuditRenderFixture.enabled {
         if let fixture = try await AuditRenderFixture.response(
           path: path, method: method, body: body)
@@ -2436,7 +2436,7 @@ struct APIClient: Sendable {
         body: JSONEncoder().encode(Request(passphrase: passphrase)), timeout: 300))
     try await downloadTransfer(id: result.id, to: destination)
   }
-  // MARK: Moving to a new server (docs/SERVER_MOVE.md)
+  // MARK: Moving to a new server (docs/server/SERVER_MOVE.md)
 
   func serverMoveStatus() async throws -> ServerMoveStatusResponse {
     try await get("/api/v1/server/move")

@@ -4999,7 +4999,7 @@ final class AppModel: ObservableObject {
 }
 
 #if DEBUG
-  /// What one offscreen audit render shows (scripts/audit-render-screens.sh).
+  /// What one offscreen audit render shows (scripts/tools/audit-render-screens.sh).
   enum AuditRenderScenario {
     case library
     case emptyLibrary

@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Tarven
 
-/// What the Mac shows for a children's profile's screen time (docs/SCREEN_TIME.md).
+/// What the Mac shows for a children's profile's screen time (docs/server/SCREEN_TIME.md).
 final class ScreenTimeTextTests: XCTestCase {
   private let utc = TimeZone(identifier: "UTC")!
 

@@ -1,7 +1,7 @@
 namespace Tarven.Contracts;
 
 // Security log, signed-in devices, the block list and Face ID / Touch ID for management
-// ("security-v1", docs/SECURITY_MODEL.md). Only the owner reads the log and manages devices.
+// ("security-v1", docs/server/SECURITY_MODEL.md). Only the owner reads the log and manages devices.
 
 /// <summary>
 /// One entry of the security log. <c>Kind</c> is a fixed code (such as <c>signed_in</c>,

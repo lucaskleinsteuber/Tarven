@@ -1,6 +1,6 @@
 import Foundation
 
-// Screen time of children's profiles ("screen-time-v1", docs/SCREEN_TIME.md). The server decides;
+// Screen time of children's profiles ("screen-time-v1", docs/server/SCREEN_TIME.md). The server decides;
 // the app shows what it said: no Up Next for the last title, a good-night screen, and the rules
 // in the profile editor. Unknown values from a newer server read as the nearest known one.
 

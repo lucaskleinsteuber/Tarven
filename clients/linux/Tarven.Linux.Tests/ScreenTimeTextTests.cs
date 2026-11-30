@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Tarven.Linux.Tests;
 
-/// <summary>What the Linux app shows for a children's profile's screen time (docs/SCREEN_TIME.md).</summary>
+/// <summary>What the Linux app shows for a children's profile's screen time (docs/server/SCREEN_TIME.md).</summary>
 public sealed class ScreenTimeTextTests
 {
     private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;

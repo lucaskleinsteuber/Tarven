@@ -10,10 +10,10 @@ whenever someone watches, and your media drives must be connected to it.
 
 | You have | Run the server | Guide |
 | --- | --- | --- |
-| A Mac that is usually on | Inside the Mac app | [Tarven for Mac](MAC_APP.md) |
-| A Linux desktop or laptop | Inside the Linux app | [Tarven for Linux](LINUX_APP.md) |
-| A spare PC, mini PC or a 64-bit ARM board without a screen | The standalone Linux server | [Tarven Server on Linux](LINUX_SERVER.md) |
-| A NAS with Docker (Synology, QNAP, Unraid, TrueNAS…) | The Docker server | [Tarven Server with Docker](DOCKER.md) |
+| A Mac that is usually on | Inside the Mac app | [Tarven for Mac](apps/MAC_APP.md) |
+| A Linux desktop or laptop | Inside the Linux app | [Tarven for Linux](apps/LINUX_APP.md) |
+| A spare PC, mini PC or a 64-bit ARM board without a screen | The standalone Linux server | [Tarven Server on Linux](server/LINUX_SERVER.md) |
+| A NAS with Docker (Synology, QNAP, Unraid, TrueNAS…) | The Docker server | [Tarven Server with Docker](server/DOCKER.md) |
 
 A computer that is always on is the most convenient. The Linux server can also sleep when nobody
 watches and wake when you open an app (Wake-on-LAN), so an older PC uses little power.
@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/lucaskleinsteuber/Tarven/main/packa
 
 It installs the server as a service, creates the owner profile and asks how much power it may
 save. Add your media with `tarven library add --path /media/movies`, or later from any Mac or Linux
-app. All commands are in [Tarven Server on Linux](LINUX_SERVER.md).
+app. All commands are in [Tarven Server on Linux](server/LINUX_SERVER.md).
 
 ## 3. Get posters, details and subtitles (optional, free)
 
@@ -73,9 +73,9 @@ Every device joins the same way, with an 8-digit code that the server computer c
 | Device | Get the app |
 | --- | --- |
 | Another Mac or Linux PC | Install the app and choose **Connect to an Existing Server** |
-| Apple TV | Build it with Xcode, see [Apple TV](APPLE_TV.md) |
-| iPhone or iPad | Build it with Xcode, see [iPhone and iPad](IOS_APP.md) |
-| Any browser | Open `https://<server address>:43111`, see [web browser](WEB_APP.md) |
+| Apple TV | Build it with Xcode, see [Apple TV](apps/APPLE_TV.md) |
+| iPhone or iPad | Build it with Xcode, see [iPhone and iPad](apps/IOS_APP.md) |
+| Any browser | Open `https://<server address>:43111`, see [web browser](apps/WEB_APP.md) |
 
 The code works once and only for a short time. A device stays connected until you remove it under
 *Settings › Profiles and Devices*.
@@ -84,12 +84,12 @@ The code works once and only for a short time. A device stays connected until yo
 
 In *Settings › Profiles and Devices*, add a profile for everyone. Each has its own progress,
 favorites, Watchlist, collections and history, and can have a PIN, an age limit (FSK) and access
-to chosen libraries only. The [security model](SECURITY_MODEL.md) explains the roles.
+to chosen libraries only. The [security model](server/SECURITY_MODEL.md) explains the roles.
 
 ## 6. Watch
 
 Choose your profile and press play. Continue Watching follows you from the TV to the phone, and
 the Mac and Linux apps can download a title to watch on the go. To watch while you are away from
-home, set up a VPN as described in [Watching away from home](REMOTE_ACCESS.md).
+home, set up a VPN as described in [Watching away from home](server/REMOTE_ACCESS.md).
 
 Something not working? See [Troubleshooting](TROUBLESHOOTING.md).

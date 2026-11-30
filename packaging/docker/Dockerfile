@@ -1,5 +1,5 @@
 # Tarven Server in a container. Built on your own computer from the newest stable server release
-# on GitHub (checked against its signed SHA256SUMS); ffmpeg comes from Debian. See docs/DOCKER.md.
+# on GitHub (checked against its signed SHA256SUMS); ffmpeg comes from Debian. See docs/server/DOCKER.md.
 FROM docker.io/library/debian:trixie-slim
 
 ARG TARVEN_REPOSITORY=lucaskleinsteuber/Tarven

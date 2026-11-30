@@ -1,9 +1,9 @@
 #if DEBUG
   import Foundation
 
-  // README screenshots: a fictional library from scripts/make-showcase.swift in server-format JSON
+  // README screenshots: a fictional library from scripts/tools/make-showcase.swift in server-format JSON
   // with generated pictures. TARVEN_SHOWCASE_DIR is a folder, or the loopback address where
-  // scripts/capture-showcase.sh serves it, because the sandboxed app cannot read that folder.
+  // scripts/tools/capture-showcase.sh serves it, because the sandboxed app cannot read that folder.
   // Opt-in, in memory, no server, media or personal data.
   @MainActor enum ShowcaseUITestFixture {
     static var directory: URL? {

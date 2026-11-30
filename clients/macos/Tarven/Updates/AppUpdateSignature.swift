@@ -11,7 +11,7 @@ import Foundation
 enum AppUpdateSignature {
   static let publicKey = "RWT0nYptHNjXQSXnVurY9XXdPF2Ssq5sUlSP+WoBwjA5GPXWnugBc7lE"
 
-  /// The exact trusted comment `scripts/publish-release.sh` signs into each Mac release.
+  /// The exact trusted comment `scripts/release/publish-release.sh` signs into each Mac release.
   static func expectedTrustedComment(version: String, build: Int) -> String {
     "Tarven for Mac \(version) (\(build))"
   }

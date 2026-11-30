@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings › Server › Move to a New Server, for the owner: a move code the new server types, or
 /// an encrypted moving file with a passphrase. Titles, progress, profiles, settings and every
-/// device's sign-in come along; media files are not copied (docs/SERVER_MOVE.md).
+/// device's sign-in come along; media files are not copied (docs/server/SERVER_MOVE.md).
 struct IOSAdminServerMoveView: View {
   @EnvironmentObject private var admin: IOSAdministrationModel
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize

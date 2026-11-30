@@ -1,4 +1,4 @@
-// Screen time of children's profiles (docs/SCREEN_TIME.md): what the player, the profile picker and
+// Screen time of children's profiles (docs/server/SCREEN_TIME.md): what the player, the profile picker and
 // the profile editor show. The server decides; these only describe what it said.
 
 export const SCREEN_TIME_CAPABILITY = "screen-time-v1";

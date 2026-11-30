@@ -287,7 +287,7 @@ public static class ApiEndpointMappings
             powerSavingEnabled,
             runtime.LanAccessEnabled ? localName.Current : null);
         if (moves.MovedTo is not { } movedTo) return Results.Ok(info);
-        // A server that moved tells reconnecting devices where it went (docs/SERVER_MOVE.md).
+        // A server that moved tells reconnecting devices where it went (docs/server/SERVER_MOVE.md).
         var options = json.Value.SerializerOptions;
         var document = JsonSerializer.SerializeToNode(info, options)!.AsObject();
         document["moved"] = JsonSerializer.SerializeToNode(movedTo, options);

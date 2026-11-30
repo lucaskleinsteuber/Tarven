@@ -26,7 +26,7 @@
     }
   }
 
-  /// scripts/audit-render-screens.sh: draws Mac app screens with AuditRenderFixture's invented
+  /// scripts/tools/audit-render-screens.sh: draws Mac app screens with AuditRenderFixture's invented
   /// library into windows that are never shown, and writes each picture as a PNG frame to the
   /// standard output Launch Services opened for the script. No system setting, no network, no
   /// playback (the player uses the simulated engine of every UI test mode).

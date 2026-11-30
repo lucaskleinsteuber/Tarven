@@ -601,7 +601,7 @@ struct TVPlayerView: View {
   }
 
   /// When the file ended: the suggestion and two more, and Done.
-  /// Screen time is over (docs/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
+  /// Screen time is over (docs/server/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
   /// opens again. Done closes the player; a whole-profile lock then returns to "Who's watching?".
   private var goodNightScreen: some View {
     let words: (title: String, text: String) =

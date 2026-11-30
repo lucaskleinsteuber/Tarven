@@ -9,7 +9,7 @@ namespace Tarven.Linux.Core.Hosting;
 
 /// <summary>
 /// "Move from another Tarven server" on this computer's new server while it has no owner
-/// (docs/SERVER_MOVE.md, "On the new server while it has no owner").
+/// (docs/server/SERVER_MOVE.md, "On the new server while it has no owner").
 /// </summary>
 public interface ISetupMoveChannel
 {

@@ -37,7 +37,7 @@ public sealed record ServerMoveView(string State, string Summary, IReadOnlyList<
 public sealed record RelocateDecision(bool CanConfirm, bool Force, bool NeedsSecondConfirmation, string Text);
 
 /// <summary>
-/// The rules of moving to a new server that need no screen (docs/SERVER_MOVE.md), the same as the
+/// The rules of moving to a new server that need no screen (docs/server/SERVER_MOVE.md), the same as the
 /// browser app's js/server-move.js: move codes, match counts, the mapping sent at the end, the old
 /// server's state and Storage Location Moved.
 /// </summary>
@@ -157,7 +157,7 @@ public static class ServerMoveText
         return new(confirmedEmpty, confirmedEmpty, true, text);
     }
 
-    /// <summary>A sentence for the move problems a server reports (docs/SERVER_MOVE.md).</summary>
+    /// <summary>A sentence for the move problems a server reports (docs/server/SERVER_MOVE.md).</summary>
     public static string Problem(Exception failure) => failure switch
     {
         TarvenApiException { Code: "move_not_waiting" } =>

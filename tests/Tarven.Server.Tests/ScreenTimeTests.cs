@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Tarven.Server.Tests;
 
-/// <summary>Bedtime, daily limit and today's exceptions of children's profiles (docs/SCREEN_TIME.md).</summary>
+/// <summary>Bedtime, daily limit and today's exceptions of children's profiles (docs/server/SCREEN_TIME.md).</summary>
 public sealed class ScreenTimeTests
 {
     private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;

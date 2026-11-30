@@ -20,7 +20,7 @@ public sealed record ReachedServer(StoredServer Server, Tarven.Contracts.ServerI
 /// the server does not answer and its Wake-on-LAN addresses are known, a magic packet every 10
 /// seconds while checking every 2 seconds, for up to two minutes; otherwise waiting up to 20
 /// seconds. A server that answers at another address it announces on the network, or at an
-/// address a moved server names (docs/SERVER_MOVE.md), is accepted only with the same id and key,
+/// address a moved server names (docs/server/SERVER_MOVE.md), is accepted only with the same id and key,
 /// and that address is remembered with the same sign-in.
 /// </summary>
 public sealed class ServerWakeUp(TarvenApi api, IWakeOnLan wakeOnLan, Func<IReadOnlyList<DiscoveredServer>> discovered, TimeProvider time)

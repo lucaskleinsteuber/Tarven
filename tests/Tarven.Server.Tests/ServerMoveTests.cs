@@ -17,7 +17,7 @@ using Xunit;
 namespace Tarven.Server.Tests;
 
 /// <summary>
-/// Moving a whole server (docs/SERVER_MOVE.md) between two in-process servers with synthetic data:
+/// Moving a whole server (docs/server/SERVER_MOVE.md) between two in-process servers with synthetic data:
 /// the old server's code rules, both ways of moving, the new server's setup-time import, Storage
 /// Location Moved and a moved server's answers. Synthetic media files are only ever stat-ed.
 /// </summary>

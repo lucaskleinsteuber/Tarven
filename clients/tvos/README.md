@@ -1,7 +1,7 @@
 # Tarven for Apple TV
 
 A native tvOS 26 client for a Tarven server on your local network, designed
-like the Tarven Mac app. Version 2.0.0 includes (installation for everyone: [docs/APPLE_TV.md](../../docs/APPLE_TV.md)):
+like the Tarven Mac app. Version 2.0.0 includes (installation for everyone: [docs/apps/APPLE_TV.md](../../docs/apps/APPLE_TV.md)):
 
 - Home with a hero, Continue Watching that resumes directly, genre shelves,
   Favorites, Collections and Recently Added
@@ -37,10 +37,10 @@ too; protected changes are confirmed on another device or with the Server Passwo
 From the repository root:
 
 ```sh
-scripts/prepare-tvvlckit.sh
-scripts/build-tvos.sh --unsigned
-scripts/test-tvos-logic.sh
-scripts/test-tvos-ui.sh
+scripts/build/prepare-tvvlckit.sh
+scripts/build/build-tvos.sh --unsigned
+scripts/test/test-tvos-logic.sh
+scripts/test/test-tvos-ui.sh
 ```
 
 For a device-signed build, omit `--unsigned`. If Xcode needs to fetch a matching
@@ -50,7 +50,7 @@ already paired Apple TV, add `--device <identifier>`. Together with provisioning
 updates, this allows Xcode to register that selected device for development.
 The build script builds for **Apple TV devices**, never a simulator, and does not install
 or launch the application. `TARVEN_TV_BUILD_ROOT` can select an external output
-directory. Generated files otherwise use `scripts/workspace-paths.sh` defaults.
+directory. Generated files otherwise use `scripts/tools/workspace-paths.sh` defaults.
 
 The TV Home Screen icon and top shelf use the existing Tarven brand mark in
 a native TV asset catalog. No Mac source files are linked into the app.
@@ -65,7 +65,7 @@ The **TarvenTVLogicTests** scheme runs platform-neutral TV logic directly
 on the Mac without an app host or TVVLCKit. The **TarvenTVUITests** scheme uses
 `XCUIRemote` in a dedicated tvOS 26.0 Apple TV simulator for real focus and
 navigation checks, geometry assertions and attached screenshots. Install that
-runtime in Xcode Components before running `scripts/test-tvos-ui.sh`; the script
+runtime in Xcode Components before running `scripts/test/test-tvos-ui.sh`; the script
 creates and removes only its own simulator and leaves results outside Git.
 
 UI tests use the same app views and playback controller, with Debug-only
@@ -75,7 +75,7 @@ The fixture entry point is absent from Release builds. Actual remote navigation
 and video playback still receive separate user acceptance on a physical Apple
 TV; no automated codec, stream or playback gate runs.
 
-The separate **TarvenTVDeviceCheck** scheme and `scripts/test-tvos-device.sh`
+The separate **TarvenTVDeviceCheck** scheme and `scripts/test/test-tvos-device.sh`
 exist only for the explicitly approved, five-minute check of one episode on a
 paired Apple TV. It requires opt-in environment variables, never runs with the
 simulator tests and removes its test runner afterwards.

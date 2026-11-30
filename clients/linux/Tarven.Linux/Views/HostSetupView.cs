@@ -15,7 +15,7 @@ namespace Tarven.Linux.Views;
 /// Server Password, the owner's name and the server's name (both already filled in from this
 /// computer; the port is chosen by itself), "Welcome Back", the owner's PIN reset, help
 /// when the server cannot start, and another Tarven Server already running here. "Move from
-/// Another Tarven Server" takes over an existing server instead (docs/SERVER_MOVE.md): the old
+/// Another Tarven Server" takes over an existing server instead (docs/server/SERVER_MOVE.md): the old
 /// server picked nearby or typed with its move code, or a moving file with its passphrase; the
 /// progress; a folder on this PC for each storage location; and the restart.
 /// </summary>

@@ -186,7 +186,7 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<SessionActivityRecorder>();
 builder.Services.AddSingleton<DatabaseBackupService>();
 builder.Services.AddSingleton<FullServerBackupService>();
-// Moving to a new server (docs/SERVER_MOVE.md).
+// Moving to a new server (docs/server/SERVER_MOVE.md).
 builder.Services.AddSingleton<ServerMoveService>();
 builder.Services.AddSingleton<ServerMoveTransport>();
 builder.Services.AddSingleton<ServerMoveOptions>();

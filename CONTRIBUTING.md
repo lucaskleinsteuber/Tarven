@@ -30,7 +30,7 @@ The repository holds:
 | `packaging` | Linux server packages and Docker | Shell |
 | `scripts` | Building, testing and releasing | Shell |
 | `tests` | Server, browser app and website tests | C# / JavaScript |
-| `website` | The download page (private, see [docs/WEBSITE.md](docs/WEBSITE.md)) | HTML / CSS / JavaScript |
+| `website` | The download page (private, see [docs/develop/WEBSITE.md](docs/develop/WEBSITE.md)) | HTML / CSS / JavaScript |
 
 [`AGENTS.md`](AGENTS.md) holds the full project rules for the repository, for people and AI coding
 assistants alike. The most important ones:
@@ -49,16 +49,16 @@ Use the pinned SDKs; the scripts find them. Run the checks for what you changed:
 dotnet format Tarven.slnx --verify-no-changes   # server formatting
 dotnet build Tarven.slnx -c Release             # server, warning-free
 dotnet test Tarven.slnx -c Release              # server tests
-zsh scripts/test-server-benchmarks.sh            # server benchmarks: time and query limits, before every server version
+zsh scripts/test/test-server-benchmarks.sh            # server benchmarks: time and query limits, before every server version
 node --test "tests/WebApp/*.test.mjs"            # browser app
-zsh scripts/test-linux-app.sh                    # Linux app (headless, no screen needed)
-TARVEN_LOGIC_ONLY=1 zsh scripts/test-macos.sh   # Mac app without UI tests
-zsh scripts/test-tvos-logic.sh                   # Apple TV logic
-zsh scripts/test-ios-logic.sh && zsh scripts/build-ios.sh   # iPhone and iPad
+zsh scripts/test/test-linux-app.sh                    # Linux app (headless, no screen needed)
+TARVEN_LOGIC_ONLY=1 zsh scripts/test/test-macos.sh   # Mac app without UI tests
+zsh scripts/test/test-tvos-logic.sh                   # Apple TV logic
+zsh scripts/test/test-ios-logic.sh && zsh scripts/build/build-ios.sh   # iPhone and iPad
 ```
 
-UI tests (`scripts/test-macos.sh`, `scripts/test-tvos-ui.sh`) take over the screen or a simulator.
-[Building and verification](docs/TRANSPORT_TESTING.md) describes every check in detail.
+UI tests (`scripts/test/test-macos.sh`, `scripts/test/test-tvos-ui.sh`) take over the screen or a simulator.
+[Building and verification](docs/develop/TRANSPORT_TESTING.md) describes every check in detail.
 
 In the pull request, say what you ran, on which systems, and what you could not test.
 

@@ -7,7 +7,7 @@ using Tarven.Server.Services.Hls;
 namespace Tarven.Server.Endpoints;
 
 /// <summary>
-/// Adaptive streaming over HLS (docs/CLIENT_PROTOCOL.md): a master playlist with one variant per
+/// Adaptive streaming over HLS (docs/develop/CLIENT_PROTOCOL.md): a master playlist with one variant per
 /// quality, a video-on-demand playlist per quality, and init and media segments converted live.
 /// Every request checks its playback ticket like any stream read. Segments are kept in memory
 /// only, for the session's lifetime; nothing converted is stored.

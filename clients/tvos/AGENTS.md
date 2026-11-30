@@ -22,7 +22,7 @@
   in memory. Never log credentials, pairing codes, secrets or private URLs.
 - Video remains at the server's original location. A relay may stream bounded
   byte buffers, but must never persist or cache video files.
-- Prepare pinned TVVLCKit with `scripts/prepare-tvvlckit.sh`. Dependencies,
+- Prepare pinned TVVLCKit with `scripts/build/prepare-tvvlckit.sh`. Dependencies,
   derived products, logs and test results belong outside Git.
 - Run warning-free Apple TV device and simulator builds, the hostless macOS
   logic tests, and the TV UI-test target on the dedicated tvOS 26 simulator.

@@ -2,7 +2,7 @@
   import AppKit
   import Foundation
 
-  // Invented library for scripts/audit-render-screens.sh, which draws screens offscreen to PNG
+  // Invented library for scripts/tools/audit-render-screens.sh, which draws screens offscreen to PNG
   // files so they can be checked for visual bugs. Every answer is made here in memory: no server,
   // no media, no personal data and no network. Long and Unicode titles find truncation bugs.
   @MainActor enum AuditRenderFixture {

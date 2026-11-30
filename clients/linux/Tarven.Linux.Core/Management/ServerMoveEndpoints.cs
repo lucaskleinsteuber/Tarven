@@ -3,7 +3,7 @@ using Tarven.Linux.Core.Moving;
 
 namespace Tarven.Linux.Core.Management;
 
-/// <summary>Moving this server to another computer and Storage Location Moved (owner, docs/SERVER_MOVE.md).</summary>
+/// <summary>Moving this server to another computer and Storage Location Moved (owner, docs/server/SERVER_MOVE.md).</summary>
 public sealed partial class ManagementClient
 {
     public Task<ServerMoveStatus> ServerMoveAsync(CancellationToken cancellation = default) =>

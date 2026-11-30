@@ -10,7 +10,7 @@ namespace Tarven.Server.Services;
 public sealed record BackupExportRequest(string Passphrase);
 public sealed record BackupExportResult(Guid Id, long Bytes, bool IncludesMedia = false, bool IncludesArtwork = false);
 public sealed record BackupRestoreRequest(Guid UploadId, string Passphrase, bool RevokeAllSessions, bool AcceptDifferentServerIdentity = false);
-/// <param name="KeepsSessions">A server move keeps every device's sign-in (docs/SERVER_MOVE.md); a restore revokes them.</param>
+/// <param name="KeepsSessions">A server move keeps every device's sign-in (docs/server/SERVER_MOVE.md); a restore revokes them.</param>
 public sealed record PreparedRestore(Guid Id, Guid ServerId, bool RevokesAllSessions, bool KeepsSessions = false);
 /// <summary>Writes a staged backup into a transfer stream: a passphrase container or a move's key container.</summary>
 internal delegate Task BackupContainerWriter(string stage, IReadOnlyList<string> names, Guid serverId, Stream destination, CancellationToken token);

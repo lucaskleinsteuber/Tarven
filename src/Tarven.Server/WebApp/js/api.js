@@ -25,7 +25,7 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
   // Reads the page makes by itself (a progress refresh, a remote's status, a page reloaded because
   // the server reported a change) say so; the server then doesn't count them as someone using it.
   let backgroundDepth = 0;
-  /** A problem answer as an ApiError; a server that moved away also tells the app (docs/SERVER_MOVE.md). */
+  /** A problem answer as an ApiError; a server that moved away also tells the app (docs/server/SERVER_MOVE.md). */
   function problem(status, value) {
     const error = new ApiError(status, value?.code ?? `http_${status}`, value?.message ?? defaultMessage(status));
     if (value && typeof value === "object") {
@@ -437,7 +437,7 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
     uploadBackup: (uploadId, file, options = {}) => send(`/api/v1/server/backups/uploads/${id(uploadId)}`, file, { ...options, method: "PUT", contentType: "application/octet-stream" }),
     prepareRestore: (body) => approved("/api/v1/server/backups/restore/prepare", { body }),
     applyRestore: (restoreId) => approved(`/api/v1/server/backups/restore/${id(restoreId)}/apply`),
-    // Moving to a new server (docs/SERVER_MOVE.md). On the old server, as its owner:
+    // Moving to a new server (docs/server/SERVER_MOVE.md). On the old server, as its owner:
     serverMove: (options = {}) => request("/api/v1/server/move", options),
     startServerMove: (body) => approved("/api/v1/server/move", { body }),
     markServerMoved: () => approved("/api/v1/server/move/mark-moved"),

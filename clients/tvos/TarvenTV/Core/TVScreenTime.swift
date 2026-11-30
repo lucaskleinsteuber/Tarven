@@ -1,6 +1,6 @@
 import Foundation
 
-// Screen time of children's profiles ("screen-time-v1", docs/SCREEN_TIME.md), copied from the
+// Screen time of children's profiles ("screen-time-v1", docs/server/SCREEN_TIME.md), copied from the
 // Mac app's rules: the server decides; this app shows no Up Next for the last title, a good-night
 // screen, and closed profiles in "Who's watching?". Unknown values from a newer server read as the
 // nearest known one.

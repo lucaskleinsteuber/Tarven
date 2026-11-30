@@ -26,13 +26,13 @@ the server computer (*Create Code*, or `tarven pair`) and type it on the device 
 
 **The browser warns about the certificate.** The server signs its own certificate, so browsers do
 not know it. Compare the fingerprint the browser shows with the one in the app, then continue.
-[Tarven in a web browser](WEB_APP.md) explains it per browser.
+[Tarven in a web browser](apps/WEB_APP.md) explains it per browser.
 
 ## After the rename to Tarven
 
 **An Aurelia app says "GitHub answered with an error (301)".** Aurelia is now Tarven, and older
 Aurelia apps don't follow the moved update address. Install Tarven once by hand; it takes your
-settings over. [Tarven used to be Aurelia](RENAMED.md) explains it for every device.
+settings over. [Tarven used to be Aurelia](release/RENAMED.md) explains it for every device.
 
 **The server is still called Aurelia.** Update it (`sudo aurelia update`); from 3.1.1 on a server
 with the old default name is called Tarven. A name you gave it yourself stays and can be changed in
@@ -50,7 +50,7 @@ packet for two minutes, and Settings › Server › Wake-on-LAN says whether it 
 tvOS may block the broadcast part, so if nothing happens open Tarven on a Mac or Linux PC first. Away from home, wake it
 through your router (for example the MyFRITZ!App) or keep it awake during set hours with
 `sudo tarven sleep server --awake 17:00-23:30`. See
-[power saving](LINUX_SERVER.md#saving-power).
+[power saving](server/LINUX_SERVER.md#saving-power).
 
 **The server computer freezes without a monitor.** If a Linux server with no screen attached
 stops answering completely (no ping, nothing in the log, power light still on), often while it
@@ -64,7 +64,7 @@ again to undo. If such a computer does not start again after a freeze, unplug it
 
 **A drive is missing.** Titles on a disconnected drive stay with their details and progress and
 show as offline until it is back. On Linux, mount media drives permanently (for example through
-`/etc/fstab`) so they are there after a restart; [Tarven Server on Linux](LINUX_SERVER.md)
+`/etc/fstab`) so they are there after a restart; [Tarven Server on Linux](server/LINUX_SERVER.md)
 shows how.
 
 **Tarven on Mac says the server data folder is unavailable.** On a hosting Mac, the server stores
@@ -93,7 +93,7 @@ Updates* in the Mac or Linux app. Accounts, library and settings stay.
 **It stutters or keeps loading.** The apps play the original file, so the network must carry its
 full bit rate. Large 4K files need a fast connection: prefer a network cable for the server and,
 on Wi-Fi, a 5 GHz network. Away from home the upload speed of your internet line is the limit; see
-[Watching away from home](REMOTE_ACCESS.md#good-to-know).
+[Watching away from home](server/REMOTE_ACCESS.md#good-to-know).
 
 **No sound, or the wrong language.** Choose the track in the player's audio menu. Tarven
 remembers it for the series and the profile. Default languages are set under *Settings › Playback*.
@@ -110,23 +110,23 @@ Mac app brings its own.
 
 **The Apple TV, iPhone or iPad app stopped opening after a week.** Apps installed with a free
 Apple ID are signed for seven days. Build and install them again, see
-[Apple TV](APPLE_TV.md#keeping-it-running).
+[Apple TV](apps/APPLE_TV.md#keeping-it-running).
 
 **The Mac app does not open on another Mac.** The published Mac download only runs on Macs
 registered to the developer's account. Build it yourself with a free Apple ID, see
-[Tarven for Mac](MAC_APP.md#building-it-yourself).
+[Tarven for Mac](apps/MAC_APP.md#building-it-yourself).
 
 ## Profiles
 
 **I forgot my PIN.** An owner or administrator can set a new PIN for an ordinary profile under
 *Settings › Profiles and Devices*. The owner chooses **Forgot PIN?** in the profile picker on the
 Mac or Linux PC that runs the server and sets a new PIN with the Server Password. On a server
-without a screen, run `sudo tarven reset-pin` on it ([Linux server](LINUX_SERVER.md#forgot-the-pin-or-the-server-password),
-[Docker](DOCKER.md#good-to-know)).
+without a screen, run `sudo tarven reset-pin` on it ([Linux server](server/LINUX_SERVER.md#forgot-the-pin-or-the-server-password),
+[Docker](server/DOCKER.md#good-to-know)).
 
 **I forgot the Server Password.** On a server without a screen, run `sudo tarven reset-password`
 on it. Paired devices stay signed in.
 
 **Someone can see too much.** Give them an ordinary profile with an age limit or chosen libraries.
 Administrators manage the server but cannot read another profile's history, statistics or private
-collections; see the [security model](SECURITY_MODEL.md).
+collections; see the [security model](server/SECURITY_MODEL.md).

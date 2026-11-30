@@ -195,7 +195,7 @@ final class PlaybackController: ObservableObject {
   @Published private(set) var sleepTimer: PlaybackSleepTimer = .off
   /// The sleep timer ran out: the player closes, so nothing keeps the Mac or the server awake.
   @Published private(set) var sleepTimerFinished = false
-  /// A children's profile's screen time, from the ticket and then every minute (docs/SCREEN_TIME.md).
+  /// A children's profile's screen time, from the ticket and then every minute (docs/server/SCREEN_TIME.md).
   @Published private(set) var screenTime: ScreenTimeStatus?
   /// Screen time or sleep timer ended: the good-night screen shows instead of the next title or an error.
   @Published private(set) var showsGoodNight = false

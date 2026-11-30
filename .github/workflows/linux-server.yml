@@ -11,10 +11,10 @@ on:
       - "tests/**"
       - "packaging/linux/**"
       - "packaging/docker/fetch-server.sh"
-      - "scripts/test-linux-server-install.sh"
-      - "scripts/test-server-update-signature.sh"
-      - "scripts/test-get-tarven.sh"
-      - "scripts/synthetic-signing.sh"
+      - "scripts/test/test-linux-server-install.sh"
+      - "scripts/test/test-server-update-signature.sh"
+      - "scripts/test/test-get-tarven.sh"
+      - "scripts/test/synthetic-signing.sh"
       - ".github/workflows/linux-server.yml"
       - "Directory.Build.props"
       - "Directory.Packages.props"
@@ -56,8 +56,8 @@ jobs:
         run: node --test "tests/Website/*.test.mjs"
       - name: Check update signatures and the one-line installer
         run: |
-          bash scripts/test-server-update-signature.sh
-          bash scripts/test-get-tarven.sh
+          bash scripts/test/test-server-update-signature.sh
+          bash scripts/test/test-get-tarven.sh
       - name: Build the linux-x64 package
         run: |
           stage="$RUNNER_TEMP/Tarven-Server-linux-x64"
@@ -78,4 +78,4 @@ jobs:
           sudo apt-get install -y -qq sqlite3 exfatprogs jq >/dev/null
           exfat=""
           if sudo modprobe exfat; then exfat=--exfat; else echo "::warning::No exFAT driver on this runner; the exFAT checks were skipped."; fi
-          sudo bash scripts/test-linux-server-install.sh "$RUNNER_TEMP/Tarven-Server-linux-x64" $exfat
+          sudo bash scripts/test/test-linux-server-install.sh "$RUNNER_TEMP/Tarven-Server-linux-x64" $exfat

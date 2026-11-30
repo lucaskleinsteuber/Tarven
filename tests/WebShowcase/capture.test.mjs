@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { startShowcaseFixture } from "../../scripts/web-showcase-fixture.mjs";
-import { installCaptureMedia } from "../../scripts/web-showcase-media.mjs";
+import { startShowcaseFixture } from "../../scripts/tools/web-showcase-fixture.mjs";
+import { installCaptureMedia } from "../../scripts/tools/web-showcase-media.mjs";
 async function testRoot(prefix) {
   const cache = process.platform === "darwin" ? join(homedir(), "Library", "Caches")
     : process.env.XDG_CACHE_HOME || join(homedir(), ".cache");
@@ -65,7 +65,7 @@ test("canceling the wrapper terminates its capture child and removes only its un
   await writeFile(node, '#!/bin/sh\nif [ "$2" = "--check" ]; then exit 0; fi\nprintf "%s\\n" "$$" > "$TARVEN_CAPTURE_PID_TRACE"\nexec sleep 30\n');
   await chmod(swift, 0o700); await chmod(node, 0o700);
   const fixtureTrace = join(root, "fixture"), pidTrace = join(root, "pid");
-  const script = fileURLToPath(new URL("../../scripts/capture-web-showcase.sh", import.meta.url));
+  const script = fileURLToPath(new URL("../../scripts/tools/capture-web-showcase.sh", import.meta.url));
   const child = spawn("sh", [script], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TARVEN_NODE: node, TARVEN_OTHER_ROOT: join(root, "Local"), TARVEN_CAPTURE_FIXTURE_TRACE: fixtureTrace, TARVEN_CAPTURE_PID_TRACE: pidTrace }, stdio: "ignore" });
   t.after(() => { if (child.exitCode == null) child.kill("SIGTERM"); });
   let capturePID;
@@ -84,8 +84,8 @@ test("canceling the wrapper terminates its capture child and removes only its un
 test("the approved web-only entrypoint dispatches before any native workspace or UI command", async (t) => {
   const root = await testRoot("tarven-web-showcase-route-");
   t.after(() => rm(root, { recursive: true, force: true }));
-  const scripts = join(root, "scripts"); await mkdir(scripts);
-  const wrapper = fileURLToPath(new URL("../../scripts/capture-showcase.sh", import.meta.url));
+  const scripts = join(root, "scripts", "tools"); await mkdir(scripts, { recursive: true });
+  const wrapper = fileURLToPath(new URL("../../scripts/tools/capture-showcase.sh", import.meta.url));
   await writeFile(join(scripts, "capture-showcase.sh"), await readFile(wrapper));
   await writeFile(join(scripts, "capture-web-showcase.sh"), '#!/bin/sh\nprintf "web-only dispatched: %s\\n" "$1"\n');
   await writeFile(join(scripts, "workspace-paths.sh"), 'echo "native path entered" >&2; exit 99\n');

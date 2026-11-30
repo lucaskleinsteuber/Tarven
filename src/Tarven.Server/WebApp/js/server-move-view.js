@@ -1,4 +1,4 @@
-// Moving a server to another computer in the browser (docs/SERVER_MOVE.md): the new server's setup
+// Moving a server to another computer in the browser (docs/server/SERVER_MOVE.md): the new server's setup
 // ("Move from another Tarven server"), the old server's Move to a New Server… and Undo Move,
 // Storage Location Moved…, and the notice a moved server shows. The setup code stays in this page's
 // memory only; every sign-in stays in the server's HttpOnly cookies.

@@ -19,7 +19,7 @@ public sealed class TarvenApiException(int status, string? code, string message,
     /// <summary>The server moved to another computer (409 server_moved); where it went, when it said so.</summary>
     public bool IsServerMoved => Status == 409 && Code == "server_moved";
 
-    /// <summary>Where a server that moved went, from its 409 server_moved answer (docs/SERVER_MOVE.md).</summary>
+    /// <summary>Where a server that moved went, from its 409 server_moved answer (docs/server/SERVER_MOVE.md).</summary>
     public Moving.MovedServer? MovedTo { get; init; }
 
     public static TarvenApiException IdentityMismatch() =>

@@ -1021,7 +1021,7 @@ struct PlayerView: View {
     .accessibilityIdentifier("player-suggestion")
   }
 
-  /// Screen time is over (docs/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
+  /// Screen time is over (docs/server/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
   /// opens again. Done closes the player; a whole-profile lock then returns to "Who's watching?".
   private var goodNightScreen: some View {
     let name = profile.user?.shownName ?? ""

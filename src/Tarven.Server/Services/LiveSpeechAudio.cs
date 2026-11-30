@@ -4,7 +4,7 @@ namespace Tarven.Server.Services;
 
 /// <summary>
 /// One sound track as plain 16 kHz mono PCM, for a device that writes subtitles from speech
-/// (docs/CLIENT_PROTOCOL.md). Decoding sound alone is light work even for a small server. The
+/// (docs/develop/CLIENT_PROTOCOL.md). Decoding sound alone is light work even for a small server. The
 /// sound goes straight from ffmpeg into the response and is never stored.
 /// </summary>
 public static class LiveSpeechAudio

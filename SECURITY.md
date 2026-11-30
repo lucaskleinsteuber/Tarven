@@ -34,7 +34,7 @@ soon as possible, and credit in the release notes if you like.
   internet, or to make the server write next to media or outside its data folder.
 - The update paths of the Mac app, the Linux app and the Linux server.
 
-How Tarven is meant to protect these is described in the [security model](docs/SECURITY_MODEL.md).
+How Tarven is meant to protect these is described in the [security model](docs/server/SECURITY_MODEL.md).
 
 ## Out of scope
 

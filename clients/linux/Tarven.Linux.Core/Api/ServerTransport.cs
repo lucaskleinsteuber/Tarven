@@ -49,7 +49,7 @@ public sealed class PinnedServerTransport(string? installationId = null) : IServ
             return expectedFingerprint is null || ServerIdentity.Matches(expectedFingerprint, fingerprint);
         };
         var client = new HttpClient(handler) { BaseAddress = address, Timeout = timeout };
-        // Which device this is, for the owner's Settings › Security (docs/CLIENT_PROTOCOL.md).
+        // Which device this is, for the owner's Settings › Security (docs/develop/CLIENT_PROTOCOL.md).
         // Servers from before the rename to Tarven (Aurelia) read the old header names too.
         if (installationId is not null) client.DefaultRequestHeaders.TryAddWithoutValidation("X-Tarven-Installation", installationId);
         if (installationId is not null) client.DefaultRequestHeaders.TryAddWithoutValidation("X-Aurelia-Installation", installationId);

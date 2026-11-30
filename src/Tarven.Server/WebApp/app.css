@@ -2093,7 +2093,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .checkbox-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .checkbox-row > span { display: grid; gap: 2px; }
 
-/* Moving to a new server (docs/SERVER_MOVE.md): the setup's choice, progress and folder mapping,
+/* Moving to a new server (docs/server/SERVER_MOVE.md): the setup's choice, progress and folder mapping,
    the old server's code, and the notice of a server that moved. */
 .move-choices { display: grid; gap: 12px; }
 .move-choice { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; text-align: left; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(0, 0, 0, 0.22); color: inherit; font: inherit; cursor: pointer; }

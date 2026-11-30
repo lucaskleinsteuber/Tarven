@@ -7,7 +7,7 @@ using Tarven.Contracts;
 namespace Tarven.Server.Services;
 
 /// <summary>
-/// <c>tarven move …</c> (docs/SERVER_MOVE.md). On the old server, as its owner: <c>code</c>,
+/// <c>tarven move …</c> (docs/server/SERVER_MOVE.md). On the old server, as its owner: <c>code</c>,
 /// <c>export FILE</c>, <c>status</c> and <c>undo</c>. On the new server before it has an owner:
 /// <c>receive</c>, which <c>sudo tarven setup</c> runs with the setup code from the data folder.
 /// </summary>
@@ -355,7 +355,7 @@ public static class ServerMoveCommandClient
 
     private static void PrintUsage()
     {
-        Console.WriteLine("Tarven move commands (docs/SERVER_MOVE.md):");
+        Console.WriteLine("Tarven move commands (docs/server/SERVER_MOVE.md):");
         Console.WriteLine("  move code [--username OWNER]          Show a move code for the new server (15 minutes, one use)");
         Console.WriteLine("  move export FILE [--username OWNER]   Write an encrypted moving file, protected by a passphrase");
         Console.WriteLine("  move status [--username OWNER]        Is this server moving, or where did it move");

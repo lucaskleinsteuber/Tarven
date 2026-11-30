@@ -57,7 +57,7 @@ public sealed class BonjourAdvertisementService(
             NetworkChange.NetworkAddressChanged += NetworkChanged;
             NetworkChange.NetworkAvailabilityChanged += NetworkAvailabilityChanged;
             // A server that moved to another computer stops offering itself, and offers itself
-            // again when the move is undone (docs/SERVER_MOVE.md).
+            // again when the move is undone (docs/server/SERVER_MOVE.md).
             moves.Changed += MoveChanged;
             observingNetwork = true;
         }
@@ -120,7 +120,7 @@ public sealed class BonjourAdvertisementService(
                     }
                     if (webName is not null)
                     {
-                        // Answers "tarven.local" with this computer's addresses (docs/LINUX_SERVER.md).
+                        // Answers "tarven.local" with this computer's addresses (docs/server/LINUX_SERVER.md).
                         var advertiser = new MdnsAdvertiser(CreateWebProfile(runtime, serverId, webName));
                         advertisers.Add(advertiser);
                         advertiser.Start();

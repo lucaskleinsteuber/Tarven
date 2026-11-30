@@ -5,7 +5,7 @@ using Microsoft.Net.Http.Headers;
 
 namespace Tarven.Server.Endpoints;
 
-/// <summary>Moving a whole server to another computer (docs/SERVER_MOVE.md).</summary>
+/// <summary>Moving a whole server to another computer (docs/server/SERVER_MOVE.md).</summary>
 public static class ServerMoveEndpoints
 {
     public const string SetupCodeHeader = "X-Tarven-Setup-Code";

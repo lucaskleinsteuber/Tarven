@@ -9,7 +9,7 @@ on:
     paths:
       - "clients/linux/**"
       - "src/**"
-      - "scripts/test-linux-app.sh"
+      - "scripts/test/test-linux-app.sh"
       - ".github/workflows/linux-app.yml"
       - "Directory.Build.props"
       - "Directory.Packages.props"
@@ -33,4 +33,4 @@ jobs:
         with:
           global-json-file: global.json
       - name: Verify formatting, build and tests
-        run: bash scripts/test-linux-app.sh
+        run: bash scripts/test/test-linux-app.sh

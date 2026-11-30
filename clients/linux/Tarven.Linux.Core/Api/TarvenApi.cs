@@ -9,7 +9,7 @@ namespace Tarven.Linux.Core.Api;
 /// <summary>
 /// Calls to a Tarven server. The first contact reads the server's key fingerprint; every later
 /// connection only proceeds when the server presents exactly that key, so nobody in between can
-/// pose as the server. Each method names the endpoint it uses, as in docs/CLIENT_PROTOCOL.md.
+/// pose as the server. Each method names the endpoint it uses, as in docs/develop/CLIENT_PROTOCOL.md.
 /// </summary>
 public sealed partial class TarvenApi : IDisposable
 {
@@ -52,7 +52,7 @@ public sealed partial class TarvenApi : IDisposable
 
     /// <summary>
     /// GET /api/v1/server/info over the pinned connection, with where the server went when it moved to
-    /// another computer (its "moved" field, docs/SERVER_MOVE.md). The server's id and key must still match.
+    /// another computer (its "moved" field, docs/server/SERVER_MOVE.md). The server's id and key must still match.
     /// </summary>
     public async Task<ServerProbe> ProbeAsync(StoredServer server, CancellationToken cancellation, TimeSpan? timeout = null)
     {

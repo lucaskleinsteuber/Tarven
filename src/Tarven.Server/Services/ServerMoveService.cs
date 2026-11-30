@@ -18,7 +18,7 @@ internal sealed record MovePending(int Version, string Method, string TokenHash,
 internal sealed record MovedRecord(int Version, ServerMoveTarget MovedTo, DateTimeOffset MovedAt, string? Method, string? TokenHash);
 
 /// <summary>
-/// The old server's side of a move (docs/SERVER_MOVE.md). A network move's code, nonce and tries
+/// The old server's side of a move (docs/server/SERVER_MOVE.md). A network move's code, nonce and tries
 /// live only in memory; what must survive a restart is a hash of the bundle's move token
 /// (<see cref="PendingFile"/>) and, once moved, where the server went (<see cref="MovedFile"/>).
 /// </summary>

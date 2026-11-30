@@ -15,7 +15,7 @@ using static Tarven.Linux.Settings.SettingsRows;
 namespace Tarven.Linux.Management;
 
 /// <summary>
-/// Settings › Server › Move to a New Server (owner, docs/SERVER_MOVE.md), as on the Mac and in the
+/// Settings › Server › Move to a New Server (owner, docs/server/SERVER_MOVE.md), as on the Mac and in the
 /// browser: the move's state and the actions that fit it. Over the network this server shows a
 /// one-use code with its countdown; a moving file is saved with a passphrase typed twice. A waiting
 /// move can be cancelled, a moving file marked as moved, and a finished move undone after

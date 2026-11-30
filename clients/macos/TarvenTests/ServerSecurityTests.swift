@@ -3,7 +3,7 @@ import XCTest
 
 @testable import Tarven
 
-/// Touch ID signatures and the security log's models ("security-v1", docs/SECURITY_MODEL.md).
+/// Touch ID signatures and the security log's models ("security-v1", docs/server/SECURITY_MODEL.md).
 final class ServerSecurityTests: XCTestCase {
   func testPasskeyMessageBindsPurposeAndChallenge() {
     let message = PasskeyMessage.data(purpose: "unlock", challenge: "abc")

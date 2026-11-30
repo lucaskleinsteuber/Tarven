@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Tarven.Server.Endpoints;
 
 /// <summary>
-/// Live conversion for players that cannot open a file themselves (docs/CLIENT_PROTOCOL.md). The
+/// Live conversion for players that cannot open a file themselves (docs/develop/CLIENT_PROTOCOL.md). The
 /// plan says what will be repackaged or converted; the stream runs ffmpeg for one playback ticket
 /// and sends its fragmented MP4 straight into the response. Nothing converted is stored.
 /// </summary>

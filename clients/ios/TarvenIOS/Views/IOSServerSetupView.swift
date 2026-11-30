@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// A server without an owner, set up from this iPhone or iPad with the setup code from the server
 /// computer (setup-code-v1): a new owner with the Server Password and a viewing PIN, or the whole
-/// server moved here from another computer (docs/SERVER_MOVE.md).
+/// server moved here from another computer (docs/server/SERVER_MOVE.md).
 struct IOSServerSetupView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize

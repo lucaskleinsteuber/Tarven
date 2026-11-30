@@ -58,7 +58,7 @@ final class IOSPlaybackController: ObservableObject {
   @Published private(set) var showsSuggestionEndScreen = false
   /// Set when the suggestion should start: Watch Now, or Play Suggestions Automatically at the end.
   @Published private(set) var suggestionToStart: IOSCatalogItem?
-  /// A children's profile's screen time, from the ticket and then every minute (docs/SCREEN_TIME.md).
+  /// A children's profile's screen time, from the ticket and then every minute (docs/server/SCREEN_TIME.md).
   @Published private(set) var screenTime: IOSScreenTimeStatus?
   /// Screen time is over: the good-night screen shows instead of the next title or an error.
   @Published private(set) var showsGoodNight = false

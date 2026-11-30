@@ -1,4 +1,4 @@
-// Moving a whole server to another computer (docs/SERVER_MOVE.md): the rules the browser app needs
+// Moving a whole server to another computer (docs/server/SERVER_MOVE.md): the rules the browser app needs
 // without a page, so they run the same in a browser and in `node --test tests/WebApp`.
 
 import { countdown } from "./logic.js";
@@ -183,7 +183,7 @@ export function relocateDecision(preview, { confirmedEmpty = false } = {}) {
   };
 }
 
-/** A friendly sentence for the move problems the server reports (docs/SERVER_MOVE.md). */
+/** A friendly sentence for the move problems the server reports (docs/server/SERVER_MOVE.md). */
 export function moveProblem(error) {
   switch (error?.code) {
     case "move_not_waiting": return "The old server isn’t waiting for a move. On the old server, choose Move to a New Server… and use the code it shows.";

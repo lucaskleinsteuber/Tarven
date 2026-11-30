@@ -206,7 +206,7 @@ public sealed class ServerRequestGuard
         // 2. Critical: Backup restore (overwrites database)
         if (path.StartsWith("/api/v1/server/backups/restore", StringComparison.Ordinal)) return true;
         // Moving the server to another computer hands out its whole state; marking or undoing a
-        // move decides which computer answers devices (docs/SERVER_MOVE.md).
+        // move decides which computer answers devices (docs/server/SERVER_MOVE.md).
         if (path is "/api/v1/server/move" or "/api/v1/server/move/mark-moved") return true;
         // Storage Location Moved rewrites where a location's titles are.
         if (HttpMethods.IsPost(request.Method) && path.StartsWith("/api/v1/libraries/", StringComparison.Ordinal) && path.EndsWith("/relocate", StringComparison.Ordinal)
@@ -275,7 +275,7 @@ public sealed class ServerRequestGuard
     }
 
     /// <summary>
-    /// The other ways to change who manages the server (docs/SECURITY_MODEL.md): a new owner or
+    /// The other ways to change who manages the server (docs/server/SECURITY_MODEL.md): a new owner or
     /// administrator, a changed role, or an owner or administrator switched off, given a new PIN
     /// by someone else, or having libraries or titles revoked. These need the Server Password like
     /// <c>PUT /users/{id}/role</c>; a stolen owner PIN alone must not make a new owner or cut off

@@ -3,7 +3,7 @@ using Xunit;
 namespace Tarven.Server.Tests;
 
 /// <summary>
-/// A benchmark: skipped in the normal test run and run by <c>scripts/test-server-benchmarks.sh</c>
+/// A benchmark: skipped in the normal test run and run by <c>scripts/test/test-server-benchmarks.sh</c>
 /// (which sets <c>TARVEN_BENCHMARKS=1</c>), alone and one after another so the times mean something.
 /// </summary>
 public sealed class BenchmarkFactAttribute : FactAttribute
@@ -25,6 +25,6 @@ public sealed class BenchmarkTheoryAttribute : TheoryAttribute
 
 internal static class BenchmarkSettings
 {
-    public const string SkipReason = "Benchmarks run with scripts/test-server-benchmarks.sh.";
+    public const string SkipReason = "Benchmarks run with scripts/test/test-server-benchmarks.sh.";
     public static bool Enabled => Environment.GetEnvironmentVariable("TARVEN_BENCHMARKS") == "1";
 }

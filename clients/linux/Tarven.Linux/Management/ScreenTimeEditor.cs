@@ -10,7 +10,7 @@ using static Tarven.Linux.Settings.SettingsRows;
 namespace Tarven.Linux.Management;
 
 /// <summary>
-/// The "Screen Time" part of the profile editor, like the Mac's (docs/SCREEN_TIME.md): bedtime and a daily limit
+/// The "Screen Time" part of the profile editor, like the Mac's (docs/server/SCREEN_TIME.md): bedtime and a daily limit
 /// for school nights and the weekend, what closes, how a playing title ends, and today's exceptions.
 /// </summary>
 internal sealed class ScreenTimeEditor

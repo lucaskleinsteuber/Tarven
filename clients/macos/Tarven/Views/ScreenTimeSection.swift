@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The "Screen Time" part of the profile editor (docs/SCREEN_TIME.md): bedtime and a daily limit
+/// The "Screen Time" part of the profile editor (docs/server/SCREEN_TIME.md): bedtime and a daily limit
 /// for school nights and the weekend, what closes, how a playing title ends, and today's exceptions.
 struct ScreenTimeSection: View {
   @Binding var rules: ScreenTimeRules

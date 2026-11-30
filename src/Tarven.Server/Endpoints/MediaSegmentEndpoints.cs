@@ -3,7 +3,7 @@ using Tarven.Server.Services;
 
 namespace Tarven.Server.Endpoints;
 
-/// <summary>Intro and credits times ("media-segments-v2", docs/CLIENT_PROTOCOL.md).</summary>
+/// <summary>Intro and credits times ("media-segments-v2", docs/develop/CLIENT_PROTOCOL.md).</summary>
 public static class MediaSegmentEndpoints
 {
     public static void MapMediaSegments(this WebApplication app)

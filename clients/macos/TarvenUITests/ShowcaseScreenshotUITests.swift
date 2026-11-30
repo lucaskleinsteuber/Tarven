@@ -1,12 +1,12 @@
 import XCTest
 
-/// README screenshots of the fictional showcase library from scripts/make-showcase.swift. It runs
-/// only when scripts/capture-showcase.sh passes TARVEN_SHOWCASE_DIR to the test runner.
+/// README screenshots of the fictional showcase library from scripts/tools/make-showcase.swift. It runs
+/// only when scripts/tools/capture-showcase.sh passes TARVEN_SHOWCASE_DIR to the test runner.
 final class ShowcaseScreenshotUITests: XCTestCase {
   @MainActor
   func testShowcaseScreenshots() throws {
     guard let directory = ProcessInfo.processInfo.environment["TARVEN_SHOWCASE_DIR"] else {
-      throw XCTSkip("Showcase screenshots are made by scripts/capture-showcase.sh.")
+      throw XCTSkip("Showcase screenshots are made by scripts/tools/capture-showcase.sh.")
     }
     continueAfterFailure = false
     let app = XCUIApplication()

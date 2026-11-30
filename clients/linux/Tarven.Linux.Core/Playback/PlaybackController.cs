@@ -335,7 +335,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     private DateTimeOffset lastScreenTimeCheck;
     private bool checkingScreenTime;
 
-    /// <summary>A children's profile's screen time, from the ticket and then every minute (docs/SCREEN_TIME.md).</summary>
+    /// <summary>A children's profile's screen time, from the ticket and then every minute (docs/server/SCREEN_TIME.md).</summary>
     public ScreenTimeStatus? ScreenTime
     {
         get => screenTime;

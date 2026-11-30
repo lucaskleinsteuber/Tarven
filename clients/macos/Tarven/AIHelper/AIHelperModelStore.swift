@@ -50,7 +50,7 @@ enum AIHelperModelVerifier {
 
 /// Reports a model download's progress and end from URLSession's delegate queue. It keeps only
 /// Sendable closures and a lock; the closures hop to MainActor themselves
-/// (docs/SYSTEM_CALLBACKS.md).
+/// (docs/develop/SYSTEM_CALLBACKS.md).
 final class AIHelperDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   private let lock = NSLock()
   private let progress: @Sendable (Int64, Int64) -> Void

@@ -53,7 +53,7 @@ extension EnvironmentValues {
 }
 
 #if DEBUG
-  // scripts/audit-render-screens.sh draws screens offscreen with these set on the hosting view's
+  // scripts/tools/audit-render-screens.sh draws screens offscreen with these set on the hosting view's
   // environment only; the Mac's own accessibility settings are never changed.
   private struct AuditRenderReduceTransparencyKey: EnvironmentKey {
     static let defaultValue = false

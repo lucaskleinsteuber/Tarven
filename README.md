@@ -18,12 +18,12 @@ Mac, Linux, Apple TV, iPhone and iPad, and a player in any web browser.
 ![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-1F2328?logo=docker&logoColor=white)
 
 [What it is](#what-tarven-is) · [Features](#what-it-can-do) · [Downloads](#downloads) ·
-[Get started](#get-started) · [Away from home](docs/REMOTE_ACCESS.md) ·
+[Get started](#get-started) · [Away from home](docs/server/REMOTE_ACCESS.md) ·
 [Guides](docs/README.md) · [Screenshots](#screenshots)
 
 </div>
 
-> **Tarven used to be Aurelia.** Same app, new name: see [what changes on your devices](docs/RENAMED.md).
+> **Tarven used to be Aurelia.** Same app, new name: see [what changes on your devices](docs/release/RENAMED.md).
 
 ## What Tarven is
 
@@ -79,7 +79,7 @@ home network; details and artwork from [TMDB](https://www.themoviedb.org) are op
 **Private by design**
 - Your files are never moved, renamed, converted or deleted, and no converted video is ever stored.
 - Apps talk to the server over HTTPS and pin its certificate; new devices join only with a code
-  you create. See the [security model](docs/SECURITY_MODEL.md) and the [privacy policy](docs/PRIVACY.md).
+  you create. See the [security model](docs/server/SECURITY_MODEL.md) and the [privacy policy](docs/PRIVACY.md).
 
 ## Downloads
 
@@ -95,9 +95,9 @@ your system **and processor**:
 | | Arch, CachyOS, Manjaro · **x64** / **arm64** | `…-x86_64.pkg.tar.zst` / `…-aarch64.pkg.tar.zst` |
 | | Any distribution with Flatpak · **x64** | `…-x86_64.flatpak` |
 | **Tarven Server for Linux** | systemd Linux · **x64** / **arm64** | One-line install, or `…-linux-x64.tar.gz` / `…-linux-arm64.tar.gz` |
-| **Tarven Server with Docker** | NAS or any Docker host · amd64 / arm64 | Built on your machine, see [Docker](docs/DOCKER.md) |
-| **Tarven for Apple TV** | tvOS 26 | Built from source with Xcode, see [Apple TV](docs/APPLE_TV.md) |
-| **Tarven for iPhone & iPad** | iOS and iPadOS 26 | Built from source with Xcode, see [iPhone and iPad](docs/IOS_APP.md) |
+| **Tarven Server with Docker** | NAS or any Docker host · amd64 / arm64 | Built on your machine, see [Docker](docs/server/DOCKER.md) |
+| **Tarven for Apple TV** | tvOS 26 | Built from source with Xcode, see [Apple TV](docs/apps/APPLE_TV.md) |
+| **Tarven for iPhone & iPad** | iOS and iPadOS 26 | Built from source with Xcode, see [iPhone and iPad](docs/apps/IOS_APP.md) |
 | **Tarven in a browser** | Safari, Chrome, Edge, Firefox | Nothing to install: open the server's address |
 
 Not sure which processor you have? On a Mac: Apple menu › About This Mac (it says *Chip: Apple M…*
@@ -108,10 +108,10 @@ or *Processor: Intel*). On Linux: run `uname -m` (`x86_64` means x64, `aarch64` 
 > development-signed, runs only on Macs registered to the developer's account and is published
 > as a test version. **On any other Mac, use Tarven in your browser** (Safari, Chrome, Firefox):
 > it does everything the Mac app does, from setting up the server to editing your library. Or build
-> the Mac app yourself with a free Apple ID: [step by step](docs/BUILD_MAC_APP.md), no programming
+> the Mac app yourself with a free Apple ID: [step by step](docs/apps/BUILD_MAC_APP.md), no programming
 > needed. The Apple TV, iPhone and iPad
 > apps are not in the App Store and are installed from source the same way.
-> [Distribution and updates](docs/FREE_DISTRIBUTION.md) explains why.
+> [Distribution and updates](docs/release/FREE_DISTRIBUTION.md) explains why.
 
 ## Get started
 
@@ -137,7 +137,7 @@ name your folders so everything is recognized.
 Tarven answers only devices in your home network and VPNs; it is never opened to the internet.
 To watch on the road, connect your phone, tablet or laptop to home through a VPN such as
 Tailscale or your router's WireGuard, and Tarven works as if you were at home.
-[Watching away from home](docs/REMOTE_ACCESS.md) explains both ways step by step.
+[Watching away from home](docs/server/REMOTE_ACCESS.md) explains both ways step by step.
 
 ## Guides
 
@@ -145,13 +145,13 @@ Tailscale or your router's WireGuard, and Tarven works as if you were at home.
 | --- | --- |
 | [Getting started](docs/GETTING_STARTED.md) | From an empty drive to the first movie on every device |
 | [Organizing your media](docs/MEDIA_LIBRARY.md) | Folder and file names, extras, trailers, TMDB and subtitles |
-| [Watching away from home](docs/REMOTE_ACCESS.md) | Tailscale, FRITZ!Box and other WireGuard VPNs |
-| [Tarven for Mac](docs/MAC_APP.md) | Installing, hosting, downloads and the offline mode, updates |
-| [Tarven for Linux](docs/LINUX_APP.md) | The desktop app: packages, hosting on a PC, updates |
-| [Tarven Server on Linux](docs/LINUX_SERVER.md) | Headless server: install, update, power saving, drives |
-| [Tarven Server with Docker](docs/DOCKER.md) | Running the server on a NAS |
-| [Apple TV](docs/APPLE_TV.md) and [iPhone & iPad](docs/IOS_APP.md) | Building and installing with Xcode |
-| [Tarven in a web browser](docs/WEB_APP.md) | Signing in and what plays in a browser |
+| [Watching away from home](docs/server/REMOTE_ACCESS.md) | Tailscale, FRITZ!Box and other WireGuard VPNs |
+| [Tarven for Mac](docs/apps/MAC_APP.md) | Installing, hosting, downloads and the offline mode, updates |
+| [Tarven for Linux](docs/apps/LINUX_APP.md) | The desktop app: packages, hosting on a PC, updates |
+| [Tarven Server on Linux](docs/server/LINUX_SERVER.md) | Headless server: install, update, power saving, drives |
+| [Tarven Server with Docker](docs/server/DOCKER.md) | Running the server on a NAS |
+| [Apple TV](docs/apps/APPLE_TV.md) and [iPhone & iPad](docs/apps/IOS_APP.md) | Building and installing with Xcode |
+| [Tarven in a web browser](docs/apps/WEB_APP.md) | Signing in and what plays in a browser |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Common questions and what to do |
 | [All documentation](docs/README.md) | Security, backups, audio, the client protocol, building from source |
 
@@ -164,7 +164,7 @@ with a one-line summary, so the assistant can open the right page for exact inst
 
 <img src="docs/assets/screenshots/mac-detail.jpg" alt="A series in Tarven for Mac with its seasons and episodes">
 
-The screenshots use an invented showcase library made by `scripts/make-showcase.swift`.
+The screenshots use an invented showcase library made by `scripts/tools/make-showcase.swift`.
 
 ## How it fits together
 

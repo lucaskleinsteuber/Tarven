@@ -1,6 +1,6 @@
 import Foundation
 
-/// Moving a server to another computer (docs/SERVER_MOVE.md). The old server hands out a move
+/// Moving a server to another computer (docs/server/SERVER_MOVE.md). The old server hands out a move
 /// code or a moving file; the new one takes over its identity, data and sign-ins.
 struct ServerMoveStatusResponse: Codable, Equatable, Sendable {
   /// "none", "waiting", "transferring" or "moved".
