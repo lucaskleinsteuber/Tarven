@@ -202,7 +202,9 @@ languages (for a translation the title's own subtitles in that language are used
 English when you choose Any Language) and whether titles that have subtitles in the language
 already are done again. Each title then waits its turn in **Settings › AI Subtitles**: a progress
 bar for the one being worked on, who does the work (this server or a Mac with This Computer on),
-Stop, and why a title was left out. **For New Titles** holds up to ten rules, such as "translate
+Stop, and why a title was left out. **Pause All** holds every task until **Resume**, the list
+survives a restart of the server, and translations can be **Fast** or **Accurate** (fewer subtitles
+at a time with the ones before them as context, about half as fast). **For New Titles** holds up to ten rules, such as "translate
 English subtitles into German for new episodes", which the server applies to every title that
 arrives after the rule.
 
