@@ -25,6 +25,7 @@ public sealed partial class SubtitleTranslationService : BackgroundService
     private readonly OpenAiCompatibleClient client;
     private readonly ITranslationEngineHost host;
     private readonly AiHelperHub helpers;
+    private readonly AiWorkPause? pause;
     private readonly ILogger<SubtitleTranslationService> logger;
     private readonly ConcurrentDictionary<Guid, Job> jobs = new();
     private readonly ConcurrentQueue<Guid> queue = new();
@@ -32,8 +33,9 @@ public sealed partial class SubtitleTranslationService : BackgroundService
 
     public SubtitleTranslationService(IServiceScopeFactory scopes, LiveConversionService live, ActiveStreamRegistry streams, SubtitleTrackText tracks,
         TranslationModelStore models, AiServiceSettingsStore settings, OpenAiCompatibleClient client, ITranslationEngineHost host,
-        ILogger<SubtitleTranslationService> logger, AiHelperHub helpers)
+        ILogger<SubtitleTranslationService> logger, AiHelperHub helpers, AiWorkPause? pause = null)
     {
+        this.pause = pause;
         this.helpers = helpers;
         this.scopes = scopes;
         this.live = live;
@@ -204,7 +206,7 @@ public sealed partial class SubtitleTranslationService : BackgroundService
             var translated = await SubtitleTranslator.TranslateAsync(cues, job.Request.SourceLanguage, job.Request.TargetLanguage,
                 ask ?? ((system, user, cancel) => AskAsync(address, model, key, system, user, cancel)),
                 cancel => WaitWhilePlaybackAsync(job, engine, cancel),
-                share => job.Progress = Math.Min(0.99, share), token);
+                share => job.Progress = Math.Min(0.99, share), token, job.Request.Quality);
             if (engine is not null)
             {
                 await engine.DisposeAsync();
@@ -277,7 +279,8 @@ public sealed partial class SubtitleTranslationService : BackgroundService
         return cues.Count == 0 ? throw new SpeechJobException("These subtitles have no text to translate.") : cues;
     }
 
-    private bool BusyWithPlayback() => streams.PlaybackCount > 0 || live.RunningForPlayback > 0;
+    // Pause All waits the same way as someone watching does.
+    private bool BusyWithPlayback() => streams.PlaybackCount > 0 || live.RunningForPlayback > 0 || pause?.Paused == true;
 
     /// <summary>Waits while anyone watches; the built-in engine is stopped meanwhile so it takes no CPU.</summary>
     private async Task WaitWhilePlaybackAsync(Job job, IRunningEngine? engine, CancellationToken token)

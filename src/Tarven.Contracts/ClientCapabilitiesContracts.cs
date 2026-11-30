@@ -38,7 +38,8 @@ public static class ServerFeatures
 
     /// <summary>
     /// AI subtitles for a season or a whole series, a task list with progress and rules for new
-    /// titles ("ai-tasks-v1"): GET/POST /api/v1/server/ai/tasks, DELETE /api/v1/server/ai/tasks/{mediaId}?kind=,
+    /// titles ("ai-tasks-v1"): GET/POST /api/v1/server/ai/tasks, POST …/tasks/pause and …/resume,
+    /// DELETE /api/v1/server/ai/tasks/{mediaId}?kind=, translation quality Fast or Accurate,
     /// GET/PUT /api/v1/server/ai/rules.
     /// </summary>
     public const string AiTasks = "ai-tasks-v1";

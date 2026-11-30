@@ -14,6 +14,8 @@ namespace Tarven.Server.Services.Translation;
 public static partial class SubtitleTranslator
 {
     public const int BatchSize = 20;
+    public const int AccurateBatchSize = 8;
+    public const int AccurateContextLines = 6;
     private const string LineBreak = " | ";
 
     public static string Language(string? code)
@@ -65,40 +67,56 @@ public static partial class SubtitleTranslator
     /// </summary>
     public static async Task<IReadOnlyList<SubtitleCue>> TranslateAsync(IReadOnlyList<SubtitleCue> cues, string? source, string target,
         Func<string, string, CancellationToken, Task<string>> ask, Func<CancellationToken, Task> beforeBatch, Action<double> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Tarven.Contracts.TranslationQuality quality = Tarven.Contracts.TranslationQuality.Fast)
     {
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(ask);
         ArgumentNullException.ThrowIfNull(beforeBatch);
         ArgumentNullException.ThrowIfNull(progress);
         var instructions = Instructions(source, target);
+        var accurate = quality == Tarven.Contracts.TranslationQuality.Accurate;
+        var size = accurate ? AccurateBatchSize : BatchSize;
         var result = new List<SubtitleCue>(cues.Count);
-        for (var start = 0; start < cues.Count; start += BatchSize)
+        for (var start = 0; start < cues.Count; start += size)
         {
-            var batch = cues.Skip(start).Take(BatchSize).ToList();
-            result.AddRange(await TranslateBatchAsync(batch, start + 1, instructions, ask, beforeBatch, attempt: 0, cancellationToken));
+            var batch = cues.Skip(start).Take(size).ToList();
+            var context = accurate ? Context(result) : string.Empty;
+            result.AddRange(await TranslateBatchAsync(batch, start + 1, instructions, context, ask, beforeBatch, attempt: 0, cancellationToken));
             progress((double)result.Count / cues.Count);
         }
         return result;
     }
 
-    private static async Task<IReadOnlyList<SubtitleCue>> TranslateBatchAsync(List<SubtitleCue> batch, int first, string instructions,
+    /// <summary>
+    /// The last subtitles already translated, shown before the next ones without numbers, so the
+    /// model keeps names and forms of address but doesn't answer them again.
+    /// </summary>
+    public static string Context(IReadOnlyList<SubtitleCue> translated)
+    {
+        if (translated.Count == 0) return string.Empty;
+        var text = new StringBuilder("The subtitles just before these, already translated (for context only, don't answer them):\n");
+        foreach (var cue in translated.Skip(Math.Max(0, translated.Count - AccurateContextLines)))
+            text.Append("- ").Append(string.Join(LineBreak, cue.Lines)).Append('\n');
+        return text.Append("\nTranslate these:\n").ToString();
+    }
+
+    private static async Task<IReadOnlyList<SubtitleCue>> TranslateBatchAsync(List<SubtitleCue> batch, int first, string instructions, string context,
         Func<string, string, CancellationToken, Task<string>> ask, Func<CancellationToken, Task> beforeBatch, int attempt, CancellationToken cancellationToken)
     {
         await beforeBatch(cancellationToken);
-        var answer = await ask(instructions, Numbered(batch, first), cancellationToken);
+        var answer = await ask(instructions, context + Numbered(batch, first), cancellationToken);
         if (Parse(answer, first, batch.Count) is { } lines)
             return [.. batch.Select((cue, index) => cue with { Lines = lines[index] })];
         if (batch.Count > 1)
         {
             var half = batch.Count / 2;
-            var left = await TranslateBatchAsync(batch[..half], first, instructions, ask, beforeBatch, 0, cancellationToken);
-            var right = await TranslateBatchAsync(batch[half..], first + half, instructions, ask, beforeBatch, 0, cancellationToken);
+            var left = await TranslateBatchAsync(batch[..half], first, instructions, context, ask, beforeBatch, 0, cancellationToken);
+            var right = await TranslateBatchAsync(batch[half..], first + half, instructions, context, ask, beforeBatch, 0, cancellationToken);
             return [.. left, .. right];
         }
         // One subtitle the model can't answer properly is asked once more, then kept as it was.
         return attempt == 0
-            ? await TranslateBatchAsync(batch, first, instructions, ask, beforeBatch, 1, cancellationToken)
+            ? await TranslateBatchAsync(batch, first, instructions, context, ask, beforeBatch, 1, cancellationToken)
             : batch;
     }
 

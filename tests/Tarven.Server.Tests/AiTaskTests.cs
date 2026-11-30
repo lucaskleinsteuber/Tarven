@@ -76,6 +76,61 @@ public sealed class AiTaskTests
     }
 
     [Fact]
+    public async Task TasksComeBackAfterARestartAndPauseAllHoldsTheWork()
+    {
+        var parent = TestPaths.CreateDataDirectory();
+        try
+        {
+            using var factory = Factory();
+            using var client = factory.CreateClient();
+            var owner = await ApiTestClient.SetupOwnerAsync(client);
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", owner.Token);
+            ReadyModel(factory);
+            var (series, episodes) = await AddSeriesAsync(factory, Path.Combine(parent, "Invented Shows"), ("en", 1), ("en", 2));
+
+            using (var started = await client.PostAsJsonAsync("/api/v1/server/ai/tasks",
+                new StartAiTaskRequest(series, AiTaskKind.Translate, "de", Quality: TranslationQuality.Accurate), ApiTestClient.JsonOptions))
+                Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+            var saved = await File.ReadAllTextAsync(Path.Combine(factory.DataDirectory, AiTaskService.TasksFileName));
+            Assert.Contains(episodes[0].ToString(), saved, StringComparison.Ordinal);
+            Assert.Contains(episodes[1].ToString(), saved, StringComparison.Ordinal);
+
+            // A server started again on the same data folder puts both back in line.
+            var services = factory.Services;
+            var again = new AiTaskService(services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<LiveConversionService>(),
+                services.GetRequiredService<DownloadedSubtitleStore>(), services.GetRequiredService<Tarven.Server.Services.Speech.SpeechJobService>(),
+                services.GetRequiredService<SubtitleTranslationService>(), services.GetRequiredService<AiHelperHub>(),
+                services.GetRequiredService<ServerRuntimeOptions>(), TimeProvider.System,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<AiTaskService>.Instance, services.GetRequiredService<AiWorkPause>());
+            again.Restore();
+            Assert.Equal(2, again.List().Preparing);
+            await again.RunPendingAsync(CancellationToken.None);
+            var translation = services.GetRequiredService<SubtitleTranslationService>();
+            Assert.All(episodes, id => Assert.Equal(TranslationJobState.Waiting, translation.Status(id)?.State));
+
+            using (var paused = await client.PostAsync("/api/v1/server/ai/tasks/pause", null))
+            {
+                var list = await ApiTestClient.ReadAsync<AiTasksResponse>(paused);
+                Assert.True(list.Paused);
+                Assert.All(list.Items.Where(item => item.State == "waiting"), item => Assert.Equal("owner", item.PausedBecause));
+            }
+            Assert.True(services.GetRequiredService<AiWorkPause>().Paused);
+            using (var resumed = await client.PostAsync("/api/v1/server/ai/tasks/resume", null))
+                Assert.False((await ApiTestClient.ReadAsync<AiTasksResponse>(resumed)).Paused);
+
+            // Stopping a title forgets it for the next start.
+            using (var stopped = await client.DeleteAsync($"/api/v1/server/ai/tasks/{episodes[0]}?kind=translate"))
+                Assert.Equal(HttpStatusCode.NoContent, stopped.StatusCode);
+            Assert.DoesNotContain(episodes[0].ToString(),
+                await File.ReadAllTextAsync(Path.Combine(factory.DataDirectory, AiTaskService.TasksFileName)), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(parent, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task RulesQueueOnlyTitlesThatArriveAfterThem()
     {
         var parent = TestPaths.CreateDataDirectory();

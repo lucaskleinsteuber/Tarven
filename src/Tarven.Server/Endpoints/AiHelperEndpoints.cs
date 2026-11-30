@@ -23,6 +23,8 @@ public static class AiHelperEndpoints
         // like they start one title's speech or translation; the owner sets the rules.
         var tasks = app.MapGroup("/api/v1/server/ai/tasks").RequireAuthorization("Administrator");
         tasks.MapGet(string.Empty, (AiTaskService service) => service.List());
+        tasks.MapPost("/pause", (AiTaskService service) => service.SetPaused(true));
+        tasks.MapPost("/resume", (AiTaskService service) => service.SetPaused(false));
         tasks.MapPost(string.Empty, async (StartAiTaskRequest request, AiTaskService service, CancellationToken token) =>
         {
             try

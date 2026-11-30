@@ -25,9 +25,12 @@ public sealed partial class AiTaskService(
     AiHelperHub hub,
     ServerRuntimeOptions runtime,
     TimeProvider clock,
-    ILogger<AiTaskService> logger) : BackgroundService
+    ILogger<AiTaskService> logger,
+    AiWorkPause pause) : BackgroundService
 {
     public const string RulesFileName = "ai-task-rules.json";
+    /// <summary>The titles given as tasks and not finished yet, so a restart doesn't lose them.</summary>
+    public const string TasksFileName = "ai-tasks.json";
     public const int MaximumTitlesPerTask = 500;
     private static readonly TimeSpan RuleInterval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan SkipsKeptFor = TimeSpan.FromDays(1);
@@ -37,12 +40,18 @@ public sealed partial class AiTaskService(
     private readonly ConcurrentDictionary<(Guid, AiTaskKind), Skip> skips = new();
     private readonly SemaphoreSlim signal = new(0, int.MaxValue);
     private readonly SemaphoreSlim rulesGate = new(1, 1);
+    private readonly object openGate = new();
+    private Dictionary<(Guid, AiTaskKind), StartAiTaskRequest>? open;
+    private readonly HashSet<(Guid, AiTaskKind)> started = [];
     private int preparing;
+    private bool restored;
 
     private sealed record Skip(string Title, string Language, string Reason, DateTimeOffset At);
     private sealed record StoredRules(IReadOnlyList<AiTaskRule> Rules, DateTimeOffset? Since);
+    private sealed record StoredTasks(IReadOnlyList<StartAiTaskRequest> Tasks);
 
     private string RulesPath => Path.Combine(runtime.DataDirectory, RulesFileName);
+    private string TasksPath => Path.Combine(runtime.DataDirectory, TasksFileName);
 
     /// <summary>Queues a title, a season or a series; each title is looked at in the background.</summary>
     public async Task<StartAiTaskResponse> StartAsync(StartAiTaskRequest request, CancellationToken cancellationToken)
@@ -77,24 +86,43 @@ public sealed partial class AiTaskService(
     /// <summary>Everything queued, working and finished lately, and who does the work.</summary>
     public AiTasksResponse List()
     {
+        Sweep();
         var now = clock.GetUtcNow();
         foreach (var (key, skip) in skips)
             if (now - skip.At > SkipsKeptFor) skips.TryRemove(key, out _);
         var items = new List<AiTaskItem>();
-        items.AddRange(speech.Jobs.Select(job => new AiTaskItem(job.MediaId, job.Title, AiTaskKind.Speech, job.Language,
-            SpeechState(job.State), job.Progress, job.PausedForPlayback, job.Message)));
-        items.AddRange(translation.Jobs.Select(job => new AiTaskItem(job.MediaId, job.Title, AiTaskKind.Translate, job.TargetLanguage,
-            TranslationState(job.State), job.Progress, job.PausedForPlayback, job.Message)));
+        var paused = pause.Paused;
+        string? Why(bool waiting, bool active) => !active ? null : paused ? "owner" : waiting ? "playback" : null;
+        items.AddRange(speech.Jobs.Select(job =>
+        {
+            var state = SpeechState(job.State);
+            return new AiTaskItem(job.MediaId, job.Title, AiTaskKind.Speech, job.Language, state, job.Progress,
+                job.PausedForPlayback, job.Message, Why(job.PausedForPlayback, state is "waiting" or "working" or "saving"));
+        }));
+        items.AddRange(translation.Jobs.Select(job =>
+        {
+            var state = TranslationState(job.State);
+            return new AiTaskItem(job.MediaId, job.Title, AiTaskKind.Translate, job.TargetLanguage, state, job.Progress,
+                job.PausedForPlayback, job.Message, Why(job.PausedForPlayback, state is "waiting" or "working" or "saving"));
+        }));
         items.AddRange(skips.Select(entry => new AiTaskItem(entry.Key.Item1, entry.Value.Title, entry.Key.Item2, entry.Value.Language,
             "skipped", 0, false, entry.Value.Reason)));
         return new AiTasksResponse(
             [.. items.OrderBy(item => Order(item.State)).ThenBy(item => item.Title, StringComparer.CurrentCulture)],
-            Worker(AiHelperHub.Speech), Worker(AiHelperHub.Translation), Volatile.Read(ref preparing));
+            Worker(AiHelperHub.Speech), Worker(AiHelperHub.Translation), Volatile.Read(ref preparing), paused);
+    }
+
+    /// <summary>Pause All and Resume: the work waits as it does while someone watches.</summary>
+    public AiTasksResponse SetPaused(bool value)
+    {
+        pause.Set(value);
+        return List();
     }
 
     /// <summary>Stops a title's work or forgets a finished or skipped one.</summary>
     public bool Cancel(Guid mediaId, AiTaskKind kind)
     {
+        Forget(mediaId, kind);
         var removed = skips.TryRemove((mediaId, kind), out _);
         var cancelled = kind == AiTaskKind.Speech ? speech.Cancel(mediaId) : translation.Cancel(mediaId);
         return removed || cancelled;
@@ -165,7 +193,8 @@ public sealed partial class AiTaskService(
             foreach (var item in arrived)
             {
                 foreach (var rule in stored.Rules.Where(rule => item.Kind == MediaKind.Movie ? rule.Movies : rule.Episodes))
-                    Enqueue(item.Id, new StartAiTaskRequest(item.Id, rule.Kind, rule.Language, SourceLanguage: rule.SourceLanguage));
+                    Enqueue(item.Id, new StartAiTaskRequest(item.Id, rule.Kind, rule.Language, SourceLanguage: rule.SourceLanguage,
+                        Quality: rule.Quality));
             }
             if (arrived.Count > 0) Save(stored with { Since = arrived.Max(item => item.CreatedAt) });
         }
@@ -178,10 +207,12 @@ public sealed partial class AiTaskService(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var nextRules = clock.GetUtcNow() + TimeSpan.FromMinutes(2);
+        Restore();
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
+                Sweep();
                 await RunPendingAsync(stoppingToken);
                 if (clock.GetUtcNow() >= nextRules)
                 {
@@ -202,8 +233,80 @@ public sealed partial class AiTaskService(
         }
     }
 
-    private void Enqueue(Guid mediaId, StartAiTaskRequest request)
+    /// <summary>Puts the tasks a restart interrupted back in line (the background loop does it once; tests call it).</summary>
+    public void Restore()
     {
+        lock (openGate)
+        {
+            if (restored) return;
+            restored = true;
+        }
+        foreach (var request in Open().Values.ToList()) Enqueue(request.MediaId, request, remember: false);
+    }
+
+    private Dictionary<(Guid, AiTaskKind), StartAiTaskRequest> Open()
+    {
+        lock (openGate)
+        {
+            if (open is not null) return open;
+            open = [];
+            try
+            {
+                if (File.Exists(TasksPath))
+                    foreach (var task in JsonSerializer.Deserialize<StoredTasks>(File.ReadAllText(TasksPath), Json)?.Tasks ?? [])
+                        open[(task.MediaId, task.Kind)] = task;
+            }
+            catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+            {
+                open.Clear();
+            }
+            return open;
+        }
+    }
+
+    private void Remember(StartAiTaskRequest request)
+    {
+        lock (openGate)
+        {
+            Open()[(request.MediaId, request.Kind)] = request;
+            SaveTasks();
+        }
+    }
+
+    private void Forget(Guid mediaId, AiTaskKind kind)
+    {
+        lock (openGate)
+        {
+            started.Remove((mediaId, kind));
+            if (Open().Remove((mediaId, kind))) SaveTasks();
+        }
+    }
+
+    /// <summary>Forgets tasks whose work ended (done, failed or stopped).</summary>
+    private void Sweep()
+    {
+        List<(Guid, AiTaskKind)> ended;
+        lock (openGate) ended = [.. started];
+        foreach (var (mediaId, kind) in ended)
+        {
+            var running = kind == AiTaskKind.Speech
+                ? speech.Status(mediaId) is { State: SpeechJobState.Waiting or SpeechJobState.Listening or SpeechJobState.Saving }
+                : translation.Status(mediaId) is { State: TranslationJobState.Waiting or TranslationJobState.Translating or TranslationJobState.Saving };
+            if (!running) Forget(mediaId, kind);
+        }
+    }
+
+    private void SaveTasks()
+    {
+        Directory.CreateDirectory(runtime.DataDirectory);
+        var temporary = TasksPath + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(new StoredTasks([.. Open().Values]), Json));
+        File.Move(temporary, TasksPath, overwrite: true);
+    }
+
+    private void Enqueue(Guid mediaId, StartAiTaskRequest request, bool remember = true)
+    {
+        if (remember) Remember(request with { MediaId = mediaId });
         skips.TryRemove((mediaId, request.Kind), out _);
         Interlocked.Increment(ref preparing);
         pending.Enqueue((mediaId, request with { MediaId = mediaId }));
@@ -212,21 +315,33 @@ public sealed partial class AiTaskService(
 
     private async Task PlanAsync(Guid mediaId, StartAiTaskRequest request, CancellationToken cancellationToken)
     {
+        // Stopped before the server looked at it.
+        lock (openGate)
+            if (!Open().ContainsKey((mediaId, request.Kind))) return;
         await using var scope = scopes.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
         var media = await database.MediaItems.AsNoTracking().Include(item => item.LibraryRoot)
             .Include(item => item.Metadata).Include(item => item.Parent).ThenInclude(parent => parent!.Metadata)
             .FirstOrDefaultAsync(item => item.Id == mediaId, cancellationToken);
-        if (media is null) return;
+        if (media is null)
+        {
+            Forget(mediaId, request.Kind);
+            return;
+        }
         var title = Describe(media);
-        void Skipped(string reason) => skips[(mediaId, request.Kind)] = new Skip(title, request.Language, reason, clock.GetUtcNow());
+        void Skipped(string reason)
+        {
+            skips[(mediaId, request.Kind)] = new Skip(title, request.Language, reason, clock.GetUtcNow());
+            Forget(mediaId, request.Kind);
+        }
         try
         {
             var running = request.Kind == AiTaskKind.Speech ? speech.Status(mediaId) is { } s && s.State is SpeechJobState.Waiting or SpeechJobState.Listening or SpeechJobState.Saving
                 : translation.Status(mediaId) is { } t && t.State is TranslationJobState.Waiting or TranslationJobState.Translating or TranslationJobState.Saving;
             if (running)
             {
-                Skipped("Already in the list.");
+                // A task given twice, or one put back after a restart while its job still waits.
+                lock (openGate) started.Add((mediaId, request.Kind));
                 return;
             }
             var tracks = await TracksAsync(media, cancellationToken);
@@ -243,6 +358,7 @@ public sealed partial class AiTaskService(
             if (request.Kind == AiTaskKind.Speech)
             {
                 await speech.StartAsync(mediaId, new StartSpeechJobRequest(SpeechJobKind.Create, request.Language), cancellationToken);
+                lock (openGate) started.Add((mediaId, request.Kind));
                 return;
             }
             var source = ChooseSource(tracks, request.Language, request.SourceLanguage);
@@ -253,7 +369,9 @@ public sealed partial class AiTaskService(
                     : "Has no subtitles to translate.");
                 return;
             }
-            await translation.StartAsync(mediaId, new StartTranslationRequest(source.Index, request.Language, source.Language), cancellationToken);
+            await translation.StartAsync(mediaId,
+                new StartTranslationRequest(source.Index, request.Language, source.Language, request.Quality), cancellationToken);
+            lock (openGate) started.Add((mediaId, request.Kind));
         }
         catch (MetadataException exception)
         {

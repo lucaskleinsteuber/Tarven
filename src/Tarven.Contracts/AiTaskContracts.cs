@@ -23,7 +23,8 @@ public sealed record StartAiTaskRequest(
     string Language,
     int? SeasonNumber = null,
     string? SourceLanguage = null,
-    bool IncludeTitlesWithSubtitles = false);
+    bool IncludeTitlesWithSubtitles = false,
+    TranslationQuality Quality = TranslationQuality.Fast);
 
 /// <param name="Queued">Titles queued now.</param>
 /// <param name="Skipped">Titles left out, with why (already has subtitles, no subtitles to translate, already queued).</param>
@@ -32,8 +33,9 @@ public sealed record StartAiTaskResponse(int Queued, IReadOnlyList<AiTaskSkip> S
 public sealed record AiTaskSkip(string Title, string Reason);
 
 /// <summary>One title's AI work, as the task list shows it.</summary>
-/// <param name="State">waiting, working, saving, done, inSync, failed or cancelled.</param>
+/// <param name="State">waiting, working, saving, done, inSync, failed, cancelled or skipped.</param>
 /// <param name="Progress">0 to 1.</param>
+/// <param name="PausedBecause">While paused: "playback" (someone watches) or "owner" (Pause All).</param>
 public sealed record AiTaskItem(
     Guid MediaId,
     string Title,
@@ -42,19 +44,23 @@ public sealed record AiTaskItem(
     string State,
     double Progress,
     bool PausedForPlayback,
-    string? Message);
+    string? Message,
+    string? PausedBecause = null);
 
 /// <summary>
 /// The task list: everything queued, working and recently finished, and who does the work.
 /// </summary>
 /// <param name="Worker">The computer doing the work now: "server", or the AI helper's name.</param>
 /// <param name="Preparing">Titles the server is still looking at before queuing them.</param>
-public sealed record AiTasksResponse(IReadOnlyList<AiTaskItem> Items, string SpeechWorker, string TranslationWorker, int Preparing);
+/// <param name="Paused">Pause All is on: nothing is worked on until Resume.</param>
+public sealed record AiTasksResponse(IReadOnlyList<AiTaskItem> Items, string SpeechWorker, string TranslationWorker, int Preparing,
+    bool Paused = false);
 
 /// <summary>
 /// A rule for new titles: when a movie or episode arrives, the server queues this task for it
 /// (unless it already has subtitles in the language).
 /// </summary>
-public sealed record AiTaskRule(AiTaskKind Kind, string Language, string? SourceLanguage, bool Movies, bool Episodes);
+public sealed record AiTaskRule(AiTaskKind Kind, string Language, string? SourceLanguage, bool Movies, bool Episodes,
+    TranslationQuality Quality = TranslationQuality.Fast);
 
 public sealed record AiTaskRules(IReadOnlyList<AiTaskRule> Rules);

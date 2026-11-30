@@ -63,6 +63,28 @@ public sealed partial class TranslationAndOwnModelTests
     }
 
     [Fact]
+    public async Task AccurateTranslatesFewerAtATimeAndShowsTheSubtitlesBefore()
+    {
+        var cues = Enumerable.Range(0, 20).Select(index => Cue(index * 3, $"Line {index}")).ToList();
+        var prompts = new List<string>();
+        var translated = await SubtitleTranslator.TranslateAsync(cues, "en", "de",
+            (_, user, _) =>
+            {
+                prompts.Add(user);
+                return Task.FromResult(Translate(user));
+            },
+            _ => Task.CompletedTask, _ => { }, CancellationToken.None, TranslationQuality.Accurate);
+        Assert.Equal(3, prompts.Count);
+        Assert.DoesNotContain("already translated", prompts[0], StringComparison.Ordinal);
+        // The second request shows the six subtitles before it, translated, without numbers.
+        Assert.Contains("- [de] Line 2\n", prompts[1], StringComparison.Ordinal);
+        Assert.Contains("- [de] Line 7\n", prompts[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("- [de] Line 1\n", prompts[1], StringComparison.Ordinal);
+        Assert.StartsWith("9: Line 8", prompts[1][(prompts[1].IndexOf("Translate these:\n", StringComparison.Ordinal) + 17)..], StringComparison.Ordinal);
+        Assert.Equal(cues.Select(cue => $"[de] {cue.Lines[0]}"), translated.Select(cue => cue.Lines[0]));
+    }
+
+    [Fact]
     public async Task ABatchThatComesBackWrongIsSplitAndALostLineKeepsItsWords()
     {
         var cues = Enumerable.Range(0, 8).Select(index => Cue(index * 3, $"Line {index}")).ToList();

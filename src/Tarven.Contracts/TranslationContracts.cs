@@ -71,5 +71,17 @@ public sealed record TranslationJobStatus(
 
 public sealed record MediaTranslationResponse(bool Available, bool Ready, TranslationJobStatus? Job);
 
+/// <summary>
+/// How carefully subtitles are translated ("ai-tasks-v1"): Fast asks for about twenty at a time;
+/// Accurate asks for eight at a time and shows the model the subtitles just before them, so names
+/// and forms of address stay the same, at about half the speed.
+/// </summary>
+public enum TranslationQuality
+{
+    Fast,
+    Accurate,
+}
+
 /// <param name="SourceLanguage">The track's language when the file doesn't say; null lets the model tell.</param>
-public sealed record StartTranslationRequest(int SubtitleIndex, string TargetLanguage, string? SourceLanguage = null);
+public sealed record StartTranslationRequest(int SubtitleIndex, string TargetLanguage, string? SourceLanguage = null,
+    TranslationQuality Quality = TranslationQuality.Fast);

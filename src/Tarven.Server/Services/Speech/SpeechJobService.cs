@@ -26,6 +26,7 @@ public sealed partial class SpeechJobService : BackgroundService
     private readonly SpeechModelStore models;
     private readonly ISpeechRecognizer recognizer;
     private readonly ILogger<SpeechJobService> logger;
+    private readonly AiTools.AiWorkPause? pause;
     private readonly ConcurrentDictionary<Guid, Job> jobs = new();
     private readonly ConcurrentQueue<Guid> queue = new();
     private readonly SemaphoreSlim signal = new(0, int.MaxValue);
@@ -33,8 +34,10 @@ public sealed partial class SpeechJobService : BackgroundService
     // The scoped SubtitleDownloadService (with its database context) is taken from a new scope for
     // each save instead of being held by this singleton for the server's lifetime.
     public SpeechJobService(IServiceScopeFactory scopes, LiveConversionService live, ActiveStreamRegistry streams,
-        SubtitleTrackText tracks, SpeechModelStore models, ISpeechRecognizer recognizer, ILogger<SpeechJobService> logger)
+        SubtitleTrackText tracks, SpeechModelStore models, ISpeechRecognizer recognizer, ILogger<SpeechJobService> logger,
+        AiTools.AiWorkPause? pause = null)
     {
+        this.pause = pause;
         this.scopes = scopes;
         this.live = live;
         this.streams = streams;
@@ -301,7 +304,8 @@ public sealed partial class SpeechJobService : BackgroundService
         words.AddRange(trimmed.Select(word => word with { Start = word.Start + chunk.StartSeconds, End = word.End + chunk.StartSeconds }));
     }
 
-    private bool BusyWithPlayback() => streams.PlaybackCount > 0 || live.RunningForPlayback > 0;
+    // Pause All waits the same way as someone watching does.
+    private bool BusyWithPlayback() => streams.PlaybackCount > 0 || live.RunningForPlayback > 0 || pause?.Paused == true;
 
     private async Task WaitWhilePlaybackAsync(Job job, CancellationToken token)
     {
