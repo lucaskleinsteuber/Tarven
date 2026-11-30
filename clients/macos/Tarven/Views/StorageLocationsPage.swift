@@ -1,41 +1,21 @@
 import SwiftUI
 
-struct MediaManagerView: View {
+/// Settings › Storage Locations, all on one page (owner, 30.11.2026): the folders Tarven reads,
+/// each with Scan and a menu, Add Folder…, what a scan is doing right now, and only when there is
+/// something to decide, the files that need a look. It used to be split between this page and a
+/// separate Manage Media window with its own list, which was confusing.
+struct StorageLocationsPage: View {
   @EnvironmentObject private var model: AppModel
-  @Environment(\.dismiss) private var dismiss
   @State private var drafts: [StorageLocationDraft] = []
   @State private var choosesServerFolder = false
 
   var body: some View {
-    TarvenSheet(
-      title: "Manage Media",
-      subtitle: "Add storage locations, follow scans and review detected folders.",
-      symbol: "externaldrive.fill.badge.plus",
-      errorMessage: model.administrationErrorMessage,
-      retry: { Task { await model.reloadAdministration() } },
-      primary: nil,
-      onCancel: { dismiss() },
-      leading: {
-        Text("Removing a location never deletes or changes media files.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      },
-      content: {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 22) {
-            if model.canManageStorage {
-              addLocations
-            }
-            configuredLibraries
-            scanActivity
-            importReview
-            importAssignments
-          }
-          .padding(TarvenDesign.pagePadding)
-        }
-      }
-    )
-    .tarvenSheetFrame(minWidth: 620, idealWidth: 800, minHeight: 480, idealHeight: 720)
+    VStack(alignment: .leading, spacing: 20) {
+      locations
+      scanActivity
+      needsALook
+      filesAndRules
+    }
     .sheet(isPresented: $choosesServerFolder) {
       ServerFolderPicker { path in
         if !drafts.contains(where: { $0.path == path }) {
@@ -44,164 +24,151 @@ struct MediaManagerView: View {
       }
       .environmentObject(model)
     }
-    .task { await model.reloadAdministration() }
     .sheet(item: $model.importPreviewLibrary) { library in
       ImportPreviewView(library: library).environmentObject(model)
     }
   }
 
-  private var addLocations: some View {
-    TarvenSettingsSection(
-      "Add Media",
-      symbol: "plus.rectangle.on.folder",
-      description:
-        "Choose one or more folders or drives. Tarven reads their directory structure and leaves every media file untouched."
-    ) {
-      VStack(alignment: .leading, spacing: 14) {
-        ForEach($drafts) { $draft in
-          VStack(alignment: .leading, spacing: 10) {
-            HStack {
-              Image(systemName: "folder.fill")
-              Text(draft.path).lineLimit(1).truncationMode(.middle)
-              Spacer()
-              Button(role: .destructive) {
-                drafts.removeAll { $0.id == draft.id }
-              } label: {
-                Image(systemName: "minus.circle.fill")
-              }
-              .buttonStyle(TarvenPressableButtonStyle())
-              .accessibilityLabel("Remove \(draft.suggestedName)")
-            }
-            HStack {
-              TextField("Library name (optional)", text: $draft.libraryName)
-                .textFieldStyle(.roundedBorder)
-              Picker("Type", selection: $draft.kind) {
-                ForEach(LibraryKind.allCases, id: \.self) { kind in
-                  Text(kind.title).tag(kind)
-                }
-              }
-              .frame(width: 210)
-            }
-          }
-          .padding(14)
-          .background(
-            TarvenDesign.raisedSurface,
-            in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
-          )
-          .overlay {
-            RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
-              .stroke(TarvenDesign.hairline, lineWidth: 1)
-          }
-        }
-
-        HStack {
-          Button(model.isLocalHost ? "Choose Folders or Drives…" : "Choose Folders on the Server…")
-          {
-            if model.isLocalHost {
-              chooseStorageLocations(into: &drafts)
-            } else {
-              choosesServerFolder = true
-            }
-          }
-          .frame(minHeight: TarvenDesign.minimumControlSize)
-          .accessibilityIdentifier("media-manager-choose-locations")
-          Spacer()
-          Button("Analyze and Preview") {
-            let selected = drafts
-            Task {
-              if await model.addStorageLocations(selected) {
-                drafts = []
-              }
-            }
-          }
-          .buttonStyle(TarvenPrimaryActionButtonStyle())
-          .disabled(drafts.isEmpty || model.isWorking)
-          .accessibilityIdentifier("media-manager-add-and-scan")
-        }
-      }
-    }
-  }
-
-  private var configuredLibraries: some View {
+  private var locations: some View {
     TarvenSettingsSection(
       "Storage Locations",
       symbol: "externaldrive.fill",
       description:
-        "Automatic monitoring keeps reachable locations current. Offline media remains in your library."
+        "The folders Tarven reads your movies and shows from. Tarven only reads them: removing one never deletes or changes a file."
     ) {
-      VStack(spacing: 0) {
-        if model.libraries.isEmpty {
-          Text("No storage locations yet.")
+      VStack(alignment: .leading, spacing: 0) {
+        if model.libraries.isEmpty && drafts.isEmpty {
+          Text("No folders yet. Add the folder with your movies or shows.")
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            .padding(.vertical, 8)
         }
         ForEach(model.libraries) { library in
-          LibraryLocationRow(
-            library: library,
-            canEdit: model.canManageStorage)
-          if library.id != model.libraries.last?.id { Divider() }
+          LibraryLocationRow(library: library, canEdit: model.canManageStorage)
+          if library.id != model.libraries.last?.id || !drafts.isEmpty { Divider() }
+        }
+        ForEach($drafts) { $draft in
+          draftRow($draft)
+          if draft.id != drafts.last?.id { Divider() }
+        }
+        if model.canManageStorage {
+          HStack {
+            Button("Add Folder…", systemImage: "plus") {
+              if model.isLocalHost {
+                chooseStorageLocations(into: &drafts)
+              } else {
+                choosesServerFolder = true
+              }
+            }
+            .accessibilityIdentifier("media-manager-choose-locations")
+            Spacer()
+            if !drafts.isEmpty {
+              Button("Cancel") { drafts = [] }
+              Button(drafts.count == 1 ? "Add and Scan" : "Add \(drafts.count) and Scan") {
+                let selected = drafts
+                Task {
+                  if await model.addStorageLocations(selected) { drafts = [] }
+                }
+              }
+              .buttonStyle(TarvenPrimaryActionButtonStyle())
+              .disabled(model.isWorking)
+              .accessibilityIdentifier("media-manager-add-and-scan")
+            }
+          }
+          .padding(.top, 12)
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
+
+  /// A folder chosen but not added yet: its name and what it holds.
+  private func draftRow(_ draft: Binding<StorageLocationDraft>) -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: "folder.badge.plus").foregroundStyle(.secondary)
+      VStack(alignment: .leading, spacing: 6) {
+        Text(draft.wrappedValue.path).font(.callout).lineLimit(1).truncationMode(.middle)
+        HStack {
+          TextField(
+            "Name (\(draft.wrappedValue.suggestedName))", text: draft.libraryName
+          )
+          .textFieldStyle(.roundedBorder)
+          Picker("Holds", selection: draft.kind) {
+            ForEach(LibraryKind.allCases, id: \.self) { kind in
+              Text(kind.title).tag(kind)
+            }
+          }
+          .frame(width: 200)
+        }
+      }
+      Button {
+        drafts.removeAll { $0.id == draft.wrappedValue.id }
+      } label: {
+        Image(systemName: "minus.circle.fill")
+      }
+      .buttonStyle(TarvenPressableButtonStyle())
+      .accessibilityLabel("Don't Add \(draft.wrappedValue.suggestedName)")
+    }
+    .padding(.vertical, 10)
   }
 
   @ViewBuilder
   private var scanActivity: some View {
     let scans = model.activeScans + model.recentScans
     if !scans.isEmpty {
-      TarvenSettingsSection("Scan Activity", symbol: "arrow.triangle.2.circlepath") {
+      TarvenSettingsSection("Scans", symbol: "arrow.triangle.2.circlepath") {
         VStack(spacing: 0) {
-          ForEach(scans.prefix(20)) { scan in
+          ForEach(scans.prefix(10)) { scan in
             ScanStatusRow(scan: scan, library: model.libraries.first { $0.id == scan.libraryId })
-            if scan.id != scans.prefix(20).last?.id { Divider() }
+            if scan.id != scans.prefix(10).last?.id { Divider() }
           }
         }
       }
     }
   }
 
+  /// Trailers Tarven couldn't match safely; only shown when there are some.
   @ViewBuilder
-  private var importAssignments: some View {
-    if model.canManageMedia && !model.libraries.isEmpty {
-      TarvenSettingsSection(
-        "Import Assignments",
-        symbol: "rectangle.3.group.bubble",
-        description:
-          "Review files and folders, assign extras and trailers to a title or season, and change saved manual rules."
-      ) {
-        VStack(alignment: .leading, spacing: 10) {
-          ForEach(model.libraries) { library in
-            HStack {
-              VStack(alignment: .leading, spacing: 3) {
-                Text(library.name).font(.headline)
-                Text(
-                  library.importPreviewRequired == true
-                    ? "Awaiting import confirmation" : "Automatic detection and saved assignments"
-                )
-                .font(.caption).foregroundStyle(.secondary)
-              }
-              Spacer()
-              Button("Review Import…") { model.importPreviewLibrary = library }
-                .accessibilityIdentifier("review-import-\(library.id.uuidString.lowercased())")
-            }
-          }
-        }
-      }
-    }
-  }
-
-  @ViewBuilder
-  private var importReview: some View {
+  private var needsALook: some View {
     if model.canManageMedia && !model.libraryImportReviews.isEmpty {
       TarvenSettingsSection(
-        "Import Review",
+        "Needs a Look",
         symbol: "film.stack",
-        description: "Review trailers that could not be safely matched to a movie."
+        description: "Trailers Tarven couldn't match to a movie safely. Assign or ignore them."
       ) {
         VStack(spacing: 10) {
           ForEach(model.libraryImportReviews) { review in
             TrailerImportReviewRow(review: review)
+          }
+        }
+      }
+    }
+  }
+
+  /// Extras, trailers and saved rules of one folder, in its import review.
+  @ViewBuilder
+  private var filesAndRules: some View {
+    if model.canManageMedia && !model.libraries.isEmpty {
+      TarvenSettingsSection(
+        "Extras, Trailers and Rules",
+        symbol: "rectangle.3.group.bubble",
+        description:
+          "See what Tarven found in a folder, mark extras or trailers of a title or season, and change rules you saved."
+      ) {
+        HStack {
+          Spacer()
+          if model.libraries.count == 1, let library = model.libraries.first {
+            Button("Review Files…") { model.importPreviewLibrary = library }
+              .accessibilityIdentifier("review-import-\(library.id.uuidString.lowercased())")
+          } else {
+            Menu("Review Files…") {
+              ForEach(model.libraries) { library in
+                Button(library.name) { model.importPreviewLibrary = library }
+                  .accessibilityIdentifier(
+                    "review-import-\(library.id.uuidString.lowercased())")
+              }
+            }
+            .fixedSize()
           }
         }
       }
@@ -300,12 +267,8 @@ private struct TrailerImportReviewRow: View {
   }
 }
 
-private struct TarvenSectionSurfaceModifier: ViewModifier {
-  func body(content: Content) -> some View {
-    TarvenSurface { content }
-  }
-}
-
+/// One storage location: its name, what it holds, its folder and state, Scan, and a menu with
+/// the rest (watch for changes, Files Moved…, Remove…).
 struct LibraryLocationRow: View {
   @EnvironmentObject private var model: AppModel
   let library: LibrarySummary
@@ -314,85 +277,67 @@ struct LibraryLocationRow: View {
   @State private var relocating = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 10) {
-        Image(systemName: availabilitySymbol)
-          .foregroundStyle(library.availability == .available ? Color.primary : Color.orange)
-          .padding(.top, 2)
-        VStack(alignment: .leading, spacing: 3) {
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(library.name).font(.headline).lineLimit(1)
-            Text(library.kind.title)
-              .font(.caption)
-              .foregroundStyle(.secondary)
-              .fixedSize()
-          }
-          Text(library.path)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .truncationMode(.middle)
-          if let error = library.lastError, !error.isEmpty {
-            Text(error).font(.caption).foregroundStyle(.orange).lineLimit(2)
-          }
+    HStack(alignment: .center, spacing: 10) {
+      Image(systemName: availabilitySymbol)
+        .foregroundStyle(library.availability == .available ? Color.secondary : Color.orange)
+        .frame(width: 22)
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(library.name).font(.headline).lineLimit(1)
+          Text(library.kind.title).font(.caption).foregroundStyle(.secondary).fixedSize()
         }
-        .layoutPriority(1)
-        Spacer(minLength: 8)
-        Text(ReadableState.text(library.availability.rawValue))
+        Text(library.path)
           .font(.caption)
           .foregroundStyle(.secondary)
-          .fixedSize()
+          .lineLimit(1)
+          .truncationMode(.middle)
+          .textSelection(.enabled)
+        if let error = library.lastError, !error.isEmpty {
+          Text(error).font(.caption).foregroundStyle(.orange).lineLimit(2)
+        }
       }
-
+      .layoutPriority(1)
+      Spacer(minLength: 8)
+      Text(ReadableState.text(library.availability.rawValue))
+        .font(.caption)
+        .foregroundStyle(library.availability == .available ? Color.secondary : Color.orange)
+        .fixedSize()
       if canEdit {
-        HStack(spacing: 10) {
+        if library.importPreviewRequired == true {
+          Button("Review…") { model.importPreviewLibrary = library }.fixedSize()
+        } else {
+          Button("Scan") { Task { await model.scanLibrary(id: library.id) } }.fixedSize()
+        }
+        Menu {
           if library.monitoringEnabled != nil {
             Toggle(
-              "Monitor",
+              "Watch for Changes",
               isOn: Binding(
                 get: { library.isMonitoringEnabled },
                 set: { enabled in
                   Task { await model.setMonitoring(libraryID: library.id, enabled: enabled) }
                 })
             )
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .fixedSize()
-            .accessibilityIdentifier("library-monitor-\(library.id.uuidString.lowercased())")
-            .help("Automatically detect changes in this storage location")
             .disabled(library.importPreviewRequired == true)
+            Divider()
           }
-          Spacer(minLength: 8)
-          if library.importPreviewRequired == true {
-            Button("Preview…") { model.importPreviewLibrary = library }
-              .fixedSize()
-          }
-          Button("Rescan") { Task { await model.scanLibrary(id: library.id) } }
-            .frame(minHeight: TarvenDesign.minimumControlSize)
-            .fixedSize()
-            .disabled(library.importPreviewRequired == true)
-          Button("Moved…") { relocating = true }
-            .frame(minHeight: TarvenDesign.minimumControlSize)
-            .fixedSize()
-            .help("Storage Location Moved: point it at the folder where its files are now")
+          Button("Files Moved…") { relocating = true }
             .accessibilityLabel("Storage Location Moved for \(library.name)")
-          Button(role: .destructive) {
-            confirmingRemoval = true
-          } label: {
-            Image(systemName: "trash")
-              .frame(
-                width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
-          }
-          .buttonStyle(TarvenPressableButtonStyle())
-          .accessibilityLabel("Remove \(library.name)")
-          .help("Remove This Storage Location…")
+          Divider()
+          Button("Remove…", role: .destructive) { confirmingRemoval = true }
+            .accessibilityLabel("Remove \(library.name)")
+        } label: {
+          Image(systemName: "ellipsis.circle")
         }
-        .padding(.leading, 26)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("More for \(library.name)")
+        .accessibilityIdentifier("library-menu-\(library.id.uuidString.lowercased())")
       }
     }
-    .padding(10)
+    .padding(.vertical, 10)
     .sheet(isPresented: $relocating) { StorageLocationMovedSheet(library: library) }
-    // The same question Settings › Library asks: removing resets this location's library.
     .confirmationDialog(
       "Remove \(library.name)?", isPresented: $confirmingRemoval, titleVisibility: .visible
     ) {

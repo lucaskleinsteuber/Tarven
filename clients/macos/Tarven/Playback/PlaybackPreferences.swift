@@ -209,6 +209,13 @@ struct PlaybackPreferences: Codable, Equatable, Sendable {
   var streamingQuality: StreamingQuality = .original
   /// What the player does with an intro the server found.
   var introSkipping: IntroSkipping = .button
+  /// Skipping lands this many seconds before the intro ends, so the episode doesn't start on its
+  /// very first frame (owner, 30.11.2026: "it skips exactly to the frame and sounds bad").
+  var introLandingLead: Double = 1
+  /// Skip Automatically waits this many seconds into the intro before it jumps.
+  var introSkipDelay = 0
+  /// The sound fades out and in around the jump instead of cutting hard.
+  var softIntroSkip = true
   /// The next episode is offered when the credits begin, not only in the last seconds.
   var upNextAtCredits = true
   /// After a movie or a series' last episode, the server's suggestion starts on its own.
@@ -290,6 +297,8 @@ struct PlaybackPreferences: Codable, Equatable, Sendable {
     value.upNextCountdownSeconds = min(max(value.upNextCountdownSeconds, 5), 30)
     value.resumeThresholdSeconds = min(max(value.resumeThresholdSeconds, 0), 120)
     value.cinemaTrailers = min(max(value.cinemaTrailers, 0), 3)
+    value.introLandingLead = min(max(value.introLandingLead, 0), 5)
+    value.introSkipDelay = min(max(value.introSkipDelay, 0), 10)
     if !PlaybackLanguage.isChoice(value.defaultAudioLanguage, off: "original") {
       value.defaultAudioLanguage = "original"
     }
@@ -311,6 +320,7 @@ extension PlaybackPreferences {
     case showGoodNightOnSleepTimer, subtitleSize, subtitleBackground
     case subtitleColor, subtitleEdge, subtitlePosition, seekBackInterval, showRemainingTime
     case opensFullScreen, nightSoundAtHours, nightSoundFrom, nightSoundUntil
+    case introLandingLead, introSkipDelay, softIntroSkip
   }
 
   /// Settings saved before a newer option existed keep their values; the new option starts off.
@@ -383,6 +393,10 @@ extension PlaybackPreferences {
       (try? container.decodeIfPresent(Bool.self, forKey: .nightSoundAtHours)) ?? false
     nightSoundFrom = (try? container.decodeIfPresent(Int.self, forKey: .nightSoundFrom)) ?? 22
     nightSoundUntil = (try? container.decodeIfPresent(Int.self, forKey: .nightSoundUntil)) ?? 7
+    introLandingLead =
+      (try? container.decodeIfPresent(Double.self, forKey: .introLandingLead)) ?? 1
+    introSkipDelay = (try? container.decodeIfPresent(Int.self, forKey: .introSkipDelay)) ?? 0
+    softIntroSkip = (try? container.decodeIfPresent(Bool.self, forKey: .softIntroSkip)) ?? true
   }
   func encode(to encoder: Encoder) throws {
     var values = encoder.container(keyedBy: CodingKeys.self)
@@ -421,6 +435,9 @@ extension PlaybackPreferences {
     try values.encode(nightSoundAtHours, forKey: .nightSoundAtHours)
     try values.encode(nightSoundFrom, forKey: .nightSoundFrom)
     try values.encode(nightSoundUntil, forKey: .nightSoundUntil)
+    try values.encode(introLandingLead, forKey: .introLandingLead)
+    try values.encode(introSkipDelay, forKey: .introSkipDelay)
+    try values.encode(softIntroSkip, forKey: .softIntroSkip)
   }
 
 }

@@ -1039,11 +1039,14 @@ final class PlaybackControllerTests: XCTestCase {
 
   private func segmentsController(
     engine: FakePlaybackEngine, client: FakePlaybackClient, nextID: UUID?,
-    skipsAutomatically: Bool = false
+    skipsAutomatically: Bool = false, landingLead: Double = 0, softSkip: Bool = false
   ) -> PlaybackController {
     var preferences = PlaybackPreferences.defaultValue
     preferences.preventSleepDuringPlayback = false
     preferences.skipIntrosAutomatically = skipsAutomatically
+    // The exact jump by default; the landing a moment earlier and the fade have their own test.
+    preferences.introLandingLead = landingLead
+    preferences.softIntroSkip = softSkip
     let relay = FakePlaybackRelay()
     engine.durationMilliseconds = 2_700_000
     return PlaybackController(
@@ -1093,6 +1096,37 @@ final class PlaybackControllerTests: XCTestCase {
     controller.skipIntro()
     XCTAssertEqual(engine.seekTargets.last, 150_000)
     XCTAssertFalse(controller.showsSkipIntro)
+    await controller.shutdown(saveProgress: false)
+  }
+
+  func testSkipLandsBeforeTheIntroEndsWithTheSoundFadedAroundIt() async throws {
+    var source = Self.source(position: 0, completed: false)
+    source.segments = Self.segments
+    let client = FakePlaybackClient(source: source)
+    let engine = FakePlaybackEngine()
+    let controller = segmentsController(
+      engine: engine, client: client, nextID: UUID(), landingLead: 1, softSkip: true)
+    await controller.start()
+    controller.setVolume(0.8)
+
+    engine.currentTimeMilliseconds = 100_000
+    engine.onUpdate?()
+    controller.skipIntro()
+    XCTAssertFalse(controller.showsSkipIntro)
+    let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+    while engine.seekTargets.last != 149_000 && ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertEqual(engine.seekTargets.last, 149_000)
+    // Landed a second before the end, the button doesn't come back for that second.
+    engine.currentTimeMilliseconds = 149_000
+    engine.onUpdate?()
+    XCTAssertFalse(controller.showsSkipIntro)
+    while engine.volume < 0.79 && ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertEqual(engine.volume, 0.8, accuracy: 0.001)
+    XCTAssertEqual(controller.volume, 0.8, accuracy: 0.001)
     await controller.shutdown(saveProgress: false)
   }
 

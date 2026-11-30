@@ -5,7 +5,8 @@ struct ServerManagementView: View {
   /// approval and deletion handling. Nothing hides behind an "Advanced" disclosure any more
   /// (owner, 30.11.2026): network, limits, backups and diagnostics have their own pages.
   enum Part {
-    case server, people, power, maintenance, subtitles, backups, move, network, security
+    case server, people, power, maintenance, subtitles, aiSubtitles, backups, move, network
+    case security
     case performance, diagnostics
   }
 
@@ -157,6 +158,13 @@ struct ServerManagementView: View {
           ServerFileWatchEditor(client: client)
         }
       case .subtitles:
+        ServerMediaSegmentsEditor(client: client)
+      case .aiSubtitles:
+        // Settings › AI Subtitles (owner, 30.11.2026): the work first, then where it runs and
+        // the models.
+        if model.libraryCapabilities.contains(ServerFeatureNames.aiTasks) {
+          AITasksSection(client: client)
+        }
         if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
           model.profile?.user?.role == .owner
         {
@@ -168,7 +176,6 @@ struct ServerManagementView: View {
         if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
           ServerTranslationEditor(client: client)
         }
-        ServerMediaSegmentsEditor(client: client)
       case .backups:
         ServerBackupsEditor(
           configuration: configuration, client: client,
@@ -177,7 +184,15 @@ struct ServerManagementView: View {
       case .move:
         ServerMoveSection(client: client)
       case .network:
-        if hosting == .linuxPackage {
+        if hosting == .linuxPackage,
+          model.libraryCapabilities.contains(ServerFeatureNames.linuxNetwork)
+        {
+          // A Linux server tries changes like a Mac host does (owner, 30.11.2026: "at least the port").
+          ServerAddressesBox(client: client)
+          ServerNetworkEditor(
+            configuration: configuration, client: client, nativeHostAvailable: true
+          ) { Task { await reload() } }
+        } else if hosting == .linuxPackage {
           ServerLinuxNetworkBox(configuration: configuration)
         } else {
           ServerNetworkEditor(

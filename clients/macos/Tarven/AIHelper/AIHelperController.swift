@@ -63,7 +63,7 @@ final class AIHelperController: ObservableObject {
     case waiting
     case translating
     case listening
-    /// Another computer was chosen in Settings › Server › Where AI Runs.
+    /// Another computer was chosen in Settings › AI Subtitles › Where AI Runs.
     case notChosen
     /// The server does its AI subtitles itself.
     case notWanted
@@ -82,7 +82,7 @@ final class AIHelperController: ObservableObject {
       case .listening: "Listening…"
       case .notChosen: "Not chosen: the server uses another computer."
       case .notWanted:
-        "Not needed now: the server does AI subtitles itself. The owner can change this in Settings › Server › Where AI Runs."
+        "Not needed now: the server does AI subtitles itself. The owner can change this in Settings › AI Subtitles › Where AI Runs."
       case .needsModels: "Download a model below so this Mac can take the work."
       case .paused(let reason): reason
       case .notAllowed(let message): message

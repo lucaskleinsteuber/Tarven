@@ -209,6 +209,9 @@ struct LibraryShellView: View {
     .overlayPreferenceValue(TourAnchorKey.self) { anchors in
       LibraryTourHost(guide: model.setupGuide, anchors: anchors)
     }
+    .sheet(item: $model.aiTaskTarget) { target in
+      AITaskStartSheet(target: target).environmentObject(model)
+    }
     .sheet(isPresented: $model.showingCollectionEditor) {
       CollectionEditorSheet(collection: nil).environmentObject(model)
     }
@@ -1356,27 +1359,30 @@ private struct CollectionCard: View {
             .frame(width: 204, height: 274)
             .offset(x: 5, y: -5)
 
-          AuthenticatedArtwork(artwork: collection.poster, symbol: "rectangle.stack.fill")
-            .frame(width: 210, height: 280)
-            .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
-            .overlay(alignment: .bottom) {
-              if total > 0 && collection.watchedCount > 0 {
-                let fraction = min(1.0, max(0.0, Double(collection.watchedCount) / Double(total)))
-                GeometryReader { geo in
-                  ZStack(alignment: .leading) {
-                    Rectangle().fill(.black.opacity(0.45))
-                    Rectangle().fill(Color.accentColor).frame(width: geo.size.width * fraction)
-                  }
+          AuthenticatedArtwork(
+            artwork: collection.poster, symbol: "rectangle.stack.fill",
+            placeholderTitle: collection.name
+          )
+          .frame(width: 210, height: 280)
+          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+          .overlay(alignment: .bottom) {
+            if total > 0 && collection.watchedCount > 0 {
+              let fraction = min(1.0, max(0.0, Double(collection.watchedCount) / Double(total)))
+              GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                  Rectangle().fill(.black.opacity(0.45))
+                  Rectangle().fill(Color.accentColor).frame(width: geo.size.width * fraction)
                 }
-                .frame(height: 4)
-                .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
               }
+              .frame(height: 4)
+              .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
             }
-            .overlay {
-              RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-                .stroke(hovering ? .white.opacity(0.25) : TarvenDesign.hairline, lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
+          }
+          .overlay {
+            RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+              .stroke(hovering ? .white.opacity(0.25) : TarvenDesign.hairline, lineWidth: 1)
+          }
+          .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         }
         .padding(.top, 10)
         .padding(.trailing, 10)

@@ -410,7 +410,6 @@
         settings(.server, failing: true),
         settings(.profilesAndDevices, failing: true),
         sheet("sheet-keyboard-shortcuts") { _ in AnyView(KeyboardShortcutsSheet()) },
-        sheet("sheet-media-manager") { _ in AnyView(MediaManagerView()) },
         sheet("sheet-collection-new") { _ in AnyView(CollectionEditorSheet(collection: nil)) },
         sheet("sheet-collection-edit") { _ in
           AnyView(CollectionEditorSheet(collection: AuditRenderFixture.collections.first))

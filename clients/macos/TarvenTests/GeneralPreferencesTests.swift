@@ -218,6 +218,40 @@ struct GeneralPreferencesTests {
     #expect(!older.hasPendingWork)
   }
 
+  @Test func introSkipsLandBeforeTheEndAndCanWait() throws {
+    #expect(SkipIntroPolicy.landing(introStart: 30_000, introEnd: 90_000, leadSeconds: 1) == 89_000)
+    #expect(SkipIntroPolicy.landing(introStart: 30_000, introEnd: 90_000, leadSeconds: 0) == 90_000)
+    #expect(SkipIntroPolicy.landing(introStart: 89_000, introEnd: 90_000, leadSeconds: 3) == 89_000)
+    #expect(
+      !SkipIntroPolicy.skipsAutomatically(
+        enabled: true, alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+        position: 31_000, introStart: 30_000, delaySeconds: 2))
+    #expect(
+      SkipIntroPolicy.skipsAutomatically(
+        enabled: true, alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+        position: 32_000, introStart: 30_000, delaySeconds: 2))
+    // Without a delay it skips as soon as the button appears, a second before the intro.
+    #expect(
+      SkipIntroPolicy.skipsAutomatically(
+        enabled: true, alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+        position: 29_000, introStart: 30_000, delaySeconds: 0))
+    // After a skip that landed a second before the end, the button doesn't come back.
+    #expect(!SkipIntroPolicy.showsButtonAfterSkip(position: 89_000, landing: 89_000, skipped: true))
+    #expect(SkipIntroPolicy.showsButtonAfterSkip(position: 89_000, landing: 89_000, skipped: false))
+    // Settings from before keep working and start with a one-second landing and Soft Skip.
+    var saved =
+      try JSONSerialization.jsonObject(
+        with: JSONEncoder().encode(PlaybackPreferences.defaultValue)) as? [String: Any] ?? [:]
+    for key in ["introLandingLead", "introSkipDelay", "softIntroSkip"] { saved[key] = nil }
+    let old = try JSONDecoder().decode(
+      PlaybackPreferences.self, from: JSONSerialization.data(withJSONObject: saved))
+    #expect(old.introLandingLead == 1 && old.introSkipDelay == 0 && old.softIntroSkip)
+    var wild = old
+    wild.introLandingLead = 40
+    wild.introSkipDelay = -3
+    #expect(wild.normalized.introLandingLead == 5 && wild.normalized.introSkipDelay == 0)
+  }
+
   @Test func introAndCreditsPoliciesKeepTheirWindows() {
     #expect(!SkipIntroPolicy.showsButton(position: 28_999, introStart: 30_000, introEnd: 90_000))
     #expect(SkipIntroPolicy.showsButton(position: 29_000, introStart: 30_000, introEnd: 90_000))

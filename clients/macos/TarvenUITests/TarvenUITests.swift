@@ -252,10 +252,11 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(homeAction.exists)
     XCTAssertTrue(homeAction.isEnabled)
     homeAction.click()
-    XCTAssertTrue(app.staticTexts["Manage Media"].waitForExistence(timeout: 5))
+    // Add Media opens Settings › Storage Locations (owner, 30.11.2026).
+    XCTAssertTrue(app.staticTexts["Storage Locations"].waitForExistence(timeout: 5))
     XCTAssertTrue(
       app.descendants(matching: .any)[
-        "library-monitor-30000000-0000-0000-0000-000000000001"
+        "library-menu-30000000-0000-0000-0000-000000000001"
       ].exists)
     XCTAssertTrue(app.staticTexts["Waiting for Storage"].exists)
     XCTAssertTrue(app.staticTexts["Scheduled Check"].exists)
@@ -271,7 +272,7 @@ final class TarvenUITests: XCTestCase {
     app.descendants(matching: .any)["sidebar-library"].click()
     XCTAssertTrue(app.buttons["library-add-media"].waitForExistence(timeout: 5))
     app.typeKey("o", modifierFlags: .command)
-    XCTAssertTrue(app.staticTexts["Manage Media"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Storage Locations"].waitForExistence(timeout: 5))
   }
 
   @MainActor

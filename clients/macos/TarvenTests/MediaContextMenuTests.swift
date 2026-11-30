@@ -5,6 +5,29 @@ import Testing
 
 @MainActor
 struct MediaContextMenuTests {
+  @Test func addToCollectionListsOwnThenAutomaticCollections() throws {
+    let decoder = JSONDecoder()
+    func collection(_ json: String) throws -> CollectionSummary {
+      try decoder.decode(CollectionSummary.self, from: Data(json.utf8))
+    }
+    let own = try collection(
+      #"{"id":"00000000-0000-0000-0000-000000000001","name":"Mine","canEdit":true,"canAddTitles":true}"#
+    )
+    let saga = try collection(
+      #"{"id":"00000000-0000-0000-0000-000000000002","name":"Saga","provider":"tmdb","canEdit":false,"canAddTitles":true}"#
+    )
+    let locked = try collection(
+      #"{"id":"00000000-0000-0000-0000-000000000003","name":"Other","provider":"tmdb","canEdit":false,"canAddTitles":false}"#
+    )
+    let smart = try collection(
+      #"{"id":"00000000-0000-0000-0000-000000000004","name":"Smart","isSmart":true,"canEdit":true}"#
+    )
+    let groups = AddToCollectionMenuPolicy.groups([own, saga, locked, smart])
+    #expect(groups.own.map(\.name) == ["Mine"])
+    #expect(groups.automatic.map(\.name) == ["Saga"])
+    #expect(!smart.canAddTitles)
+  }
+
   @Test func episodesNavigateToTheSeriesAndNeverToTheirOwnIdentity() {
     let parent = UUID()
     let episode = item(kind: .episode, parent: parent)

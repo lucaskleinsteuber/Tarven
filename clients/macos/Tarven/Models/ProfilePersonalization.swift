@@ -169,4 +169,8 @@ enum ServerFeatureNames {
   static let folderBrowser = "folder-browser-v1"
   /// A Mac or Linux PC with Tarven does the server's speech recognition and translation.
   static let aiHelper = "ai-helper-v1"
+  /// AI subtitles for a season or a series, a task list with progress and rules for new titles.
+  static let aiTasks = "ai-tasks-v1"
+  /// A Linux package server changes its name, home network access, port and tarven.local from here.
+  static let linuxNetwork = "linux-network-v1"
 }

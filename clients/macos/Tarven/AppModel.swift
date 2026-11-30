@@ -15,6 +15,20 @@ final class AppModel: ObservableObject {
   /// Wrapped over the whole window: a year, or one month.
   @Published var wrappedLaunch: WrappedLaunch?
 
+  /// The title, season or series Subtitles with AI was chosen for ("ai-tasks-v1").
+  @Published var aiTaskTarget: AITaskTarget?
+
+  func presentAITask(for item: CatalogItemSummary, seasonNumber: Int?, kind: AITaskKind) {
+    aiTaskTarget = AITaskTarget(
+      mediaId: item.id,
+      title: seasonNumber.map { "\(item.title) · Season \($0)" } ?? item.title,
+      seasonNumber: seasonNumber, isSeries: item.kind == .series, kind: kind)
+  }
+
+  var canGiveAITasks: Bool {
+    canManageMedia && libraryCapabilities.contains(ServerFeatureNames.aiTasks)
+  }
+
   func presentNewCollection(with item: CatalogItemSummary? = nil, seasonNumber: Int? = nil) {
     preselectedCollectionItem = item
     preselectedCollectionSeasonNumber = seasonNumber
@@ -239,7 +253,6 @@ final class AppModel: ObservableObject {
   var visibleErrorMessage: String? {
     errorMessage ?? synchronizationErrorMessage ?? homeErrorMessage
   }
-  @Published var isMediaManagerPresented = false
   @Published var isKeyboardShortcutsPresented = false
   /// The tour's pages (Help › Tarven Tour, and once after the first connection).
   @Published var isGuidePresented = false
@@ -434,8 +447,10 @@ final class AppModel: ObservableObject {
     #endif
   }
 
+  /// Add Media… and the other ways in open Settings › Storage Locations, where folders are
+  /// added, scanned and reviewed on one page.
   func showMediaManager() {
-    isMediaManagerPresented = true
+    openSettings(.library)
   }
 
   init(
@@ -3969,7 +3984,6 @@ final class AppModel: ObservableObject {
     downloadChoice = nil
     showingCollectionEditor = false
     preselectedCollectionItem = nil
-    isMediaManagerPresented = false
     importPreviewLibrary = nil
     sceneNotesVersion &+= 1
     catalogVisibilityRevision &+= 1
@@ -3991,7 +4005,6 @@ final class AppModel: ObservableObject {
     scanStatusUnavailable = []
     scanPollTask?.cancel()
     scanPollTask = nil
-    isMediaManagerPresented = false
   }
 
   private static func sessionDate(_ value: String) -> Date? {

@@ -206,11 +206,26 @@ enum SkipIntroPolicy {
   }
 
   /// With "Skip intros automatically" the intro is skipped once per episode, and never after the
-  /// person moved into it on their own (they want to see it).
+  /// person moved into it on their own (they want to see it). With a delay it waits that long
+  /// into the intro first.
   static func skipsAutomatically(
-    enabled: Bool, alreadySkipped: Bool, movedIntoIntro: Bool, buttonShown: Bool
+    enabled: Bool, alreadySkipped: Bool, movedIntoIntro: Bool, buttonShown: Bool,
+    position: Int64 = .max, introStart: Int64 = 0, delaySeconds: Int = 0
   ) -> Bool {
     enabled && buttonShown && !alreadySkipped && !movedIntoIntro
+      && (delaySeconds <= 0 || position >= introStart + Int64(delaySeconds) * 1_000)
+  }
+
+  /// Where a skip lands: a little before the intro ends (never before it starts), so the episode
+  /// doesn't begin on its very first frame.
+  static func landing(introStart: Int64, introEnd: Int64, leadSeconds: Double) -> Int64 {
+    let lead = Int64((max(leadSeconds, 0) * 1_000).rounded())
+    return max(introStart, introEnd - lead)
+  }
+
+  /// After a skip the button stays away, also in the seconds before the intro's end it landed in.
+  static func showsButtonAfterSkip(position: Int64, landing: Int64, skipped: Bool) -> Bool {
+    !(skipped && position >= landing - 500)
   }
 }
 

@@ -136,7 +136,8 @@ struct ServerNetworkEditor: View {
           in: 1024...65535)
         Toggle("Show the Server on Your Network (Bonjour)", isOn: $draft.value.bonjourEnabled)
         caption(
-          "Devices on the same network find the server by themselves, without typing its address.")
+          "Devices on the same network find the server by themselves, without typing its address. "
+            + "A Linux server is then also reached as tarven.local in a browser.")
         Text("Allowed networks (optional)").font(.caption.weight(.semibold))
         TextEditor(text: $networks).font(.system(.caption, design: .monospaced)).frame(height: 64)
         caption(
@@ -159,7 +160,7 @@ struct ServerNetworkEditor: View {
         }
         if let operation, let trialProfile {
           Text(
-            "Trial started. Reconnect and confirm before \(operation.confirmBefore ?? "the 60-second deadline"). Otherwise the previous network settings return automatically."
+            "Trial started. Reconnect and confirm before \(operation.confirmBefore.map(ServerDateText.display) ?? "the deadline"). Otherwise the previous network settings return automatically."
           )
           .font(.caption).foregroundStyle(.orange)
           Text(
@@ -218,11 +219,10 @@ struct ServerNetworkEditor: View {
           }.disabled(working)
         } else {
           caption(
-            "Network changes are tried for 60 seconds first: the server restarts with the new "
-              + "settings, and you confirm them on the new connection with your Profile PIN and "
-              + "Server Password. Without that confirmation the previous settings return by "
-              + "themselves.")
-          Button("Try Network Settings (60-second rollback)") {
+            "Network changes are tried first: the server restarts with the new settings, and you "
+              + "confirm them on the new connection with your Profile PIN and Server Password. "
+              + "Without that confirmation the previous settings return by themselves.")
+          Button("Try Network Settings") {
             perform { scope in
               guard let profile = model.profile,
                 var parts = URLComponents(url: profile.baseURL, resolvingAgainstBaseURL: false)
@@ -941,5 +941,62 @@ struct ServerDiagnosticsEditor: View {
 enum ServerBackupHour {
   static func label(_ hour: Int) -> String {
     (0...23).contains(hour) ? String(format: "%02d:00", hour) : "Any Time"
+  }
+}
+
+/// Settings › Network on a Linux server: every address devices reach it at, to copy.
+struct ServerAddressesBox: View {
+  @EnvironmentObject private var model: AppModel
+  let client: APIClient
+  @State private var addresses: [String]?
+
+  var body: some View {
+    TarvenSettingsSection(
+      "Addresses", symbol: "link",
+      description: "Where devices at home, over Tailscale or by name reach the server."
+    ) {
+      VStack(alignment: .leading, spacing: 8) {
+        if let addresses {
+          if addresses.isEmpty {
+            Text("Home network access is off, so only the server computer itself can connect.")
+              .foregroundStyle(.secondary)
+          }
+          ForEach(addresses, id: \.self) { address in
+            HStack {
+              Text(ServerAddressText.label(address)).foregroundStyle(.secondary)
+                .frame(width: 110, alignment: .leading)
+              Text(address).textSelection(.enabled).font(.callout.monospaced())
+              Spacer()
+              Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(address, forType: .string)
+              } label: {
+                Image(systemName: "doc.on.doc")
+              }
+              .buttonStyle(.borderless)
+              .help("Copy")
+              .accessibilityLabel("Copy \(address)")
+            }
+          }
+        } else {
+          TarvenDelayedProgress(controlSize: .small)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .task(id: model.administrationGeneration) {
+      addresses = (try? await client.serverAddresses()) ?? []
+    }
+  }
+}
+
+enum ServerAddressText {
+  static func label(_ address: String) -> String {
+    guard let host = URL(string: address)?.host() else { return "Address" }
+    if host.hasSuffix(".local") { return "By Name" }
+    let parts = host.split(separator: ".").compactMap { Int($0) }
+    // Tailscale hands out 100.64.0.0/10.
+    if parts.count == 4, parts[0] == 100, (64...127).contains(parts[1]) { return "Tailscale" }
+    return "Home Network"
   }
 }

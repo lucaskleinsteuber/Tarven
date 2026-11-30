@@ -7,6 +7,9 @@ import SwiftUI
 struct ServerFolderPicker: View {
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
+  /// The folder to open first, such as the one a storage location used to be in. When it
+  /// can't be opened, its parent folders are tried, then the server's usual start.
+  var startPath: String? = nil
   let onChoose: (String) -> Void
   @State private var listing: ServerFolderListing?
   @State private var errorMessage: String?
@@ -66,7 +69,7 @@ struct ServerFolderPicker: View {
     .frame(width: 780, height: 560)
     .task {
       drives = await model.serverDrives()
-      await load(nil)
+      await openStart()
     }
   }
 
@@ -199,6 +202,16 @@ struct ServerFolderPicker: View {
     }
   }
 
+  private func openStart() async {
+    for candidate in ServerFolderStart.candidates(startPath) {
+      if (try? await model.serverFolders(at: candidate)) != nil {
+        await load(candidate)
+        return
+      }
+    }
+    await load(nil)
+  }
+
   private func load(_ path: String?) async {
     isLoading = true
     defer { isLoading = false }
@@ -210,5 +223,22 @@ struct ServerFolderPicker: View {
     } catch {
       errorMessage = error.localizedDescription
     }
+  }
+}
+
+/// Where the folder browser opens: the given folder, then each folder above it, up to two
+/// levels below the root (so "/mnt/media/Movies" tries itself, "/mnt/media" and "/mnt").
+enum ServerFolderStart {
+  static func candidates(_ path: String?) -> [String] {
+    guard var current = path?.trimmingCharacters(in: .whitespacesAndNewlines),
+      current.hasPrefix("/")
+    else { return [] }
+    while current.count > 1 && current.hasSuffix("/") { current.removeLast() }
+    var result: [String] = []
+    while current != "/" && !current.isEmpty {
+      result.append(current)
+      current = (current as NSString).deletingLastPathComponent
+    }
+    return result
   }
 }

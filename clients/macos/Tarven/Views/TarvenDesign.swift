@@ -1163,6 +1163,8 @@ struct AuthenticatedArtwork: View {
   let symbol: String
   var contentMode: ContentMode = .fill
   var placeholderSymbolSize: CGFloat = 36
+  /// The title a poster without a picture shows, as the browser and the Linux app do.
+  var placeholderTitle: String? = nil
   @State private var image: NSImage?
 
   var body: some View {
@@ -1171,10 +1173,13 @@ struct AuthenticatedArtwork: View {
       // Artwork already in memory is drawn in the first frame, without a placeholder.
       let shown = cachedImage(width: width) ?? image
       ZStack {
-        MediaArtworkPlaceholder(symbol: symbol, symbolSize: placeholderSymbolSize)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel("Artwork placeholder")
-          .accessibilityIdentifier("artwork-placeholder")
+        MediaArtworkPlaceholder(
+          symbol: symbol, symbolSize: placeholderSymbolSize,
+          title: shown == nil ? placeholderTitle : nil
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Artwork placeholder")
+        .accessibilityIdentifier("artwork-placeholder")
         if let shown {
           Image(nsImage: shown)
             .resizable()
@@ -1223,6 +1228,8 @@ struct AuthenticatedArtwork: View {
 struct MediaArtworkPlaceholder: View {
   let symbol: String
   var symbolSize: CGFloat = 36
+  /// Shown under a smaller symbol when there is no picture, so a poster still says what it is.
+  var title: String? = nil
 
   var body: some View {
     ZStack {
@@ -1233,10 +1240,29 @@ struct MediaArtworkPlaceholder: View {
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing)
-      Image(systemName: symbol)
-        .font(.system(size: symbolSize, weight: .light))
-        .symbolRenderingMode(.hierarchical)
-        .foregroundStyle(.white.opacity(0.54))
+      if let title, !title.isEmpty {
+        GeometryReader { geometry in
+          VStack(spacing: geometry.size.width * 0.07) {
+            Image(systemName: symbol)
+              .font(.system(size: min(symbolSize, geometry.size.width * 0.18), weight: .light))
+              .symbolRenderingMode(.hierarchical)
+              .foregroundStyle(.white.opacity(0.42))
+            Text(title)
+              .font(.system(size: max(11, geometry.size.width * 0.11), weight: .bold))
+              .foregroundStyle(.white.opacity(0.86))
+              .multilineTextAlignment(.center)
+              .lineLimit(4)
+              .minimumScaleFactor(0.6)
+          }
+          .padding(geometry.size.width * 0.1)
+          .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+      } else {
+        Image(systemName: symbol)
+          .font(.system(size: symbolSize, weight: .light))
+          .symbolRenderingMode(.hierarchical)
+          .foregroundStyle(.white.opacity(0.54))
+      }
     }
   }
 }
@@ -1320,7 +1346,9 @@ struct MediaPosterCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
       ZStack(alignment: .bottom) {
-        AuthenticatedArtwork(artwork: item.poster, symbol: item.kind == .movie ? "film" : "tv")
+        AuthenticatedArtwork(
+          artwork: item.poster, symbol: item.kind == .movie ? "film" : "tv",
+          placeholderTitle: item.title)
         if let progress = item.progressFraction {
           GeometryReader { geometry in
             VStack {

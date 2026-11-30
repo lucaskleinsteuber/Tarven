@@ -1745,6 +1745,37 @@ struct APIClient: Sendable {
     return try Self.decode(MediaTranslationInfo.self, from: data)
   }
 
+  /// Where devices reach the server ("linux-network-v1").
+  func serverAddresses() async throws -> [String] {
+    struct Response: Decodable { let addresses: [String] }
+    let response: Response = try await get("/api/v1/server/addresses")
+    return response.addresses
+  }
+
+  // MARK: AI tasks ("ai-tasks-v1")
+
+  func aiTasks() async throws -> AITasksResponse { try await get("/api/v1/server/ai/tasks") }
+
+  func startAITask(_ request: StartAITaskRequest) async throws -> StartAITaskResponse {
+    let data = try await perform(
+      path: "/api/v1/server/ai/tasks", method: "POST", body: try JSONEncoder().encode(request))
+    return try Self.decode(StartAITaskResponse.self, from: data)
+  }
+
+  func cancelAITask(mediaId: UUID, kind: AITaskKind) async throws {
+    _ = try await perform(
+      path: "/api/v1/server/ai/tasks/\(mediaId.uuidString.lowercased())?kind=\(kind.rawValue)",
+      method: "DELETE")
+  }
+
+  func aiTaskRules() async throws -> AITaskRules { try await get("/api/v1/server/ai/rules") }
+
+  func saveAITaskRules(_ rules: AITaskRules) async throws -> AITaskRules {
+    let data = try await perform(
+      path: "/api/v1/server/ai/rules", method: "PUT", body: try JSONEncoder().encode(rules))
+    return try Self.decode(AITaskRules.self, from: data)
+  }
+
   func cancelTranslation(mediaId: UUID) async throws {
     _ = try await perform(
       path: "/api/v1/media/\(mediaId.uuidString.lowercased())/translation", method: "DELETE")

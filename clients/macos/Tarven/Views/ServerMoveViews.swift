@@ -390,6 +390,7 @@ struct StorageLocationMovedSheet: View {
   @State private var loading = true
   @State private var working = false
   @State private var problem: String?
+  @State private var choosesServerFolder = false
 
   var body: some View {
     TarvenSheet(
@@ -414,8 +415,9 @@ struct StorageLocationMovedSheet: View {
             TextField("/path/to/the/folder", text: $path)
               .textFieldStyle(.roundedBorder)
               .onSubmit { Task { await runPreview() } }
-            if model.isLocalHost {
-              Button("Choose…") { choose() }
+            // A server on another computer gets its own folder browser (owner, 30.11.2026).
+            Button("Choose…") {
+              if model.isLocalHost { choose() } else { choosesServerFolder = true }
             }
             Button("Check") { Task { await runPreview() } }
               .disabled(trimmedPath.isEmpty || working)
@@ -440,6 +442,13 @@ struct StorageLocationMovedSheet: View {
     }
     .frame(width: 600, height: 540)
     .task { await loadSuggestions() }
+    .sheet(isPresented: $choosesServerFolder) {
+      ServerFolderPicker(startPath: trimmedPath.isEmpty ? library.path : trimmedPath) { chosen in
+        path = chosen
+        Task { await runPreview() }
+      }
+      .environmentObject(model)
+    }
   }
 
   @ViewBuilder private var suggestionList: some View {

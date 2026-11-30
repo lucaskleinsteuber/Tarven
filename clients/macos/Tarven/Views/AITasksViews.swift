@@ -1,0 +1,421 @@
+import SwiftUI
+
+/// Settings › AI Subtitles › Tasks (owner, 30.11.2026: "I want to give it tasks, with a progress
+/// bar"): what the server or the AI helper is working on, title by title with its progress, what
+/// was left out and why, and rules that give new titles subtitles by themselves. Tasks are given
+/// from a title's menu (Subtitles with AI) or here with Add Rule.
+struct AITasksSection: View {
+  @EnvironmentObject private var model: AppModel
+  let client: APIClient
+  @State private var tasks: AITasksResponse?
+  @State private var rules: AITaskRules?
+  @State private var message: String?
+  @State private var addingRule = false
+
+  private var isOwner: Bool { model.profile?.user?.role == .owner }
+
+  var body: some View {
+    TarvenSettingsSection(
+      "Tasks", symbol: "list.bullet.rectangle",
+      description:
+        "Give a movie, a season or a whole series subtitles from its speech or a translation: right-click it and choose Subtitles with AI. Each title waits its turn here and pauses while anyone watches."
+    ) {
+      VStack(alignment: .leading, spacing: 14) {
+        if let tasks {
+          workers(tasks)
+          if tasks.preparing > 0 {
+            HStack(spacing: 8) {
+              ProgressView().controlSize(.small)
+              Text(
+                tasks.preparing == 1
+                  ? "Looking at 1 title…" : "Looking at \(tasks.preparing) titles…"
+              )
+              .foregroundStyle(.secondary)
+            }
+          }
+          if tasks.items.isEmpty && tasks.preparing == 0 {
+            Text("Nothing to do right now.").foregroundStyle(.secondary)
+          } else {
+            list(tasks.items)
+          }
+        } else if message == nil {
+          TarvenDelayedProgress(controlSize: .small)
+        }
+        if let message {
+          ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
+        }
+        if isOwner {
+          Divider()
+          rulesView
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .task(id: model.administrationGeneration) { await keepLoading() }
+    .sheet(isPresented: $addingRule) {
+      AITaskRuleSheet { rule in
+        Task { await save((rules?.rules ?? []) + [rule]) }
+      }
+    }
+  }
+
+  private func workers(_ tasks: AITasksResponse) -> some View {
+    HStack(spacing: 18) {
+      Label("Speech: \(AITaskText.worker(tasks.speechWorker))", systemImage: "waveform")
+      Label(
+        "Translation: \(AITaskText.worker(tasks.translationWorker))",
+        systemImage: "character.book.closed")
+    }
+    .font(.caption)
+    .foregroundStyle(.secondary)
+  }
+
+  private func list(_ items: [AITaskItem]) -> some View {
+    VStack(spacing: 0) {
+      HStack {
+        Spacer()
+        if items.contains(where: { !$0.isActive }) {
+          Button("Clear Finished") { Task { await clearFinished(items) } }
+            .controlSize(.small)
+        }
+      }
+      ForEach(items) { item in
+        row(item)
+        if item.id != items.last?.id { Divider() }
+      }
+    }
+  }
+
+  private func row(_ item: AITaskItem) -> some View {
+    HStack(alignment: .center, spacing: 12) {
+      Image(systemName: AITaskText.symbol(item))
+        .foregroundStyle(AITaskText.isProblem(item) ? Color.orange : Color.secondary)
+        .frame(width: 20)
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(item.title).lineLimit(1).truncationMode(.middle)
+          Text(AITaskText.what(item)).font(.caption).foregroundStyle(.secondary).fixedSize()
+        }
+        if item.state == "working" || item.state == "saving" {
+          ProgressView(value: min(max(item.progress, 0), 1))
+            .progressViewStyle(.linear)
+        }
+        if let detail = AITaskText.detail(item) {
+          Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        }
+      }
+      Spacer(minLength: 8)
+      Text(AITaskText.state(item)).font(.caption.weight(.semibold)).fixedSize()
+      Button {
+        Task { await cancel(item) }
+      } label: {
+        Image(systemName: item.isActive ? "xmark.circle.fill" : "minus.circle")
+      }
+      .buttonStyle(.borderless)
+      .help(item.isActive ? "Stop" : "Remove from the List")
+      .accessibilityLabel(item.isActive ? "Stop \(item.title)" : "Remove \(item.title)")
+    }
+    .padding(.vertical, 8)
+  }
+
+  @ViewBuilder private var rulesView: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("For New Titles").font(.headline)
+          Text(
+            "Rules give movies and episodes that arrive from now on their subtitles by themselves."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer()
+        Button("Add Rule…") { addingRule = true }
+          .disabled((rules?.rules.count ?? 0) >= 10)
+      }
+      ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { index, rule in
+        HStack {
+          Image(systemName: rule.kind == .speech ? "waveform" : "character.book.closed")
+            .foregroundStyle(.secondary)
+          Text(AITaskText.rule(rule))
+          Spacer()
+          Button {
+            var remaining = rules?.rules ?? []
+            remaining.remove(at: index)
+            Task { await save(remaining) }
+          } label: {
+            Image(systemName: "minus.circle")
+          }
+          .buttonStyle(.borderless)
+          .accessibilityLabel("Remove This Rule")
+        }
+      }
+    }
+  }
+
+  private func keepLoading() async {
+    await load()
+    if isOwner { await loadRules() }
+    while !Task.isCancelled {
+      // Quicker while something is being worked on, so the bar moves.
+      let busy = tasks.map { $0.preparing > 0 || $0.items.contains(where: \.isActive) } ?? false
+      try? await Task.sleep(for: .seconds(busy ? 2 : 15))
+      if Task.isCancelled { return }
+      await load()
+    }
+  }
+
+  private func load() async {
+    do {
+      tasks = try await client.aiTasks()
+      message = nil
+    } catch is CancellationError {
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+
+  private func loadRules() async {
+    rules = try? await client.aiTaskRules()
+  }
+
+  private func save(_ list: [AITaskRule]) async {
+    do {
+      rules = try await client.saveAITaskRules(AITaskRules(rules: list))
+      message = nil
+    } catch {
+      message = error.localizedDescription
+    }
+  }
+
+  private func cancel(_ item: AITaskItem) async {
+    try? await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
+    await load()
+  }
+
+  private func clearFinished(_ items: [AITaskItem]) async {
+    for item in items where !item.isActive {
+      try? await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
+    }
+    await load()
+  }
+}
+
+/// Adds a rule: what to do for new titles, in which language, for movies, episodes or both.
+struct AITaskRuleSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let onAdd: (AITaskRule) -> Void
+  @State private var kind = AITaskKind.translate
+  @State private var language = AITaskText.preferredLanguage
+  @State private var source = "en"
+  @State private var movies = true
+  @State private var episodes = true
+
+  var body: some View {
+    TarvenSheet(
+      title: "Add Rule",
+      subtitle: "Subtitles for movies and episodes that arrive from now on.",
+      symbol: "wand.and.stars",
+      primary: TarvenSheetAction(
+        title: "Add Rule", busyTitle: "Adding…", isBusy: false,
+        isDisabled: (!movies && !episodes) || (kind == .translate && source == language),
+        action: {
+          onAdd(
+            AITaskRule(
+              kind: kind, language: language, sourceLanguage: kind == .translate ? source : nil,
+              movies: movies, episodes: episodes))
+          dismiss()
+        }),
+      onCancel: { dismiss() }
+    ) {
+      Form {
+        Picker("Do", selection: $kind) {
+          Text("Translate Subtitles").tag(AITaskKind.translate)
+          Text("Write Subtitles from Speech").tag(AITaskKind.speech)
+        }
+        if kind == .translate {
+          AITaskLanguagePicker(title: "From", selection: $source)
+          AITaskLanguagePicker(title: "Into", selection: $language)
+        } else {
+          AITaskLanguagePicker(title: "Spoken Language", selection: $language)
+        }
+        Toggle("New Movies", isOn: $movies)
+        Toggle("New Episodes", isOn: $episodes)
+        Text("Titles that have subtitles in that language already are left out.")
+          .font(.caption).foregroundStyle(.secondary)
+      }
+      .formStyle(.grouped)
+    }
+    .frame(width: 480, height: 420)
+  }
+}
+
+struct AITaskLanguagePicker: View {
+  let title: String
+  @Binding var selection: String
+
+  var body: some View {
+    Picker(title, selection: $selection) {
+      ForEach(SubtitleLanguages.choices, id: \.self) { code in
+        Text(SubtitleLanguages.name(code)).tag(code)
+      }
+    }
+  }
+}
+
+/// Words and symbols of the task list.
+enum AITaskText {
+  /// The language most people here want: this Mac's, if Tarven offers it, else English.
+  static var preferredLanguage: String {
+    let code = Locale.current.language.languageCode?.identifier ?? "en"
+    return SubtitleLanguages.choices.contains(code) ? code : "en"
+  }
+
+  static func worker(_ value: String) -> String { value == "server" ? "This server" : value }
+
+  static func what(_ item: AITaskItem) -> String {
+    let language = SubtitleLanguages.name(item.language)
+    return item.kind == .speech ? "Speech → \(language)" : "Translate → \(language)"
+  }
+
+  static func state(_ item: AITaskItem) -> String {
+    switch item.state {
+    case "waiting": item.pausedForPlayback ? "Paused" : "Waiting"
+    case "working":
+      item.pausedForPlayback
+        ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded())) %"
+    case "saving": "Saving"
+    case "done": "Done"
+    case "inSync": "Already Fits"
+    case "failed": "Failed"
+    case "cancelled": "Stopped"
+    case "skipped": "Left Out"
+    default: item.state.capitalized
+    }
+  }
+
+  static func detail(_ item: AITaskItem) -> String? {
+    if item.pausedForPlayback && item.isActive { return "Waits while someone watches." }
+    return item.message
+  }
+
+  static func symbol(_ item: AITaskItem) -> String {
+    switch item.state {
+    case "working", "saving": item.kind == .speech ? "waveform" : "character.book.closed"
+    case "waiting": "clock"
+    case "done", "inSync": "checkmark.circle.fill"
+    case "failed": "exclamationmark.triangle.fill"
+    case "skipped": "arrow.uturn.right.circle"
+    default: "xmark.circle"
+    }
+  }
+
+  static func isProblem(_ item: AITaskItem) -> Bool { item.state == "failed" }
+
+  static func rule(_ rule: AITaskRule) -> String {
+    let titles =
+      rule.movies && rule.episodes
+      ? "new movies and episodes" : rule.movies ? "new movies" : "new episodes"
+    let language = SubtitleLanguages.name(rule.language)
+    if rule.kind == .speech {
+      return "Write \(language) subtitles from speech for \(titles)"
+    }
+    let source = rule.sourceLanguage.map(SubtitleLanguages.name) ?? "other"
+    return "Translate \(source) subtitles into \(language) for \(titles)"
+  }
+}
+
+/// What Subtitles with AI was chosen for: a movie, an episode, a season or a whole series.
+struct AITaskTarget: Identifiable, Equatable, Sendable {
+  var id: String { "\(mediaId.uuidString)-\(seasonNumber ?? -1)-\(kind.rawValue)" }
+  let mediaId: UUID
+  let title: String
+  let seasonNumber: Int?
+  let isSeries: Bool
+  let kind: AITaskKind
+}
+
+/// Subtitles with AI › Translate Subtitles… or Write Subtitles from Speech…: the languages, and
+/// whether titles that have subtitles in the language already are done again.
+struct AITaskStartSheet: View {
+  @EnvironmentObject private var model: AppModel
+  @Environment(\.dismiss) private var dismiss
+  let target: AITaskTarget
+  @State private var language = AITaskText.preferredLanguage
+  @State private var source = "en"
+  @State private var anySource = false
+  @State private var again = false
+  @State private var working = false
+  @State private var problem: String?
+  @State private var queued: Int?
+
+  var body: some View {
+    TarvenSheet(
+      title: target.kind == .translate ? "Translate Subtitles" : "Subtitles from Speech",
+      subtitle: target.title,
+      symbol: target.kind == .translate ? "character.book.closed" : "waveform",
+      errorMessage: problem,
+      primary: TarvenSheetAction(
+        title: queued == nil ? "Start" : "Done", busyTitle: "Starting…", isBusy: working,
+        isDisabled: target.kind == .translate && !anySource && source == language,
+        action: {
+          if queued != nil { dismiss() } else { Task { await start() } }
+        }),
+      onCancel: { dismiss() }
+    ) {
+      Form {
+        if let queued {
+          Label(
+            queued == 1
+              ? "Queued. Follow it in Settings › AI Subtitles."
+              : "\(queued) titles queued. Follow them in Settings › AI Subtitles.",
+            systemImage: "checkmark.circle.fill")
+          Button("Open AI Subtitles") {
+            dismiss()
+            model.openSettings(.aiSubtitles)
+          }
+        } else {
+          if target.kind == .translate {
+            Toggle("Translate from Any Language", isOn: $anySource)
+            if !anySource {
+              AITaskLanguagePicker(title: "From", selection: $source)
+            }
+            AITaskLanguagePicker(title: "Into", selection: $language)
+            Text(
+              "Uses the title's own subtitles in that language, full ones before forced or hearing-impaired ones."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+          } else {
+            AITaskLanguagePicker(title: "Spoken Language", selection: $language)
+          }
+          Toggle("Also Titles That Have These Subtitles", isOn: $again)
+          Text(
+            target.isSeries
+              ? "Each episode waits its turn. The work pauses while anyone watches."
+              : "The work waits its turn and pauses while anyone watches."
+          )
+          .font(.caption).foregroundStyle(.secondary)
+        }
+      }
+      .formStyle(.grouped)
+    }
+    .frame(width: 500, height: 400)
+  }
+
+  private func start() async {
+    guard let client = model.profileClient() else { return }
+    working = true
+    defer { working = false }
+    do {
+      let answer = try await client.startAITask(
+        StartAITaskRequest(
+          mediaId: target.mediaId, kind: target.kind, language: language,
+          seasonNumber: target.seasonNumber,
+          sourceLanguage: target.kind == .translate && !anySource ? source : nil,
+          includeTitlesWithSubtitles: again))
+      queued = answer.queued
+      problem = nil
+    } catch {
+      problem = error.localizedDescription
+    }
+  }
+}

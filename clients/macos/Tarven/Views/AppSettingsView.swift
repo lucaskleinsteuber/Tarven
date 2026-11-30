@@ -18,6 +18,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case server = "Server"
   case library = "Storage Locations"
   case maintenance = "Library Maintenance"
+  case aiSubtitles = "AI Subtitles"
   case backups = "Backups"
   case move = "Move to a New Server"
   case network = "Network & Remote Access"
@@ -33,8 +34,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   /// The server's pages follow the personal ones under a heading.
   var isServerPage: Bool {
     switch self {
-    case .server, .library, .maintenance, .backups, .move, .network, .power, .profilesAndDevices,
-      .security, .serverUpdates, .performance, .diagnostics:
+    case .server, .library, .maintenance, .aiSubtitles, .backups, .move, .network, .power,
+      .profilesAndDevices, .security, .serverUpdates, .performance, .diagnostics:
       true
     default: false
     }
@@ -55,6 +56,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .server: "server.rack"
     case .library: "externaldrive.fill"
     case .maintenance: "wrench.and.screwdriver.fill"
+    case .aiSubtitles: "text.bubble.fill"
     case .backups: "clock.arrow.circlepath"
     case .move: "shippingbox.fill"
     case .network: "network"
@@ -76,7 +78,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .activity: "Your watch history and statistics."
     case .playback: "How titles start, continue, sound and finish on this Mac."
     case .subtitles:
-      "Subtitle languages and look, skipping intros, and writing, translating and finding intros on the server, in the background while nobody watches."
+      "Subtitle languages and look, skipping intros and credits, and how the server finds them."
     case .downloads: "Titles downloaded to this Mac to watch without the server."
     case .profile: "Your name, picture and PIN, and switching profiles."
     case .updates: "Updates of Tarven for Mac."
@@ -84,6 +86,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .server: "The server's state, name and limits, and restarting it."
     case .library: "The folders Tarven reads your movies and shows from."
     case .maintenance: "Scans, movie and TV info, matches, previews and the file watch."
+    case .aiSubtitles:
+      "Subtitles written from speech and translated, for one title, a season or a whole series, and where that work runs."
     case .backups: "Automatic and encrypted backups of the server's data, and restoring them."
     case .move: "Takes this server with everything in it to another computer."
     case .network: "Where the server can be reached at home and from outside."
@@ -106,7 +110,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .playback:
       "resume next countdown auto night sleep good night rate speed volume controls cinema trailers"
     case .subtitles:
-      "audio subtitle language size background color edge intro credits skip speech recognition whisper translation ai helper model"
+      "audio subtitle language size background color edge intro credits skip offset fade"
     case .downloads: "offline quality remove watched"
     case .profile: "pin password account avatar name picture photo switch sign out"
     case .updates: "check new version mac app beta release"
@@ -115,6 +119,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .library: "storage locations folder scan path media manager drive"
     case .maintenance:
       "tmdb token metadata artwork review matches scrub previews thumbnails file watch jobs schedule"
+    case .aiSubtitles:
+      "ai speech recognition whisper translation translate llama model helper this computer tasks queue progress rules automatic"
     case .backups: "backup restore encrypted schedule keep"
     case .move: "move code moving file new computer"
     case .network: "network port certificate address remote tailscale access"
@@ -172,8 +178,6 @@ struct AppSettingsView: View {
   @State private var hasSettled = false
 
   // Dialog & Sheet States
-  @State private var libraryToRemove: LibrarySummary?
-  @State private var libraryToRelocate: LibrarySummary?
   @State private var showingSwitchConfirmation = false
   @State private var showingDisconnectConfirmation = false
   @State private var pendingLocations: [StorageLocationDraft] = []
@@ -181,7 +185,6 @@ struct AppSettingsView: View {
   @State private var isLoadingAdministration = false
   @State private var tmdbToken = ""
   @State private var showingReviewQueue = false
-  @State private var showingMediaManager = false
   @State private var showingResetSheet = false
   @State private var showingLibraryHealth = false
 
@@ -251,25 +254,6 @@ struct AppSettingsView: View {
         Task { await model.reloadDevices() }
       }
     }
-    .sheet(item: $libraryToRelocate) { StorageLocationMovedSheet(library: $0) }
-    .confirmationDialog(
-      "Remove \(libraryToRemove?.name ?? "Storage Location")?",
-      isPresented: Binding(
-        get: { libraryToRemove != nil },
-        set: { if !$0 { libraryToRemove = nil } }),
-      titleVisibility: .visible
-    ) {
-      if let library = libraryToRemove {
-        Button("Remove from Tarven", role: .destructive) {
-          Task { await model.removeLibrary(id: library.id) }
-          libraryToRemove = nil
-        }
-      }
-    } message: {
-      Text(
-        "Its titles leave the library, with their favorites, progress and history for every profile. Your media files are never deleted or changed."
-      )
-    }
     .confirmationDialog(
       "Stop hosting on this Mac?",
       isPresented: $showingSwitchConfirmation,
@@ -312,9 +296,6 @@ struct AppSettingsView: View {
     }
     .sheet(isPresented: $showingReviewQueue) {
       MetadataReviewQueueSheet().environmentObject(model)
-    }
-    .sheet(isPresented: $showingMediaManager) {
-      MediaManagerView().environmentObject(model)
     }
     .sheet(isPresented: $showingResetSheet) {
       LibraryResetSheet().environmentObject(model)
@@ -412,6 +393,10 @@ struct AppSettingsView: View {
       return model.canManageStorage
     case .server, .maintenance, .profilesAndDevices, .serverUpdates, .performance, .diagnostics:
       return model.canManageMedia
+    case .aiSubtitles:
+      return model.canManageMedia
+        && (model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech)
+          || model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation))
     case .backups, .move, .network, .power, .security:
       return owner
     }
@@ -504,6 +489,8 @@ struct AppSettingsView: View {
       if model.canManageMedia {
         ServerManagementView(.subtitles)
       }
+    case .aiSubtitles:
+      ServerManagementView(.aiSubtitles)
       if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper) {
         AIHelperSettingsSections(helper: model.aiHelper)
       }
@@ -521,6 +508,7 @@ struct AppSettingsView: View {
     case .library:
       librarySections
     case .maintenance:
+      libraryHealthSection
       metadataSections
       ServerManagementView(.maintenance)
     case .backups:
@@ -846,6 +834,50 @@ struct AppSettingsView: View {
             )
             .font(.caption).foregroundStyle(.secondary)
             .tarvenSettingsDescriptionWidth()
+          }
+          if playbackPreferences.preferences.introSkipping != .off {
+            VStack(alignment: .leading, spacing: 2) {
+              LabeledContent("Land Before the Intro Ends") {
+                TarvenSettingPicker(
+                  "Land Before the Intro Ends",
+                  selection: $playbackPreferences.preferences.introLandingLead
+                ) {
+                  Text("Right at the End").tag(0.0)
+                  Text("½ Second Before").tag(0.5)
+                  Text("1 Second Before").tag(1.0)
+                  Text("2 Seconds Before").tag(2.0)
+                  Text("3 Seconds Before").tag(3.0)
+                }
+                .accessibilityIdentifier("playback-intro-landing")
+              }
+              Text(
+                "Skipping lands a moment before the episode begins, so its first second isn't cut off."
+              )
+              .font(.caption).foregroundStyle(.secondary)
+              .tarvenSettingsDescriptionWidth()
+            }
+            if playbackPreferences.preferences.introSkipping == .automatic {
+              LabeledContent("Skip Automatically After") {
+                TarvenSettingPicker(
+                  "Skip Automatically After",
+                  selection: $playbackPreferences.preferences.introSkipDelay
+                ) {
+                  Text("The Intro Begins").tag(0)
+                  Text("1 Second of It").tag(1)
+                  Text("2 Seconds of It").tag(2)
+                  Text("3 Seconds of It").tag(3)
+                  Text("5 Seconds of It").tag(5)
+                }
+                .accessibilityIdentifier("playback-intro-delay")
+              }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+              Toggle("Soft Skip", isOn: $playbackPreferences.preferences.softIntroSkip)
+                .accessibilityIdentifier("playback-soft-skip")
+              Text("The sound fades out and back in around the jump instead of cutting off.")
+                .font(.caption).foregroundStyle(.secondary)
+                .tarvenSettingsDescriptionWidth()
+            }
           }
           VStack(alignment: .leading, spacing: 2) {
             Toggle(
@@ -1273,8 +1305,7 @@ struct AppSettingsView: View {
 
   @ViewBuilder
   private var librarySections: some View {
-    storageLocationsSection
-    libraryHealthSection
+    StorageLocationsPage()
     catalogVisibilitySection
   }
 
@@ -1296,99 +1327,16 @@ struct AppSettingsView: View {
     }
   }
 
-  private var storageLocationsSection: some View {
-    TarvenSettingsSection(
-      "Storage Locations",
-      symbol: "externaldrive.fill",
-      description:
-        "Tarven recognizes movies and TV shows automatically in each configured location."
-    ) {
-      VStack(alignment: .leading, spacing: 14) {
-        if model.libraries.isEmpty {
-          if isLoadingAdministration {
-            TarvenDelayedProgress(controlSize: .small)
-              .accessibilityLabel("Loading storage")
-          } else {
-            Text("No storage locations yet.")
-              .foregroundStyle(.secondary)
-          }
-        }
-
-        ForEach(model.libraries) { library in
-          HStack(spacing: 10) {
-            Image(systemName: "externaldrive.fill")
-              .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(library.name).font(.headline).lineLimit(1)
-              Text(library.path)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            }
-            .layoutPriority(1)
-            Spacer(minLength: 8)
-            Text(TarvenStateLabels.libraryAvailability(library.availability))
-              .font(.caption).foregroundStyle(.secondary).fixedSize()
-            Button("Scan") { Task { await model.scanLibrary(id: library.id) } }
-              .fixedSize()
-              .disabled(library.importPreviewRequired == true)
-            Button("Moved…") { libraryToRelocate = library }
-              .fixedSize()
-              .help("Storage Location Moved: point it at the folder where its files are now")
-              .accessibilityLabel("Storage Location Moved for \(library.name)")
-            Button(role: .destructive) {
-              libraryToRemove = library
-            } label: {
-              Image(systemName: "trash")
-            }
-            .help("Remove This Storage Location…")
-            .accessibilityLabel("Remove \(library.name)")
-          }
-          if library.id != model.libraries.last?.id { Divider() }
-        }
-
-        if !model.activeScans.isEmpty {
-          ProgressView("Scanning in the background…")
-        }
-
-        Divider()
-
-        HStack(alignment: .center, spacing: 16) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("Manage Media & Assignments").font(.headline)
-            Text(
-              "Assign target titles, verify seasons, tag extras or trailers, and manage folder import rules."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            .tarvenSettingsDescriptionWidth()
-          }
-          Spacer()
-          Button("Manage Media…") { showingMediaManager = true }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("add-storage-locations")
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-
   private var catalogVisibilitySection: some View {
     TarvenSettingsSection(
-      "Catalog Visibility",
-      symbol: "eye",
-      description: "Control how offline media sources are surfaced in library browsing."
+      "Offline Titles",
+      symbol: "eye.slash",
+      description:
+        "Titles whose folder or drive can't be reached right now keep their details, favorites and progress."
     ) {
-      VStack(alignment: .leading, spacing: 10) {
-        Toggle("Hide Offline Titles", isOn: $hideOfflineTitles)
-          .accessibilityIdentifier("library-hide-offline")
-        Text(
-          "On this Mac, hides titles whose file or drive is unavailable. Their details and progress stay. Watch for Changes on a storage location rescans automatically."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      Toggle("Hide Them on This Mac", isOn: $hideOfflineTitles)
+        .accessibilityIdentifier("library-hide-offline")
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 

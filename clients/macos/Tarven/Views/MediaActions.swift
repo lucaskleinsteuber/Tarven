@@ -95,44 +95,67 @@ struct AddToCollectionMenu: View {
   var seasonNumber: Int? = nil
 
   var body: some View {
-    let editable = model.collections.filter { !$0.isSmart && $0.canEdit }
+    let groups = AddToCollectionMenuPolicy.groups(model.collections)
     Menu(
       seasonNumber == nil ? "Add to Collection" : "Add Season to Collection",
       systemImage: "rectangle.stack.badge.plus"
     ) {
-      ForEach(editable) { collection in
-        let isMember = seasonNumber == nil && collection.items.contains { $0.id == item.id }
-        Button {
-          if isMember {
-            guard
-              TarvenConfirm.ask(
-                "Remove “\(item.title)” from “\(collection.name)”?",
-                "The title stays in your library.", action: "Remove")
-            else { return }
-          }
-          Task {
-            if isMember {
-              await model.removeMediaFromCollection(collectionId: collection.id, mediaId: item.id)
-            } else {
-              await model.addMediaToCollection(
-                collectionId: collection.id, mediaId: item.id, seasonNumber: seasonNumber)
-            }
-          }
-        } label: {
-          if isMember {
-            Label(collection.name, systemImage: "checkmark")
-          } else {
-            Text(collection.name)
-          }
+      ForEach(groups.own) { collection in entry(collection) }
+      // Film series and universes Tarven puts together by itself (owner, 30.11.2026: "I have
+      // collections but can't add to any"). Administrators can add titles to them too.
+      if !groups.automatic.isEmpty {
+        if !groups.own.isEmpty { Divider() }
+        Section("Automatic") {
+          ForEach(groups.automatic) { collection in entry(collection) }
         }
       }
-      if !editable.isEmpty {
+      if !groups.own.isEmpty || !groups.automatic.isEmpty {
         Divider()
       }
       Button("New Collection…", systemImage: "plus") {
         model.presentNewCollection(with: item, seasonNumber: seasonNumber)
       }
     }
+  }
+
+  private func entry(_ collection: CollectionSummary) -> some View {
+    let isMember = seasonNumber == nil && collection.items.contains { $0.id == item.id }
+    return Button {
+      if isMember {
+        guard
+          TarvenConfirm.ask(
+            "Remove “\(item.title)” from “\(collection.name)”?",
+            collection.provider == nil
+              ? "The title stays in your library."
+              : "The title stays in your library, and Tarven won't add it to this collection again by itself.",
+            action: "Remove")
+        else { return }
+      }
+      Task {
+        if isMember {
+          await model.removeMediaFromCollection(collectionId: collection.id, mediaId: item.id)
+        } else {
+          await model.addMediaToCollection(
+            collectionId: collection.id, mediaId: item.id, seasonNumber: seasonNumber)
+        }
+      }
+    } label: {
+      if isMember {
+        Label(collection.name, systemImage: "checkmark")
+      } else {
+        Text(collection.name)
+      }
+    }
+  }
+}
+
+/// Which collections Add to Collection lists: the own and shared ones, then the automatic ones.
+enum AddToCollectionMenuPolicy {
+  static func groups(_ collections: [CollectionSummary]) -> (
+    own: [CollectionSummary], automatic: [CollectionSummary]
+  ) {
+    let open = collections.filter { $0.canAddTitles && !$0.isSmart }
+    return (open.filter { $0.provider == nil }, open.filter { $0.provider != nil })
   }
 }
 
@@ -197,6 +220,21 @@ struct MediaContextMenuItems: View {
     }
     if item.kind == .movie || item.kind == .series || item.kind == .episode {
       AddToCollectionMenu(item: item)
+    }
+    if model.canGiveAITasks, item.kind == .movie || item.kind == .series || item.kind == .episode {
+      // Subtitles for a title, a season or a whole series (owner, 30.11.2026).
+      Menu(
+        item.kind == .series && seasonNumber != nil
+          ? "Subtitles with AI for Season" : "Subtitles with AI",
+        systemImage: "text.bubble"
+      ) {
+        Button("Translate Subtitles…") {
+          model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .translate)
+        }
+        Button("Write Subtitles from Speech…") {
+          model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
+        }
+      }
     }
     MediaContinueWatchingMenuItem(item: item, controller: controller)
     DownloadMenuItems(item: item)

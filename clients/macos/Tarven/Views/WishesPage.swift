@@ -62,6 +62,14 @@ struct WishesPage: View {
 
   private static let pageSize = 30
 
+  /// The search result whose Wish button asks for an optional note.
+  @State private var notingHit: WishSearchHit?
+
+  private let posterColumns = [GridItem(.adaptive(minimum: 158, maximum: 200), spacing: 18)]
+  private let wishColumns = [GridItem(.adaptive(minimum: 210, maximum: 260), spacing: 20)]
+
+  // Owner, 30.11.2026: "Wishes looks really bad". A wide search at the top, results and wishes as
+  // posters like the rest of the library, and the note asked for only when wishing.
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: TarvenDesign.sectionSpacing) {
@@ -108,87 +116,78 @@ struct WishesPage: View {
   }
 
   private var headerSection: some View {
-    TarvenPageHeader(title: "Wishes", count: wishes.count) {
+    TarvenPageHeader(
+      title: "Wishes",
+      subtitle: "Wish for a movie or series. Tarven tells you when it's in the library.",
+      count: wishes.count
+    ) {
       Button {
         Task { await loadWishes(reset: true, markSeen: true) }
       } label: {
-        Label("Refresh", systemImage: "arrow.clockwise")
+        Image(systemName: "arrow.clockwise")
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+      .help("Refresh")
+      .accessibilityLabel("Refresh")
       .disabled(isLoading)
     }
   }
 
   private var composerSection: some View {
-    TarvenSurface(radius: TarvenDesign.compactRadius, padding: 18) {
-      VStack(alignment: .leading, spacing: 14) {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 10) {
-            wishSearchField
-              .frame(minWidth: 260)
-              .layoutPriority(1)
-            composerControls
-          }
-          VStack(alignment: .leading, spacing: 10) {
-            wishSearchField
-            HStack(spacing: 10) {
-              composerControls
-              Spacer(minLength: 0)
-            }
-          }
+    VStack(alignment: .leading, spacing: 14) {
+      HStack(spacing: 10) {
+        wishSearchField
+          .frame(maxWidth: 640)
+        if isSearching { ProgressView().controlSize(.small) }
+      }
+      HStack(spacing: 10) {
+        Picker("Type", selection: $searchKindFilter) {
+          Text("Movies & Series").tag(Optional<MediaKind>.none)
+          Text("Movies").tag(Optional<MediaKind>.some(.movie))
+          Text("Series").tag(Optional<MediaKind>.some(.series))
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .onChange(of: searchKindFilter) { _, _ in
+          if searchResults != nil { Task { await runSearch() } }
+        }
+        Button {
+          Task { await runSearch() }
+        } label: {
+          Text("Search")
+        }
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+        .fixedSize()
+        .disabled(
+          isSearching || searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
+        .accessibilityIdentifier("wishes-search-button")
+        Spacer()
+        if providerEnabled {
+          Button(showManualForm ? "Hide" : "Not Found? Add by Title") {
+            showManualForm.toggle()
+          }
+          .buttonStyle(.link)
+          .fixedSize()
+        }
+      }
 
-        if !providerEnabled || showManualForm {
+      if !providerEnabled || showManualForm {
+        TarvenSurface(radius: TarvenDesign.compactRadius, padding: 16) {
           manualComposer
-        } else {
-          wishNoteField
-        }
-
-        if let searchResults {
-          searchResultsView(searchResults)
         }
       }
-    }
-  }
 
-  @ViewBuilder
-  private var composerControls: some View {
-    Picker("Type", selection: $searchKindFilter) {
-      Text("Any Type").tag(Optional<MediaKind>.none)
-      Text("Movies").tag(Optional<MediaKind>.some(.movie))
-      Text("TV Series").tag(Optional<MediaKind>.some(.series))
-    }
-    .labelsHidden()
-    .fixedSize()
-
-    Button {
-      Task { await runSearch() }
-    } label: {
-      if isSearching {
-        ProgressView().controlSize(.small)
-      } else {
-        Text("Search")
+      if let searchResults {
+        searchResultsView(searchResults)
       }
-    }
-    .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-    .fixedSize()
-    .disabled(
-      isSearching || searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    )
-    .accessibilityIdentifier("wishes-search-button")
-
-    if providerEnabled {
-      Button(showManualForm ? "Hide Manual Form" : "Add Manually") {
-        showManualForm.toggle()
-      }
-      .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
-      .fixedSize()
     }
   }
 
   private var wishSearchField: some View {
     TarvenSearchField(
-      prompt: "Search for a movie or TV series to wish…",
+      prompt: "Which movie or series would you like?",
       text: $searchQuery,
       focus: $searchFocused,
       identifier: "wishes-search-field"
@@ -197,29 +196,11 @@ struct WishesPage: View {
     }
   }
 
-  private var wishNoteField: some View {
-    HStack(spacing: 9) {
-      Image(systemName: "text.bubble")
-        .foregroundStyle(.secondary)
-        .accessibilityHidden(true)
-      TextField("Optional note for the family (e.g. director’s cut or season)", text: $wishNote)
-        .textFieldStyle(.plain)
-        .font(.callout)
-    }
-    .padding(.horizontal, 14)
-    .frame(height: 36)
-    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-    .overlay {
-      RoundedRectangle(cornerRadius: 10)
-        .strokeBorder(TarvenDesign.hairline, lineWidth: 1)
-    }
-  }
-
   private var manualComposer: some View {
     VStack(alignment: .leading, spacing: 10) {
       Text(
         providerEnabled
-          ? "Add a wish by title when search does not find it."
+          ? "Add a wish by its title when search doesn't find it."
           : "Searching the movie database is off on this server. Add your wish by title and "
             + "optional year."
       )
@@ -229,10 +210,10 @@ struct WishesPage: View {
       HStack(spacing: 10) {
         Picker("Kind", selection: $manualKind) {
           Text("Movie").tag(MediaKind.movie)
-          Text("TV Series").tag(MediaKind.series)
+          Text("Series").tag(MediaKind.series)
         }
         .labelsHidden()
-        .frame(width: 120)
+        .frame(width: 110)
 
         TextField("Title", text: $manualTitle)
           .textFieldStyle(.roundedBorder)
@@ -245,7 +226,7 @@ struct WishesPage: View {
       }
 
       HStack(spacing: 10) {
-        TextField("Optional note", text: $manualNote)
+        TextField("A note for the family (optional)", text: $manualNote)
           .textFieldStyle(.roundedBorder)
           .accessibilityIdentifier("wishes-manual-note")
 
@@ -260,95 +241,129 @@ struct WishesPage: View {
         .accessibilityIdentifier("wishes-manual-submit")
       }
     }
-    .padding(.top, 4)
   }
 
   @ViewBuilder
   private func searchResultsView(_ results: [WishSearchHit]) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("Search Results")
-          .font(.headline)
+        Text("Results").font(.title3.weight(.semibold))
         Spacer()
-        Button("Clear Results") { self.searchResults = nil }
+        Button("Clear") { self.searchResults = nil }
           .buttonStyle(.plain)
           .foregroundStyle(.secondary)
-          .font(.callout)
       }
       if results.isEmpty {
-        Text("No matching titles found.")
+        Text("Nothing found. Try another spelling, or add it by its title.")
           .font(.callout)
           .foregroundStyle(.secondary)
       } else {
-        ForEach(results) { hit in
-          searchResultRow(hit)
+        LazyVGrid(columns: posterColumns, alignment: .leading, spacing: 22) {
+          ForEach(results) { hit in
+            searchResultCard(hit)
+          }
         }
       }
     }
     .padding(.top, 6)
   }
 
-  private func searchResultRow(_ hit: WishSearchHit) -> some View {
-    HStack(alignment: .top, spacing: 14) {
-      if let profile = model.profile {
-        WishPosterThumbnail(
-          posterPath: hit.posterPath,
-          width: 92,
-          profile: profile,
-          cache: model.wishPosterCache
+  private func searchResultCard(_ hit: WishSearchHit) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      poster(hit.posterPath)
+        .overlay(alignment: .topLeading) {
+          if hit.alreadyInLibrary {
+            badgePill("In Library", tint: .green).padding(8)
+          } else if hit.alreadyWished {
+            badgePill("Wished", tint: .orange).padding(8)
+          }
+        }
+        .help(hit.overview ?? hit.title)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(hit.title).font(.headline).lineLimit(2)
+        Text(
+          [hit.year.map(String.init), WishPresentation.kindLabel(hit.kind)].compactMap { $0 }
+            .joined(separator: " · ")
         )
-        .frame(width: 48, height: 72)
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
-
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 8) {
-          Text(hit.title)
-            .font(.headline)
-          if let year = hit.year {
-            Text(String(year))
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+      Group {
+        if hit.alreadyInLibrary {
+          if let mediaId = hit.existingMediaId {
+            Button("Open") { onOpenMedia(mediaId) }
+              .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           }
-          badgePill(WishPresentation.kindLabel(hit.kind), tint: .secondary)
-        }
-        if let overview = hit.overview, !overview.isEmpty {
-          Text(overview)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-        }
-      }
-
-      Spacer(minLength: 12)
-
-      if hit.alreadyInLibrary {
-        if let mediaId = hit.existingMediaId {
-          Button("In Library · Open") { onOpenMedia(mediaId) }
-            .buttonStyle(.bordered)
-        } else {
-          badgePill("In Library", tint: .green)
-        }
-      } else if hit.alreadyWished, let existingId = hit.existingWishId {
-        if hit.supportedByCaller {
-          badgePill("You Want This Too", tint: .accentColor)
-        } else {
-          Button("Me Too") {
-            Task { await toggleSupport(wishID: existingId, supported: true) }
+        } else if hit.alreadyWished, let existingId = hit.existingWishId {
+          if hit.supportedByCaller {
+            Label("You Want It Too", systemImage: "checkmark")
+              .font(.callout).foregroundStyle(.secondary)
+          } else {
+            Button("Me Too") {
+              Task { await toggleSupport(wishID: existingId, supported: true) }
+            }
+            .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           }
-          .buttonStyle(.bordered)
+        } else {
+          Button {
+            wishNote = ""
+            notingHit = hit
+          } label: {
+            Label("Wish", systemImage: "sparkles")
+          }
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+          .disabled(submittingKey == hit.id)
+          .popover(
+            isPresented: Binding(
+              get: { notingHit?.id == hit.id }, set: { if !$0 { notingHit = nil } }),
+            arrowEdge: .bottom
+          ) {
+            wishPopover(hit)
+          }
         }
-      } else {
-        Button("Wish") {
-          Task { await submitSearchWish(hit) }
-        }
-        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-        .disabled(submittingKey == hit.id)
       }
     }
-    .padding(12)
-    .background(
-      TarvenDesign.raisedSurface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+  }
+
+  /// Asks for the optional note only when wishing.
+  private func wishPopover(_ hit: WishSearchHit) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Wish for “\(hit.title)”").font(.headline)
+      TextField("A note for the family (optional)", text: $wishNote)
+        .textFieldStyle(.roundedBorder)
+        .frame(width: 300)
+        .onSubmit { wish(hit) }
+      Text("For example the director's cut, or which season.")
+        .font(.caption).foregroundStyle(.secondary)
+      HStack {
+        Spacer()
+        Button("Cancel") { notingHit = nil }
+          .keyboardShortcut(.cancelAction)
+        Button("Wish") { wish(hit) }
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.defaultAction)
+      }
+    }
+    .padding(16)
+  }
+
+  private func wish(_ hit: WishSearchHit) {
+    notingHit = nil
+    Task { await submitSearchWish(hit) }
+  }
+
+  private func poster(_ path: String?) -> some View {
+    Group {
+      if let profile = model.profile {
+        WishPosterThumbnail(
+          posterPath: path, width: 342, profile: profile, cache: model.wishPosterCache)
+      } else {
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius).fill(TarvenDesign.raisedSurface)
+      }
+    }
+    .aspectRatio(2 / 3, contentMode: .fit)
+    .frame(maxWidth: .infinity)
+    .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
   }
 
   @ViewBuilder
@@ -388,14 +403,20 @@ struct WishesPage: View {
   }
 
   private var listSection: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Picker("Filter", selection: $filter) {
-        ForEach(Filter.allCases) { item in
-          Text(item.rawValue).tag(item)
+    VStack(alignment: .leading, spacing: 18) {
+      HStack {
+        Text(searchResults == nil ? "The Family's Wishes" : "Wishes")
+          .font(.title3.weight(.semibold))
+        Spacer()
+        Picker("Show", selection: $filter) {
+          ForEach(Filter.allCases) { item in
+            Text(item.rawValue).tag(item)
+          }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
       }
-      .pickerStyle(.segmented)
-      .frame(maxWidth: 420)
 
       if isLoading && wishes.isEmpty {
         TarvenDelayedProgress()
@@ -419,7 +440,7 @@ struct WishesPage: View {
             minHeight: 240)
         }
       } else {
-        VStack(spacing: 12) {
+        LazyVGrid(columns: wishColumns, alignment: .leading, spacing: 26) {
           ForEach(wishes) { wish in
             wishCard(wish)
           }
@@ -447,8 +468,8 @@ struct WishesPage: View {
 
   private var emptyListMessage: String {
     switch filter {
-    case .all, .open: "Search above to wish for a movie or TV series."
-    case .fulfilled: "Wishes appear here once their title has been added to the library."
+    case .all, .open: "Search above for a movie or series you'd like to watch."
+    case .fulfilled: "Wishes appear here once their title is in the library."
     case .declined: "No wishes have been declined."
     }
   }
@@ -462,80 +483,61 @@ struct WishesPage: View {
     let callerId = model.profile?.user?.id
     let isOwner = callerId == wish.userId
     let isBusy = busyWishIDs.contains(wish.id)
-    return VStack(alignment: .leading, spacing: 12) {
-      HStack(alignment: .top, spacing: 14) {
-        if let profile = model.profile {
-          WishPosterThumbnail(
-            posterPath: wish.posterPath,
-            width: 185,
-            profile: profile,
-            cache: model.wishPosterCache
-          )
-          .frame(width: 68, height: 102)
+    return VStack(alignment: .leading, spacing: 10) {
+      poster(wish.posterPath)
+        .overlay(alignment: .topLeading) {
+          badgePill(WishPresentation.stateLabel(wish.state), tint: stateTint(wish.state))
+            .background(Capsule().fill(.black.opacity(0.45)))
+            .padding(8)
         }
-
-        VStack(alignment: .leading, spacing: 6) {
-          HStack(spacing: 8) {
-            Text(wish.title)
-              .font(.title3.weight(.semibold))
-            if let year = wish.year {
-              Text(String(year))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-            badgePill(WishPresentation.kindLabel(wish.kind), tint: .secondary)
-            badgePill(WishPresentation.stateLabel(wish.state), tint: stateTint(wish.state))
-            if let ageRating = wish.ageRating, !ageRating.isEmpty {
-              badgePill(ageRating, tint: .secondary)
-            }
-          }
-
-          HStack(spacing: 6) {
-            Text("Requested by \(wish.userName)")
-              .font(.callout)
-              .foregroundStyle(.secondary)
-            if !wish.supporters.isEmpty {
-              Text("· +\(wish.supporters.count) Me Too")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            }
-          }
-
-          if let note = wish.note, !note.isEmpty {
-            Text("“\(note)”")
-              .font(.callout)
-              .foregroundStyle(.secondary)
-          }
-
-          if let overview = wish.overview, !overview.isEmpty {
-            Text(overview)
-              .font(.callout)
-              .foregroundStyle(.secondary)
-              .lineLimit(3)
-          }
-
-          if wish.state == .fulfilled {
-            Text("It's in the library now.")
-              .font(.callout.weight(.semibold))
-              .foregroundStyle(.green)
-          }
-
-          if let resolutionNote = wish.resolutionNote, !resolutionNote.isEmpty {
-            Text("Note: \(resolutionNote)")
-              .font(.callout)
-              .foregroundStyle(.secondary)
+        .overlay(alignment: .bottomTrailing) {
+          if !wish.supporters.isEmpty {
+            Label("\(wish.supporters.count + 1)", systemImage: "person.2.fill")
+              .font(.caption.weight(.semibold))
+              .padding(.horizontal, 8).padding(.vertical, 4)
+              .background(Capsule().fill(.black.opacity(0.55)))
+              .foregroundStyle(.white)
+              .padding(8)
+              .help("\(wish.supporters.count + 1) want this")
           }
         }
+        .help(wish.overview ?? wish.title)
 
-        Spacer(minLength: 8)
+      VStack(alignment: .leading, spacing: 3) {
+        Text(wish.title).font(.headline).lineLimit(2)
+        Text(
+          [
+            wish.year.map(String.init), WishPresentation.kindLabel(wish.kind), wish.ageRating,
+          ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        Text("Wished by \(wish.userName)")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        if let note = wish.note, !note.isEmpty {
+          Text("“\(note)”")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+        }
+        if let resolutionNote = wish.resolutionNote, !resolutionNote.isEmpty {
+          Text(resolutionNote)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+        }
       }
 
       if model.isWishAdmin, wish.state == .open, !wish.suggestions.isEmpty {
         suggestionsStrip(wish)
       }
 
-      HStack(spacing: 10) {
-        if wish.canSupport {
+      HStack(spacing: 8) {
+        if wish.state == .fulfilled, let mediaId = wish.fulfilledMediaItemId {
+          Button("Watch") { onOpenMedia(mediaId) }
+            .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+        } else if wish.canSupport {
           Button {
             Task { await toggleSupport(wishID: wish.id, supported: !wish.supportedByCaller) }
           } label: {
@@ -545,7 +547,7 @@ struct WishesPage: View {
               Text("Me Too")
             }
           }
-          .buttonStyle(.bordered)
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .help(
             wish.supportedByCaller
               ? "You want this too. Click to take it back."
@@ -553,31 +555,25 @@ struct WishesPage: View {
           )
           .disabled(isBusy)
         }
-
-        if wish.state == .fulfilled, let mediaId = wish.fulfilledMediaItemId {
-          Button("Open in Library") {
-            onOpenMedia(mediaId)
+        Spacer(minLength: 0)
+        if model.isWishAdmin || (wish.state == .open && isOwner) {
+          Menu {
+            if model.isWishAdmin {
+              adminActions(for: wish, isBusy: isBusy)
+            } else {
+              Button("Withdraw…") { deletingWish = wish }
+            }
+          } label: {
+            Image(systemName: "ellipsis.circle")
           }
-          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-        }
-
-        if wish.state == .open, isOwner {
-          Button("Withdraw…") { deletingWish = wish }
-            .buttonStyle(.bordered)
-            .disabled(isBusy)
-        }
-
-        Spacer()
-
-        if model.isWishAdmin {
-          adminActions(for: wish, isBusy: isBusy)
+          .menuStyle(.borderlessButton)
+          .menuIndicator(.hidden)
+          .fixedSize()
+          .disabled(isBusy)
+          .accessibilityLabel("More for \(wish.title)")
         }
       }
     }
-    .padding(16)
-    .background(
-      TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
   }
 
   @ViewBuilder
@@ -586,7 +582,7 @@ struct WishesPage: View {
       Text("Is this that wish?")
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
-      HStack(spacing: 8) {
+      VStack(alignment: .leading, spacing: 6) {
         ForEach(wish.suggestions) { suggestion in
           Button {
             Task {
@@ -613,29 +609,20 @@ struct WishesPage: View {
   private func adminActions(for wish: WishSummary, isBusy: Bool) -> some View {
     switch wish.state {
     case .open:
-      Button("Mark Added") {
+      Button("Mark as Added") {
         Task { await setWishState(wish.id, state: .fulfilled, resolutionNote: nil, mediaId: nil) }
       }
-      .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-      .disabled(isBusy)
-
       Button("Decline…") {
         declineNote = ""
         decliningWish = wish
       }
-      .buttonStyle(.bordered)
-      .disabled(isBusy)
     case .fulfilled, .declined:
       Button("Reopen") {
         Task { await setWishState(wish.id, state: .open, resolutionNote: nil, mediaId: nil) }
       }
-      .buttonStyle(.bordered)
-      .disabled(isBusy)
     }
-
+    Divider()
     Button("Delete…", role: .destructive) { deletingWish = wish }
-      .buttonStyle(.bordered)
-      .disabled(isBusy)
   }
 
   private func declineSheet(for wish: WishSummary) -> some View {

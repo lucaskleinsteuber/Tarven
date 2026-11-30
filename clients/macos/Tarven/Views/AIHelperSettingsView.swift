@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Subtitles & Intros › This Computer (once "AI Helper"): this Mac does the server's
+/// Settings › AI Subtitles › This Computer (once "AI Helper"): this Mac does the server's
 /// speech recognition and translation while
 /// Tarven is open ("ai-helper-v1"), off until the owner turns it on, with its own models.
 struct AIHelperSettingsSections: View {

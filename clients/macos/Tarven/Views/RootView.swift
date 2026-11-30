@@ -182,9 +182,6 @@ struct RootView: View {
       if selecting { model.isSettingsPresented = false }
     }
     .onChange(of: model.profile?.serverId) { _, _ in model.isSettingsPresented = false }
-    .sheet(isPresented: $model.isMediaManagerPresented) {
-      MediaManagerView().environmentObject(model)
-    }
     // The tour's pages come first after the first connection; the spotlight tour follows them.
     .onChange(of: guide.tourPending, initial: true) { _, pending in
       if pending, !guide.isGuiding, model.profile != nil { model.isGuidePresented = true }

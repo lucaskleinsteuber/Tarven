@@ -257,6 +257,9 @@ final class PlaybackController: ObservableObject {
   private var creditsAnchor: Int64?
   /// The intro was already skipped for this episode, automatically or with the button.
   private var introSkipped = false
+  private var introFadeTask: Task<Void, Never>?
+  /// While the sound fades around an intro skip, the engine's lower level isn't the person's volume.
+  private var fadingIntroSound = false
   /// The person moved into the intro on their own, so it plays.
   private var movedIntoIntro = false
   /// Cancel on the Up Next card: this title stops at its end instead of continuing.
@@ -1132,7 +1135,7 @@ final class PlaybackController: ObservableObject {
       assignIfChanged(&currentTimeMilliseconds, engine.currentTimeMilliseconds)
     }
     assignIfChanged(&durationMilliseconds, engine.durationMilliseconds)
-    assignIfChanged(&volume, engine.volume)
+    if !fadingIntroSound { assignIfChanged(&volume, engine.volume) }
     assignIfChanged(&isMuted, engine.isMuted)
     assignIfChanged(&audioTracks, engine.audioTracks)
     assignIfChanged(&subtitleTracks, engine.subtitleTracks)
@@ -1413,12 +1416,48 @@ final class PlaybackController: ObservableObject {
     return source.segments
   }
 
-  /// Jumps to the end of the intro.
+  /// Jumps to the end of the intro, or a moment before it as chosen in Settings.
   func skipIntro() {
     guard showsSkipIntro, let intro = currentSegments?.intro else { return }
     introSkipped = true
     showsSkipIntro = false
-    seek(to: intro.end)
+    jumpPastIntro(intro)
+  }
+
+  private func introLanding(_ intro: (start: Int64, end: Int64)) -> Int64 {
+    SkipIntroPolicy.landing(
+      introStart: intro.start, introEnd: intro.end, leadSeconds: preferences.introLandingLead)
+  }
+
+  /// The jump itself: with Soft Skip the sound fades out, the picture moves, the sound fades in.
+  private func jumpPastIntro(_ intro: (start: Int64, end: Int64)) {
+    let target = introLanding(intro)
+    guard preferences.softIntroSkip, !isMuted, volume > 0 else {
+      seek(to: target)
+      return
+    }
+    let level = volume
+    introFadeTask?.cancel()
+    introFadeTask = Task { @MainActor [weak self] in
+      guard let self else { return }
+      fadingIntroSound = true
+      defer {
+        fadingIntroSound = false
+        engine.volume = volume
+      }
+      for step in stride(from: 0.75, through: 0, by: -0.25) {
+        engine.volume = level * step
+        try? await Task.sleep(for: .milliseconds(40))
+        if Task.isCancelled { return }
+      }
+      seek(to: target)
+      try? await Task.sleep(for: .milliseconds(120))
+      for step in stride(from: 0.25, through: 1, by: 0.25) {
+        if Task.isCancelled { return }
+        engine.volume = level * step
+        try? await Task.sleep(for: .milliseconds(60))
+      }
+    }
   }
 
   private func updateSkipIntro() {
@@ -1429,16 +1468,21 @@ final class PlaybackController: ObservableObject {
       assignIfChanged(&showsSkipIntro, false)
       return
     }
-    let shown = SkipIntroPolicy.showsButton(
-      position: currentTimeMilliseconds, introStart: intro.start, introEnd: intro.end)
+    let shown =
+      SkipIntroPolicy.showsButton(
+        position: currentTimeMilliseconds, introStart: intro.start, introEnd: intro.end)
+      && SkipIntroPolicy.showsButtonAfterSkip(
+        position: currentTimeMilliseconds, landing: introLanding(intro), skipped: introSkipped)
     if isPlaying,
       SkipIntroPolicy.skipsAutomatically(
         enabled: preferences.skipIntrosAutomatically, alreadySkipped: introSkipped,
-        movedIntoIntro: movedIntoIntro, buttonShown: shown)
+        movedIntoIntro: movedIntoIntro, buttonShown: shown,
+        position: currentTimeMilliseconds, introStart: intro.start,
+        delaySeconds: preferences.introSkipDelay)
     {
       introSkipped = true
       assignIfChanged(&showsSkipIntro, false)
-      seek(to: intro.end)
+      jumpPastIntro(intro)
       return
     }
     assignIfChanged(&showsSkipIntro, shown)
@@ -1605,6 +1649,8 @@ final class PlaybackController: ObservableObject {
     showsSkipIntro = false
     introSkipped = false
     movedIntoIntro = false
+    introFadeTask?.cancel()
+    introFadeTask = nil
     incidentStartedAt = recoveryClock()
     incidentPausedAt = nil
     opaqueTicketRetryUsed = false

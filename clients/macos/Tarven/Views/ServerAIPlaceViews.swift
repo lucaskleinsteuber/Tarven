@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Server › Where AI Runs, for the owner ("ai-helper-v1"): speech recognition and
+/// Settings › AI Subtitles › Where AI Runs, for the owner ("ai-helper-v1"): speech recognition and
 /// translation on the server itself, or on a Mac or Linux PC with Tarven that fetches the work.
 struct ServerAIPlaceEditor: View {
   @EnvironmentObject private var model: AppModel
@@ -55,7 +55,7 @@ struct ServerAIPlaceEditor: View {
             Text("Mac and Linux PCs That Offered to Help").font(.headline)
             if draft.helpers.isEmpty {
               Text(
-                "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Settings › Subtitles & Intros › Help the Server with Subtitles there."
+                "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Help the Server with Subtitles in its settings."
               )
               .font(.callout).foregroundStyle(.secondary)
               .fixedSize(horizontal: false, vertical: true)

@@ -55,7 +55,7 @@ enum AIPlace: String, Codable, Sendable, CaseIterable {
   }
 }
 
-/// Settings › Server › Where AI Runs, for the owner.
+/// Settings › AI Subtitles › Where AI Runs, for the owner.
 struct AIPlaceSettings: Codable, Equatable, Sendable {
   var speechPlace: AIPlace
   var translationPlace: AIPlace

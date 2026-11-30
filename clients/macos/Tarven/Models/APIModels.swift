@@ -649,6 +649,9 @@ struct CollectionSummary: Codable, Identifiable, Equatable, Sendable {
   var backdrop: ArtworkSummary? = nil
   var provider: String? = nil
   var canEdit: Bool = true
+  /// Titles can be added and removed: own and shared collections, and for administrators the
+  /// automatic ones (server, 30.11.2026), whose name, pictures and order stay automatic.
+  var canAddTitles: Bool = true
   var itemCount: Int = 0
   var watchedCount: Int = 0
   var yearRange: String? = nil
@@ -657,6 +660,7 @@ struct CollectionSummary: Codable, Identifiable, Equatable, Sendable {
   enum CodingKeys: String, CodingKey {
     case id, name, poster, items, isSmart, totalCount, isShared, userId, rulesJson
     case overview, backdrop, provider, canEdit, itemCount, watchedCount, yearRange, sortMode
+    case canAddTitles
   }
 
   init(from decoder: Decoder) throws {
@@ -675,6 +679,8 @@ struct CollectionSummary: Codable, Identifiable, Equatable, Sendable {
     backdrop = try container.decodeIfPresent(ArtworkSummary.self, forKey: .backdrop)
     provider = try container.decodeIfPresent(String.self, forKey: .provider)
     canEdit = try container.decodeIfPresent(Bool.self, forKey: .canEdit) ?? (provider == nil)
+    canAddTitles =
+      try container.decodeIfPresent(Bool.self, forKey: .canAddTitles) ?? (canEdit && !isSmart)
     let rawItemCount = try container.decodeIfPresent(Int.self, forKey: .itemCount) ?? totalCount
     itemCount = rawItemCount > 0 ? rawItemCount : totalCount
     watchedCount = try container.decodeIfPresent(Int.self, forKey: .watchedCount) ?? 0
@@ -687,7 +693,7 @@ struct CollectionSummary: Codable, Identifiable, Equatable, Sendable {
     isSmart: Bool = false, totalCount: Int = 0, isShared: Bool = true, userId: UUID? = nil,
     rulesJson: String? = nil, overview: String? = nil, backdrop: ArtworkSummary? = nil,
     provider: String? = nil, canEdit: Bool = true, itemCount: Int = 0, watchedCount: Int = 0,
-    yearRange: String? = nil, sortMode: String? = nil
+    yearRange: String? = nil, sortMode: String? = nil, canAddTitles: Bool? = nil
   ) {
     self.id = id
     self.name = name
@@ -702,6 +708,7 @@ struct CollectionSummary: Codable, Identifiable, Equatable, Sendable {
     self.backdrop = backdrop
     self.provider = provider
     self.canEdit = canEdit
+    self.canAddTitles = canAddTitles ?? (canEdit && !isSmart)
     self.itemCount = itemCount > 0 ? itemCount : self.totalCount
     self.watchedCount = watchedCount
     self.yearRange = yearRange
@@ -2182,4 +2189,60 @@ struct StartTranslationRequest: Codable, Equatable, Sendable {
   let subtitleIndex: Int
   let targetLanguage: String
   var sourceLanguage: String? = nil
+}
+
+// MARK: - AI tasks ("ai-tasks-v1")
+
+enum AITaskKind: String, Codable, CaseIterable, Sendable {
+  case speech, translate
+}
+
+/// One title's AI work in Settings › AI Subtitles.
+struct AITaskItem: Decodable, Equatable, Sendable, Identifiable {
+  var id: String { "\(mediaId.uuidString)-\(kind.rawValue)" }
+  let mediaId: UUID
+  let title: String
+  let kind: AITaskKind
+  let language: String
+  /// waiting, working, saving, done, inSync, failed, cancelled or skipped.
+  let state: String
+  let progress: Double
+  let pausedForPlayback: Bool
+  let message: String?
+
+  var isActive: Bool { state == "waiting" || state == "working" || state == "saving" }
+}
+
+struct AITasksResponse: Decodable, Equatable, Sendable {
+  let items: [AITaskItem]
+  /// "server", or the AI helper's name.
+  let speechWorker: String
+  let translationWorker: String
+  let preparing: Int
+}
+
+struct StartAITaskRequest: Encodable, Equatable, Sendable {
+  let mediaId: UUID
+  let kind: AITaskKind
+  let language: String
+  var seasonNumber: Int? = nil
+  var sourceLanguage: String? = nil
+  var includeTitlesWithSubtitles = false
+}
+
+struct StartAITaskResponse: Decodable, Equatable, Sendable {
+  let queued: Int
+}
+
+/// A rule for new titles: Tarven queues this for every new movie or episode by itself.
+struct AITaskRule: Codable, Hashable, Sendable {
+  var kind: AITaskKind
+  var language: String
+  var sourceLanguage: String?
+  var movies: Bool
+  var episodes: Bool
+}
+
+struct AITaskRules: Codable, Equatable, Sendable {
+  var rules: [AITaskRule]
 }
