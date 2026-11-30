@@ -1,4 +1,4 @@
-import { pickReleases, label, releasesApi, releasesPage } from "./releases.mjs";
+import { pickReleases, label, releasesApi, releasesPage, newestRelease, productNames, dateText } from "./releases.mjs";
 
 const cacheKey = "tarven.website.releases";
 const cacheMinutes = 10;
@@ -40,10 +40,32 @@ function fill(picked) {
   }
 }
 
+/** The newest release of any app, on the home page; its notes are shown as text only. */
+function showLatest(releases) {
+  const place = document.querySelector("[data-latest]");
+  if (!place) return;
+  const latest = newestRelease(releases);
+  if (!latest) return;
+  const heading = document.createElement("h3");
+  heading.textContent = `${productNames[latest.product]} ${latest.version}${latest.beta ? " (beta)" : ""}`;
+  const when = document.createElement("p");
+  when.className = "note";
+  when.textContent = dateText(latest.date);
+  const list = document.createElement("ul");
+  for (const line of latest.notes.slice(0, 5)) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.append(item);
+  }
+  place.replaceChildren(heading, when, list);
+}
+
 async function showReleases() {
   const status = document.querySelector("[data-status]");
   try {
-    fill(pickReleases(await loadReleases()));
+    const releases = await loadReleases();
+    fill(pickReleases(releases));
+    showLatest(releases);
     status.hidden = true;
   } catch {
     status.textContent = "The newest versions couldn't be loaded from GitHub. The download links open the releases page instead.";

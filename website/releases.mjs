@@ -80,3 +80,76 @@ export function pickReleases(releases) {
 export function label(release) {
   return `Version ${release.version} (${release.build})${release.beta ? ", beta" : ""}`;
 }
+
+// MARK: What's New (owner feedback 30.11.2026)
+
+/** The products as people read them, for the release list. */
+export const productNames = {
+  mac: "Tarven for Mac",
+  linux: "Tarven for Linux",
+  server: "Tarven Server",
+};
+
+function productOf(tag) {
+  for (const [name, product] of Object.entries(products)) {
+    const match = product.tag.exec(tag ?? "");
+    if (match) return { name, version: match[1], build: Number(match[2]) };
+  }
+  return null;
+}
+
+/**
+ * Every published release, grouped by product and newest first, with its date and notes as
+ * plain text. Drafts and tags that aren't a Tarven product are left out.
+ */
+export function groupReleases(releases) {
+  const groups = Object.fromEntries(Object.keys(products).map((name) => [name, []]));
+  for (const release of releases ?? []) {
+    if (release.draft) continue;
+    const product = productOf(release.tag_name);
+    if (!product) continue;
+    groups[product.name].push({
+      version: product.version,
+      build: product.build,
+      beta: Boolean(release.prerelease),
+      date: release.published_at ?? release.created_at ?? null,
+      page: release.html_url,
+      notes: releaseNotes(release.body),
+    });
+  }
+  for (const list of Object.values(groups)) list.sort((a, b) => b.build - a.build);
+  return groups;
+}
+
+/** The newest release of any product, for the home page. */
+export function newestRelease(releases) {
+  const groups = groupReleases(releases);
+  return Object.entries(groups)
+    .flatMap(([name, list]) => list.slice(0, 1).map((release) => ({ ...release, product: name })))
+    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")))[0] ?? null;
+}
+
+/**
+ * A release's notes as lines of text: headings and the download list at the end are left out,
+ * and Markdown marks are taken away. The page shows them as text, never as HTML.
+ */
+export function releaseNotes(body) {
+  const lines = String(body ?? "").replace(/\r/g, "").split("\n");
+  const notes = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (/^#{1,6}\s*(downloads?|versions?|all products)/i.test(line)) break;
+    if (!line || /^#{1,6}\s/.test(line) || /^[-*_]{3,}$/.test(line)) continue;
+    notes.push(line.replace(/^[-*]\s+/, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+    if (notes.length >= 12) break;
+  }
+  return notes;
+}
+
+export function dateText(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getUTCDate()).padStart(2, "0")}.${String(date.getUTCMonth() + 1).padStart(2, "0")}.${date.getUTCFullYear()}`;
+}

@@ -72,3 +72,23 @@ test("labels beta versions", () => {
   assert.equal(label({ version: "3.0.0", build: 190, beta: true }), "Version 3.0.0 (190), beta");
   assert.equal(label({ version: "2.17.0", build: 46, beta: false }), "Version 2.17.0 (46)");
 });
+
+test("What's New groups every release by product, newest first, with plain notes", async () => {
+  const { groupReleases, newestRelease, releaseNotes, dateText } = await import("../../website/releases.mjs");
+  const releases = [
+    { ...release("server-3.2.0-183", ["Tarven-Server-3.2.0-183-linux-x64.tar.gz"], { prerelease: true }), published_at: "2026-11-29T10:00:00Z",
+      body: "**Setup without commands**\n- A [setup assistant](https://example.invalid) in the browser\n\n## Downloads\n- Linux x64" },
+    { ...release("server-3.1.0-181", ["Tarven-Server-3.1.0-181-linux-x64.tar.gz"]), published_at: "2026-11-20T10:00:00Z", body: "Fixes" },
+    { ...release("3.1.0-191", ["Tarven-3.1.0-191-macOS-arm64.dmg"], { prerelease: true }), published_at: "2026-11-29T12:00:00Z", body: "" },
+    { ...release("draft-thing", [], { draft: true }) },
+    { ...release("unrelated", []) },
+  ];
+  const groups = groupReleases(releases);
+  assert.deepEqual(groups.server.map((entry) => entry.build), [183, 181]);
+  assert.deepEqual(groups.server[0].notes, ["Setup without commands", "A setup assistant in the browser"]);
+  assert.equal(groups.mac.length, 1);
+  assert.equal(groups.linux.length, 0);
+  assert.equal(newestRelease(releases).product, "mac");
+  assert.deepEqual(releaseNotes("<script>x</script>"), ["<script>x</script>"]);
+  assert.equal(dateText("2026-11-29T10:00:00Z"), "29.11.2026");
+});

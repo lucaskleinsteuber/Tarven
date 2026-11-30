@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1b1e21">
+  <title>Getting started · Tarven Guide</title>
+  <meta name="description" content="From a drive full of films to watching on every screen, in about fifteen minutes.">
+  <link rel="icon" href="../tarven-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <nav class="site-nav" aria-label="Site">
+    <a class="site-name" href="../index.html">Tarven</a>
+    <a href="index.html" aria-current="page">Guide</a>
+    <a href="../whats-new.html">What's New</a>
+    <a href="../index.html#downloads">Download</a>
+  </nav>
+  <div class="guide">
+    <aside class="guide-topics" aria-label="Topics">
+      <ul>
+        <li><a href="index.html">What is Tarven</a></li>
+        <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
+        <li><a href="apps.html">The apps</a></li>
+        <li><a href="storage.html">Storage locations and the folder browser</a></li>
+        <li><a href="profiles.html">Profiles, PINs and screen time</a></li>
+        <li><a href="playback.html">Playback and subtitles</a></li>
+        <li><a href="subtitles-and-intros.html">Subtitles and intros</a></li>
+        <li><a href="downloads.html">Offline downloads</a></li>
+        <li><a href="backups-and-moving.html">Backups and moving to a new server</a></li>
+        <li><a href="remote-access.html">Watching away from home</a></li>
+        <li><a href="power.html">Power, sleep and Wake-on-LAN</a></li>
+        <li><a href="updates.html">Updates and betas</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        <li><a href="tips.html">Tips and tricks</a></li>
+        <li><a href="faq.html">Questions and answers</a></li>
+        <li><a href="glossary.html">Glossary</a></li>
+      </ul>
+    </aside>
+    <main class="guide-page">
+    <h1>Getting started</h1>
+    <p class="lede">From a drive full of films to watching on every screen, in about fifteen minutes.</p>
+    <nav class="on-this-page" aria-label="On this page">
+      <ul>
+          <li><a href="#1-choose-the-computer-that-keeps-the-library">1. Choose the computer that keeps the library</a></li>
+          <li><a href="#2-set-it-up">2. Set it up</a></li>
+          <li><a href="#3-add-your-media">3. Add your media</a></li>
+          <li><a href="#4-connect-your-other-devices">4. Connect your other devices</a></li>
+          <li><a href="#5-watch">5. Watch</a></li>
+      </ul>
+    </nav>
+    <section id="1-choose-the-computer-that-keeps-the-library">
+      <h2>1. Choose the computer that keeps the library</h2>
+      <p>It should be on when you watch, with your media drives connected. A Mac that is usually on, a Linux desktop, a small PC without a screen or a NAS with Docker all work. You need only one.</p>
+    </section>
+    <section id="2-set-it-up">
+      <h2>2. Set it up</h2>
+      <p>On a Mac or Linux PC with a screen, install the app, open it and choose Set Up This Mac or Set Up This PC. It asks for an owner name, a Server Password for managing the server and a viewing PIN, then for your media folders.</p>
+      <p>On a Linux computer without a screen, run the one-line installer. When it is done it shows an address, usually http://tarven.local, and a one-time setup code. Open the address in any browser at home, type the code, and the setup continues there, one short step at a time:</p>
+      <div class="command"><code>curl -fsSL https://raw.githubusercontent.com/lucaskleinsteuber/Tarven/main/packaging/linux/get-tarven.sh | sudo bash</code></div>
+      <p>With Docker, the address and the code are in the container&#x27;s output.</p>
+    </section>
+    <section id="3-add-your-media">
+      <h2>3. Add your media</h2>
+      <p>Choose the folders that hold your films and shows. The folder browser shows the server&#x27;s drives and how many videos each folder holds, so you don&#x27;t need to know any paths. Before anything is added, Tarven shows what it recognized, and you can correct it.</p>
+    </section>
+    <section id="4-connect-your-other-devices">
+      <h2>4. Connect your other devices</h2>
+      <p>Open Tarven on the new device. It finds your server at home by itself and asks to connect, showing a short code. On any Tarven app or browser where the owner is signed in, a banner says the device wants to connect: check that the code matches and choose Allow. Typing a code instead still works.</p>
+    </section>
+    <section id="5-watch">
+      <h2>5. Watch</h2>
+      <p>Choose your profile under “Who&#x27;s watching?” and press Play.</p>
+    </section>
+    <nav class="guide-next" aria-label="More topics"><a href="index.html">← What is Tarven</a><a href="apps.html">The apps →</a></nav>
+    </main>
+  </div>
+  <footer>
+    <p><a href="../index.html">Home</a> <a href="../whats-new.html">What's New</a> <a href="https://github.com/lucaskleinsteuber/Tarven">Source code</a></p>
+    <p>Tarven is free and open source under the MIT license.</p>
+  </footer>
+</body>
+</html>

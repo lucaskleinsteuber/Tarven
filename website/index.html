@@ -13,6 +13,12 @@
   <script type="module" src="site.js"></script>
 </head>
 <body>
+  <nav class="site-nav" aria-label="Site">
+    <a class="site-name" href="index.html">Tarven</a>
+    <a href="guide/index.html">Guide</a>
+    <a href="whats-new.html">What's New</a>
+    <a href="#downloads">Download</a>
+  </nav>
   <header class="hero">
     <div class="hero-text">
       <h1>Tarven</h1>
@@ -20,7 +26,7 @@
       <p>A free media server for a Mac, a Linux PC or a NAS, with apps for Mac, Linux, Apple TV, iPhone and iPad and a player in any browser. No account, no cloud and no subscription.</p>
       <p class="hero-actions">
         <a class="button primary" href="#downloads">Download</a>
-        <a class="button" href="#start">How to start</a>
+        <a class="button" href="#what">What it does</a>
       </p>
     </div>
     <svg class="mark" viewBox="230 200 600 660" aria-hidden="true" focusable="false">
@@ -41,6 +47,59 @@
   </header>
 
   <main>
+    <section id="what" aria-labelledby="what-title">
+      <h2 id="what-title">What Tarven does</h2>
+      <p class="intro">Tarven turns the movies and shows on your own drives into a library that feels like a streaming service: posters, descriptions, Continue Watching and a profile for everyone at home. It runs on one computer in your home and plays on every screen. Nothing leaves your home: no account, no cloud, no tracking, and your files are only ever read.</p>
+      <figure class="screens">
+        <img src="screens/mac-home.jpg" width="1280" height="800" alt="Tarven's Home on a Mac: a large picture of a film, Continue Watching and rows of posters. The library is invented.">
+        <img src="screens/mac-detail.jpg" width="1280" height="800" alt="A film's page in Tarven on a Mac with Play, the cast and the description. The library is invented.">
+        <figcaption>Tarven for Mac, with an invented library.</figcaption>
+      </figure>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title">Apps for every screen</h2>
+      <ul class="tiles">
+        <li><h3>Mac</h3><p>The whole library and the server in one app.</p></li>
+        <li><h3>Linux</h3><p>The desktop app, which can also keep the library.</p></li>
+        <li><h3>Apple TV</h3><p>The big screen, made for the remote.</p></li>
+        <li><h3>iPhone and iPad</h3><p>At home and on the go, with downloads.</p></li>
+        <li><h3>Any browser</h3><p>Nothing to install: open your server's address.</p></li>
+        <li><h3>Linux server or Docker</h3><p>For a mini PC, an old laptop or a NAS.</p></li>
+      </ul>
+    </section>
+
+    <section id="highlights" aria-labelledby="highlights-title">
+      <h2 id="highlights-title">Highlights</h2>
+      <ul class="tiles highlights">
+        <li><h3>Continue Watching</h3><p>Start on the TV, finish in bed: every device knows where you stopped.</p></li>
+        <li><h3>Profiles and screen time</h3><p>A profile for everyone, a PIN if you like, and bedtimes and daily limits for children.</p></li>
+        <li><h3>Subtitles and intros</h3><p>Tarven can write subtitles from speech, translate them, and skip intros and credits.</p></li>
+        <li><h3>Downloads</h3><p>Take a title along on a Mac, a Linux PC, an iPhone or an iPad, in a smaller size if you like.</p></li>
+        <li><h3>Wishes</h3><p>Everyone at home can wish for a film or show; Tarven tells them when it arrives.</p></li>
+        <li><h3>Wrapped</h3><p>Every month and every year, what you watched, as slides.</p></li>
+      </ul>
+    </section>
+
+    <section id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <p class="intro">One computer keeps the library: the Tarven server. Every other device is an app that plays from it, at home or, with Tarven's guide, from away.</p>
+      <svg class="diagram" viewBox="0 0 900 190" role="img" aria-labelledby="diagram-title">
+        <title id="diagram-title">Your files, the Tarven server, and every screen that plays from it.</title>
+        <g class="box"><rect x="10" y="45" width="220" height="100" rx="18"/><text x="120" y="90">Your files</text><text class="small" x="120" y="116">only read, never changed</text></g>
+        <g class="box accent"><rect x="340" y="45" width="220" height="100" rx="18"/><text x="450" y="90">Tarven server</text><text class="small" x="450" y="116">Mac, Linux or Docker</text></g>
+        <g class="box"><rect x="670" y="45" width="220" height="100" rx="18"/><text x="780" y="90">Every screen</text><text class="small" x="780" y="116">TV, phone, computer, browser</text></g>
+        <path class="arrow" d="M238 95 H330 M322 87 L332 95 L322 103"/>
+        <path class="arrow" d="M568 95 H660 M652 87 L662 95 L652 103"/>
+      </svg>
+    </section>
+
+    <section id="news" aria-labelledby="news-title">
+      <h2 id="news-title">New in Tarven</h2>
+      <div class="latest" data-latest><p class="note">Looking up the newest release…</p></div>
+      <p class="note"><a href="whats-new.html">Everything that's new, for every app</a></p>
+    </section>
+
     <section id="downloads" aria-labelledby="downloads-title">
       <h2 id="downloads-title">Downloads</h2>
       <p class="intro">Choose your system and processor. Not sure which processor you have? On a Mac, open Apple menu › About This Mac: it says <em>Chip: Apple M…</em> or <em>Processor: Intel</em>. On Linux, run <code>uname -m</code>: <code>x86_64</code> means x64, <code>aarch64</code> means arm64.</p>
@@ -178,14 +237,15 @@
           <p>Your files are only ever read: never moved, renamed or converted.</p>
         </li>
       </ol>
-      <p class="note"><a href="https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/GETTING_STARTED.md">The full getting started guide</a> also explains how to name your folders so everything is recognized.</p>
+      <p class="note"><a href="guide/getting-started.html">The getting started guide</a> also explains how to name your folders so everything is recognized.</p>
     </section>
   </main>
 
   <footer>
     <p>
       <a href="https://github.com/lucaskleinsteuber/Tarven">Source code</a>
-      <a href="https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/README.md">Guides</a>
+      <a href="guide/index.html">Guide</a>
+      <a href="whats-new.html">What's New</a>
       <a href="https://github.com/lucaskleinsteuber/Tarven/blob/main/CHANGELOG.md">Changelog</a>
       <a href="https://github.com/lucaskleinsteuber/Tarven/releases">All releases</a>
     </p>
