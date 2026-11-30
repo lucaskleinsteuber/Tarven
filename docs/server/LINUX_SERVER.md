@@ -169,6 +169,20 @@ tarven library scan --all
 
 `tarven help` lists all commands, `tarven logs` follows the server log.
 
+## Name, port and home network access
+
+Settings › Network in Tarven for Mac changes the server's name, its HTTPS port, home network
+access and whether it calls itself `tarven.local`, and lists every address it is reached at. A
+change is tried first: the server saves it and restarts, the app connects at the new address and
+asks for the Profile PIN and the Server Password, and only then is the change kept. Without that
+within two minutes the previous settings return by themselves.
+
+The server has no rights of its own, so for a new port it leaves a short note (`open 43200`,
+`close 43111`) in its data folder; `tarven-network-request.path` notices it and
+`sudo tarven network-firewall` opens or closes the port in `ufw` when `ufw` is active, touching
+only Tarven's own rules. The port in use is kept in `/etc/tarven/lan-port`, so updates and removing
+Tarven know it. Other firewalls are left to you.
+
 ## Forgot the PIN or the Server Password
 
 On the server, over SSH:

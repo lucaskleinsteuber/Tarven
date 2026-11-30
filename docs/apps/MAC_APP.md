@@ -81,8 +81,9 @@ browser to confirm an unlock with Touch ID.
 | General | Start screen, poster size, watched titles in rows, Reduce Motion, **Customize Home** (which rows Home shows and in which order, and after how many months untouched titles leave Continue Watching), window and rest behavior |
 | Sidebar | Which pages appear in the sidebar and in which order |
 | Activity | Your watch history and statistics, and Wrapped: the year, or last month from the 2nd, as slides over the whole window (← → Space Esc) |
-| Playback | Audio and subtitles (18 default languages; subtitle size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture), separate Skip Back and Skip Forward steps, Show Time Left (clicking the time right of the timeline switches it too), Open Player in Full Screen, Night Sound at Set Hours (a title started in those hours plays with Sleep leveling; the setting stays), Automatic Resume, Streaming Quality, Download Quality, Intros, Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
-| Library | Storage folders, scans, import previews, Library Health with File Problems and Drives (see [Organizing your media](../MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
+| Playback | Audio and subtitles (18 default languages; subtitle size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture), separate Skip Back and Skip Forward steps, Show Time Left (clicking the time right of the timeline switches it too), Open Player in Full Screen, Night Sound at Set Hours (a title started in those hours plays with Sleep leveling; the setting stays), Automatic Resume, Streaming Quality, Download Quality, Intros (with Land Before the Intro Ends, Skip Automatically After and Soft Skip in Subtitles & Intros), Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
+| Storage Locations | One page: the folders with Scan and a menu (Watch for Changes, Files Moved… with the server's folder browser, Remove…), Add Folder…, the scans and, only when needed, Needs a Look; Library Health with File Problems and Drives is in Library Maintenance (see [Organizing your media](../MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
+| AI Subtitles | The task list (title by title with progress, who works on it and what was left out), rules for new titles, Where AI Runs, the speech and translation models and This Computer |
 | Metadata | TMDB token, Review Matches, OpenSubtitles key (subtitles from speech are in Edit Metadata) |
 | Profiles and Devices | Profiles, PINs, age limits, [Screen Time](../server/SCREEN_TIME.md) for children's profiles (Edit Profile), devices, the security log, **Create Code** for a new device, the browser address |
 | Server | Network, backups, scrub previews, Video Conversion, File Watch, Performance, [Move to a New Server](../server/SERVER_MOVE.md), Server Health (only on the host) |
@@ -193,10 +194,22 @@ an optional key. Own services must be in the home network (this computer, anothe
 or one reached through Tailscale); the server refuses any other address, and the key stays on
 the server. Speech Recognition also offers **Large Turbo**, nearly as accurate as the largest
 whisper model at the speed of Small.
+## AI subtitles for a season or a series
+
+With a server that has `ai-tasks-v1`, right-click a movie, a season or a series and choose
+**Subtitles with AI › Translate Subtitles…** or **Write Subtitles from Speech…**. Choose the
+languages (for a translation the title's own subtitles in that language are used, full ones first,
+English when you choose Any Language) and whether titles that have subtitles in the language
+already are done again. Each title then waits its turn in **Settings › AI Subtitles**: a progress
+bar for the one being worked on, who does the work (this server or a Mac with This Computer on),
+Stop, and why a title was left out. **For New Titles** holds up to ten rules, such as "translate
+English subtitles into German for new episodes", which the server applies to every title that
+arrives after the rule.
+
 ## People
 
-With a server that has `people-v1`, People in the sidebar lists everyone TMDB identified in the
-library, those in the most titles first; ⌘F searches them. A person's page, from People or from
+With a server that has `people-v1`, People in the sidebar lists the people the library's title
+pages show (each title's first 50 actors and its key crew), those in the most titles first; ⌘F searches them. A person's page, from People or from
 Cast & Crew, shows their titles in the library at once and adds, when TMDB is on, their life
 dates, biography and a Known For row of titles the library doesn't have, each with Wish or Me Too.
 

@@ -15,6 +15,11 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Server and Mac: AI subtitles as tasks. Right-click a movie, a season or a whole series and choose Subtitles with AI › Translate Subtitles or Write Subtitles from Speech; each title waits its turn in Settings › AI Subtitles with a progress bar, who does the work (the server or a Mac) and why a title was left out, such as subtitles in that language already. Rules give new movies and episodes their subtitles by themselves. Translating picks the title's full subtitles in the chosen language, English first.
+- Mac: Settings › Subtitles & Intros › Land Before the Intro Ends (½ to 3 seconds, 1 second by default), Skip Automatically After (a few seconds into the intro) and Soft Skip, which fades the sound out and in around the jump.
+- Server and Mac: Settings › Network on a Linux server changes the server's name, home network access, port and tarven.local, tried first and kept only once the app has reconnected, as on a Mac host; the package's new tarven-network-request.path opens the new port in ufw. The page lists every address the server is reached at, to copy.
+- Server and Mac: administrators add titles to automatic collections (film series and universes) and take them out; Tarven's own matching keeps that choice.
+
 - Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
 - All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
 - Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
@@ -84,6 +89,11 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Mac: Settings › Storage Locations is one page: the folders with Scan and a menu (Watch for Changes, Files Moved…, Remove…), Add Folder… with the server's folder browser, the scans, and Needs a Look only when there is something to decide. The separate Manage Media window is gone; Add Media opens this page. Library Health moved to Library Maintenance.
+- Mac: Settings › AI Subtitles is its own page with the tasks, Where AI Runs, the models and This Computer; Subtitles & Intros keeps subtitles and intros.
+- Mac: Wishes shows search results and wishes as posters, with a wide search, Movies & Series as a choice beside it, the note asked for when wishing, and each wish's state, its Me Too count and its actions on the card.
+- Server: People lists the people a title's page shows (its first 50 actors and its key crew) instead of everyone TMDB names.
+
 - Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
 - All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
 - All apps: Subtitles & Intros brings together subtitle languages and look, skipping intros and, for the owner, speech recognition, translation, where that work runs and intro detection. On the Mac and Linux, This Computer (once AI Helper) can help only between chosen hours and with at most a chosen number of processor cores.
@@ -110,6 +120,12 @@ versioned commit, so their skipped numbers are preserved.
 - Linux: Settings › Updates shows the release notes as text and the download's progress, and Restart Aurelia opens the new version; About links to a beta's release notes. The window opens with its last size and maximized again if it was.
 
 ### Fixed
+
+- Mac: Settings › Performance says when it is loading, when the server can't measure yet and when loading failed, with Try Again, instead of staying empty.
+- Mac: Storage Location Moved has Choose… with the server's folder browser for a server on another computer, starting at the old folder.
+- Mac: posters without a picture show the title again.
+- Server: names of folders copied from a Mac to a Samba or Windows share show "|", ":", "?" and other characters again instead of a box; the files are not changed.
+- Mac: the hint under This Computer pointed to a Settings page that doesn't exist; it names Settings › AI Subtitles › Where AI Runs.
 
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.

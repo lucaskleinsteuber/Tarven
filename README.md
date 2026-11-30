@@ -21,9 +21,11 @@ Mac, Linux, Apple TV, iPhone and iPad, and a player in any web browser.
 [Get started](#get-started) · [Away from home](docs/server/REMOTE_ACCESS.md) ·
 [Guides](docs/README.md) · [Screenshots](#screenshots)
 
-</div>
+<br>
 
-> **Tarven used to be Aurelia.** Same app, new name: see [what changes on your devices](docs/release/RENAMED.md).
+<img src="docs/assets/screenshots/mac-home.jpg" width="880" alt="Tarven for Mac: Home with a featured series and Continue Watching">
+
+</div>
 
 ## What Tarven is
 
@@ -55,8 +57,10 @@ home network; details and artwork from [TMDB](https://www.themoviedb.org) are op
 
 **Made for watching**
 - Plays the original files with every audio and subtitle track, subtitle files next to the
-  video, subtitles from OpenSubtitles (with your own free key), and subtitles the Mac writes
-  from a title's speech when none fit, or moves to fit the speech when they are off.
+  video and subtitles from OpenSubtitles (with your own free key).
+- AI subtitles that never leave your home: written from a title's speech or translated from
+  another language, for one movie or a whole series, with a task list and rules for new episodes.
+- Skips intros by itself or with a button, landing a moment before the episode starts.
 - Timeline previews, Up Next for series, a sleep timer, Dialogue Boost, Volume Leveling and the
   time a title ends.
 - Cinema Mode on the Mac: a made-up ad and trailers of films you haven't watched yet before the
@@ -88,7 +92,7 @@ your system **and processor**:
 
 | App | System | Download |
 | --- | --- | --- |
-| **Tarven for Mac** | macOS 26, **Apple silicon** (M1 and newer) | `Tarven-<version>-<build>-macOS-arm64.dmg` |
+| **Tarven for Mac** (test version) | macOS 26, **Apple silicon** (M1 and newer) | `Tarven-<version>-<build>-macOS-arm64.dmg` |
 | | macOS 26, **Intel** | `Tarven-<version>-<build>-macOS-x64.dmg` |
 | **Tarven for Linux** (desktop app) | Ubuntu, Debian, Mint · **x64** / **arm64** | `…-amd64.deb` / `…-arm64.deb` |
 | | Fedora, openSUSE · **x64** / **arm64** | `…-x86_64.rpm` / `…-aarch64.rpm` |
@@ -103,15 +107,10 @@ your system **and processor**:
 Not sure which processor you have? On a Mac: Apple menu › About This Mac (it says *Chip: Apple M…*
 or *Processor: Intel*). On Linux: run `uname -m` (`x86_64` means x64, `aarch64` means arm64).
 
-> [!NOTE]
-> Tarven is free and does not use Apple's paid developer program. The Mac download is
-> development-signed, runs only on Macs registered to the developer's account and is published
-> as a test version. **On any other Mac, use Tarven in your browser** (Safari, Chrome, Firefox):
-> it does everything the Mac app does, from setting up the server to editing your library. Or build
-> the Mac app yourself with a free Apple ID: [step by step](docs/apps/BUILD_MAC_APP.md), no programming
-> needed. The Apple TV, iPhone and iPad
-> apps are not in the App Store and are installed from source the same way.
-> [Distribution and updates](docs/release/FREE_DISTRIBUTION.md) explains why.
+**About the Mac download:** Tarven is free and doesn't use Apple's paid developer program, so
+the Mac download runs only on Macs registered for testing. On any other Mac, use Tarven in your
+browser, which does everything the Mac app does, or [build the Mac app yourself](docs/apps/BUILD_MAC_APP.md)
+with a free Apple ID. The Apple TV, iPhone and iPad apps are built from source the same way.
 
 ## Get started
 
@@ -160,11 +159,9 @@ with a one-line summary, so the assistant can open the right page for exact inst
 
 ## Screenshots
 
-<img src="docs/assets/screenshots/mac-home.jpg" alt="Tarven for Mac: Home with a featured series and Continue Watching">
-
 <img src="docs/assets/screenshots/mac-detail.jpg" alt="A series in Tarven for Mac with its seasons and episodes">
 
-The screenshots use an invented showcase library made by `scripts/tools/make-showcase.swift`.
+The screenshots show an invented showcase library made by `scripts/tools/make-showcase.swift`.
 
 ## How it fits together
 
@@ -179,16 +176,10 @@ flowchart LR
     server -. "optional details" .-> tmdb["TMDB / OpenSubtitles"]
 ```
 
-## Versions
+## What's new
 
-All apps reached **2.0.0** together. From here each app counts its own versions again, because
-a change in one app does not need a new version of the others; every
-[release page](../../releases) ends with links to the current version of every product (for Mac,
-the newest beta; for Apple TV and iPhone & iPad, the build-from-source guide).
-For the Server and Linux desktop app, stable releases are the default and test versions appear as
-**betas** (*Pre-release* on GitHub) only when *Beta updates* is turned on in Settings › Updates
-(or `sudo tarven update --beta on`). The Mac app ships as development-signed betas only, with
-*Beta updates* enabled by default. Changes are listed in the [changelog](CHANGELOG.md).
+Every app has its own versions and its own release on the [releases page](../../releases); the
+[changelog](CHANGELOG.md) lists what changed.
 
 ## Contributing and support
 
