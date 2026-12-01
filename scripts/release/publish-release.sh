@@ -115,7 +115,7 @@ if [ "$product" = Server ]; then
   downloads=$(cat <<EOF
 - **Linux x64:** \`Tarven-Server-$build_tag-linux-x64.tar.gz\`
 - **Linux arm64 (e.g. Raspberry Pi):** \`Tarven-Server-$build_tag-linux-arm64.tar.gz\`
-- **Updating an existing installation:** Run \`sudo tarven update\` or use **Settings › Updates › Server Updates** in Tarven.
+- **Updating an existing installation:** Run \`sudo tarven update\` or use **Settings › Server Updates** in Tarven.
 EOF
 )
 else

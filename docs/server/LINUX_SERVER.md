@@ -82,7 +82,7 @@ Updates) and in the apps: the server leaves the choice in its data folder, and t
 `tarven-update-request.path` writes it to `/etc/tarven/update-channel`.
 
 From version 1.8.7 Tarven on a Mac shows the installed and the newest version under
-Settings › Updates › Server Updates and installs an update with one click. The server looks for a new
+Settings › Server Updates (also in the browser) and installs an update with one click. The server looks for a new
 version once a day by itself (`tarven-update-check.timer`); installing always waits for the
 owner. A click leaves a request in `/var/lib/tarven`, where `tarven-update-request.path` notices
 it and runs `tarven update` as root, which reports back in `/var/lib/tarven/update-status`.
