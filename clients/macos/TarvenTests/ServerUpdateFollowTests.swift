@@ -80,22 +80,84 @@ struct ServerUpdateFollowTests {
 
   @Test func aCheckSaysWhatItFound() {
     let start = Date(timeIntervalSince1970: 1000)
+    let before = "2026-12-01T00:43:19+00:00"
+    let now = "2026-12-01T14:25:39+00:00"
     let check = ServerUpdateOperation(
-      kind: .check, before: Self.status(installed: "2.12.0 (161)"), startedAt: start)
+      kind: .check, before: Self.status(installed: "2.12.0 (161)", checkedAt: before),
+      startedAt: start)
     #expect(
       check.outcome(
         of: Self.status(installed: "2.12.0 (161)", state: "checking"),
         now: start.addingTimeInterval(5)) == nil)
     #expect(
-      check.outcome(of: Self.status(installed: "2.12.0 (161)"), now: start.addingTimeInterval(9))
+      check.outcome(
+        of: Self.status(installed: "2.12.0 (161)", checkedAt: now),
+        now: start.addingTimeInterval(9))
         == .upToDate("2.12.0 (161)"))
     #expect(
       check.outcome(
-        of: Self.status(installed: "2.12.0 (161)", newest: "2.13.0 (162)", available: true),
+        of: Self.status(
+          installed: "2.12.0 (161)", newest: "2.13.0 (162)", available: true, checkedAt: now),
         now: start.addingTimeInterval(9))
         == .available("2.13.0 (162)"))
     #expect(ServerUpdateResult.upToDate("2.12.0 (161)").text.hasPrefix("No new version found"))
     #expect(ServerUpdateResult.installed("2.12.0 (161)").text.contains("installed and running"))
+  }
+
+  /// The owner's server found 3.5.0 (186) while this Mac had already said "No new version
+  /// found": it read the previous check's answer before the server's updater took the request.
+  @Test func aCheckNeverAnswersWithThePreviousChecksResult() {
+    let start = Date(timeIntervalSince1970: 1000)
+    let earlier = "2026-12-01T00:43:19+00:00"
+    let check = ServerUpdateOperation(
+      kind: .check,
+      before: Self.status(installed: "3.4.0 (185)", newest: "3.4.0 (185)", checkedAt: earlier),
+      startedAt: start)
+    let previous = Self.status(installed: "3.4.0 (185)", newest: "3.4.0 (185)", checkedAt: earlier)
+    #expect(check.outcome(of: previous, now: start.addingTimeInterval(1.5)) == nil)
+    #expect(check.outcome(of: previous, now: start.addingTimeInterval(12)) == nil)
+    let found = Self.status(
+      installed: "3.4.0 (185)", newest: "3.5.0 (186)", available: true,
+      checkedAt: "2026-12-01T14:25:39+00:00")
+    #expect(
+      check.outcome(of: found, now: start.addingTimeInterval(13)) == .available("3.5.0 (186)"))
+    // An earlier failure that still stands is not this check's answer either.
+    let oldFailure = Self.status(
+      installed: "3.4.0 (185)", state: "failed", checkedAt: earlier, message: "Offline.")
+    #expect(check.outcome(of: oldFailure, now: start.addingTimeInterval(2)) == nil)
+    let newFailure = Self.status(installed: "3.4.0 (185)", state: "failed", message: "Offline.")
+    #expect(check.outcome(of: newFailure, now: start.addingTimeInterval(4)) == .failed("Offline."))
+    // A server whose updater never answers anew is believed after half a minute.
+    #expect(
+      check.outcome(of: previous, now: start.addingTimeInterval(31)) == .upToDate("3.4.0 (185)"))
+  }
+
+  @Test func onlyANewVersionLooksLikeNews() {
+    #expect(ServerUpdateResult.upToDate("3.5.0 (186)").tone == .quiet)
+    #expect(ServerUpdateResult.available("3.5.0 (186)").tone == .news)
+    #expect(ServerUpdateResult.installed("3.5.0 (186)").tone == .done)
+    #expect(ServerUpdateResult.unanswered.tone == .problem)
+    let newer = Self.status(installed: "3.4.0 (185)", newest: "3.5.0 (186)", available: true)
+    #expect(ServerUpdateResult.upToDate("3.4.0 (185)").contradicts(newer))
+    #expect(!ServerUpdateResult.available("3.5.0 (186)").contradicts(newer))
+    #expect(
+      ServerUpdateResult.available("3.5.0 (186)").contradicts(Self.status(installed: "3.5.0 (186)"))
+    )
+  }
+
+  @Test func thePageLooksAgainWhenTheLastAnswerIsOld() {
+    let now = Date(timeIntervalSince1970: 1_796_135_144)
+    let recent = ISO8601DateFormatter().string(from: now.addingTimeInterval(-600))
+    let old = ISO8601DateFormatter().string(from: now.addingTimeInterval(-7200))
+    #expect(
+      !ServerUpdateOperation.wantsFreshCheck(
+        Self.status(installed: "1", checkedAt: recent), now: now))
+    #expect(
+      ServerUpdateOperation.wantsFreshCheck(Self.status(installed: "1", checkedAt: old), now: now))
+    #expect(ServerUpdateOperation.wantsFreshCheck(Self.status(installed: "1"), now: now))
+    #expect(
+      !ServerUpdateOperation.wantsFreshCheck(
+        Self.status(installed: "1", state: "installing"), now: now))
   }
 
   @Test func progressFractionAndPhaseTextFollowServerStepsAndReconnection() throws {

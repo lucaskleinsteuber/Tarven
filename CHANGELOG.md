@@ -89,6 +89,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Mac: Settings › Server Updates no longer says "No new version found" before the server has finished looking; it waits for the server's new answer, looks again by itself when the last answer is older than an hour, and shows a new version in the accent color while "up to date" stays plain instead of green.
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
 - Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.

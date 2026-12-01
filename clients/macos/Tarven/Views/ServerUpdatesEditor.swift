@@ -22,7 +22,7 @@ struct ServerUpdatesEditor: View {
           "Server Updates",
           symbol: "arrow.down.circle",
           description:
-            "Tarven Server looks for a new version once a day. Installing waits for you."
+            "Tarven Server looks for a new version once a day and when you open this page. Installing waits for you."
         ) {
           VStack(alignment: .leading, spacing: 12) {
             LabeledContent("Installed", value: status.installed)
@@ -57,10 +57,18 @@ struct ServerUpdatesEditor: View {
               }
               .frame(maxWidth: 520, alignment: .leading)
               .accessibilityIdentifier("server-update-progress")
-            } else if let result {
+            } else if let result, !result.contradicts(status) {
               Label(result.text, systemImage: result.symbol)
-                .foregroundStyle(result.isProblem ? AnyShapeStyle(.orange) : AnyShapeStyle(.green))
+                .foregroundStyle(result.tone.style)
+                .fontWeight(result.tone == .quiet ? .regular : .semibold)
                 .accessibilityIdentifier("server-update-result")
+            } else if status.updateAvailable, status.state == "idle" {
+              // A new version is the one thing on this page that asks for something: in the
+              // accent color, never the green of "all is well".
+              Label(summary(status), systemImage: symbol(status))
+                .foregroundStyle(.tint)
+                .fontWeight(.semibold)
+                .accessibilityIdentifier("server-update-state")
             } else {
               Label(summary(status), systemImage: symbol(status))
                 .foregroundStyle(status.state == "failed" ? .orange : .secondary)
@@ -115,7 +123,11 @@ struct ServerUpdatesEditor: View {
     }
     .task(id: model.administrationGeneration) {
       // A check or an installation that is running keeps its own reading below.
-      if operation == nil { await load() }
+      guard operation == nil else { return }
+      await load()
+      // The server's daily look often misses its time while the computer sleeps, so an answer
+      // older than an hour is asked for again when the page opens.
+      if let status, ServerUpdateOperation.wantsFreshCheck(status) { start(.check) }
     }
     .task(id: operation?.id) { await follow() }
     // While an installation is followed here, the Dock icon shows its percent too.
@@ -187,7 +199,7 @@ struct ServerUpdatesEditor: View {
 
   /// Asks the server to check or install, then follows it until there is an answer.
   private func start(_ kind: ServerUpdateOperation.Kind) {
-    guard operation == nil, let current = status else { return }
+    guard operation == nil, !working, let current = status else { return }
     let scope = ServerAdministrationScope(model: model, generation: model.administrationGeneration)
     working = true
     message = nil
@@ -227,7 +239,8 @@ struct ServerUpdatesEditor: View {
           return
         }
       } catch {
-        current.reconnecting = true
+        // Only an installation restarts the server; a check simply asks again.
+        current.reconnecting = current.kind == .install
         // After the restart, management may need unlocking again; the server's public
         // information still tells which version now runs.
         if current.kind == .install, let info = try? await client.serverInfo(),
@@ -282,6 +295,14 @@ struct ServerUpdateOperation: Identifiable, Equatable {
   /// How long an answer may take: installing downloads and restarts the server.
   var limit: TimeInterval { kind == .install ? 600 : 120 }
 
+  /// Whether the page should look again when it opens: the server is idle and its last answer
+  /// is missing or older than an hour.
+  static func wantsFreshCheck(_ status: ServerUpdateStatus, now: Date = Date()) -> Bool {
+    guard status.available, status.state == "idle" else { return false }
+    guard let checked = status.checkedDate else { return true }
+    return now.timeIntervalSince(checked) > 3600
+  }
+
   init(kind: Kind, before: ServerUpdateStatus, startedAt: Date = Date()) {
     self.kind = kind
     installedBefore = before.installed
@@ -294,7 +315,7 @@ struct ServerUpdateOperation: Identifiable, Equatable {
 
   func progressText(status: ServerUpdateStatus, reconnecting: Bool) -> String {
     if reconnecting {
-      return "Waiting for server to restart…"
+      return kind == .check ? "Checking GitHub for updates…" : "Waiting for server to restart…"
     }
     if status.phase != nil || status.state == "checking" || status.state == "installing" {
       return status.phaseText(reconnecting: false)
@@ -318,16 +339,27 @@ struct ServerUpdateOperation: Identifiable, Equatable {
 
   /// The answer once the server has one, or nil while it still works on it.
   func outcome(of status: ServerUpdateStatus, now: Date = Date()) -> ServerUpdateResult? {
-    if status.state == "failed" { return .failed(status.message) }
     switch kind {
     case .install:
+      // An earlier failure may still stand in the status file for a moment, as with a check.
+      if status.state == "failed" {
+        let fresh = status.checkedAt != checkedBefore || now.timeIntervalSince(startedAt) > 20
+        return fresh ? .failed(status.message) : (timedOut(at: now) ? .notFinished : nil)
+      }
       if status.installed != installedBefore { return .installed(status.installed) }
       if status.state == "idle", now.timeIntervalSince(startedAt) > 20 {
         return .notInstalled(status.installed)
       }
       return timedOut(at: now) ? .notFinished : nil
     case .check:
-      guard status.state == "idle" else { return timedOut(at: now) ? .unanswered : nil }
+      // The server's root-run updater takes the request a moment after it is left; until it has
+      // written its own answer, the status file still holds the previous check. Only a newer
+      // answer counts, so an old "up to date" is never shown as this check's result.
+      let fresh = status.checkedAt != checkedBefore || now.timeIntervalSince(startedAt) > 30
+      if status.state == "failed" {
+        return fresh ? .failed(status.message) : (timedOut(at: now) ? .unanswered : nil)
+      }
+      guard status.state == "idle", fresh else { return timedOut(at: now) ? .unanswered : nil }
       if let newest = status.newest, status.updateAvailable { return .available(newest) }
       return .upToDate(status.installed)
     }
@@ -360,16 +392,50 @@ enum ServerUpdateResult: Equatable {
 
   var symbol: String {
     switch self {
-    case .installed, .upToDate: "checkmark.circle.fill"
+    case .installed: "checkmark.circle.fill"
+    case .upToDate: "checkmark.circle"
     case .available: "arrow.down.circle.fill"
     default: "exclamationmark.triangle.fill"
     }
   }
 
-  var isProblem: Bool {
+  enum Tone {
+    /// Nothing to do: the plain text color, so it is never mistaken for news.
+    case quiet
+    /// A new version waits for the owner.
+    case news
+    /// An installation that finished.
+    case done
+    case problem
+
+    var style: AnyShapeStyle {
+      switch self {
+      case .quiet: AnyShapeStyle(.secondary)
+      case .news: AnyShapeStyle(.tint)
+      case .done: AnyShapeStyle(.green)
+      case .problem: AnyShapeStyle(.orange)
+      }
+    }
+  }
+
+  var tone: Tone {
     switch self {
-    case .installed, .upToDate, .available: false
-    default: true
+    case .upToDate: .quiet
+    case .available: .news
+    case .installed: .done
+    default: .problem
+    }
+  }
+
+  var isProblem: Bool { tone == .problem }
+
+  /// An answer the server's status has moved past since, such as "up to date" while a newer
+  /// version is known now; the status then speaks instead.
+  func contradicts(_ status: ServerUpdateStatus) -> Bool {
+    switch self {
+    case .upToDate: status.updateAvailable
+    case .available: !status.updateAvailable
+    default: false
     }
   }
 }
