@@ -1,12 +1,10 @@
 # Build Tarven for Mac yourself
 
-The Tarven for Mac download on GitHub starts **only on Macs registered to the developer's Apple
-account**. Tarven is free and doesn't pay for Apple's developer program, so Apple doesn't let the
-download run on other Macs. On your Mac you have two choices:
+Most people simply download Tarven for Mac from GitHub and choose **Open Anyway** once
+([Installing](MAC_APP.md#installing)). Building it yourself is for those who want to make their own
+changes or sign it with their own Apple ID. Tarven in your browser (Safari, Chrome, Firefox) also
+does everything the Mac app does, with nothing to install; see [Getting started](../GETTING_STARTED.md).
 
-- **Use Tarven in your browser** (Safari, Chrome, Firefox). It does everything the Mac app does,
-  from setting up the server to editing your library. Nothing to build. See
-  [Getting started](../GETTING_STARTED.md).
 - **Build the Mac app yourself**, as described here. It takes about half an hour the first time,
   most of it waiting, and needs no programming knowledge. You type one command; this page explains
   everything around it.

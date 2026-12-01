@@ -15,6 +15,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Mac: the download runs on any Mac. It is signed without the 7-day provisioning profile (with the free Apple Development certificate and a secure timestamp), so it no longer stops after a week or runs only on the developer's Macs. macOS asks once: choose Open Anyway in System Settings › Privacy & Security; updates install without asking after that. A Mac opened outside Applications says once to move it there.
+
 - Server and Mac: AI subtitles as tasks. Right-click a movie, a season or a whole series and choose Subtitles with AI › Translate Subtitles or Write Subtitles from Speech; each title waits its turn in Settings › AI Subtitles with a progress bar, who does the work (the server or a Mac) and why a title was left out, such as subtitles in that language already. Rules give new movies and episodes their subtitles by themselves. Translating picks the title's full subtitles in the chosen language, English first. Pause All holds every task until Resume, the list survives a restart of the server, and translations can be Fast or Accurate (fewer subtitles at a time with the ones before them as context, so names and forms of address stay the same).
 - Mac: Settings › Subtitles & Intros › Land Before the Intro Ends (½ to 3 seconds, 1 second by default), Skip Automatically After (a few seconds into the intro) and Soft Skip, which fades the sound out and in around the jump.
 - Server and Mac: Settings › Network on a Linux server changes the server's name, home network access, port and tarven.local, tried first and kept only once the app has reconnected, as on a Mac host; the package's new tarven-network-request.path opens the new port in ufw. The page lists every address the server is reached at, to copy.
@@ -88,6 +90,8 @@ versioned commit, so their skipped numbers are preserved.
 - Apple TV: follows pause, continue, seek and skip from another device, not only play and stop.
 
 ### Changed
+
+- Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
 
 - Mac: Settings › Storage Locations is one page: the folders with Scan and a menu (Watch for Changes, Files Moved…, Remove…), Add Folder… with the server's folder browser, the scans, and Needs a Look only when there is something to decide. The separate Manage Media window is gone; Add Media opens this page. Library Health moved to Library Maintenance.
 - Mac: Settings › AI Subtitles is its own page with the tasks, Where AI Runs, the models and This Computer; Subtitles & Intros keeps subtitles and intros.

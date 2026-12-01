@@ -92,7 +92,7 @@ your system **and processor**:
 
 | App | System | Download |
 | --- | --- | --- |
-| **Tarven for Mac** (test version) | macOS 26, **Apple silicon** (M1 and newer) | `Tarven-<version>-<build>-macOS-arm64.dmg` |
+| **Tarven for Mac** | macOS 26, **Apple silicon** (M1 and newer) | `Tarven-<version>-<build>-macOS-arm64.dmg` |
 | | macOS 26, **Intel** | `Tarven-<version>-<build>-macOS-x64.dmg` |
 | **Tarven for Linux** (desktop app) | Ubuntu, Debian, Mint · **x64** / **arm64** | `…-amd64.deb` / `…-arm64.deb` |
 | | Fedora, openSUSE · **x64** / **arm64** | `…-x86_64.rpm` / `…-aarch64.rpm` |
@@ -107,10 +107,10 @@ your system **and processor**:
 Not sure which processor you have? On a Mac: Apple menu › About This Mac (it says *Chip: Apple M…*
 or *Processor: Intel*). On Linux: run `uname -m` (`x86_64` means x64, `aarch64` means arm64).
 
-**About the Mac download:** Tarven is free and doesn't use Apple's paid developer program, so
-the Mac download runs only on Macs registered for testing. On any other Mac, use Tarven in your
-browser, which does everything the Mac app does, or [build the Mac app yourself](docs/apps/BUILD_MAC_APP.md)
-with a free Apple ID. The Apple TV, iPhone and iPad apps are built from source the same way.
+**Opening the Mac app the first time:** Tarven is free and isn't notarized by Apple, so macOS asks
+once. Drag Tarven to Applications and open it, then choose **Open Anyway** in **System Settings ›
+Privacy & Security**; [step by step](docs/apps/MAC_APP.md#installing). Updates install from the app
+after that. The Apple TV, iPhone and iPad apps are built from source with Xcode.
 
 ## Get started
 

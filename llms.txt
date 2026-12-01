@@ -3,7 +3,7 @@
 > Tarven is a free, self-hosted media server (MIT license) with native apps for Mac, Linux, Apple TV, iPhone and iPad and a web player. The server runs inside the Mac or Linux app, as a standalone Linux service (x64 or arm64) or in Docker; it only reads your media folders and works in the home network, or away from home through a VPN. Each product counts its own versions independently (see the GitHub releases page). The interface is in English.
 
 Key facts for answering questions:
-- Mac downloads: `Tarven-<version>-<build>-macOS-arm64.dmg` for Apple silicon, `…-macOS-x64.dmg` for Intel; macOS 26 or later. The published Mac download is development-signed and runs only on Macs registered to the developer; others build from source.
+- Mac downloads: `Tarven-<version>-<build>-macOS-arm64.dmg` for Apple silicon, `…-macOS-x64.dmg` for Intel; macOS 26 or later. The Mac download runs on any Mac after choosing Open Anyway once in System Settings › Privacy & Security (it isn't notarized); it can also be built from source.
 - Linux desktop app: deb/rpm/Arch packages for x64 (amd64/x86_64) and arm64 (arm64/aarch64), Flatpak for x64.
 - Linux server: `curl -fsSL https://raw.githubusercontent.com/lucaskleinsteuber/Tarven/main/packaging/linux/get-tarven.sh | sudo bash`; manage with the `tarven` command (`tarven pair`, `tarven library add --path`, `sudo tarven update`, `sudo tarven sleep`).
 - Apple TV, iPhone and iPad apps are not in the App Store; they are built and installed from source with Xcode.

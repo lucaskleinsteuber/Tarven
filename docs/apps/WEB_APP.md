@@ -2,8 +2,7 @@
 
 Every Tarven Server (in the Mac app or on Linux) also serves Tarven for web browsers. It does
 everything the Mac app does, from setting up a new server to editing the library, on any
-computer, phone or tablet at home. The Mac app is development-signed and runs only on registered
-Macs, so on every other Mac the browser is the way to use Tarven.
+computer, phone or tablet at home, with nothing to install.
 
 ## Opening it
 

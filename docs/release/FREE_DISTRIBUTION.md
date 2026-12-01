@@ -1,40 +1,38 @@
-# Free Mac distribution: feasibility boundary
+# Free Mac distribution
 
-The intended download channel is GitHub, without requiring paid Apple membership
-or an App Store release. A per-app Gatekeeper exception is appropriate only for
-a trusted, intact non-notarized download; it cannot repair missing entitlements.
+Since 30.11.2026 the Mac download runs on any Mac without Apple's paid developer program
+(AGENTS.md, Hard rule 1). What made it run only on registered Macs, and stop after 7 days, was the
+free **provisioning profile**, not the app. Release builds therefore leave it out:
 
-The standard development bundle uses a team-scoped App Group for the private
-app/helper channel and declares restricted Keychain access groups. The existing
-connection code uses the ordinary Mac file-based Keychain, not the Data Protection
-Keychain or an explicitly selected access group. Container and credential
-continuity must be verified for any signing-mode change. Removing sandboxing,
-changing the signing team or writing tokens to plaintext is not a packaging fix.
+```sh
+TARVEN_MAC_ARCH=arm64 zsh scripts/build/build-macos-release.sh   # and x64
+```
 
-`zsh scripts/test/probe-free-macos-entitlements.sh` builds a tiny ad-hoc-signed
-diagnostic with an isolated synthetic group and credential. It never re-signs
-the installed app, accesses its groups, or changes its accounts. The result is
-bounded feasibility evidence, not a complete downloaded-app first-launch test.
-An OS denial or failed group/Keychain access means this entitlement shape cannot
-simply be assumed portable. Review the log; the script does not label a denial
-as an application launch pass.
+`TARVEN_DISTRIBUTION=free` is the default. It signs with the owner's free Apple Development
+certificate, Hardened Runtime and a **secure timestamp** from Apple, **without** a provisioning
+profile. The App Group (prefixed by the team), the ordinary Keychain, the sandbox and the server
+helper stay as they are; only the Keychain access-group declarations, which need a profile, are
+left out (see below). The build picks the Apple Development identity that expires last, warns when
+it expires within 60 days and stops within 7.
 
-Apple documents that team-prefixed Mac App Groups require the signing team to
-match, and restricted Keychain entitlements require profile authorization:
-[App Group containers](https://developer.apple.com/documentation/xcode/accessing-app-group-containers),
-[provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles),
-[Mac Keychain implementations](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
+Apple's timestamp server accepts Apple Development signatures (checked 30.11.2026), so a published
+version stays validly signed after the certificate expires. Renew the certificate before then
+(Xcode › Settings › Accounts › Manage Certificates; the current one runs until September 2027) and
+publish an update signed with the new one.
 
-A free packaging implementation may need a separately designed secure local
-app/helper rendezvous and a credential migration policy. That is an architectural
-security/data-continuity change, not a silent signing-flag substitution. Agree
-on that design before modifying these boundaries. Preserve sandboxing, private
-files, authenticated fixed host commands and protected credentials.
+The download is not notarized (that needs the paid program), so macOS asks once: the person opens
+Tarven, then chooses **Open Anyway** in System Settings › Privacy & Security
+([Installing](../apps/MAC_APP.md#installing), and every Mac release says so with
+`scripts/release/mac-first-launch-notice.md`). The updater copies new versions without the
+download's quarantine after checking them, so macOS doesn't ask again.
 
-Until that route passes helper/Keychain/background-hosting checks and first launch
-in a clean user or VM with Gatekeeper enabled, do not publish the local development
-bundle as a portable public beta. The optional notarized packaging script remains
-separate; it is not a prerequisite or the chosen release channel.
+`scripts/release/publish-release.sh` refuses a Mac build that contains a provisioning profile or
+lacks Tarven's team or the timestamp; `scripts/test/test-profileless-signing-policy.sh` checks the
+entitlements, the default mode and that refusal without signing anything.
+
+iPhone, iPad and Apple TV can't do the same: iOS and tvOS run no app without a provisioning
+profile, and the free one lasts 7 days. Only the paid program (one-year profiles, TestFlight)
+changes that.
 
 ## Profileless local-development feasibility
 
@@ -117,11 +115,12 @@ These tests require the normal app and host to be stopped; they never stop an
 existing installation themselves. Background-service permissions remain subject
 to macOS approval and must not be changed merely to make a test pass.
 
-## Keeping local builds running
+## Keeping builds running
 
-Free development profiles expire after 7 days, and an app with an expired profile no
-longer launches. Build and install it again before then; a paid Apple Developer Program
-membership gives one-year profiles.
+Mac builds without a profile keep running until the certificate's expiry, and their timestamped
+signature stays valid after it. Apple TV, iPhone and iPad builds use free development profiles,
+which expire after 7 days; an app with an expired profile no longer launches. Build and install it
+again before then; a paid Apple Developer Program membership gives one-year profiles.
 
 ## Updating the Mac app
 
@@ -146,8 +145,9 @@ open, the check answers in dialogs as before.
 To protect GitHub's anonymous rate limit (60 requests per hour per IP), checks send the HTTP
 `If-None-Match` header with the cached release `ETag`. When no newer release is published,
 GitHub answers with `304 Not Modified`, which consumes minimal quota and completes instantly.
-If GitHub limits requests, try again later. With *Beta updates* on, the app reads the list of
-recent releases instead of the latest one, so it also finds pre-releases.
+If GitHub limits requests, try again later. The app reads the list of recent releases, page by
+page, because GitHub's Latest is always the newest stable server; it takes the newest Mac release in
+it, and pre-releases only with *Beta updates* on.
 
 Every Mac release has one disk image per processor, `Tarven-<version>-<build>-macOS-arm64.dmg`
 (Apple silicon) and `…-macOS-x64.dmg` (Intel), each with only its own server runtime, VLCKit and

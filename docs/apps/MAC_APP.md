@@ -16,25 +16,25 @@ Each image carries only the server for its processor, so it is about half the si
 for both. The release also lists `…-macOS-universal.dmg`; that is the Apple silicon image under the
 name that version 1.34 of the app asks for when it updates itself, not a separate build.
 
-> [!IMPORTANT]
-> Tarven is free and does not use Apple's paid developer program. The published Mac download is
-> development-signed and starts only on Macs registered to the developer's account, so every Mac
-> release is a beta (pre-release) and the app looks for betas from the start. On any other Mac, use
-> Tarven in a browser or [build the app yourself](BUILD_MAC_APP.md).
-> [Distribution and updates](../release/FREE_DISTRIBUTION.md) explains the background.
-
 ## Installing
 
+Tarven is free and doesn't use Apple's paid developer program, so Apple hasn't checked it
+(notarized it) and macOS asks once before the first start:
+
 1. Open the disk image and drag **Tarven** onto **Applications**.
-2. Open Tarven from Applications.
-3. Choose **Set Up This Mac** to keep the library on this Mac, or **Connect to an Existing Server**
+2. Open Tarven from Applications. macOS says it can't check the app; choose **Done**.
+3. Open **System Settings › Privacy & Security**, scroll down to the message about Tarven, choose
+   **Open Anyway** and confirm with your password or Touch ID. Tarven opens; from now on it starts
+   normally, and updates install from the app without asking again.
+4. Choose **Set Up This Mac** to keep the library on this Mac, or **Connect to an Existing Server**
    to watch from a server elsewhere at home. [Getting started](../GETTING_STARTED.md) walks through
    both.
 
+[Distribution and updates](../release/FREE_DISTRIBUTION.md) explains how the download is signed.
+
 ## Building it yourself
 
-On a Mac that is not registered to the developer's account, build the app yourself with your own
-free Apple ID: [Build Tarven for Mac yourself](BUILD_MAC_APP.md) explains every step for people
+To build the app from source with your own free Apple ID instead: [Build Tarven for Mac yourself](BUILD_MAC_APP.md) explains every step for people
 who have never built an app. In short, with Xcode 26 and an Apple Development certificate:
 
 ```sh
@@ -44,7 +44,7 @@ zsh scripts/build/build-mac-app-yourself.sh
 ```
 
 The developer's own builds use `TARVEN_MAC_ARCH=arm64 zsh scripts/build/build-macos-release.sh` (or
-`x64`); [Building and verification](../develop/TRANSPORT_TESTING.md) lists every check.
+`x64`), signed for everyone (`TARVEN_DISTRIBUTION=free`, the default); [Building and verification](../develop/TRANSPORT_TESTING.md) lists every check.
 
 ## Who's watching?
 
@@ -260,9 +260,8 @@ it against the release's signed checksums and Apple's code signature, replaces o
 starts it again; the library, profiles and settings stay. If this Mac hosts your server, the server
 stops briefly while the update installs.
 
-Tarven for Mac is currently published only as beta versions (development-signed for Macs registered
-to the developer's Apple account), so **Beta updates** is enabled by default and should stay on to
-receive updates; there are no stable Mac versions yet.
+**Beta updates** (off by default) also offers test versions a few days before everyone else gets
+them. A Mac that used Tarven before 30.11.2026, when every Mac version was a beta, keeps it on.
 
 ## Removing Tarven
 

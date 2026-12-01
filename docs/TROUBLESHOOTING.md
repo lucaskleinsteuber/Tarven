@@ -112,9 +112,10 @@ Mac app brings its own.
 Apple ID are signed for seven days. Build and install them again, see
 [Apple TV](apps/APPLE_TV.md#keeping-it-running).
 
-**The Mac app does not open on another Mac.** The published Mac download only runs on Macs
-registered to the developer's account. Build it yourself with a free Apple ID, see
-[Tarven for Mac](apps/MAC_APP.md#building-it-yourself).
+**The Mac app doesn't open: "Apple could not verify Tarven".** Tarven isn't notarized by Apple, so
+macOS asks once. Open **System Settings › Privacy & Security**, choose **Open Anyway** next to
+Tarven and confirm, see [Tarven for Mac](apps/MAC_APP.md#installing). A Mac version from before
+30.11.2026 runs only on the developer's Macs; download the current one.
 
 ## Profiles
 
