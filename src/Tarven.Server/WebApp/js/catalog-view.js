@@ -114,10 +114,10 @@ export function createCatalogView({
         total = collection ? offset : page.total;
         const complete = items.length === 0 || (collection ? items.length < PAGE_SIZE : offset >= total);
         more.hidden = complete;
-        message.textContent = collection ? `${seen.size} collections${complete ? "" : " loaded"}`
+        message.textContent = collection ? `${seen.size} collection${seen.size === 1 ? "" : "s"}${complete ? "" : " loaded"}`
           : hidden ? `${seen.size} shown · ${hidden} hidden by this browser’s settings${complete ? "" : ` · ${offset} of ${total} checked`}`
-            : `${seen.size} of ${total} titles`;
-        if (!seen.size && complete) message.textContent = collection ? "No collections available."
+            : `${seen.size} of ${total} title${total === 1 ? "" : "s"}`;
+        if (!seen.size && complete) message.textContent = collection ? "No collections yet. New Collection starts one, and a title's menu adds it to one."
           : hidden ? `No title to show: ${hidden} hidden by this browser’s settings.` : emptyText(query);
         again = !collection && !complete && seen.size === before && autoPages < AUTO_PAGES;
         more.textContent = "Load More";

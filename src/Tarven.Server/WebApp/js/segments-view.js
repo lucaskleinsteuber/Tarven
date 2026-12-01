@@ -308,7 +308,7 @@ export function serverSegmentsSection({ api, section, row, toggle }) {
   const pictures = toggle(true, (on) => change({ enabled: settings?.enabled ?? true, usePictures: on }), "Look at Pictures Too");
   const details = h("div", { class: "settings-group" }, h("h3", { class: "settings-subheading" }, "Series"), series);
   const reanalyzeMovies = reanalyzeMoviesButton();
-  const element = section("Intros and Credits", "play",
+  const element = section("Intros and Credits", "next",
     "The server finds where episodes’ intros and credits are, in the background and only while nobody watches. Only the times are stored.",
     row("Find Intros and Credits", enabled, "Compares the sound of a season’s episodes."),
     row("Look at Pictures Too", pictures, "Also reads small grey pictures of the episodes, for credits with changing music and intros under narration. Slower, more accurate."),

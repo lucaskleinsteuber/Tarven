@@ -93,7 +93,7 @@ export function createSetupAssistant({ api, app, editors, deviceList }) {
           view.body,
           message,
           h("div", { class: "setup-actions" },
-            back ? h("button", { type: "button", class: "secondary-button", onclick: () => go(back) }, "Back") : h("span"),
+            back ? h("button", { type: "button", class: "secondary-button large", onclick: () => go(back) }, "Back") : h("span"),
             h("div", { class: "button-row" },
               next && view.skippable !== false ? h("button", { type: "button", class: "link-button", onclick: () => go(next, true) }, "Skip") : null,
               primary))));
@@ -220,7 +220,7 @@ const STEPS = {
     if (updates?.available) {
       const beta = h("input", { type: "checkbox", class: "switch", checked: updates.channel === "beta", "aria-label": "Beta Versions" });
       parts.push(h("h2", {}, "Updates"),
-        h("p", { class: "muted small" }, "The server looks for a new version once a day. Installing always waits for you: Settings › Updates."),
+        h("p", { class: "muted small" }, "The server looks for a new version once a day. Installing always waits for you: Settings › Server Updates."),
         h("label", { class: "setup-toggle" }, beta, h("span", {}, h("strong", {}, "Beta Versions"),
           h("span", { class: "muted small" }, "Also install test versions before they become stable. Newer, sometimes rough."))));
       if (updates.channel) saves.push(async () => {
@@ -276,7 +276,7 @@ const STEPS = {
     const choices = [
       ["server", "On This Server", `Tarven downloads the models that suit it. ${serverText}`.trim()],
       helperOffered ? ["helper", "On a Mac or Linux PC with Tarven", "Faster and more accurate. Open Tarven on that computer, connect it, and turn on Settings › AI Helper there; it picks up the work while it is on."] : null,
-      ["off", "Not Now", "Turn it on later in Settings › Server."],
+      ["off", "Not Now", "Turn it on later in Settings › AI Subtitles."],
     ].filter(Boolean);
     const draw = () => {
       clear(list);
@@ -310,7 +310,7 @@ const STEPS = {
   done({ data, deviceList }) {
     const summary = [
       ["People", data.profiles.map((profile) => profile.name ?? profile.username).join(", ") || "Only you"],
-      ["Media", data.libraries.length ? data.libraries.map((library) => library.name).join(", ") : "No folders yet: Settings › Library"],
+      ["Media", data.libraries.length ? data.libraries.map((library) => library.name).join(", ") : "No folders yet: Settings › Storage Locations"],
       data.power?.available ? ["Power", (POWER_MODES.find((mode) => mode.id === data.power.mode) ?? {}).label ?? "Keep Running"] : null,
       data.updates?.available ? ["Updates", data.updates.channel === "beta" ? "Stable and beta versions" : "Stable versions"] : null,
       data.languages ? ["Languages", [data.languages.audio ? languageName(data.languages.audio) : "Original sound",

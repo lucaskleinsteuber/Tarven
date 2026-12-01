@@ -96,7 +96,7 @@ export function createAdminTools({ api, app, editors }) {
       if (!active.length) list.append(h("p", { class: "muted" }, "Not signed in on any device."));
       for (const session of active) list.append(h("div", { class: "settings-card" },
         h("div", { class: "settings-card-main" }, h("div", { class: "settings-card-title" }, session.deviceName),
-          h("div", { class: "muted small" }, `Last used ${new Date(session.lastSeenAt).toLocaleString()}`)),
+          h("div", { class: "muted small" }, `Last used ${new Date(session.lastSeenAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`)),
         h("div", { class: "settings-card-actions" }, button("Sign Out", () => context.run(async () => {
           if (!(await confirmSheet({ symbol: "lock", title: `Sign Out “${session.deviceName}”?`, confirm: "Sign Out",
             message: deviceConfirmationMessage(session, "It needs a new code to use Tarven again.") }))) return;
@@ -383,7 +383,7 @@ export function createAdminTools({ api, app, editors }) {
   function verifyBackup(backup) {
     const context = editor("Check Backup", null);
     const result = h("p", { role: "status" }, "Checking…");
-    context.body.append(h("p", { class: "muted small" }, new Date(backup.createdAt).toLocaleString()), result);
+    context.body.append(h("p", { class: "muted small" }, new Date(backup.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })), result);
     context.ready();
     context.run(async () => {
       const verdict = await api.verifyBackup(backup.name);

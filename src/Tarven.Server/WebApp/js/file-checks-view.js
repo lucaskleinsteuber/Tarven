@@ -28,7 +28,7 @@ export function serverFileChecksSection({ api, section, row, toggle }) {
   const enabled = toggle(false, (on) => change({ enabled: on }), "Watch Files");
   const depth = choice("How Thoroughly", DEPTH_CHOICES, (value) => change({ enabled: settings?.enabled ?? false, depth: value }));
   const recheck = choice("Read Again", RECHECK_CHOICES, (value) => change({ enabled: settings?.enabled ?? false, recheckDays: Number(value) }));
-  const element = section("File Watch", "library",
+  const element = section("File Watch", "eye",
     "The server reads every file in the background, only while nobody watches, and tells you in Library Health when one is damaged, can't be read or changed by itself. Files are only read, never changed.",
     row("Watch Files", enabled, "Off until you turn it on. The first round reads the whole library once."),
     row("How Thoroughly", depth),
@@ -125,7 +125,7 @@ export async function renderDrives({ api, container, app, refresh = false }) {
   }
   if (!answer.drives?.length) container.append(h("p", { class: "muted" }, "There are no storage locations yet."));
   container.append(h("div", { class: "button-row", style: { marginTop: "12px" } },
-    h("span", { class: "muted small" }, answer.checkedAt ? `Asked ${new Date(answer.checkedAt).toLocaleString()}` : ""),
+    h("span", { class: "muted small" }, answer.checkedAt ? `Asked ${new Date(answer.checkedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""),
     button("Ask Again", async () => {
       try { await renderDrives({ api, container, app, refresh: true }); }
       catch (error) { app.toast(error.message); }

@@ -276,7 +276,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 function screenFrame(...children) {
-  return h("div", { class: "screen ambient" }, h("div", { class: "glow one" }), h("div", { class: "glow two" }), h("main", { class: "screen-content" }, children));
+  return h("div", { class: "screen ambient" }, h("main", { class: "screen-content" }, children));
 }
 
 /** The profile choice and the PIN on the Mac's and iPhone's colored wash (owner, 30.11.2026). */
@@ -423,7 +423,7 @@ function showServerSetup() {
     field("Owner Name", owner, "The owner manages the server. You choose a viewing PIN next."),
     field("Server Password", password, "At least 12 characters. It protects server changes like removing titles or restoring backups."),
     field("Repeat Server Password", repeat),
-    message, h("div", { class: "button-row" }, h("button", { type: "button", class: "secondary-button", onclick: () => setupMove.choose() }, "Back"), submit));
+    message, h("div", { class: "button-row" }, h("button", { type: "button", class: "secondary-button large", onclick: () => setupMove.choose() }, "Back"), submit));
   clear(root);
   root.append(screenFrame(form));
   code.focus();
@@ -764,7 +764,7 @@ function showFirstPin(profile) {
     field("Repeat Viewing PIN", repeat),
     message,
     h("div", { class: "button-row" },
-      h("button", { class: "secondary-button", type: "button", onclick: () => showProfiles() }, "Back"), submit));
+      h("button", { class: "secondary-button large", type: "button", onclick: () => showProfiles() }, "Back"), submit));
   clear(root);
   root.append(screenFrame(form));
   password.focus();
@@ -1550,14 +1550,14 @@ async function homeScreen() {
     const empty = logic.homeEmptyState(state.profile);
     return empty.kind === "owner"
       ? emptyState(
-        "search",
+        "film",
         empty.title,
         empty.text,
         h("div", { class: "button-row" },
           h("a", { class: "primary-button", href: "/settings/library", "data-route": true }, "Add Storage Location…"),
           h("a", { class: "secondary-button", href: "/welcome", "data-route": true }, "Setup Assistant")),
       )
-      : emptyState("search", empty.title, empty.text);
+      : emptyState("film", empty.title, empty.text);
   }
   return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() ? monthlyWrappedLaunch({ compact: true }) : null, sections));
 }
@@ -1621,7 +1621,7 @@ function titleHref(item) {
 
 function badges(item) {
   return h("div", { class: "badges" },
-    item.isFavorite ? h("span", { class: "badge" }, icon("heartFill", { size: 14, label: "Favorite" })) : null,
+    item.isFavorite ? h("span", { class: "badge" }, icon("starFill", { size: 14, label: "Favorite" })) : null,
     item.watchState === "completed" ? h("span", { class: "badge" }, icon("check", { size: 14, label: "Watched" })) : null,
     item.availability !== "available" ? h("span", { class: "badge warning" }, "Offline") : null);
 }
@@ -1975,7 +1975,8 @@ async function watchlistScreen() {
   const items = response?.items ?? [];
   state.watchlistIds = new Set(response?.mediaIds ?? items.map((item) => item.id));
   if (!items.length) {
-    return emptyState("bookmark", "Your Watchlist Is Empty", "Save movies and TV shows you want to watch later from their detail page or context menu.");
+    return h("div", { class: "library page-enter" }, h("div", { class: "page-header" }, h("h1", {}, "Watchlist")),
+      emptyState("bookmark", "Your Watchlist Is Empty", "Save movies and TV shows you want to watch later from their detail page or context menu."));
   }
   const shown = visibleTitles(items, loadGeneral(), { keepWatched: true });
   return h("div", { class: "library page-enter" },
@@ -2285,11 +2286,14 @@ async function statisticsScreen() {
     stats = await api.statistics();
   } catch (error) {
     if (handleError(error)) return null;
-    return emptyState("warning", "Couldn’t Load Statistics", error.message, h("button", { class: "secondary-button", onclick: () => renderRoute() }, "Try Again"));
+    // Under the page's title, like every other page.
+    container.append(emptyState("warning", "Couldn’t Load Statistics", error.message, h("button", { class: "secondary-button", onclick: () => renderRoute() }, "Try Again")));
+    return container;
   }
   if (!(stats.totalHoursWatched > 0)) {
-    return emptyState("star", "No Viewing Activity Yet",
-      "Watch a movie or an episode, and your watch time, streaks and favorites appear here.");
+    container.append(emptyState("chart", "No Viewing Activity Yet",
+      "Watch a movie or an episode, and your watch time, streaks and favorites appear here."));
+    return container;
   }
 
   const statCard = (title, value, detail) => h("div", { class: "stat-card" },

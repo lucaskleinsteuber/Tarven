@@ -64,7 +64,7 @@ export function securityDeviceLine(platform, ipAddress) {
 }
 
 /** Identifying details for a device confirmation dialog when several devices share a name. */
-export function deviceConfirmationDetails(device, formatDate = (value) => (value ? new Date(value).toLocaleString() : "")) {
+export function deviceConfirmationDetails(device, formatDate = (value) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "")) {
   if (!device) return "";
   const seen = device.lastSeenAt ? formatDate(device.lastSeenAt) : "";
   const created = !seen && device.createdAt ? formatDate(device.createdAt) : "";

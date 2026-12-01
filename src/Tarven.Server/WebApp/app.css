@@ -84,7 +84,8 @@ img { display: block; }
   min-height: 32px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--small-radius);
+  /* One shape for every kind of button, as on the Mac, so a pair never mixes a pill and a box. */
+  border-radius: 999px;
   font-weight: 600;
   white-space: nowrap;
   transition: background 0.12s, opacity 0.12s, transform 0.12s;
@@ -128,6 +129,8 @@ img { display: block; }
 .icon-button.active { color: var(--accent); }
 
 .link-button { border: 0; background: none; color: var(--muted); padding: 10px; }
+/* A link inside running text lines up with the text around it. */
+p > .link-button:only-child { padding: 0; }
 .link-button:hover { color: var(--text); text-decoration: underline; }
 
 .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -647,7 +650,7 @@ img.artwork-missing { opacity: 0; }
 
 .page-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; padding: 26px var(--gutter) 16px; }
 .page-header h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; letter-spacing: -0.01em; }
-@media (max-width: 760px) { .page-header { padding-left: calc(var(--gutter) + 44px); } }
+@media (max-width: 760px) { .page-header { padding-left: calc(var(--gutter) + 44px); } .wishes-head { padding-left: 44px; } }
 .page-header .select { align-self: center; }
 .poster-grid {
   display: grid;
@@ -697,13 +700,17 @@ img.artwork-missing { opacity: 0; }
 }
 .detail-hero { background: var(--canvas); }
 .detail-hero .hero-art { object-position: center 20%; }
-.detail-shade-side { position: absolute; inset: 0 auto 0 var(--sidebar-shown); width: 100%; background: linear-gradient(90deg, var(--canvas) 0, rgba(0, 0, 0, 0.46) 8%, rgba(0, 0, 0, 0.24) 38%, rgba(0, 0, 0, 0.04) 72%, transparent); max-width: 860px; }
+.detail-shade-side { position: absolute; inset: 0 auto 0 var(--sidebar-shown); width: 100%; background: linear-gradient(90deg, var(--canvas) 0, rgba(32, 35, 38, 0.72) 8%, rgba(32, 35, 38, 0.4) 38%, rgba(32, 35, 38, 0.08) 72%, transparent); max-width: 860px; }
 .detail-shade-bottom { position: absolute; inset: 0 0 0 var(--sidebar-shown); background: linear-gradient(180deg, transparent 42%, rgba(32, 35, 38, 0.24) 64%, rgba(32, 35, 38, 0.72) 86%, var(--canvas)); }
 .detail-top { position: absolute; top: max(18px, env(safe-area-inset-top)); left: calc(var(--gutter) + var(--sidebar-shown)); right: var(--gutter); display: flex; justify-content: space-between; z-index: 2; }
 /* A part that follows progress from another device; it adds no box of its own. */
 .live-slot { display: contents; }
 .detail-hero-content { position: relative; display: flex; flex-direction: column; gap: 10px; max-width: calc(680px + var(--sidebar-shown)); padding: 0 var(--gutter) 30px calc(var(--gutter) + var(--sidebar-shown)); }
-@media (max-width: 760px) { .detail-top { left: calc(var(--gutter) + 44px); } }
+@media (max-width: 760px) {
+  .detail-top { left: calc(var(--gutter) + 44px); }
+  /* On a phone the title and description cover half the picture, so the shade starts higher. */
+  .detail-shade-bottom { background: linear-gradient(180deg, transparent 20%, rgba(32, 35, 38, 0.5) 42%, rgba(32, 35, 38, 0.84) 66%, var(--canvas)); }
+}
 .detail-hero-content .eyebrow { letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.74); }
 .hero-genres { font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
 .detail-hero-content .hero-overview { -webkit-line-clamp: 3; line-clamp: 3; max-width: 620px; color: rgba(255, 255, 255, 0.78); line-height: 1.45; }
@@ -873,7 +880,7 @@ body[data-subtitle-edge="none"] video::cue { text-shadow: none; }
 /* As in the Mac app: Settings is its own layer over the whole window, with a 220 list at the left
    (search field on top, Done to close, Esc) and the chosen page beside it (audit D12). */
 .settings-layer { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: var(--canvas); }
-.settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; align-items: stretch; }
+.settings { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100%; align-items: stretch; }
 .settings-sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 10px 14px max(10px, env(safe-area-inset-left)); background: var(--canvas-top); border-right: 1px solid var(--hairline); overflow-y: auto; }
 .settings-sidebar-head { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .settings-title { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px; }
@@ -896,7 +903,8 @@ body[data-subtitle-edge="none"] video::cue { text-shadow: none; }
 .number-field:focus { outline: none; border-color: var(--accent); }
 .settings-content.swap-in { animation: fade-in 0.15s ease-out; }
 @media (max-width: 760px) {
-  .settings { grid-template-columns: minmax(0, 1fr); }
+  /* The tabs keep their height; a short page leaves the space below it, not under the tabs. */
+  .settings { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .settings-sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--hairline); }
   .settings-tabs { flex-direction: row; overflow-x: auto; scrollbar-width: thin; margin: 0 -10px; padding: 0 10px 4px; }
   .settings-tab { flex: none; }
@@ -911,8 +919,9 @@ body[data-subtitle-edge="none"] video::cue { text-shadow: none; }
 .settings-symbol { display: grid; place-items: center; width: 22px; height: 22px; color: var(--muted); flex: none; margin-top: 1px; }
 .settings-rows { display: flex; flex-direction: column; gap: 10px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px; }
-.settings-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.settings-control { display: flex; align-items: center; gap: 8px; flex: none; }
+/* A long value (a folder path) wraps beside its label instead of pushing the label into one word per line. */
+.settings-label { display: flex; flex-direction: column; gap: 2px; min-width: min(180px, 45%); }
+.settings-control { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: min-content; }
 .settings-value { color: var(--muted); text-align: right; overflow-wrap: anywhere; }
 .settings-value.narrow { min-width: 86px; text-align: center; }
 .settings-divider { height: 1px; background: var(--hairline); margin: 4px 0; }
@@ -929,6 +938,9 @@ body[data-subtitle-edge="none"] video::cue { text-shadow: none; }
 .tag { padding: 2px 8px; border-radius: var(--tiny-radius); background: rgba(255, 255, 255, 0.12); font-size: 11px; font-weight: 600; color: var(--muted); }
 .inline-control { display: inline-flex; align-items: center; gap: 8px; }
 .inline-control.small { font-size: 13px; color: var(--muted); }
+/* Numbers with a unit: same width, and the units in one column, so the fields line up. */
+.inline-control .text-field.number-field { flex: 0 0 auto; min-width: 0; width: 88px; height: 32px; }
+.inline-control > .number-field + .muted { min-width: 56px; }
 .text-field.time-field { flex: 0 0 auto; min-width: 0; width: 112px; height: 38px; padding: 0 10px; }
 .settings-rows > .power-explanation { margin: -4px 0 6px; max-width: 62ch; }
 .wake-check { display: grid; gap: 12px; max-width: 70ch; }
@@ -956,6 +968,16 @@ textarea.text-field { height: auto; padding: 8px 10px; }
 @media (max-width: 640px) {
   .settings-row, .settings-card { flex-direction: column; align-items: flex-start; }
   .settings-row.sortable { flex-direction: row; align-items: center; }
+  /* A switch stays beside its label, as on the iPhone. */
+  .settings-row:has(> .settings-control > .switch:only-child) { flex-direction: row; align-items: center; }
+  /* A short value ("Running", "3.4.0") stays beside its label too. */
+  .settings-row:has(> .settings-control > .settings-value:only-child) { flex-direction: row; align-items: center; }
+  /* A card's buttons start under its text instead of stacking at the right edge. */
+  /* The card is a column here, so its parts take their own height, not their row widths. */
+  .settings-card-main, .settings-card-actions { flex: none; width: 100%; }
+  .settings-card-actions { justify-content: flex-start; }
+  .settings-control .inline-control { flex-wrap: wrap; }
+  .inline-control > .settings-value { overflow-wrap: normal; }
   .settings-value { text-align: left; }
 }
 
@@ -1396,7 +1418,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .file-field { color: var(--muted); }
 .editor-field-title { font-size: 13px; font-weight: 600; }
 .editor-field .text-field, .editor-field .select { flex: none; width: 100%; min-width: 0; box-sizing: border-box; }
-.settings-editor input[type="checkbox"] { width: 20px; height: 20px; min-width: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.settings-editor input[type="checkbox"]:not(.switch) { width: 20px; height: 20px; min-width: 0; padding: 0; flex: none; accent-color: var(--accent); }
 .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .editor-description { min-height: 150px; padding: 12px 16px; resize: vertical; }
 .editor-lines { min-height: 90px; padding: 12px 16px; resize: vertical; }
@@ -1476,7 +1498,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .metadata-artwork-backdrop { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
 .metadata-source { overflow-wrap: anywhere; user-select: text; font-size: 13px; }
 /* Settings › Activity: Statistics or History, like the Mac's segmented picker. */
-.segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); }
+.segmented { display: inline-flex; align-self: flex-start; width: fit-content; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); }
 .segmented-option { border: 0; padding: 5px 14px; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .segmented-option[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: var(--text); }
 .segmented-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1490,6 +1512,8 @@ h1[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
 .reorder-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .reordering, .reordering .reorder-handle { cursor: grabbing; }
 .settings-row.sortable { justify-content: flex-start; }
+/* A row under sortable ones starts where their labels start: the handle (28px) and the gap. */
+.settings-row.indented { padding-left: 44px; }
 .settings-row.sortable .settings-label { flex: 1; min-width: 0; }
 .settings-row.reordering { opacity: 0.6; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1760,6 +1784,8 @@ h1[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
 .setup-card .brand-mark { width: 56px; height: 56px; }
 .setup-card h1 { font-size: 26px; }
 .setup-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+/* The note under a field reads like the other notes, not like its bold label. */
+.setup-field > .muted { font-weight: 400; }
 .setup-field .text-field { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--hairline); background: rgba(0, 0, 0, 0.22); font-size: 16px; font-weight: 500; }
 .setup-field .text-field:focus { border-color: var(--accent); outline: none; }
 .setup-card .pairing-steps li { font-family: inherit; }
@@ -1986,7 +2012,8 @@ h1[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
   justify-content: space-between;
   gap: 16px;
 }
-.wishes-head h1 { margin: 0 0 4px; font-size: 28px; }
+/* The same title size as every other page. */
+.wishes-head h1 { margin: 0 0 4px; font-size: clamp(26px, 4vw, 34px); letter-spacing: -0.01em; }
 .wishes-tabs { margin-bottom: 4px; }
 
 .wish-banner, .wish-alert {

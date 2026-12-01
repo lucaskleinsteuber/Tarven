@@ -135,7 +135,7 @@ export function ownerMoveView(status, now = Date.now()) {
   if (state === "transferring") return { state, summary: "The new server is receiving the data…", actions: ["cancel"] };
   if (state === "moved") {
     const name = status.movedTo?.name ? `“${status.movedTo.name}”` : "a new server";
-    const when = status.movedAt ? ` on ${new Date(status.movedAt).toLocaleString()}` : "";
+    const when = status.movedAt ? ` on ${new Date(status.movedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : "";
     return { state, summary: `This server moved to ${name}${when}. Devices switch there on their own.`, actions: ["undo"] };
   }
   return { state: "none", summary: "Move this server, with its library, profiles and sign-ins, to another computer. Media files stay where they are.", actions: ["start"] };
@@ -203,7 +203,7 @@ export function moveProblem(error) {
     case "locations_overlap": return "Two storage locations can’t use the same folder. Choose another folder, or Later.";
     case "server_already_setup": return "This server already has an owner, so it can’t receive a move.";
     case "passphrase_invalid": return "Use a passphrase with at least 12 characters.";
-    case "network_access_required": return "A move over the network needs this server’s network access. Turn it on in Settings › Server, or use a moving file.";
+    case "network_access_required": return "A move over the network needs this server’s network access. Turn it on in Settings › Network & Remote Access in a Tarven app, or use a moving file.";
     case "relocate_no_matches": return "None of the sample files are in that folder. Confirm it explicitly to use it anyway.";
     case "library_scan_active": return "This storage location is being scanned. Try again when the scan finished.";
     case "http_404": return "This server’s version can’t move yet. Update Tarven first.";

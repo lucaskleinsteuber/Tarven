@@ -10,7 +10,7 @@ import {
   securityEventText, securityEventsQuery, unansweredDevices
 } from "./security.js";
 
-const when = (value) => (value ? new Date(value).toLocaleString() : "");
+const when = (value) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
 
 /** Asks the owner before blocking: the device is signed out at once and can't come back. */
 function confirmBlock(device) {
@@ -136,7 +136,7 @@ export function securitySection({ api, app, kit, refresh }) {
       if (!app.handleError(error)) app.toast(error.message);
     }
   };
-  const element = section("Security", "lock",
+  const element = section("Security", "shield",
     "Who signed in when and from which device, failed attempts and changes. Face ID and Touch ID are set up in the iPhone, iPad and Mac apps.",
     settingsRows,
     h("h3", { class: "settings-subheading" }, "Signed-In Devices"), devices,

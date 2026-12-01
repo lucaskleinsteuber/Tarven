@@ -135,6 +135,10 @@ versioned commit, so their skipped numbers are preserved.
 ### Fixed
 
 - Server and browser: Watch History no longer shows a white line across the page when scrolling; each title's progress bar sits under its date. A page's heading no longer gets a focus ring after opening it.
+- Server and browser: sign-in, setup, profile and PIN screens sit in the middle of the window again instead of low. Every button has one shape, every settings page and card its own symbol (no more play or arrow symbols that look like a folded section), and the Settings list fits "Network & Remote Access" on one line.
+- Server and browser: a long value such as the backup folder wraps beside its label instead of leaving the label one word per line; number fields line up; Where AI Runs uses the same menus as other pages; Review Before Importing is a switch again, not a dot. Server Updates on a server from the Mac app or Docker says how it is updated instead of being empty.
+- Server and browser: on a phone, switches and short values stay beside their labels, a card's buttons start under its text, Settings › Home has no gap under the tabs, Family Wishes no longer runs into the sidebar button, and a title's description stays readable over bright pictures.
+- Server and browser: Watchlist and Statistics keep their title when empty, Family Wishes has the same title size as other pages, favorites show a star on posters as on the Mac, a title without artwork has no dark stripe at the left, and hints name the current settings pages (Storage Locations, Library Maintenance, AI Subtitles, Server Updates).
 - Mac: Settings › Performance says when it is loading, when the server can't measure yet and when loading failed, with Try Again, instead of staying empty.
 - Mac: Storage Location Moved has Choose… with the server's folder browser for a server on another computer, starting at the old folder.
 - Mac: posters without a picture show the title again.

@@ -271,7 +271,7 @@ export function createMetadataExtras({ api, app, kit }) {
       saved,
       h("div", { class: "editor-path-row" }, field("Find on OpenSubtitles", language), button("Search", search)),
       found,
-      h("p", { class: "muted small" }, speech ? "Needs an OpenSubtitles key in Settings › Metadata." : "Needs an OpenSubtitles key in Settings › Metadata. Subtitles from speech are made by Tarven for Mac."),
+      h("p", { class: "muted small" }, speech ? "Needs an OpenSubtitles key in Settings › Library Maintenance." : "Needs an OpenSubtitles key in Settings › Library Maintenance. Subtitles from speech are made by Tarven for Mac."),
       speech, translation);
   }
 
@@ -430,7 +430,7 @@ export function createMetadataExtras({ api, app, kit }) {
           button("Keep It", () => { clear(area); area.append(ask); }),
           button("Remove from Library", () => context.run(async () => {
             await api.removeTitle(item.id);
-            app.toast(`“${item.title}” was removed. Settings › Library › Left Out can bring it back.`);
+            app.toast(`“${item.title}” was removed. Settings › Storage Locations › Left Out can bring it back.`);
             context.dialog.close();
             app.navigate({ name: "home" });
           }, { cancellable: false }), "danger-button")));

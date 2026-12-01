@@ -219,7 +219,7 @@ export function createWishesView({ api, profile, navigate, toast, handleError, o
 
     if (!listState.wishes.length) {
       root.append(h("div", { class: "empty-state" },
-        icon("star", { size: 32 }),
+        h("div", { class: "status-icon" }, icon("gift", { size: 30 })),
         h("h2", {}, currentFilter === "open" ? "No Open Wishes" : "Nothing Here Yet"),
         h("p", { class: "muted" }, currentFilter === "open"
           ? "Anyone in the family can ask for a movie or TV series."

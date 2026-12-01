@@ -194,7 +194,7 @@ export function serverAiPlaceSection({ api, section }) {
     } catch (error) { message.textContent = error.message; }
   };
   const placeSelect = (label, value, onChange) => {
-    const select = h("select", { class: "text-field", "aria-label": label },
+    const select = h("select", { class: "select", "aria-label": label },
       h("option", { value: "server", selected: value === "server" }, "This Server"),
       h("option", { value: "helper", selected: value === "helper" }, "A Mac or Linux PC"));
     select.addEventListener("change", () => onChange(select.value));
@@ -209,7 +209,7 @@ export function serverAiPlaceSection({ api, section }) {
     if (!helpers.length) {
       body.append(h("p", { class: "muted small" }, "No Mac or Linux PC has offered to help yet. In Tarven on that computer, open Settings › AI Helper and turn it on."));
     } else {
-      const device = h("select", { class: "text-field", "aria-label": "Which computer" },
+      const device = h("select", { class: "select", "aria-label": "Which computer" },
         h("option", { value: "", selected: !settings.helperDeviceId }, "Any That Is On"),
         helpers.map((helper) => h("option", { value: helper.deviceId, selected: helper.deviceId === settings.helperDeviceId }, helper.name)));
       device.addEventListener("change", () => save(settings, { helperDeviceId: device.value || null }));

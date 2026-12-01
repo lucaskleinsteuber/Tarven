@@ -112,7 +112,7 @@ export function createSetupMove(app) {
         h("label", { class: "inline-control" }, network, "Over the network"),
         h("label", { class: "inline-control" }, file, "From a moving file")),
       networkPart, filePart, message,
-      h("div", { class: "button-row" }, h("button", { type: "button", class: "secondary-button", onclick: () => choose() }, "Back"), submit));
+      h("div", { class: "button-row" }, h("button", { type: "button", class: "secondary-button large", onclick: () => choose() }, "Back"), submit));
     token = app.show(form);
     code.focus();
   }
