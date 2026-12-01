@@ -322,21 +322,22 @@ public sealed class CollectionEditorSheet : UserControl
         void Fill()
         {
             list.Children.Clear();
+            var memberRows = new List<Control>();
             for (var index = 0; index < model.SelectedMembers.Count; index++)
             {
                 var currentIndex = index;
                 var member = model.SelectedMembers[currentIndex];
-                var up = new Button { Content = "▲", Classes = { "link" }, IsEnabled = currentIndex > 0 };
-                var down = new Button { Content = "▼", Classes = { "link" }, IsEnabled = currentIndex < model.SelectedMembers.Count - 1 };
                 var remove = new Button { Content = "✕", Classes = { "link" } };
-                AutomationProperties.SetName(up, "Move Up, " + member.Title);
-                AutomationProperties.SetName(down, "Move Down, " + member.Title);
-                up.Click += (_, _) => { model.MoveMember(currentIndex, -1); ConfigureSortBox(); Fill(); };
-                down.Click += (_, _) => { model.MoveMember(currentIndex, 1); ConfigureSortBox(); Fill(); };
+                AutomationProperties.SetName(remove, "Remove " + member.Title);
                 remove.Click += (_, _) => { model.RemoveMemberAt(currentIndex); Fill(); };
-                var row = new DockPanel();
-                row.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new TextBlock { Text = member.TypeLabel, Classes = { "subdued" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center }, up, down, remove } }.Also(p => DockPanel.SetDock(p, Dock.Right)));
-                row.Children.Add(new TextBlock { Text = $"{currentIndex + 1}. {member.Title}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                // Sorted by dragging the two-line handle (owner, 30.11.2026: no arrow buttons).
+                DockPanel? row = null;
+                var handle = Tarven.Linux.Settings.SettingsRows.ReorderHandle(member.Title, () => row!, memberRows, currentIndex, list,
+                    target => { model.MoveMember(currentIndex, target - currentIndex); ConfigureSortBox(); Fill(); });
+                row = new DockPanel();
+                row.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new TextBlock { Text = member.TypeLabel, Classes = { "subdued" }, FontSize = 11, VerticalAlignment = VerticalAlignment.Center }, remove } }.Also(p => DockPanel.SetDock(p, Dock.Right)));
+                row.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { handle, new TextBlock { Text = $"{currentIndex + 1}. {member.Title}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis } } });
+                memberRows.Add(row);
                 list.Children.Add(row);
             }
             if (model.SelectedMembers.Count > 0) list.Children.Add(new Separator { Margin = new Thickness(0, 6) });

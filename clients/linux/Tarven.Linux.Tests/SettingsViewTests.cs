@@ -64,7 +64,10 @@ public sealed class SettingsViewTests
         // The owner sees every page, each in its own place (30.11.2026).
         Assert.Equal(Enum.GetValues<SettingsCategory>(), settings.VisibleCategories);
         Snapshot(settings, "settings-general");
-        Assert.Equal([SettingsCategory.SubtitlesAndIntros], SettingsView.Matching("subtitle"));
+        Assert.Equal([SettingsCategory.SubtitlesAndIntros, SettingsCategory.AiSubtitles], SettingsView.Matching("subtitle"));
+        // AI Subtitles is its own page after Library Maintenance, as on the Mac.
+        Assert.Equal([SettingsCategory.AiSubtitles], SettingsView.Matching("translation"));
+        Assert.Equal(SettingsCategory.Maintenance + 1, SettingsCategory.AiSubtitles);
         Assert.Contains(SettingsCategory.Server, SettingsView.Matching("fingerprint"));
         Assert.Equal(Enum.GetValues<SettingsCategory>().Length, SettingsView.Matching(" ").Count);
         Assert.All(Enum.GetValues<SettingsCategory>(), category => Assert.False(string.IsNullOrEmpty(SettingsView.CategorySummary(category))));

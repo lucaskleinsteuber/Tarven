@@ -27,6 +27,7 @@ public enum ServerPart
     Server,
     Power,
     Subtitles,
+    AiSubtitles,
     Maintenance,
     Backups,
     Move,
@@ -125,10 +126,14 @@ public sealed class ServerPage : StackPanel
                 if (await VideoConversionAsync() is { } conversion) Children.Add(conversion);
                 break;
             case ServerPart.Subtitles:
+                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.MediaSegments)) Children.Add(await ServerSegmentsSection.BuildAsync(scope));
+                break;
+            case ServerPart.AiSubtitles:
+                // Settings › AI Subtitles, as on the Mac: the work first, then where it runs and the models.
+                if (Client.Library.Supports(ServerFeatures.AiTasks)) Children.Add(await AiTasksSection.BuildAsync(scope));
                 if (scope.IsOwner && Client.Library.Supports(ServerFeatures.AiHelper)) Children.Add(await AiPlacesSection.BuildAsync(scope));
                 if (scope.IsOwner && Client.Library.Supports(ServerFeatures.ServerSpeech)) Children.Add(await ServerSpeechSection.BuildAsync(scope));
                 if (scope.IsOwner && Client.Library.Supports(ServerFeatures.SubtitleTranslation)) Children.Add(await ServerTranslationSection.BuildAsync(scope));
-                if (scope.IsOwner && Client.Library.Supports(ServerFeatures.MediaSegments)) Children.Add(await ServerSegmentsSection.BuildAsync(scope));
                 break;
             case ServerPart.Maintenance:
                 Children.Add(await MaintenanceAsync());

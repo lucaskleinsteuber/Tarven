@@ -16,6 +16,7 @@ versioned commit, so their skipped numbers are preserved.
 ### Added
 
 - Server and browser: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and, for the owner, the rules for new titles), Where AI Runs, Speech Recognition and Translation. Settings › Activity shows Statistics or History, as on the Mac.
+- Linux: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new titles), Where AI Runs, Speech Recognition, Translation and This Computer.
 - Server and browser: the owner sees a new server version at the foot of the sidebar; a click opens Settings › Server Updates, which also carries a dot.
 - Mac: the download runs on any Mac. It is signed without the 7-day provisioning profile (with the free Apple Development certificate and a secure timestamp), so it no longer stops after a week or runs only on the developer's Macs. macOS asks once: choose Open Anyway in System Settings › Privacy & Security; updates install without asking after that. A Mac opened outside Applications says once to move it there.
 
@@ -94,6 +95,7 @@ versioned commit, so their skipped numbers are preserved.
 ### Changed
 
 - Server and browser: lists are sorted by dragging a handle (two lines) instead of pressing up and down arrows: Home's rows, the sidebar and a collection's titles. The focused handle still moves a row with the arrow keys.
+- Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
 - Mac: Home's rows and a collection's titles are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; VoiceOver keeps Move Up and Move Down. Settings › AI Subtitles shows Use Your Own Model File and Use Your Own Service right away instead of folding them away.
 - Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
 

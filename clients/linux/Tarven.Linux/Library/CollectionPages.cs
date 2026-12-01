@@ -496,9 +496,12 @@ public sealed class CollectionDetailPage : LibraryPageBase
         {
             var list = new StackPanel { Spacing = 10, Margin = Inset() };
             var canReorder = canEdit && !isSmart;
+            var memberRows = new List<Control>();
             for (var index = 0; index < detail.Members.Count; index++)
             {
-                list.Children.Add(MemberRow(detail, detail.Members[index], index, detail.Members.Count, playlist, canReorder));
+                var row = MemberRow(detail, detail.Members[index], index, playlist, canReorder, memberRows, list);
+                memberRows.Add(row);
+                list.Children.Add(row);
             }
             var sortLabel = detail.SortMode switch
             {
@@ -525,10 +528,12 @@ public sealed class CollectionDetailPage : LibraryPageBase
         CollectionDetail currentDetail,
         CollectionMember member,
         int index,
-        int totalMembers,
         IReadOnlyList<CatalogItemSummary> playlist,
-        bool canReorder)
+        bool canReorder,
+        IReadOnlyList<Control> memberRows,
+        Visual list)
     {
+        Border? card = null;
         var store = Context.Store;
         var episodes = member.Episodes ?? [];
         var hasEpisodes = episodes.Count > 0;
@@ -578,11 +583,7 @@ public sealed class CollectionDetailPage : LibraryPageBase
 
         if (canReorder)
         {
-            var up = new Button { Content = "▲", Classes = { "chip" }, IsEnabled = !updating && index > 0 };
-            var down = new Button { Content = "▼", Classes = { "chip" }, IsEnabled = !updating && index < totalMembers - 1 };
             var remove = new Button { Content = "Remove", Classes = { "chip" }, IsEnabled = !updating };
-            up.Click += async (_, _) => await ReorderAsync(currentDetail, index, index - 1);
-            down.Click += async (_, _) => await ReorderAsync(currentDetail, index, index + 1);
             remove.Click += async (_, _) =>
             {
                 updating = true;
@@ -591,16 +592,20 @@ public sealed class CollectionDetailPage : LibraryPageBase
                 updating = false;
                 await LoadAsync();
             };
-            controls.Children.Add(up);
-            controls.Children.Add(down);
             controls.Children.Add(remove);
         }
+        // Sorted by dragging the two-line handle (owner, 30.11.2026: no arrow buttons).
+        Control? handle = canReorder && !updating
+            ? Tarven.Linux.Settings.SettingsRows.ReorderHandle(title, () => card!, memberRows, index, list,
+                target => _ = ReorderAsync(currentDetail, index, target)).Also(h => { h.Margin = new Thickness(0, 0, 8, 0); DockPanel.SetDock(h, Dock.Left); })
+            : null;
 
         var header = new DockPanel
         {
             LastChildFill = true,
             Children =
             {
+                handle ?? new Control { Width = 0 }.Also(n => DockPanel.SetDock(n, Dock.Left)),
                 new TextBlock { Text = $"{index + 1}.", Width = 28, VerticalAlignment = VerticalAlignment.Center, Classes = { "subdued" } }.Also(n => DockPanel.SetDock(n, Dock.Left)),
                 new Border
                 {
@@ -657,7 +662,7 @@ public sealed class CollectionDetailPage : LibraryPageBase
             cardBody.Children.Add(epStack);
         }
 
-        return new Border
+        return card = new Border
         {
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(12),

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -9,6 +10,87 @@ namespace Tarven.Linux.Settings;
 /// <summary>The building blocks of the settings pages: grouped sections with labeled rows, as on the Mac.</summary>
 internal static class SettingsRows
 {
+    private static readonly Geometry GripLines = Geometry.Parse("M0,0 H16 V2 H0 Z M0,6 H16 V8 H0 Z");
+
+    /// <summary>
+    /// The handle a row in a sorted list is dragged by: two lines, as in every Tarven app (owner,
+    /// 30.11.2026: "these instead of the arrows"). Dragging moves the row along and calls
+    /// <paramref name="moveTo"/> with its new place once released; with the keyboard, Alt+Up and
+    /// Alt+Down move it one place. <paramref name="row"/> is asked for when the drag starts.
+    /// </summary>
+    public static Border ReorderHandle(string title, Func<Control> row, IReadOnlyList<Control> rows, int position, Visual relativeTo, Action<int> moveTo)
+    {
+        var handle = new Border
+        {
+            Width = 24,
+            Height = 24,
+            Background = Brushes.Transparent,
+            Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+            Focusable = true,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new Avalonia.Controls.Shapes.Path
+            {
+                Data = GripLines,
+                Fill = Application.Current?.FindResource("TarvenSubduedTextBrush") as IBrush ?? new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            },
+        };
+        ToolTip.SetTip(handle, "Drag to move");
+        AutomationProperties.SetName(handle, "Move " + title + " (drag, or Alt+Up and Alt+Down)");
+        handle.KeyDown += (_, e) =>
+        {
+            if (e.KeyModifiers != KeyModifiers.Alt || e.Key is not (Key.Up or Key.Down)) return;
+            e.Handled = true;
+            var next = position + (e.Key == Key.Up ? -1 : 1);
+            if (next >= 0 && next < rows.Count) moveTo(next);
+        };
+        Point? start = null;
+        var target = position;
+        void Reset()
+        {
+            start = null;
+            var line = row();
+            line.RenderTransform = null;
+            line.Opacity = 1;
+            line.ZIndex = 0;
+        }
+        handle.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
+            start = e.GetPosition(relativeTo);
+            target = position;
+            e.Pointer.Capture(handle);
+            var line = row();
+            line.ZIndex = 1;
+            line.Opacity = 0.8;
+            e.Handled = true;
+        };
+        handle.PointerMoved += (_, e) =>
+        {
+            if (start is not { } from) return;
+            var offset = e.GetPosition(relativeTo).Y - from.Y;
+            row().RenderTransform = new TranslateTransform(0, offset);
+            target = DropIndex(rows, position, offset);
+        };
+        handle.PointerReleased += (_, e) =>
+        {
+            if (start is null) return;
+            e.Pointer.Capture(null);
+            Reset();
+            if (target != position) moveTo(target);
+        };
+        handle.PointerCaptureLost += (_, _) => Reset();
+        return handle;
+    }
+
+    /// <summary>Where a row dragged by <paramref name="offset"/> points from <paramref name="from"/> lands.</summary>
+    internal static int DropIndex(IReadOnlyList<Control> rows, int from, double offset)
+    {
+        var step = rows.Count > 1 ? Math.Max(1, rows[0].Bounds.Height + rows[0].Margin.Top + rows[0].Margin.Bottom) : 1;
+        return Math.Clamp(from + (int)Math.Round(offset / step), 0, rows.Count - 1);
+    }
+
     public static TextBlock PageTitle(string text) => new() { Text = text, FontSize = 26, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 6) };
 
     /// <summary>A group of rows in one card, its title with a symbol at the top inside it, as the Mac's settings sections.</summary>
@@ -63,7 +145,7 @@ internal static class SettingsRows
         "Sound and Controls" => "IconVolume",
         "Languages" or "Subtitle Downloads" or "Speech Recognition" or "Translation" => "IconSubtitles",
         "Motion and Appearance" or "What's New in This Version" or "Getting Started" or "Tarven Tour" => "IconSparkle",
-        "Where AI Runs" or "AI Helper" or "This Computer" => "IconSparkle",
+        "Where AI Runs" or "AI Helper" or "This Computer" or "Tasks" => "IconSparkle",
         "Skipping Intros & Credits" => "IconForward",
         "Movie & TV Information" or "Trailer Reviews" => "IconSparkle",
         "Library" or "Storage Locations" or "Library Maintenance" or "Library Health & Maintenance" or "Catalog Visibility" => "IconLibrary",

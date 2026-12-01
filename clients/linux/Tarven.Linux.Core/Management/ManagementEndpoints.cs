@@ -47,6 +47,19 @@ public sealed partial class ManagementClient
 
     public Task<AiPlaceSettings> SaveAiPlacesAsync(UpdateAiPlaceRequest request) => SendAsync<AiPlaceSettings>(HttpMethod.Put, "/api/v1/server/ai", request);
 
+    // AI subtitles as tasks ("ai-tasks-v1"): the queue, Pause All and the owner's rules for new titles.
+    public Task<AiTasksResponse> AiTasksAsync() => GetAsync<AiTasksResponse>("/api/v1/server/ai/tasks");
+
+    public Task<AiTasksResponse> SetAiTasksPausedAsync(bool paused) =>
+        SendAsync<AiTasksResponse>(HttpMethod.Post, $"/api/v1/server/ai/tasks/{(paused ? "pause" : "resume")}", null);
+
+    public Task CancelAiTaskAsync(Guid mediaId, AiTaskKind kind) =>
+        SendAsync<JsonNode>(HttpMethod.Delete, $"/api/v1/server/ai/tasks/{mediaId}?kind={(kind == AiTaskKind.Speech ? "speech" : "translate")}", null);
+
+    public Task<AiTaskRules> AiTaskRulesAsync() => GetAsync<AiTaskRules>("/api/v1/server/ai/rules");
+
+    public Task<AiTaskRules> SaveAiTaskRulesAsync(AiTaskRules rules) => SendAsync<AiTaskRules>(HttpMethod.Put, "/api/v1/server/ai/rules", rules);
+
     // Speech recognition on the server ("server-speech-v1").
     public Task<MediaSpeechResponse> MediaSpeechAsync(Guid mediaId) => GetAsync<MediaSpeechResponse>($"/api/v1/media/{mediaId}/speech");
 

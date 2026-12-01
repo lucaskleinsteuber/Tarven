@@ -95,6 +95,7 @@ public sealed class LinuxAuditFixTests
     [InlineData("Home")]
     [InlineData("Translation")]
     [InlineData("Where AI Runs")]
+    [InlineData("Tasks")]
     [InlineData("This Computer")]
     [InlineData("Skipping Intros & Credits")]
     public void EverySettingsSectionHasASymbol(string title) => Assert.NotNull(SettingsRows.SectionIcon(title));

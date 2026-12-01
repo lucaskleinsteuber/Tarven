@@ -45,6 +45,7 @@ public enum SettingsCategory
     Server,
     Library,
     Maintenance,
+    AiSubtitles,
     Backups,
     Move,
     Network,
@@ -71,7 +72,7 @@ public sealed class SettingsView : UserControl
         [SettingsCategory.Sidebar] = ["sidebar", "order", "pages", "hide", "show", "reset"],
         [SettingsCategory.Activity] = ["history", "statistics", "watch time", "streak", "year"],
         [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "skip", "back", "forward", "time left", "full screen", "controls", "hours", "cinema", "streaming"],
-        [SettingsCategory.SubtitlesAndIntros] = ["audio", "subtitle", "language", "track", "color", "edge", "position", "intro", "credits", "speech", "translation", "ai", "helper", "model", "this computer"],
+        [SettingsCategory.SubtitlesAndIntros] = ["audio", "subtitle", "language", "track", "color", "edge", "position", "intro", "credits"],
         [SettingsCategory.Downloads] = ["download", "offline", "quality", "remove watched"],
         [SettingsCategory.Profile] = ["profile", "pin", "lock", "switch", "name", "picture", "photo"],
         [SettingsCategory.Updates] = ["update", "version", "release", "beta"],
@@ -79,6 +80,7 @@ public sealed class SettingsView : UserControl
         [SettingsCategory.Server] = ["server", "health", "restart", "limits", "conversion", "address", "fingerprint", "connection", "disconnect"],
         [SettingsCategory.Library] = ["storage", "location", "folder", "scan", "import", "health", "duplicate", "offline", "reset", "monitor"],
         [SettingsCategory.Maintenance] = ["tmdb", "metadata", "artwork", "match", "review", "enrich", "token", "maintenance", "scrub", "preview", "file watch"],
+        [SettingsCategory.AiSubtitles] = ["ai", "speech", "translation", "translate", "tasks", "rules", "pause", "helper", "model", "this computer", "whisper", "llama"],
         [SettingsCategory.Backups] = ["backup", "restore", "encrypted"],
         [SettingsCategory.Move] = ["move", "moving", "new computer"],
         [SettingsCategory.Network] = ["network", "port", "certificate", "remote", "tailscale"],
@@ -98,7 +100,7 @@ public sealed class SettingsView : UserControl
         SettingsCategory.Sidebar => "Which places the sidebar shows and in which order.",
         SettingsCategory.Activity => "Your watch history and statistics.",
         SettingsCategory.Playback => "How titles start, continue, sound and finish on this computer.",
-        SettingsCategory.SubtitlesAndIntros => "Subtitle languages and look, skipping intros, and writing, translating and finding intros on the server, in the background while nobody watches.",
+        SettingsCategory.SubtitlesAndIntros => "Subtitle languages and look, skipping intros and credits, and how the server finds them.",
         SettingsCategory.Downloads => "Titles downloaded to this computer to watch without the server.",
         SettingsCategory.Profile => "Your name, picture and PIN, and switching profiles.",
         SettingsCategory.Updates => "Updates of Tarven for Linux.",
@@ -106,6 +108,7 @@ public sealed class SettingsView : UserControl
         SettingsCategory.Server => "The server's state, name and limits, restarting it, and this computer's connection.",
         SettingsCategory.Library => "The folders Tarven reads your movies and shows from.",
         SettingsCategory.Maintenance => "Scans, movie and TV info, matches, previews and the file watch.",
+        SettingsCategory.AiSubtitles => "Subtitles written from speech and translated, for one title, a season or a whole series, and where that work runs.",
         SettingsCategory.Backups => "Automatic and encrypted backups of the server's data, and restoring them.",
         SettingsCategory.Move => "Takes this server with everything in it to another computer.",
         SettingsCategory.Network => "Where the server can be reached at home and from outside.",
@@ -138,7 +141,7 @@ public sealed class SettingsView : UserControl
         set
         {
             aiHelper = value;
-            if (Category == SettingsCategory.SubtitlesAndIntros) ShowSelected();
+            if (Category == SettingsCategory.AiSubtitles) ShowSelected();
         }
     }
 
@@ -243,6 +246,7 @@ public sealed class SettingsView : UserControl
         SettingsCategory.SubtitlesAndIntros => "Subtitles & Intros",
         SettingsCategory.Library => "Storage Locations",
         SettingsCategory.Maintenance => "Library Maintenance",
+        SettingsCategory.AiSubtitles => "AI Subtitles",
         SettingsCategory.Move => "Move to a New Server",
         SettingsCategory.Network => "Network & Remote Access",
         SettingsCategory.ProfilesAndDevices => "Profiles and Devices",
@@ -263,6 +267,7 @@ public sealed class SettingsView : UserControl
         SettingsCategory.Profile => "IconPerson",
         SettingsCategory.Library => "IconFolder",
         SettingsCategory.Maintenance => "IconLibrary",
+        SettingsCategory.AiSubtitles => "IconSparkle",
         SettingsCategory.Backups => "IconHistory",
         SettingsCategory.Move => "IconArrowRight",
         SettingsCategory.Network => "IconNetwork",
@@ -347,6 +352,9 @@ public sealed class SettingsView : UserControl
             case SettingsCategory.SubtitlesAndIntros:
                 Playback(page, PlaybackPart.Subtitles);
                 if (Owner) page.Children.Add(new ServerPage(Admin(), part: ServerPart.Subtitles));
+                break;
+            case SettingsCategory.AiSubtitles:
+                page.Children.Add(new ServerPage(Admin(), part: ServerPart.AiSubtitles));
                 // The server may use this PC for its AI subtitles ("ai-helper-v1").
                 if (AiHelper is { } helper && session.Capabilities.Contains(ServerFeatures.AiHelper)) page.Children.Add(AiHelperSection.Build(helper));
                 break;
@@ -412,7 +420,7 @@ public sealed class SettingsView : UserControl
         return category switch
         {
             SettingsCategory.Library => manages && (owns || user!.AccessMode != ProfileAccessMode.SelectedTitles),
-            SettingsCategory.Maintenance or SettingsCategory.ProfilesAndDevices => manages,
+            SettingsCategory.Maintenance or SettingsCategory.AiSubtitles or SettingsCategory.ProfilesAndDevices => manages,
             SettingsCategory.Server or SettingsCategory.Power or SettingsCategory.Backups or SettingsCategory.Move or SettingsCategory.Network
                 or SettingsCategory.Security or SettingsCategory.ServerUpdates or SettingsCategory.Performance or SettingsCategory.Diagnostics => owns,
             _ => true,
@@ -521,6 +529,7 @@ public sealed class SettingsView : UserControl
         var layout = prefs.HomeRows();
         var order = layout.Order.ToList();
         var rows = new List<Control>();
+        var homeRows = new List<Control>();
         void SaveHome(IReadOnlyList<HomeShelf> newOrder, IReadOnlySet<HomeShelf> hidden)
         {
             prefs.SaveHomeRows(new HomeRowsLayout(newOrder, hidden));
@@ -532,12 +541,10 @@ public sealed class SettingsView : UserControl
             var homeRow = order[index];
             var position = index;
             var title = HomeRowsLayout.Title(homeRow);
-            var up = new Button { Content = "↑", IsEnabled = position > 0, Classes = { "cardAction" } };
-            AutomationProperties.SetName(up, $"Move {title} Up");
-            up.Click += (_, _) => SaveHome(MoveRow(order, position, position - 1), layout.Hidden);
-            var down = new Button { Content = "↓", IsEnabled = position < order.Count - 1, Classes = { "cardAction" } };
-            AutomationProperties.SetName(down, $"Move {title} Down");
-            down.Click += (_, _) => SaveHome(MoveRow(order, position, position + 1), layout.Hidden);
+            // Sorted by dragging the handle, as everywhere (owner, 30.11.2026: no arrow buttons).
+            DockPanel? line = null;
+            var handle = ReorderHandle(title, () => line!, homeRows, position, page,
+                target => SaveHome(MoveRow(order, position, target), layout.Hidden));
             var show = new ToggleSwitch { IsChecked = !layout.Hidden.Contains(homeRow), OnContent = "", OffContent = "" };
             AutomationProperties.SetName(show, "Show " + title + " on Home");
             show.IsCheckedChanged += (_, _) =>
@@ -547,15 +554,17 @@ public sealed class SettingsView : UserControl
                 else hidden.Add(homeRow);
                 SaveHome(order, hidden);
             };
-            rows.Add(new DockPanel
+            line = new DockPanel
             {
                 Margin = new Thickness(16, 6),
                 Children =
                 {
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { up, down, show } }.Also(p => DockPanel.SetDock(p, Dock.Right)),
-                    new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center },
+                    show.Also(p => DockPanel.SetDock(p, Dock.Right)),
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { handle, new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center } } },
                 },
-            });
+            };
+            homeRows.Add(line);
+            rows.Add(line);
         }
         rows.Add(Choice("Remove from Continue Watching After", "A title nobody played for this long leaves the row. Its progress stays, and it comes back when you play it.",
             [.. HomeRowsLayout.ContinueWatchingMonthChoices.Select(months => (months, months switch { 0 => "Never", 1 => "1 Month", _ => $"{months} Months" }))],
@@ -594,22 +603,9 @@ public sealed class SettingsView : UserControl
             var position = index;
             var visible = !layout.Hidden.Contains(destination);
             // Drag the handle to move a page; with the keyboard, Alt+Up and Alt+Down move it.
-            var handle = new Border
-            {
-                Width = 24,
-                Background = Brushes.Transparent,
-                Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
-                Focusable = true,
-                Child = new TextBlock { Text = "≡", FontSize = 20, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Classes = { "subdued" } },
-            };
-            ToolTip.SetTip(handle, "Drag to move");
-            AutomationProperties.SetName(handle, "Move " + destination.Title() + " (drag, or Alt+Up and Alt+Down)");
-            handle.KeyDown += (_, e) =>
-            {
-                if (e.KeyModifiers != KeyModifiers.Alt || e.Key is not (Key.Up or Key.Down)) return;
-                e.Handled = true;
-                SaveSidebar(MoveTo(order, position, position + (e.Key == Key.Up ? -1 : 1)), layout.Hidden);
-            };
+            DockPanel? row = null;
+            var handle = ReorderHandle(destination.Title(), () => row!, pageRows, position, page,
+                target => SaveSidebar(MoveTo(order, position, target), layout.Hidden));
             var show = new ToggleSwitch { IsChecked = visible, OnContent = "", OffContent = "" };
             AutomationProperties.SetName(show, "Show " + destination.Title());
             show.IsCheckedChanged += (_, _) =>
@@ -625,7 +621,7 @@ public sealed class SettingsView : UserControl
                 }
                 SaveSidebar(order, hidden);
             };
-            var row = new DockPanel
+            row = new DockPanel
             {
                 Margin = new Thickness(16, 6),
                 Children =
@@ -646,42 +642,6 @@ public sealed class SettingsView : UserControl
             };
             pageRows.Add(row);
             rows.Add(row);
-            Point? start = null;
-            var target = position;
-            handle.PointerPressed += (_, e) =>
-            {
-                if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
-                start = e.GetPosition(page);
-                target = position;
-                e.Pointer.Capture(handle);
-                row.ZIndex = 1;
-                row.Opacity = 0.8;
-                e.Handled = true;
-            };
-            handle.PointerMoved += (_, e) =>
-            {
-                if (start is not { } from) return;
-                var offset = e.GetPosition(page).Y - from.Y;
-                row.RenderTransform = new TranslateTransform(0, offset);
-                target = DropIndex(pageRows, position, offset);
-            };
-            handle.PointerReleased += (_, e) =>
-            {
-                if (start is null) return;
-                start = null;
-                e.Pointer.Capture(null);
-                row.RenderTransform = null;
-                row.Opacity = 1;
-                row.ZIndex = 0;
-                if (target != position) SaveSidebar(MoveTo(order, position, target), layout.Hidden);
-            };
-            handle.PointerCaptureLost += (_, _) =>
-            {
-                start = null;
-                row.RenderTransform = null;
-                row.Opacity = 1;
-                row.ZIndex = 0;
-            };
         }
         page.Children.Add(Section(null, [.. rows]));
         page.Children.Add(Action("Reset Sidebar to Defaults", () =>
@@ -705,12 +665,6 @@ public sealed class SettingsView : UserControl
     }
 
     /// <summary>Where a row dragged by <paramref name="offset"/> lands: past each neighbor whose middle it crossed.</summary>
-    internal static int DropIndex(IReadOnlyList<Control> rows, int from, double offset)
-    {
-        var step = rows.Count > 1 ? Math.Max(1, rows[0].Bounds.Height + rows[0].Margin.Top + rows[0].Margin.Bottom) : 1;
-        return Math.Clamp(from + (int)Math.Round(offset / step), 0, rows.Count - 1);
-    }
-
     private void SaveSidebar(IReadOnlyList<LibraryDestination> order, IReadOnlySet<LibraryDestination> hidden)
     {
         Prefs.SaveSidebar(new SidebarLayout(order, hidden));
