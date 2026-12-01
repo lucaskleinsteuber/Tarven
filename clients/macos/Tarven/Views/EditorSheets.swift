@@ -502,33 +502,17 @@ struct CollectionEditorSheet: View {
           List {
             ForEach(Array(members.enumerated()), id: \.element.id) { index, member in
               HStack(spacing: 8) {
-                Image(systemName: "line.3.horizontal")
-                  .foregroundStyle(.tertiary)
-                  .font(.caption)
+                // The List moves a row dragged anywhere; the handle shows where to grab it.
+                Image(systemName: "equal")
+                  .foregroundStyle(.secondary)
+                  .font(.system(size: 13, weight: .semibold))
+                  .help("Drag to Move")
                 Text(member.title)
                   .lineLimit(1)
                 Spacer()
                 Text(member.typeLabel)
                   .font(.caption)
                   .foregroundStyle(.secondary)
-                Button {
-                  moveMember(index, by: -1)
-                } label: {
-                  Image(systemName: "arrow.up")
-                }
-                .buttonStyle(.borderless)
-                .disabled(index == 0)
-                .help("Move Up")
-                .accessibilityLabel("Move Up")
-                Button {
-                  moveMember(index, by: 1)
-                } label: {
-                  Image(systemName: "arrow.down")
-                }
-                .buttonStyle(.borderless)
-                .disabled(index == members.count - 1)
-                .help("Move Down")
-                .accessibilityLabel("Move Down")
                 Button {
                   members.remove(at: index)
                 } label: {
@@ -539,6 +523,9 @@ struct CollectionEditorSheet: View {
                 .help("Remove from Collection")
                 .accessibilityLabel("Remove from Collection")
               }
+              .accessibilityElement(children: .contain)
+              .accessibilityAction(named: "Move Up") { moveMember(index, by: -1) }
+              .accessibilityAction(named: "Move Down") { moveMember(index, by: 1) }
             }
             .onMove { from, to in
               members.move(fromOffsets: from, toOffset: to)

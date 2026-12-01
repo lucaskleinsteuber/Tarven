@@ -7,22 +7,23 @@ struct OwnModelFileForm: View {
   @State private var address = ""
 
   var body: some View {
-    DisclosureGroup("Use Your Own Model File") {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("\(hint) Tarven checks only that it is a model file; it replaces the model above.")
-          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        HStack {
-          TextField("https://huggingface.co/…", text: $address)
-            .textFieldStyle(.roundedBorder)
-            .accessibilityLabel("Model File Address")
-          Button("Download Model File") {
-            Task { await download(address.trimmingCharacters(in: .whitespacesAndNewlines)) }
-          }
-          .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    // Always shown as a titled group (owner, 30.11.2026: nothing hides behind a disclosure).
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Use Your Own Model File").font(.headline)
+      Text("\(hint) Tarven checks only that it is a model file; it replaces the model above.")
+        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      HStack {
+        TextField("https://huggingface.co/…", text: $address)
+          .textFieldStyle(.roundedBorder)
+          .accessibilityLabel("Model File Address")
+        Button("Download Model File") {
+          Task { await download(address.trimmingCharacters(in: .whitespacesAndNewlines)) }
         }
+        .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
-      .padding(.top, 6)
     }
+    .padding(.top, 6)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
@@ -39,34 +40,34 @@ struct AIServiceForm: View {
   @State private var loaded = false
 
   var body: some View {
-    DisclosureGroup("Use Your Own Service") {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(hint).font(.caption).foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-        Toggle("Use this service instead of Tarven's model", isOn: $useService)
-        LabeledContent("Address") {
-          TextField("http://192.168.1.20:11434", text: $address).textFieldStyle(.roundedBorder)
-        }
-        LabeledContent("Model") {
-          TextField(modelPlaceholder, text: $modelName).textFieldStyle(.roundedBorder)
-        }
-        LabeledContent("Key") {
-          SecureField(service.hasKey ? "Saved; type to replace" : "Optional", text: $key)
-            .textFieldStyle(.roundedBorder)
-        }
-        Text(
-          "Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."
-        )
-        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        HStack {
-          Button("Save Service") { Task { await save(request(removeKey: false)) } }
-          if service.hasKey {
-            Button("Forget Key") { Task { await save(request(removeKey: true)) } }
-          }
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Use Your Own Service").font(.headline)
+      Text(hint).font(.caption).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      Toggle("Use this service instead of Tarven's model", isOn: $useService)
+      LabeledContent("Address") {
+        TextField("http://192.168.1.20:11434", text: $address).textFieldStyle(.roundedBorder)
+      }
+      LabeledContent("Model") {
+        TextField(modelPlaceholder, text: $modelName).textFieldStyle(.roundedBorder)
+      }
+      LabeledContent("Key") {
+        SecureField(service.hasKey ? "Saved; type to replace" : "Optional", text: $key)
+          .textFieldStyle(.roundedBorder)
+      }
+      Text(
+        "Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."
+      )
+      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      HStack {
+        Button("Save Service") { Task { await save(request(removeKey: false)) } }
+        if service.hasKey {
+          Button("Forget Key") { Task { await save(request(removeKey: true)) } }
         }
       }
-      .padding(.top, 6)
     }
+    .padding(.top, 6)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .onAppear {
       guard !loaded else { return }
       loaded = true

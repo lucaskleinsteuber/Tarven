@@ -94,6 +94,7 @@ versioned commit, so their skipped numbers are preserved.
 ### Changed
 
 - Server and browser: lists are sorted by dragging a handle (two lines) instead of pressing up and down arrows: Home's rows, the sidebar and a collection's titles. The focused handle still moves a row with the arrow keys.
+- Mac: Home's rows and a collection's titles are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; VoiceOver keeps Move Up and Move Down. Settings › AI Subtitles shows Use Your Own Model File and Use Your Own Service right away instead of folding them away.
 - Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
 
 - Mac: Settings › Storage Locations is one page: the folders with Scan and a menu (Watch for Changes, Files Moved…, Remove…), Add Folder… with the server's folder browser, the scans, and Needs a Look only when there is something to decide. The separate Manage Media window is gone; Add Media opens this page. Library Health moved to Library Maintenance.

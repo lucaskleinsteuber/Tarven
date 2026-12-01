@@ -1708,6 +1708,15 @@ private struct CollectionDetailView: View {
 
     let rowCard = VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 14) {
+        if canReorder {
+          // The whole card is dragged; the two lines show where to grab it (owner, 30.11.2026).
+          Image(systemName: "equal")
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: 22, height: 24)
+            .help("Drag to Move")
+            .accessibilityHidden(true)
+        }
         Text("\(index + 1)")
           .font(.callout.monospacedDigit().weight(.semibold))
           .foregroundStyle(.secondary)
@@ -1794,26 +1803,6 @@ private struct CollectionDetailView: View {
 
         if canReorder {
           Button {
-            Task { await moveMember(from: index, to: index - 1) }
-          } label: {
-            Image(systemName: "arrow.up")
-          }
-          .buttonStyle(.borderless)
-          .disabled(isUpdatingOrder || index == 0)
-          .help("Move Up")
-          .accessibilityLabel("Move \(member.title) Up")
-
-          Button {
-            Task { await moveMember(from: index, to: index + 1) }
-          } label: {
-            Image(systemName: "arrow.down")
-          }
-          .buttonStyle(.borderless)
-          .disabled(isUpdatingOrder || index == total - 1)
-          .help("Move Down")
-          .accessibilityLabel("Move \(member.title) Down")
-
-          Button {
             guard
               TarvenConfirm.ask(
                 "Remove “\(member.title)” from “\(summary.name)”?",
@@ -1881,6 +1870,16 @@ private struct CollectionDetailView: View {
 
     if canReorder {
       rowCard
+        // Keyboard and VoiceOver users move titles without dragging.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Move Up") {
+          guard !isUpdatingOrder, index > 0 else { return }
+          Task { await moveMember(from: index, to: index - 1) }
+        }
+        .accessibilityAction(named: "Move Down") {
+          guard !isUpdatingOrder, index < total - 1 else { return }
+          Task { await moveMember(from: index, to: index + 1) }
+        }
         .draggable(member.memberId.uuidString)
         .dropDestination(for: String.self) { items, _ in
           guard !isUpdatingOrder, let raw = items.first,

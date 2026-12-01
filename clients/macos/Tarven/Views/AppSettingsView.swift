@@ -1737,40 +1737,27 @@ struct HomeRowsCustomizerSection: View {
   @AppStorage(HomeRowPreferences.orderKey) private var order = ""
   @AppStorage(HomeRowPreferences.hiddenKey) private var hidden = ""
   @AppStorage(HomeRowPreferences.continueWatchingMonthsKey) private var months = 0
+  /// The rows as they are while one is dragged; saved when it is dropped.
+  @State private var rows: [HomeRow] = HomeRow.allCases
+  @State private var dragged: HomeRow?
 
   var body: some View {
     TarvenSettingsSection(
       "Customize Home",
       symbol: "house",
-      description: "Choose which rows Home shows and in which order."
+      description:
+        "Choose which rows Home shows and in which order. Drag a row by its handle to move it."
     ) {
       VStack(alignment: .leading, spacing: 8) {
-        let rows = HomeRowPreferences.order(order)
         let hiddenRows = HomeRowPreferences.hidden(hidden)
-        ForEach(Array(rows.enumerated()), id: \.element) { index, row in
+        ForEach(rows, id: \.self) { row in
           HStack(spacing: 10) {
+            TarvenReorderHandle(payload: row.rawValue) { dragged = row }
+              .accessibilityIdentifier("home-row-drag-\(row.rawValue)")
             Text(row.title)
               .font(.system(size: 13, weight: .medium))
               .foregroundStyle(hiddenRows.contains(row) ? Color.secondary : Color.primary)
             Spacer()
-            Button {
-              order = HomeRowPreferences.moving(row, by: -1, in: order)
-            } label: {
-              Image(systemName: "chevron.up")
-            }
-            .buttonStyle(.borderless)
-            .disabled(index == 0)
-            .help("Move Up")
-            .accessibilityLabel("Move \(row.title) Up")
-            Button {
-              order = HomeRowPreferences.moving(row, by: 1, in: order)
-            } label: {
-              Image(systemName: "chevron.down")
-            }
-            .buttonStyle(.borderless)
-            .disabled(index == rows.count - 1)
-            .help("Move Down")
-            .accessibilityLabel("Move \(row.title) Down")
             Toggle(
               "",
               isOn: Binding(
@@ -1790,6 +1777,21 @@ struct HomeRowsCustomizerSection: View {
           .padding(.horizontal, 10)
           .background(TarvenDesign.raisedSurface.opacity(hiddenRows.contains(row) ? 0.5 : 1))
           .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+          .opacity(dragged == row ? 0.55 : 1)
+          .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+              target: row, items: $rows, dragged: $dragged,
+              commit: { order = HomeRowPreferences.format(rows) })
+          )
+          // Keyboard and VoiceOver users move rows without dragging.
+          .accessibilityElement(children: .contain)
+          .accessibilityAction(named: "Move Up") {
+            order = HomeRowPreferences.moving(row, by: -1, in: order)
+          }
+          .accessibilityAction(named: "Move Down") {
+            order = HomeRowPreferences.moving(row, by: 1, in: order)
+          }
         }
 
         Divider().padding(.vertical, 6)
@@ -1820,6 +1822,8 @@ struct HomeRowsCustomizerSection: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .onAppear { rows = HomeRowPreferences.order(order) }
+      .onChange(of: order) { _, saved in rows = HomeRowPreferences.order(saved) }
     }
   }
 }
@@ -1843,17 +1847,7 @@ struct SidebarCustomizerView: View {
         VStack(spacing: 8) {
           ForEach(Array(items.enumerated()), id: \.element) { index, item in
             HStack(spacing: 12) {
-              Image(systemName: "line.3.horizontal")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 20, height: 24)
-                .contentShape(Rectangle())
-                .help("Drag to Move")
-                .onDrag {
-                  dragged = item
-                  return NSItemProvider(object: item.rawValue as NSString)
-                }
-                .accessibilityHidden(true)
+              TarvenReorderHandle(payload: item.rawValue) { dragged = item }
                 .accessibilityIdentifier("sidebar-drag-\(item.rawValue)")
 
               Image(systemName: item.symbol)
@@ -1891,7 +1885,7 @@ struct SidebarCustomizerView: View {
             .opacity(dragged == item ? 0.55 : 1)
             .onDrop(
               of: [.text],
-              delegate: SidebarReorderDropDelegate(
+              delegate: ReorderDropDelegate(
                 target: item, items: $items, dragged: $dragged, commit: saveOrder)
             )
             // Keyboard and VoiceOver users move items without dragging.
@@ -1955,10 +1949,32 @@ struct SidebarCustomizerView: View {
 }
 
 /// Reorders the sidebar list live while a row is dragged by its handle; the order is saved on drop.
-struct SidebarReorderDropDelegate: DropDelegate {
-  let target: LibraryDestination
-  @Binding var items: [LibraryDestination]
-  @Binding var dragged: LibraryDestination?
+/// The handle a row in a sorted list is dragged by: two lines, as in every Tarven app (owner,
+/// 30.11.2026: "these instead of the arrows"). Rows also offer Move Up and Move Down to VoiceOver.
+struct TarvenReorderHandle: View {
+  let payload: String
+  let onStart: () -> Void
+
+  var body: some View {
+    Image(systemName: "equal")
+      .font(.system(size: 14, weight: .semibold))
+      .foregroundStyle(.secondary)
+      .frame(width: 22, height: 24)
+      .contentShape(Rectangle())
+      .help("Drag to Move")
+      .onDrag {
+        onStart()
+        return NSItemProvider(object: payload as NSString)
+      }
+      .accessibilityHidden(true)
+  }
+}
+
+/// Moves the dragged row as the pointer passes the others, and saves once it is dropped.
+struct ReorderDropDelegate<Item: Equatable>: DropDelegate {
+  let target: Item
+  @Binding var items: [Item]
+  @Binding var dragged: Item?
   let commit: () -> Void
 
   func dropEntered(info: DropInfo) {
