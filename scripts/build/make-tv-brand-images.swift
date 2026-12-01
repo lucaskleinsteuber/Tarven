@@ -1,4 +1,5 @@
-#!/usr/bin/swift  // Draws the Apple TV app icon layers (the T and its light echo) and the Top Shelf images (the T
+#!/usr/bin/swift
+// Draws the Apple TV app icon layers (the T and its light echo) and the Top Shelf images (the T
 // and the name) from the outline in docs/assets/tarven-icon.svg. No window opens.
 //   swift scripts/build/make-tv-brand-images.swift <brandassets folder>
 import AppKit
