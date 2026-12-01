@@ -89,7 +89,6 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
-- Mac: Settings › Server Updates no longer says "No new version found" before the server has finished looking; it waits for the server's new answer, looks again by itself when the last answer is older than an hour, and shows a new version in the accent color while "up to date" stays plain instead of green.
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
 - Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.
@@ -140,6 +139,12 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and apps: revoking libraries or selected titles from an owner or administrator profile now requires the Server Password, authenticated profile lists include Wake-on-LAN addresses and hosting metadata so apps remember them after signing in, and HTTPS cookies at the root path use the `__Host-` prefix.
 - Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
+
+## [Mac 3.4.1 (195)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.4.1-195) - 01.12.2026
+
+### Fixed
+
+- Mac: Settings › Server Updates no longer says "No new version found" before the server has finished looking; it waits for the server's new answer, looks again by itself when the last answer is older than an hour, and shows a new version in the accent color while "up to date" stays plain instead of green.
 
 ## [Server 3.5.0 (186) and Mac 3.4.0 (194)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.4.0-194) - 01.12.2026
 

@@ -1,9 +1,9 @@
 [
   {
     "product": "Mac",
-    "version": "3.4.0",
-    "build": 194,
-    "tag": "3.4.0-194"
+    "version": "3.4.1",
+    "build": 195,
+    "tag": "3.4.1-195"
   },
   {
     "product": "Server",
