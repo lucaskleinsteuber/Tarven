@@ -40,7 +40,7 @@ private struct IOSAdminPeopleContent: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        page: .people,
+        page: .profilesAndDevices,
         text: owner
           ? "Everyone in your household has a profile with their own progress and favorites. Here you add people, set up children’s profiles and let new devices in."
           : "The devices signed in with your profile.")

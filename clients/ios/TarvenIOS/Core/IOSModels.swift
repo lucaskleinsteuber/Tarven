@@ -796,7 +796,7 @@ struct IOSEmptyLibraryText {
       title = "Your Library Is Empty"
       message =
         managesStorage
-        ? "Add a storage location in Settings › Library."
+        ? "Add a storage location in Settings › Storage Locations."
         : "Ask the server owner to add a storage location."
     }
   }

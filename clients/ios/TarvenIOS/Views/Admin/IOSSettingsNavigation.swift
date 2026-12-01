@@ -58,7 +58,7 @@ struct IOSSettingsTab: View {
         }
       #endif
       if sizeClass == .regular, selection == nil {
-        selection = admin.permissions.storage ? .library : .playback
+        selection = admin.permissions.storage ? .storageLocations : .general
       }
     }
     .onChange(of: sizeClass) { _, updated in
@@ -66,7 +66,7 @@ struct IOSSettingsTab: View {
         if let active = phonePath.last {
           selection = active
         } else if selection == nil {
-          selection = admin.permissions.storage ? .library : .playback
+          selection = admin.permissions.storage ? .storageLocations : .general
         }
       } else if updated == .compact {
         if let active = selection, phonePath.last != active {
@@ -77,7 +77,7 @@ struct IOSSettingsTab: View {
     .onChange(of: model.session?.sessionId) { _, _ in
       admin.attach(model)
       phonePath = []
-      selection = admin.permissions.storage ? .library : .playback
+      selection = admin.permissions.storage ? .storageLocations : .general
     }
     .sheet(isPresented: $admin.unlockRequested, onDismiss: { admin.cancelUnlock() }) {
       IOSManagementUnlockSheet(admin: admin, serverName: model.connection?.name ?? "Tarven")
@@ -123,9 +123,10 @@ struct IOSSettingsRoot: View {
 
   private var visibility: IOSSettingsPage.Visibility {
     IOSSettingsPage.Visibility(
-      permissions: admin.permissions, supportsWishes: model.supportsWishes,
-      supportsPersonalization: model.supportsProfilePersonalization,
-      supportsSecurity: model.capabilities?.capabilities?.contains("security-v1") == true)
+      permissions: admin.permissions,
+      supportsSecurity: model.capabilities?.capabilities?.contains("security-v1") == true,
+      supportsAI: model.capabilities?.supportsTranslation == true
+        || model.capabilities?.capabilities?.contains("server-speech-v1") == true)
   }
 
   var body: some View {
@@ -179,9 +180,6 @@ struct IOSSettingsRoot: View {
       Section("You") {
         ForEach(visibility.pages(in: .you)) { row($0) }
       }
-      Section("This \(IOSDesign.deviceName)") {
-        ForEach(visibility.pages(in: .device)) { row($0) }
-      }
       if IOSTestEdition.isActive { IOSTestToolsSection() }
       Section {
         row(.connection)
@@ -221,7 +219,6 @@ struct IOSSettingsRoot: View {
           .padding(.horizontal, 8)
         : nil
     )
-    .badge(page == .wishes ? model.wishBadgeCount : 0)
     .accessibilityIdentifier("settings-\(page.rawValue)")
   }
 
@@ -274,7 +271,6 @@ struct IOSSettingsRowLabel: View {
     switch group {
     case .you: .blue
     case .server: .indigo
-    case .device: .gray
     case .connection: .teal
     }
   }
@@ -287,41 +283,34 @@ struct IOSSettingsDestination: View {
 
   var body: some View {
     switch page {
-    case .nameAndPicture: IOSNameAndPictureView()
+    case .general: IOSInterfaceSettingsView(part: .general)
+    case .home: IOSInterfaceSettingsView(part: .home)
+    case .activity: IOSActivitySettingsView()
     case .playback: IOSPlaybackSettingsView()
     case .subtitles: IOSPlaybackSettingsView(part: .subtitles)
-    case .interface: IOSInterfaceSettingsView()
-    case .profilePIN: IOSProfilePINView()
-    case .history: IOSWatchHistoryView()
-    case .statistics: IOSStatisticsView()
-    case .wishes: IOSWishesView()
     case .downloads: IOSDownloadsView(store: model.offline)
-    case .library: IOSAdminLibraryView()
-    case .metadata: IOSAdminMetadataView()
-    case .people: IOSAdminPeopleView()
-    case .security: IOSAdminSecurityView()
-    case .server: IOSAdminServerView()
-    case .power: IOSAdminPowerView()
-    case .updates: IOSAdminUpdatesView()
-    case .device: IOSDeviceSettingsView()
+    case .profile: IOSProfileSettingsView()
     case .about: IOSAboutView()
+    case .storageLocations: IOSAdminLibraryView()
+    case .profilesAndDevices: IOSAdminPeopleView()
+    case .security: IOSAdminSecurityView()
+    case .power: IOSAdminPowerView()
+    case .serverUpdates: IOSAdminUpdatesView()
+    case .move: IOSAdminServerMoveView()
+    case .server, .maintenance, .aiSubtitles, .backups, .network, .performance, .diagnostics:
+      IOSAdminServerView(page: page)
     case .connection: IOSConnectionSettingsView()
     }
   }
 }
 
-/// Notifications and the artwork kept on this device.
-struct IOSDeviceSettingsView: View {
+/// Notifications and the artwork kept on this device, under Settings › General as on the Mac.
+struct IOSDeviceSettingsSections: View {
   @EnvironmentObject private var model: IOSAppModel
   @State private var artworkBytes: Int?
 
   var body: some View {
-    IOSAdminForm(title: "Notifications and Storage") {
-      IOSAdminPageHeader(
-        page: .device,
-        text:
-          "What this \(IOSDesign.deviceName) tells you, and what it keeps so Tarven opens quickly."
-      )
+    Group {
       if model.supportsWishes {
         Section {
           Toggle(

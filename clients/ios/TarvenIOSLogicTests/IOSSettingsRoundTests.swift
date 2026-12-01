@@ -56,10 +56,14 @@ struct IOSSettingsRoundTests {
   @Test func homeRowsFollowTheChosenOrderAndLeaveOutHiddenOnes() throws {
     var value = IOSInterfacePreferences()
     #expect(value.shownRows == IOSHomeRow.allCases)
-    value.move(.favorites, by: -1)
-    #expect(value.homeRowOrder.firstIndex(of: .favorites) == 3)
-    value.move(.continueWatching, by: -1)
+    let favorites = try #require(value.homeRowOrder.firstIndex(of: .favorites))
+    value.moveRows(fromOffsets: IndexSet(integer: favorites), toOffset: favorites - 1)
+    #expect(value.homeRowOrder.firstIndex(of: .favorites) == favorites - 1)
+    value.moveRows(fromOffsets: IndexSet(integer: 0), toOffset: 0)
     #expect(value.homeRowOrder.first == .continueWatching)
+    value.moveRows(fromOffsets: IndexSet(integer: 0), toOffset: 99)
+    #expect(
+      value.homeRowOrder.first == .continueWatching, "a place outside the list changes nothing")
     value.hiddenHomeRows = [.genres, .watchlist]
     #expect(!value.shownRows.contains(.genres) && !value.shownRows.contains(.watchlist))
     let unknown = Data(

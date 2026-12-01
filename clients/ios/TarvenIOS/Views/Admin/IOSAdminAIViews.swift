@@ -111,7 +111,7 @@ private struct IOSAdminAIPlaceForm: View {
         .accessibilityIdentifier("admin-ai-translation-place")
       } footer: {
         Text(
-          "A Mac or Linux PC with Tarven is often much faster. It fetches the work while Tarven is open there and its Settings › AI Helper is on; text and sound stay in memory."
+          "A Mac or Linux PC with Tarven is often much faster. It fetches the work while Tarven is open there and AI Helper is on in its Settings › AI Subtitles; text and sound stay in memory."
         )
       }
       if current.usesHelper {
@@ -140,7 +140,7 @@ private struct IOSAdminAIPlaceForm: View {
       Section {
         if current.helpers.isEmpty {
           Text(
-            "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Settings › AI Helper there."
+            "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on AI Helper in its Settings › AI Subtitles."
           )
           .foregroundStyle(.secondary)
         }

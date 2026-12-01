@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Library: storage locations, scans, import review and library health. Tarven only
+/// Settings › Storage Locations: storage locations, scans, import review and library health. Tarven only
 /// reads the media: nothing here moves, renames or deletes a video file.
 struct IOSAdminLibraryView: View {
   @EnvironmentObject private var admin: IOSAdministrationModel
@@ -43,7 +43,7 @@ private struct IOSAdminLibraryContent: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        page: .library,
+        page: .storageLocations,
         text:
           "The folders on the server computer that hold your movies and shows. Tarven only reads them: nothing here moves, renames or deletes a video."
       )
@@ -1651,7 +1651,7 @@ private struct IOSAdminLibraryHealthView: View {
       Text("File Problems")
     } footer: {
       Text(
-        "Files the file watch found a problem in. Play a title to check it, replace a damaged file from a backup, then choose Examine Again. Turn the watch on in Settings › Server › File Watch."
+        "Files the file watch found a problem in. Play a title to check it, replace a damaged file from a backup, then choose Examine Again. Turn the watch on in Settings › Library Maintenance › File Watch."
       )
     }
   }

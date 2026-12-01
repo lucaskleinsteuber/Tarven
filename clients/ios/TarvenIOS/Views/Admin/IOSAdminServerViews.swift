@@ -1,8 +1,12 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings › Server: the owner's overview and the server's own features, as on the Mac.
+/// The server's own pages, with the Mac's names and order: Server, Library Maintenance, AI
+/// Subtitles, Backups, Network & Remote Access, Performance and Diagnostics. They share one read
+/// of the server's state and settings.
 struct IOSAdminServerView: View {
+  let page: IOSSettingsPage
+
   struct Overview: Sendable {
     let status: IOSServerStatus
     let health: IOSServerHealth
@@ -20,9 +24,24 @@ struct IOSAdminServerView: View {
         status: try await status, health: try await health,
         capabilities: try await capabilities, configuration: try await configuration)
     } content: { overview, reload in
-      IOSAdminServerContent(overview: overview, reload: reload)
+      switch page {
+      case .backups:
+        IOSAdminBackupsView(
+          configuration: overview.configuration,
+          canRestore: overview.capabilities?.nativeHostOperations == true
+            || overview.capabilities?.linuxPackage == true,
+          encrypted: overview.capabilities?.encryptedBackups != false)
+      case .network:
+        IOSAdminDetailsView(status: overview.status, configuration: overview.configuration)
+      case .performance:
+        IOSAdminPerformanceView()
+      case .diagnostics:
+        IOSAdminDiagnosticsView(configuration: overview.configuration)
+      default:
+        IOSAdminServerContent(page: page, overview: overview, reload: reload)
+      }
     }
-    .navigationTitle("Server")
+    .navigationTitle(page.title)
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -30,6 +49,7 @@ struct IOSAdminServerView: View {
 private struct IOSAdminServerContent: View {
   @EnvironmentObject private var admin: IOSAdministrationModel
   @EnvironmentObject private var model: IOSAppModel
+  let page: IOSSettingsPage
   let overview: IOSAdminServerView.Overview
   let reload: @MainActor @Sendable () async -> Void
   @State private var confirmation: IOSAdminConfirmation?
@@ -40,188 +60,174 @@ private struct IOSAdminServerContent: View {
   }
 
   var body: some View {
-    let status = overview.status
     Form {
-      IOSAdminPageHeader(
-        page: .server,
-        text:
-          "How your server is doing, what it does by itself, and its backups and network. Most people never need the sections further down."
-      )
-      Section {
-        let healthy = IOSServerHealthText.isHealthy(overview.health, status: status)
-        LabeledContent("Status") {
-          HStack(spacing: 6) {
-            Image(systemName: healthy ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-            Text(status.readiness?.state.capitalized ?? status.state.capitalized)
-          }
-          .foregroundStyle(healthy ? Color.green : Color.orange)
-        }
-        LabeledContent("Version", value: status.version)
-        if let location = overview.capabilities?.location {
-          LabeledContent("Runs On", value: location)
-        }
-        LabeledContent("Playing Now", value: "\(status.activeStreams)")
-        if canRestart {
-          Button {
-            confirmation = IOSAdminConfirmation(
-              title: "Restart the server?",
-              message: "Everything playing stops for a moment. Devices reconnect by themselves.",
-              action: "Restart"
-            ) {
-              Task {
-                await admin.perform("Restarting the server…") { _ = try await $0.restartServer() }
-              }
-            }
-          } label: {
-            Label("Restart Server…", systemImage: "arrow.clockwise.circle")
-          }
-          .accessibilityIdentifier("admin-restart")
-        }
-      } header: {
-        Text("Your Server")
-      } footer: {
-        if canRestart {
-          Text("A restart applies saved network settings and can clear a stuck job.")
-        }
-      }
-      if let components = status.readiness?.components.filter({
-        $0.state != "ready" && $0.state != "ok"
-      }),
-        !components.isEmpty
-      {
-        Section {
-          ForEach(components) { component in
-            VStack(alignment: .leading, spacing: 2) {
-              Label(component.title, systemImage: "exclamationmark.triangle").foregroundStyle(
-                .orange)
-              Text(component.detail).font(.caption).foregroundStyle(.secondary)
-            }
-          }
-        } header: {
-          Text("Needs Attention")
-        }
-      }
-      IOSServerHealthSection(health: overview.health)
-      Section {
-        NavigationLink {
-          IOSAdminPerformanceView()
-        } label: {
-          IOSAdminToggleLabel(
-            "Performance", "How fast the server answers and which database queries were slow.")
-        }
-      }
-      Section {
-        NavigationLink {
-          IOSAdminScrubPreviewsView()
-        } label: {
-          IOSAdminToggleLabel("Scrub Previews", "Small pictures while you scrub through a video.")
-        }
-        NavigationLink {
-          IOSAdminSegmentsView()
-        } label: {
-          IOSAdminToggleLabel("Intros and Credits", "Finds them so players can offer Skip Intro.")
-        }
-        NavigationLink {
-          IOSAdminSpeechView(platform: overview.capabilities?.platform)
-        } label: {
-          IOSAdminToggleLabel("Speech Recognition", "Writes and syncs subtitles from speech.")
-        }
-        if model.capabilities?.supportsTranslation == true {
-          NavigationLink {
-            IOSAdminTranslationView()
-          } label: {
-            IOSAdminToggleLabel("Translation", "Translates subtitles into another language.")
-          }
-        }
-        if model.capabilities?.supportsAIHelper == true {
-          NavigationLink {
-            IOSAdminAIPlaceView()
-          } label: {
-            IOSAdminToggleLabel(
-              "Where AI Runs", "Speech recognition and translation here or on a Mac or Linux PC.")
-          }
-          .accessibilityIdentifier("admin-ai-place")
-        }
-        if model.supportsFileChecks {
-          NavigationLink {
-            IOSAdminFileWatchView()
-          } label: {
-            IOSAdminToggleLabel("File Watch", "Reads every file and finds damaged ones.")
-          }
-        }
-        NavigationLink {
-          IOSAdminTranscodingView()
-        } label: {
-          IOSAdminToggleLabel(
-            "Video Conversion", "Converts video live for devices that can’t play the original.")
-        }
-      } header: {
-        Text("What the Server Does by Itself")
-      } footer: {
-        Text("These run in the background and pause while someone watches.")
-      }
-      Section {
-        NavigationLink {
-          IOSAdminBackupsView(
-            configuration: overview.configuration,
-            canRestore: canRestart, encrypted: overview.capabilities?.encryptedBackups != false)
-        } label: {
-          IOSAdminToggleLabel("Backups", "Automatic backups, Back Up Now, export and restore.")
-        }
-        .accessibilityIdentifier("admin-backups")
-        if admin.permissions.owner {
-          NavigationLink {
-            IOSAdminServerMoveView()
-          } label: {
-            IOSAdminToggleLabel(
-              "Move to a New Server",
-              "Everything moves to another computer; media stays where it is.")
-          }
-          .accessibilityIdentifier("admin-move")
-        }
-        NavigationLink {
-          IOSAdminJobsView()
-        } label: {
-          IOSAdminToggleLabel(
-            "Background Jobs", "Running and recent scans and information lookups.")
-        }
-        NavigationLink {
-          IOSAdminDiagnosticsView(configuration: overview.configuration)
-        } label: {
-          IOSAdminToggleLabel("Diagnostics", "Recent problems and a report you can share.")
-        }
-      } header: {
-        Text("Maintenance")
-      }
-      Section {
-        NavigationLink {
-          IOSAdminDetailsView(status: status, configuration: overview.configuration)
-        } label: {
-          IOSAdminToggleLabel("Network", "Addresses, the server name and its certificate.")
-        }
-        if let configuration = overview.configuration {
-          NavigationLink {
-            IOSAdminPolicyView(
-              title: "Limits", groups: [.limits], configuration: configuration,
-              explanation:
-                "How long devices and profiles stay signed in, how many wrong tries are allowed, and how many videos can play at once."
-            )
-          } label: {
-            IOSAdminToggleLabel(
-              "Sign-In and Streaming Limits",
-              "How long sign-ins last and how many streams run at once.")
-          }
-        }
-      } header: {
-        Text("Network and Limits")
-      } footer: {
-        Text("Change these only if you know you need to; the defaults suit most homes.")
+      switch page {
+      case .maintenance: maintenance
+      case .aiSubtitles: aiSubtitles
+      default: server
       }
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
     .refreshable { await reload() }
     .adminConfirmation($confirmation)
+  }
+
+  /// Settings › Server: how the server is doing, restarting it, and its limits.
+  @ViewBuilder private var server: some View {
+    let status = overview.status
+    IOSAdminPageHeader(
+      page: .server,
+      text: "How your server is doing, what it converts live, and its limits."
+    )
+    Section {
+      let healthy = IOSServerHealthText.isHealthy(overview.health, status: status)
+      LabeledContent("Status") {
+        HStack(spacing: 6) {
+          Image(systemName: healthy ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+          Text(status.readiness?.state.capitalized ?? status.state.capitalized)
+        }
+        .foregroundStyle(healthy ? Color.green : Color.orange)
+      }
+      LabeledContent("Version", value: status.version)
+      if let location = overview.capabilities?.location {
+        LabeledContent("Runs On", value: location)
+      }
+      LabeledContent("Playing Now", value: "\(status.activeStreams)")
+      if canRestart {
+        Button {
+          confirmation = IOSAdminConfirmation(
+            title: "Restart the server?",
+            message: "Everything playing stops for a moment. Devices reconnect by themselves.",
+            action: "Restart"
+          ) {
+            Task {
+              await admin.perform("Restarting the server…") { _ = try await $0.restartServer() }
+            }
+          }
+        } label: {
+          Label("Restart Server…", systemImage: "arrow.clockwise.circle")
+        }
+        .accessibilityIdentifier("admin-restart")
+      }
+    } header: {
+      Text("Your Server")
+    } footer: {
+      if canRestart {
+        Text("A restart applies saved network settings and can clear a stuck job.")
+      }
+    }
+    if let components = status.readiness?.components.filter({
+      $0.state != "ready" && $0.state != "ok"
+    }),
+      !components.isEmpty
+    {
+      Section {
+        ForEach(components) { component in
+          VStack(alignment: .leading, spacing: 2) {
+            Label(component.title, systemImage: "exclamationmark.triangle").foregroundStyle(
+              .orange)
+            Text(component.detail).font(.caption).foregroundStyle(.secondary)
+          }
+        }
+      } header: {
+        Text("Needs Attention")
+      }
+    }
+    IOSServerHealthSection(health: overview.health)
+    Section {
+      NavigationLink {
+        IOSAdminTranscodingView()
+      } label: {
+        IOSAdminToggleLabel(
+          "Video Conversion", "Converts video live for devices that can’t play the original.")
+      }
+      if let configuration = overview.configuration {
+        NavigationLink {
+          IOSAdminPolicyView(
+            title: "Limits", groups: [.limits], configuration: configuration,
+            explanation:
+              "How long devices and profiles stay signed in, how many wrong tries are allowed, and how many videos can play at once."
+          )
+        } label: {
+          IOSAdminToggleLabel(
+            "Sign-In and Streaming Limits",
+            "How long sign-ins last and how many streams run at once.")
+        }
+      }
+    } header: {
+      Text("Conversion and Limits")
+    } footer: {
+      Text("Change the limits only if you know you need to; the defaults suit most homes.")
+    }
+  }
+
+  /// Settings › Library Maintenance: movie and TV info, background jobs, previews and the file watch.
+  @ViewBuilder private var maintenance: some View {
+    IOSAdminPageHeader(
+      page: .maintenance,
+      text:
+        "What the server does by itself to keep the library tidy. It runs in the background and pauses while someone watches."
+    )
+    Section {
+      NavigationLink {
+        IOSAdminMetadataView()
+      } label: {
+        IOSAdminToggleLabel(
+          "Movie & TV Info", "Titles, artwork, matches to review and subtitle downloads.")
+      }
+      .accessibilityIdentifier("admin-metadata")
+      NavigationLink {
+        IOSAdminJobsView()
+      } label: {
+        IOSAdminToggleLabel(
+          "Background Jobs", "Running and recent scans and information lookups.")
+      }
+      NavigationLink {
+        IOSAdminScrubPreviewsView()
+      } label: {
+        IOSAdminToggleLabel("Scrub Previews", "Small pictures while you scrub through a video.")
+      }
+      if model.supportsFileChecks {
+        NavigationLink {
+          IOSAdminFileWatchView()
+        } label: {
+          IOSAdminToggleLabel("File Watch", "Reads every file and finds damaged ones.")
+        }
+      }
+    }
+  }
+
+  /// Settings › AI Subtitles: where the work runs, and the speech and translation models.
+  @ViewBuilder private var aiSubtitles: some View {
+    IOSAdminPageHeader(
+      page: .aiSubtitles,
+      text:
+        "Subtitles written from speech and translated, and where that work runs. Sound and text stay in memory."
+    )
+    Section {
+      if model.capabilities?.supportsAIHelper == true {
+        NavigationLink {
+          IOSAdminAIPlaceView()
+        } label: {
+          IOSAdminToggleLabel(
+            "Where AI Runs", "Speech recognition and translation here or on a Mac or Linux PC.")
+        }
+        .accessibilityIdentifier("admin-ai-place")
+      }
+      NavigationLink {
+        IOSAdminSpeechView(platform: overview.capabilities?.platform)
+      } label: {
+        IOSAdminToggleLabel("Speech Recognition", "Writes and syncs subtitles from speech.")
+      }
+      if model.capabilities?.supportsTranslation == true {
+        NavigationLink {
+          IOSAdminTranslationView()
+        } label: {
+          IOSAdminToggleLabel("Translation", "Translates subtitles into another language.")
+        }
+      }
+    }
   }
 }
 

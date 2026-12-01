@@ -73,7 +73,7 @@ struct IOSAdminServiceSection: View {
   }
 }
 
-/// Settings › Server › Translation: llama.cpp with a small Qwen model, an own model file or service.
+/// Settings › AI Subtitles › Translation: llama.cpp with a small Qwen model, an own model file or service.
 struct IOSAdminTranslationView: View {
   var body: some View {
     IOSAdminLoader {
@@ -210,8 +210,8 @@ struct IOSTitleTranslationSection: View {
       if let info, !info.available || !info.ready {
         Text(
           info.available
-            ? "Download a translation model first: Settings › Server › Translation."
-            : "This server has no translation engine yet. The owner can use their own service in Settings › Server › Translation."
+            ? "Download a translation model first: Settings › AI Subtitles › Translation."
+            : "This server has no translation engine yet. The owner can use their own service in Settings › AI Subtitles › Translation."
         )
         .foregroundStyle(.secondary)
       } else if let job = info?.job, job.isRunning {

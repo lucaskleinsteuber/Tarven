@@ -17,7 +17,7 @@ struct IOSSettingsPagesTests {
     let owner = IOSUser(id: UUID(), username: "alex", role: "owner")
     let ownerText = IOSEmptyLibraryText(user: owner, managesStorage: true)
     #expect(ownerText.title == "Your Library Is Empty")
-    #expect(ownerText.message == "Add a storage location in Settings › Library.")
+    #expect(ownerText.message == "Add a storage location in Settings › Storage Locations.")
     #expect(
       IOSEmptyLibraryText(user: nil, managesStorage: false).message
         == "Ask the server owner to add a storage location.")
@@ -41,43 +41,51 @@ struct IOSSettingsPagesTests {
     #expect(IOSLibraryAdminText.importSummary(many) == "2 movies · 2 shows · 2 episodes · 2 extras")
   }
 
-  @Test func theOwnerSeesEveryServerPageIncludingPowerAndUpdates() {
+  @Test func theOwnerSeesTheMacsServerPagesInTheMacsOrder() {
     let visibility = IOSSettingsPage.Visibility(
-      permissions: IOSAdminPermissions(role: "owner", accessMode: nil), supportsWishes: true,
-      supportsPersonalization: true, supportsSecurity: true)
+      permissions: IOSAdminPermissions(role: "owner", accessMode: nil), supportsSecurity: true,
+      supportsAI: true)
     #expect(
       visibility.pages(in: .server)
-        == [.library, .metadata, .people, .security, .server, .power, .updates])
-    #expect(visibility.pages(in: .you).contains(.wishes))
+        == [
+          .server, .storageLocations, .maintenance, .aiSubtitles, .backups, .move, .network,
+          .power, .profilesAndDevices, .security, .serverUpdates, .performance, .diagnostics,
+        ])
+    #expect(
+      visibility.pages(in: .you)
+        == [.general, .home, .activity, .playback, .subtitles, .downloads, .profile, .about])
     #expect(visibility.pages(in: .connection) == [.connection])
+    #expect(IOSSettingsPage.aiSubtitles.title == "AI Subtitles")
+    #expect(IOSSettingsPage.network.title == "Network & Remote Access")
   }
 
   @Test func anAdministratorManagesTheLibraryButNotTheServer() {
     let visibility = IOSSettingsPage.Visibility(
       permissions: IOSAdminPermissions(role: "admin", accessMode: "entireLibrary"),
-      supportsSecurity: true)
-    #expect(visibility.pages(in: .server) == [.library, .metadata, .people])
+      supportsSecurity: true, supportsAI: true)
+    #expect(
+      visibility.pages(in: .server) == [.storageLocations, .maintenance, .profilesAndDevices])
   }
 
   @Test func anAdministratorWithChosenTitlesCannotManageStorage() {
     let visibility = IOSSettingsPage.Visibility(
       permissions: IOSAdminPermissions(role: "admin", accessMode: "selectedTitles"))
-    #expect(!visibility.shows(.library))
-    #expect(visibility.shows(.metadata))
+    #expect(!visibility.shows(.storageLocations))
+    #expect(visibility.shows(.maintenance))
   }
 
   @Test func aViewerSeesOnlyTheirOwnPages() {
     let visibility = IOSSettingsPage.Visibility(
       permissions: IOSAdminPermissions(role: "user", accessMode: nil))
     #expect(visibility.pages(in: .server).isEmpty)
-    #expect(!visibility.shows(.wishes))
-    #expect(!visibility.shows(.nameAndPicture))
-    #expect(visibility.shows(.playback) && visibility.shows(.connection))
+    #expect(
+      visibility.shows(.playback) && visibility.shows(.profile) && visibility.shows(.connection))
   }
 
-  @Test func securityNeedsTheServerFeature() {
+  @Test func securityAndAISubtitlesNeedTheServerFeature() {
     let owner = IOSAdminPermissions(role: "owner", accessMode: nil)
     #expect(!IOSSettingsPage.Visibility(permissions: owner).shows(.security))
+    #expect(!IOSSettingsPage.Visibility(permissions: owner).shows(.aiSubtitles))
   }
 
   @Test func everyPageSaysWhatItIsFor() {

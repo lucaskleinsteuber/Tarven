@@ -105,12 +105,15 @@ struct IOSInterfacePreferences: Codable, Equatable, Sendable {
   /// The rows Home shows, in order.
   var shownRows: [IOSHomeRow] { normalized.homeRowOrder.filter { !hiddenHomeRows.contains($0) } }
 
-  mutating func move(_ row: IOSHomeRow, by offset: Int) {
+  /// Moves rows as dragging them by their handle in Settings › Home does.
+  mutating func moveRows(fromOffsets source: IndexSet, toOffset destination: Int) {
     var order = normalized.homeRowOrder
-    guard let index = order.firstIndex(of: row), order.indices.contains(index + offset) else {
-      return
-    }
-    order.swapAt(index, index + offset)
+    guard source.allSatisfy(order.indices.contains), (0...order.count).contains(destination)
+    else { return }
+    let moving = source.map { order[$0] }
+    let before = source.filter { $0 < destination }.count
+    order = order.enumerated().filter { !source.contains($0.offset) }.map(\.element)
+    order.insert(contentsOf: moving, at: destination - before)
     homeRowOrder = order
   }
 

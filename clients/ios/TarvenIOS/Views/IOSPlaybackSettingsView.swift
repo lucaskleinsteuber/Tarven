@@ -6,6 +6,7 @@ struct IOSPlaybackSettingsView: View {
   enum Part { case playback, subtitles }
   var part: Part = .playback
   @EnvironmentObject private var model: IOSAppModel
+  @EnvironmentObject private var admin: IOSAdministrationModel
   @State private var value = IOSPlaybackPreferences.defaultValue
   @AppStorage(IOSRemoveWatchedDownloads.key) private var removeWatchedDownloads = false
   @AppStorage(IOSDownloadQualityPreference.key) private var downloadQuality =
@@ -216,6 +217,18 @@ struct IOSPlaybackSettingsView: View {
           Text(
             "Your server finds where an episode's intro and credits are. Show Skip Intro offers a button while the intro plays; Skip Automatically jumps past it once per episode, but never when you go back into it yourself. Up Next appears when the credits begin, with Watch Credits."
           )
+        }
+        // How the server finds them, for its owner, on this page as on the Mac.
+        if admin.permissions.owner {
+          Section {
+            NavigationLink {
+              IOSAdminSegmentsView()
+            } label: {
+              IOSAdminToggleLabel(
+                "Intros and Credits on the Server", "Finds them so players can offer Skip Intro.")
+            }
+            .accessibilityIdentifier("settings-server-segments")
+          }
         }
       }
       Section {

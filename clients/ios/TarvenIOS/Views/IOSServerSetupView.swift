@@ -131,7 +131,7 @@ private struct IOSNewServerForm: View {
       } else if let problem, !code.isEmpty || !ownerName.isEmpty || !password.isEmpty {
         Text(problem)
       } else {
-        Text("Storage locations are added next, in Settings › Library.")
+        Text("Storage locations are added next, in Settings › Storage Locations.")
       }
     }
     .iosNumberPadDone { pinFocused = false }
@@ -222,7 +222,7 @@ private struct IOSSetupMoveForm: View {
         Text(receivingText(status.progress))
       } else {
         Text(
-          "On the old server, choose Settings › Server › Move to a New Server…. It shows a move code, or saves a moving file with a passphrase. Media files are not copied."
+          "On the old server, choose Settings › Move to a New Server. It shows a move code, or saves a moving file with a passphrase. Media files are not copied."
         )
       }
     }

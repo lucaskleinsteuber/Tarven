@@ -100,8 +100,10 @@ struct IOSTitleSubtitlesView: View {
         }
       } else if providerLoaded {
         Section("OpenSubtitles") {
-          Text("Set up subtitle downloads in Settings › Metadata to search for subtitles.")
-            .foregroundStyle(.secondary)
+          Text(
+            "Set up subtitle downloads in Settings › Library Maintenance › Movie & TV Info to search for subtitles."
+          )
+          .foregroundStyle(.secondary)
         }
       }
 
@@ -131,8 +133,8 @@ struct IOSTitleSubtitlesView: View {
       if let speech, !speech.canListen {
         Text(
           speech.available
-            ? "The server needs a speech model first: Settings › Server › Speech Recognition."
-            : "The server has no speech recognition yet. The owner can use their own speech service in Settings › Server › Speech Recognition."
+            ? "The server needs a speech model first: Settings › AI Subtitles › Speech Recognition."
+            : "The server has no speech recognition yet. The owner can use their own speech service in Settings › AI Subtitles › Speech Recognition."
         )
         .foregroundStyle(.secondary)
       } else if let job = speech?.job, job.isRunning {
@@ -322,7 +324,7 @@ struct IOSTitleSubtitlesView: View {
   private func message(_ error: Error) -> String {
     if let failure = error as? IOSCoreError, failure.problemCode == "subtitle_quota_reached" {
       return
-        "Today's OpenSubtitles downloads are used up. Try again tomorrow, or add an OpenSubtitles account in Settings › Metadata for more."
+        "Today's OpenSubtitles downloads are used up. Try again tomorrow, or add an OpenSubtitles account in Settings › Library Maintenance › Movie & TV Info for more."
     }
     return IOSAdministrationModel.message(error)
   }

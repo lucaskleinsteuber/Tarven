@@ -43,7 +43,7 @@ private struct IOSAdminMetadataContent: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        page: .metadata,
+        systemImage: "text.badge.star", title: "Movie & TV Info",
         text:
           "Posters, descriptions, cast and ratings come from TMDB, subtitles from OpenSubtitles. Tarven finds them by the file and folder names."
       )

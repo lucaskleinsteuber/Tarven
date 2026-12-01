@@ -309,7 +309,7 @@ private struct IOSAdminUpdatesForm: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        page: .updates,
+        page: .serverUpdates,
         text:
           "Install a newer Tarven Server. Your library, profiles and settings stay as they are.")
       if !status.available {

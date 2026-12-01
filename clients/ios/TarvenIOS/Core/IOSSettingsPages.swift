@@ -1,28 +1,28 @@
 import Foundation
 
-/// The pages of the Settings tab. On iPhone each is a row that opens it; on iPad they form the
-/// sidebar and the chosen one shows beside it. Every page says in one line what it is for.
+/// The pages of the Settings tab, with the Mac's names and in the Mac's order (owner, 30.11.2026:
+/// the same settings on every app where they make sense). On iPhone each is a row that opens it;
+/// on iPad they form the sidebar and the chosen one shows beside it. The iPhone and iPad leave out
+/// the Mac's Sidebar and Updates pages: the tab bar has no order to set, and the app is not
+/// updated from here. Every page says in one line what it is for.
 enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
-  // You
-  case nameAndPicture, playback, subtitles, interface, profilePIN, history, statistics, wishes,
-    downloads
+  // Yours
+  case general, home, activity, playback, subtitles, downloads, profile, about
   // Server (owner and administrators)
-  case library, metadata, people, security, server, power, updates
-  // This device
-  case device, about
+  case server, storageLocations, maintenance, aiSubtitles, backups, move, network, power,
+    profilesAndDevices, security, serverUpdates, performance, diagnostics
   // Connection
   case connection
 
   var id: String { rawValue }
 
   enum Group: String, CaseIterable, Sendable {
-    case you, server, device, connection
+    case you, server, connection
 
     var title: String {
       switch self {
       case .you: "You"
       case .server: "Server"
-      case .device: "This Device"
       case .connection: "Connection"
       }
     }
@@ -30,105 +30,110 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
 
   var group: Group {
     switch self {
-    case .nameAndPicture, .playback, .subtitles, .interface, .profilePIN, .history, .statistics,
-      .wishes,
-      .downloads:
-      .you
-    case .library, .metadata, .people, .security, .server, .power, .updates: .server
-    case .device, .about: .device
+    case .general, .home, .activity, .playback, .subtitles, .downloads, .profile, .about: .you
     case .connection: .connection
+    default: .server
     }
   }
 
   var title: String {
     switch self {
-    case .nameAndPicture: "Name and Picture"
+    case .general: "General"
+    case .home: "Home"
+    case .activity: "Activity"
     case .playback: "Playback"
     case .subtitles: "Subtitles & Intros"
-    case .interface: "Interface"
-    case .profilePIN: "Profile PIN"
-    case .history: "Watch History"
-    case .statistics: "Statistics"
-    case .wishes: "Family Wishes"
     case .downloads: "Downloads"
-    case .library: "Library"
-    case .metadata: "Metadata"
-    case .people: "Profiles and Devices"
-    case .security: "Security"
+    case .profile: "Profile"
+    case .about: "About"
     case .server: "Server"
+    case .storageLocations: "Storage Locations"
+    case .maintenance: "Library Maintenance"
+    case .aiSubtitles: "AI Subtitles"
+    case .backups: "Backups"
+    case .move: "Move to a New Server"
+    case .network: "Network & Remote Access"
     case .power: "Power"
-    case .updates: "Server Updates"
-    case .device: "Notifications and Storage"
-    case .about: "About Tarven"
+    case .profilesAndDevices: "Profiles and Devices"
+    case .security: "Security"
+    case .serverUpdates: "Server Updates"
+    case .performance: "Performance"
+    case .diagnostics: "Diagnostics"
     case .connection: "Connection"
     }
   }
 
   var systemImage: String {
     switch self {
-    case .nameAndPicture: "person.crop.circle"
+    case .general: "gearshape"
+    case .home: "house"
+    case .activity: "chart.bar.xaxis"
     case .playback: "play.rectangle"
     case .subtitles: "captions.bubble"
-    case .interface: "rectangle.3.group"
-    case .profilePIN: "lock"
-    case .history: "clock.arrow.circlepath"
-    case .statistics: "chart.bar"
-    case .wishes: "sparkles"
     case .downloads: "arrow.down.circle"
-    case .library: "externaldrive"
-    case .metadata: "text.badge.star"
-    case .people: "person.2"
-    case .security: "lock.shield"
-    case .server: "server.rack"
-    case .power: "bolt"
-    case .updates: "arrow.down.circle.dotted"
-    case .device: "bell.badge"
+    case .profile: "person.crop.circle"
     case .about: "info.circle"
-    case .connection: "network"
+    case .server: "server.rack"
+    case .storageLocations: "externaldrive"
+    case .maintenance: "wrench.and.screwdriver"
+    case .aiSubtitles: "text.bubble"
+    case .backups: "clock.arrow.circlepath"
+    case .move: "shippingbox"
+    case .network: "network"
+    case .power: "bolt"
+    case .profilesAndDevices: "person.2"
+    case .security: "lock.shield"
+    case .serverUpdates: "arrow.down.circle.dotted"
+    case .performance: "speedometer"
+    case .diagnostics: "stethoscope"
+    case .connection: "link"
     }
   }
 
-  /// One line under the title that says what the page is for.
+  /// One line under the title that says what the page is for, as on the Mac.
   var subtitle: String {
     switch self {
-    case .nameAndPicture: "How your profile appears"
-    case .playback: "Resuming, sound, quality and controls"
-    case .subtitles: "Languages, subtitle look and skipping intros"
-    case .interface: "Start screen, Home rows and posters"
-    case .profilePIN: "Who can open your profile"
-    case .history: "What you watched and when"
-    case .statistics: "Your viewing in numbers"
-    case .wishes: "Movies and shows the family wants"
+    case .general: "How Tarven looks and starts, alerts and stored artwork"
+    case .home: "Which rows Home shows and in which order"
+    case .activity: "Your watch history and statistics"
+    case .playback: "How titles start, continue, sound and finish"
+    case .subtitles: "Subtitle languages and look, skipping intros and credits"
     case .downloads: "Titles stored for watching offline"
-    case .library: "Storage locations, scans and import review"
-    case .metadata: "Posters, descriptions and subtitles"
-    case .people: "Profiles, new devices and sign-ins"
-    case .security: "Sign-in log, Face ID and blocked devices"
-    case .server: "Health, previews, backups, network and diagnostics"
-    case .power: "Sleep, shut down and Wake-on-LAN"
-    case .updates: "Install a newer server version"
-    case .device: "Alerts and stored artwork"
-    case .about: "Version, licenses and privacy"
+    case .profile: "Your name, picture and PIN"
+    case .about: "Version, the tour, source code and legal notes"
+    case .server: "The server's state, limits and restarting it"
+    case .storageLocations: "The folders Tarven reads your movies and shows from"
+    case .maintenance: "Scans, movie and TV info, previews and the file watch"
+    case .aiSubtitles: "Subtitles from speech and translated, and where that work runs"
+    case .backups: "Automatic and encrypted backups, and restoring them"
+    case .move: "Takes this server to another computer"
+    case .network: "Where the server can be reached at home and from outside"
+    case .power: "Sleep, turning off and waking the server"
+    case .profilesAndDevices: "Who watches, what they may see, and the devices signed in"
+    case .security: "New sign-ins, blocked devices and the security log"
+    case .serverUpdates: "Which version the server runs, and updating it"
+    case .performance: "How quickly the server answers, and its slowest queries"
+    case .diagnostics: "What the server runs on, its events and a report"
     case .connection: "This server, waking it and disconnecting"
     }
   }
 
-  /// What a profile may see. Power and Updates always show for the owner: when the server
-  /// can't use them, the page says why instead of the row disappearing.
+  /// What a profile may see. The server's own pages are the owner's, as its requests alone the
+  /// server accepts there; administrators manage the library and the profiles. Power and Server
+  /// Updates always show for the owner: when the server can't use them, the page says why.
   struct Visibility: Equatable, Sendable {
     var permissions: IOSAdminPermissions
-    var supportsWishes = false
-    var supportsPersonalization = false
     var supportsSecurity = false
+    var supportsAI = false
 
     func shows(_ page: IOSSettingsPage) -> Bool {
       switch page {
-      case .nameAndPicture: supportsPersonalization
-      case .wishes: supportsWishes
-      case .library: permissions.storage
-      case .metadata, .people: permissions.administrator
+      case .storageLocations: permissions.storage
+      case .maintenance, .profilesAndDevices: permissions.administrator
+      case .aiSubtitles: permissions.owner && supportsAI
       case .security: permissions.owner && supportsSecurity
-      case .server, .power, .updates: permissions.owner
+      case .server, .backups, .move, .network, .power, .serverUpdates, .performance, .diagnostics:
+        permissions.owner
       default: true
       }
     }
