@@ -190,7 +190,8 @@ final class ProfileAndNotesUITests: XCTestCase {
   private func assertReducedPINScreen(_ app: XCUIApplication) {
     assertReducedSelection(app)
     XCTAssertFalse(app.staticTexts["Who’s watching?"].exists)
-    XCTAssertFalse(app.buttons["Choose Another Profile"].exists)
+    // Choose Another Profile sits under the PIN since Start with This Profile (28.11.2026).
+    XCTAssertTrue(app.buttons["profile-choose-another"].exists)
     XCTAssertFalse(app.buttons["Watch"].exists)
     // The confirm arrow appears only once digits are typed, as in the macOS login window.
     XCTAssertFalse(app.buttons["profile-unlock"].exists)

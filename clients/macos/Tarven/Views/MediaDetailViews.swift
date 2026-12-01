@@ -467,12 +467,10 @@ struct MediaDetailView: View {
             seasonDownloadButton(season)
           }
         } label: {
-          HStack(spacing: 6) {
-            Text(seasonTitle(selectedSeason ?? detail.seasons.first?.number ?? 0))
-              .font(TarvenDesign.sectionTitle)
-            Image(systemName: "chevron.down")
-              .font(.system(size: 11, weight: .semibold))
-          }
+          // One text, so the menu doesn't lift the arrow in front of the title as its icon.
+          Text(
+            "\(Text(seasonTitle(selectedSeason ?? detail.seasons.first?.number ?? 0)).font(TarvenDesign.sectionTitle))  \(Text(Image(systemName: "chevron.down")).font(.system(size: 11, weight: .semibold)))"
+          )
           .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)

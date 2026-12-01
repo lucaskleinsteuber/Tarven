@@ -105,6 +105,8 @@ struct MetadataEditorSheet: View {
   // the first 50 and finds anyone by name; each row loads its photo only when it is built (audit M1).
   @State private var peopleShown = MetadataEditorSheet.peoplePage
   @State private var personQuery = ""
+  /// The person whose card is being dragged by its handle.
+  @State private var draggedPerson: UUID?
   static let peoplePage = 50
   init(
     metadata: MediaMetadataSummary, onSaved: @escaping () async -> Void,
@@ -416,18 +418,9 @@ struct MetadataEditorSheet: View {
             personField(
               "Character / Name in Film", text: personOptionalText(person.id, key: \.character))
           }.textFieldStyle(.roundedBorder)
-          VStack {
-            Button {
-              movePerson(index, by: -1)
-            } label: {
-              Image(systemName: "chevron.up")
-            }.disabled(index == 0).accessibilityLabel("Move \(person.name) Up")
-            Button {
-              movePerson(index, by: 1)
-            } label: {
-              Image(systemName: "chevron.down")
-            }.disabled(index == draft.values.credits.count - 1).accessibilityLabel(
-              "Move \(person.name) Down")
+          VStack(spacing: 10) {
+            // Sorted by dragging the handle, never with arrow buttons (owner, 30.11.2026).
+            TarvenReorderHandle(payload: person.id.uuidString) { draggedPerson = person.id }
             Button(role: .destructive) {
               draft.values.credits.removeAll { $0.id == person.id }
               draft.overrides.insert("credits")
@@ -444,6 +437,14 @@ struct MetadataEditorSheet: View {
             RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
               .stroke(TarvenDesign.hairline, lineWidth: 0.5)
           }
+          .onDrop(
+            of: [.text],
+            delegate: CreditDropDelegate(
+              target: person.id, credits: $draft.values.credits, dragged: $draggedPerson
+            ) { draft.overrides.insert("credits") }
+          )
+          .accessibilityAction(named: "Move Up") { movePerson(index, by: -1) }
+          .accessibilityAction(named: "Move Down") { movePerson(index, by: 1) }
       }
       if draft.values.credits.isEmpty {
         Text("No cast or crew. Add a person to begin.").foregroundStyle(.secondary).padding(
@@ -573,6 +574,9 @@ struct MetadataEditorSheet: View {
       })
   }
   private func movePerson(_ index: Int, by offset: Int) {
+    guard draft.values.credits.indices.contains(index),
+      draft.values.credits.indices.contains(index + offset)
+    else { return }
     draft.values.credits.swapAt(index, index + offset)
     draft.overrides.insert("credits")
   }
@@ -880,5 +884,31 @@ private struct ServerVideoPicker: View {
         self.error = error.localizedDescription
       }
     }
+  }
+}
+
+/// Moves the dragged person's card as the pointer passes the others in Edit Metadata › Cast & Crew.
+private struct CreditDropDelegate: DropDelegate {
+  let target: UUID
+  @Binding var credits: [EditorCredit]
+  @Binding var dragged: UUID?
+  let changed: () -> Void
+
+  func dropEntered(info: DropInfo) {
+    guard let dragged, dragged != target,
+      let from = credits.firstIndex(where: { $0.id == dragged }),
+      let to = credits.firstIndex(where: { $0.id == target })
+    else { return }
+    withAnimation(.easeInOut(duration: 0.15)) {
+      credits.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+    }
+    changed()
+  }
+
+  func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+  func performDrop(info: DropInfo) -> Bool {
+    dragged = nil
+    return true
   }
 }

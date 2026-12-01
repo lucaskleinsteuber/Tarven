@@ -168,9 +168,9 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
     app.typeKey(",", modifierFlags: .command)
-    // The connection to the server is under Settings › Advanced.
-    XCTAssertTrue(app.buttons["Advanced"].waitForExistence(timeout: 8))
-    app.buttons["Advanced"].click()
+    // The connection to the server is at the foot of Settings › Server.
+    XCTAssertTrue(app.buttons["Server"].waitForExistence(timeout: 8))
+    app.buttons["Server"].click()
     let restore = app.buttons["restore-local-host"]
     XCTAssertTrue(restore.waitForExistence(timeout: 8))
     for _ in 0..<8 where !restore.isHittable { app.scrollViews.firstMatch.swipeUp() }
@@ -314,7 +314,8 @@ final class TarvenUITests: XCTestCase {
     defer { app.terminate() }
 
     app.typeKey(",", modifierFlags: .command)
-    let metadataTab = app.buttons["Metadata"]
+    // Movie & TV information is on Settings › Library Maintenance.
+    let metadataTab = app.buttons["Library Maintenance"]
     XCTAssertTrue(metadataTab.waitForExistence(timeout: 8))
     metadataTab.click()
     XCTAssertTrue(app.staticTexts["Movie & TV Information"].waitForExistence(timeout: 8))
@@ -346,13 +347,15 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["playback-default-volume"].exists)
     XCTAssertTrue(app.descendants(matching: .any)["playback-auto-hide-delay"].exists)
     XCTAssertTrue(app.descendants(matching: .any)["playback-seek-interval"].exists)
-    XCTAssertTrue(app.buttons["playback-forget-tracks"].exists)
     XCTAssertTrue(app.buttons["playback-restore-defaults"].exists)
+    // Remembered sound and subtitle choices are forgotten under Subtitles & Intros.
+    app.buttons["Subtitles & Intros"].click()
+    XCTAssertTrue(app.buttons["playback-forget-tracks"].waitForExistence(timeout: 8))
     assertNoUnexpectedDialog(in: app)
   }
 
   @MainActor
-  func testServerSettingsShowEverydaySettingsFirstAndAdvancedOnRequest() throws {
+  func testServerSettingsShowEverydaySettingsAndEachPartOnItsOwnPage() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     configureTestLaunch(app)
@@ -370,34 +373,30 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["Devices & Backups"].waitForExistence(timeout: 8),
       "Missing everyday section: Devices & Backups")
-    XCTAssertTrue(app.buttons["server-advanced-settings"].exists)
     XCTAssertFalse(app.descendants(matching: .any)["server-hosting-mode"].exists)
     XCTAssertFalse(app.buttons["create-profile"].exists)
     XCTAssertTrue(app.descendants(matching: .any)["server-pairing-enabled"].exists)
     XCTAssertTrue(app.descendants(matching: .any)["server-automatic-backups"].exists)
-    let advanced = [
-      "Server Details", "Network", "Sign-In & Streaming Limits", "Library Maintenance",
-      "Backup Details", "Diagnostics",
-    ]
-    for section in advanced {
-      XCTAssertFalse(app.staticTexts[section].exists, "Advanced section shown early: \(section)")
-    }
-    let collapsed = XCTAttachment(screenshot: app.screenshot())
-    collapsed.name = "Server settings - everyday settings"
-    collapsed.lifetime = .keepAlways
-    add(collapsed)
-    app.buttons["server-advanced-settings"].click()
-    for section in advanced {
-      XCTAssertTrue(
-        app.staticTexts[section].waitForExistence(timeout: 3),
-        "Missing advanced section: \(section)")
-    }
-    XCTAssertFalse(app.buttons["Try Network Settings (60-second rollback)"].isEnabled)
+    // Nothing hides behind a disclosure (owner, 30.11.2026): no Advanced button.
+    XCTAssertFalse(app.buttons["server-advanced-settings"].exists)
     XCTAssertFalse(app.buttons["Restart Server…"].isEnabled)
-    let screenshot = XCTAttachment(screenshot: app.screenshot())
-    screenshot.name = "Server settings - synthetic owner, no native host"
-    screenshot.lifetime = .keepAlways
-    add(screenshot)
+    let everyday = XCTAttachment(screenshot: app.screenshot())
+    everyday.name = "Server settings - everyday settings"
+    everyday.lifetime = .keepAlways
+    add(everyday)
+    // What used to be "advanced" has its own page, each with its sentence at the top.
+    let pages = [
+      ("Library Maintenance", "Scans, movie and TV info, matches, previews and the file watch."),
+      ("Diagnostics", "What the server runs on, its event log, and a report for troubleshooting."),
+      ("Server Updates", "Which version the server runs, and updating it."),
+    ]
+    for (page, summary) in pages {
+      let tab = app.buttons[page]
+      XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing settings page: \(page)")
+      tab.click()
+      XCTAssertTrue(
+        app.staticTexts[summary].waitForExistence(timeout: 5), "Missing summary of \(page)")
+    }
     XCTAssertFalse(app.staticTexts["The server returned an invalid response."].exists)
     assertNoUnexpectedDialog(in: app)
   }
@@ -413,12 +412,9 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
     app.typeKey(",", modifierFlags: .command)
-    XCTAssertTrue(app.buttons["Server"].waitForExistence(timeout: 8))
-    app.buttons["Server"].click()
-    let advanced = app.buttons["server-advanced-settings"]
-    XCTAssertTrue(advanced.waitForExistence(timeout: 8))
-    advanced.click()
-    let status = app.staticTexts["metadata-wait-status"]
+    XCTAssertTrue(app.buttons["Library Maintenance"].waitForExistence(timeout: 8))
+    app.buttons["Library Maintenance"].click()
+    let status = app.staticTexts["metadata-wait-status"].firstMatch
     XCTAssertTrue(status.waitForExistence(timeout: 8))
     let displayedStatus = status.value as? String ?? status.label
     XCTAssertTrue(displayedStatus.hasPrefix("Waiting for TMDB · Retry at "), displayedStatus)
@@ -835,6 +831,9 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.buttons["player-fullscreen"].exists)
 
     let window = app.windows.firstMatch
+    // The controls hide after two still seconds (the default); a small move keeps them shown
+    // while the layout is measured.
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.35)).hover()
     let centerPlay = app.buttons["player-play-pause"]
     let title = app.staticTexts["player-title"]
     let timeline = app.descendants(matching: .any)["player-timeline"]
@@ -854,7 +853,13 @@ final class TarvenUITests: XCTestCase {
       XCTAssertFalse(centerPlay.exists, "The transport must not sit underneath the loading card.")
       XCTAssertLessThan(abs(preparing.frame.midY - centerY), window.frame.height * 0.12)
     } else {
-      XCTAssertTrue(centerPlay.exists)
+      // The start screen has its own ring and keeps the transport hidden until playback runs;
+      // then the transport fades in.
+      let startScreen = app.descendants(matching: .any)["player-start-screen"]
+      if startScreen.exists { XCTAssertTrue(startScreen.waitForNonExistence(timeout: 10)) }
+      // The controls hide after a few still seconds; moving the pointer brings them back.
+      window.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).hover()
+      XCTAssertTrue(centerPlay.waitForExistence(timeout: 3))
       XCTAssertLessThan(abs(centerPlay.frame.midY - centerY), window.frame.height * 0.12)
     }
 

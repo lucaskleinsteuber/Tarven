@@ -203,8 +203,9 @@ struct AppSettingsView: View {
 
   var body: some View {
     HStack(spacing: 0) {
+      // Wide enough for "Network & Remote Access" on one line.
       sidebar
-        .frame(width: 220)
+        .frame(width: 240)
         .background(TarvenDesign.canvas.opacity(0.85))
 
       Divider()
@@ -363,6 +364,8 @@ struct AppSettingsView: View {
               size: 13,
               weight: isSelected ? .semibold : .regular)
           )
+          .lineLimit(1)
+          .minimumScaleFactor(0.85)
           .foregroundStyle(isSelected ? Color.white : .primary)
         Spacer()
       }
@@ -467,6 +470,13 @@ struct AppSettingsView: View {
 
   @ViewBuilder
   private func categoryView(_ category: SettingsCategory) -> some View {
+    // The page's name above its sentence, as in the browser: Settings sit inside the app's
+    // window, which has no title of its own for the page.
+    Text(category.rawValue)
+      .font(.system(size: 26, weight: .bold))
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("settings-page-title")
+      .padding(.bottom, -14)
     Text(category.summary)
       .font(.callout).foregroundStyle(.secondary)
       .fixedSize(horizontal: false, vertical: true)

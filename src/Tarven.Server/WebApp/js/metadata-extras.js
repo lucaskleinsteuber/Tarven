@@ -2,8 +2,8 @@
 // the title's video file, its downloaded subtitles and removing the title. Pictures are uploaded
 // to the server's editor drafts; the crop is saved with the rest of the form.
 
-import { h, icon, clear } from "./dom.js";
-import { CREDIT_PAGE, matchingCredits, cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE, TRANSLATION_FEATURE, translationJobRunning, translationJobText } from "./logic.js";
+import { h, icon, clear, reorderHandle } from "./dom.js";
+import { CREDIT_PAGE, matchingCredits, moveItem, cropFrame, speechJobRunning, speechJobText, SPEECH_FEATURE, TRANSLATION_FEATURE, translationJobRunning, translationJobText } from "./logic.js";
 
 const PICTURES = [
   { key: "poster", label: "Poster", aspect: 2 / 3 },
@@ -144,17 +144,16 @@ export function createMetadataExtras({ api, app, kit }) {
           if (person.department === "Acting") person.character = role.value; else person.job = role.value;
           commit();
         });
-        const move = (offset) => {
-          const target = index + offset;
-          if (target < 0 || target >= list.length) return;
-          [list[index], list[target]] = [list[target], list[index]];
+        // Sorted by dragging the handle, never with arrow buttons (owner, 30.11.2026). While a
+        // search filters the list, the order can't change, so the handle is left out.
+        const move = (from, to) => {
+          list = moveItem(list, from, to);
           commit();
           draw();
         };
-        people.append(h("li", { class: "credit-row" }, name, department, role,
+        people.append(h("li", { class: "credit-row", dataset: { reorderRow: "" } }, name, department, role,
           h("div", { class: "credit-actions" },
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} up`, disabled: filtering || index === 0, onclick: () => move(-1) }, "↑"),
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${person.name || "person"} down`, disabled: filtering || index === list.length - 1, onclick: () => move(1) }, "↓"),
+            filtering ? null : reorderHandle({ key: `credit-${person.id}`, label: person.name || "person", index, count: list.length, onMove: move }),
             h("button", { type: "button", class: "icon-button danger", "aria-label": `Remove ${person.name || "person"}`, onclick: () => { list.splice(index, 1); commit(); draw(); } }, icon("close", { size: 15 })))));
       });
       if (!list.length) people.append(h("li", { class: "muted small" }, "No cast or crew listed."));

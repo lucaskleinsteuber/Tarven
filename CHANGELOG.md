@@ -134,7 +134,9 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
-- Mac and browser: the season menu shows one arrow instead of two.
+- Mac and browser: the season menu shows one arrow, after the season's name, instead of two.
+- Mac and browser: Edit Metadata › Cast & Crew is sorted by dragging the two-line handle instead of up and down arrows; VoiceOver and the keyboard can still move a person.
+- Mac: the Settings list shows "Network & Remote Access" and "Move to a New Server" on one line, and every Settings page has its name as a title above its sentence, as in the browser.
 - Server and browser: Watch History no longer shows a white line across the page when scrolling; each title's progress bar sits under its date. A page's heading no longer gets a focus ring after opening it.
 - Server and browser: sign-in, setup, profile and PIN screens sit in the middle of the window again instead of low. Every button has one shape, every settings page and card its own symbol (no more play or arrow symbols that look like a folded section), and the Settings list fits "Network & Remote Access" on one line.
 - Server and browser: a long value such as the backup folder wraps beside its label instead of leaving the label one word per line; number fields line up; Where AI Runs uses the same menus as other pages; Review Before Importing is a switch again, not a dot. Server Updates on a server from the Mac app or Docker says how it is updated instead of being empty.

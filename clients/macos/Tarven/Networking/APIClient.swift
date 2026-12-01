@@ -2791,6 +2791,23 @@ struct APIClient: Sendable {
           "storedTitleCount":0,"storedBytes":0,"activeCount":0,"pendingCount":0,
           "completedCount":0,"totalScheduledCount":0,"pausedForPlayback":false}
           """
+      // Settings › Library Maintenance and Server Updates read these since each part got its own
+      // page (30.11.2026).
+      case "/api/v1/metadata/subtitles":
+        response = """
+          {"enabled":false,"hasApiKey":false,"hasAccount":false,"accountName":null,"languages":["en"],
+          "automatic":false,"provider":"OpenSubtitles","attribution":"Synthetic test provider",
+          "remainingDownloads":null,"resetsAt":null,"lastAutomaticRunAt":null,"downloadedCount":0}
+          """
+      case "/api/v1/metadata/reviews":
+        response = "[]"
+      case "/api/v1/library/health/drives":
+        response = "{\"drives\":[],\"checkedAt\":null}"
+      case "/api/v1/server/updates":
+        response = """
+          {"available":false,"installed":"1.2.0 (1)","newest":null,"updateAvailable":false,
+          "state":"idle","checkedAt":null,"message":null}
+          """
       case let p where p.hasPrefix("/api/v1/library/health/duplicates"):
         response = "[]"
       case let p where p.hasPrefix("/api/v1/library/health/offline"):
