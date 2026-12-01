@@ -61,9 +61,14 @@ its screens are its own:
   all from the next title). Skip Back and Skip Forward have their own steps, **Show Time Left**
   (or a tap on the time right of the timeline) shows what is left, and **Night Sound at Set
   Hours** plays titles started in those hours with Sleep leveling while the setting stays.
-  **Settings › Interface** chooses the start screen, whether rows on Home show watched titles, the
-  poster size (iPad), which rows Home shows and in which order (**Customize Home**), and after how
-  many months untouched titles leave Continue Watching; all per profile on this device. The lock screen and Control Center show the title with its poster, and play,
+  Settings has the Mac's pages with the Mac's names and order (General, Home, Activity, Playback,
+  Subtitles & Intros, Downloads, Profile, About and, for the owner, Server, Storage Locations,
+  Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power,
+  Profiles and Devices, Security, Server Updates, Performance and Diagnostics). **Settings ›
+  General** chooses the start screen, whether rows on Home show watched titles and the poster size
+  (iPad); **Settings › Home** shows or hides Home's rows, sorts them by dragging their handle and
+  sets after how many months untouched titles leave Continue Watching; all per profile on this
+  device. The lock screen and Control Center show the title with its poster, and play,
   pause, skip, seek and the next episode work from there.
 - **Picture in Picture and AirPlay**: VLC can't hand its picture to either, so tapping one moves
   the title to Apple's player at the same position, over the server's live conversion
@@ -124,7 +129,7 @@ its screens are its own:
   and crew, a poster and backdrop chosen from Photos and cropped, another video file of its
   storage location, its subtitles (downloaded, from OpenSubtitles, or written by the server from
   speech or synced to it, or translated into another language by the server) and its intro and
-  credits times over a strip of pictures. Settings › Server › Speech Recognition and
+  credits times over a strip of pictures. Settings › AI Subtitles › Speech Recognition and
   **Translation** let the owner download the server's models, use an own model file, or use an
   own OpenAI-compatible service in the home network (such as Ollama or LM Studio on a Mac); the
   models always run on the server, never on the iPhone or iPad. The owner

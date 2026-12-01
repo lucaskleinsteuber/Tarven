@@ -105,7 +105,7 @@ export function createSetupMove(app) {
       h("h1", {}, "Move from Another Tarven Server"),
       h("p", {}, "This server takes over the old one: its library, profiles, settings and identity. Devices switch on their own; browsers sign in once at the new address."),
       h("ol", { class: "pairing-steps" },
-        h("li", {}, "On the old server: Settings › Server › Move to a New Server…"),
+        h("li", {}, "On the old server: Settings › Move to a New Server"),
         h("li", {}, "On this server’s computer, run: sudo tarven setup --browser (Docker: docker compose exec tarven tarven setup-code)")),
       labeled("Setup Code", code),
       h("div", { class: "move-methods", role: "radiogroup", "aria-label": "How the data comes" },

@@ -8,7 +8,7 @@ storage location is pointed at the folder where the same files are now.
 
 ## For the owner
 
-1. On the old server: **Settings › Server › Move to a New Server…** (Mac, Linux app or browser;
+1. On the old server: **Settings › Move to a New Server** (Mac, Linux app or browser;
    asks for the Server Password). Choose:
    - **Over the network:** the old server shows a move code (`ABCD-EFGH-JKMN`, valid 15 minutes,
      one use).

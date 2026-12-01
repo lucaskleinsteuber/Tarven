@@ -17,6 +17,7 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and browser: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and, for the owner, the rules for new titles), Where AI Runs, Speech Recognition and Translation. Settings › Activity shows Statistics or History, as on the Mac.
 - Linux: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new titles), Where AI Runs, Speech Recognition, Translation and This Computer.
+- iPhone & iPad: Settings has the Mac's pages with the Mac's names and order: General (with alerts and stored artwork), Home, Activity (Statistics or History), Playback, Subtitles & Intros, Downloads, Profile (name, picture and PIN), About and, for the owner, Server, Storage Locations, Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics, each its own page instead of links on one Server page.
 - Server and browser: the owner sees a new server version at the foot of the sidebar; a click opens Settings › Server Updates, which also carries a dot.
 - Mac: the download runs on any Mac. It is signed without the 7-day provisioning profile (with the free Apple Development certificate and a secure timestamp), so it no longer stops after a week or runs only on the developer's Macs. macOS asks once: choose Open Anyway in System Settings › Privacy & Security; updates install without asking after that. A Mac opened outside Applications says once to move it there.
 
@@ -96,6 +97,8 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and browser: lists are sorted by dragging a handle (two lines) instead of pressing up and down arrows: Home's rows, the sidebar and a collection's titles. The focused handle still moves a row with the arrow keys.
 - Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
+- iPhone & iPad: Home's rows are sorted by dragging their handle instead of arrow buttons.
+- Apple TV: Settings keeps only what the remote needs: Playback, Subtitles & Intros, Switch Profile and Disconnect. Home's rows, the start screen, the PIN and the server are set in the other apps; Home and sidebar choices still follow the profile.
 - Mac: Home's rows and a collection's titles are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; VoiceOver keeps Move Up and Move Down. Settings › AI Subtitles shows Use Your Own Model File and Use Your Own Service right away instead of folding them away.
 - Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
 
@@ -216,6 +219,7 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. The server no longer answers Play On requests from older apps.
 - Server and all apps: Watch Together and Movie Night.
+- Apple TV: the Server page (status, performance, background work, power, server updates, screen time, review matches and new devices), Interface and Change PIN. They are in the other apps.
 - Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
 
 ### Security

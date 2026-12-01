@@ -305,11 +305,11 @@ export function createMetadataExtras({ api, app, kit }) {
       clear(area);
       area.append(h("h4", {}, "Translate Subtitles"));
       if (!state.available) {
-        area.append(h("p", { class: "muted small" }, "This server has no translation engine yet. The owner can use their own service in Settings › Server › Translation."));
+        area.append(h("p", { class: "muted small" }, "This server has no translation engine yet. The owner can use their own service in Settings › AI Subtitles › Translation."));
         return;
       }
       if (!state.ready) {
-        area.append(h("p", { class: "muted small" }, "Download a translation model first: Settings › Server › Translation."));
+        area.append(h("p", { class: "muted small" }, "Download a translation model first: Settings › AI Subtitles › Translation."));
         return;
       }
       const job = state.job;
@@ -360,11 +360,11 @@ export function createMetadataExtras({ api, app, kit }) {
       clear(area);
       area.append(h("h4", {}, "Subtitles from Speech"));
       if (!state.available) {
-        area.append(h("p", { class: "muted small" }, "This server has no speech recognition yet. The owner can use their own speech service in Settings › Server › Speech Recognition; Tarven for Mac can still write subtitles itself."));
+        area.append(h("p", { class: "muted small" }, "This server has no speech recognition yet. The owner can use their own speech service in Settings › AI Subtitles › Speech Recognition; Tarven for Mac can still write subtitles itself."));
         return;
       }
       if (!state.modelReady) {
-        area.append(h("p", { class: "muted small" }, "Download a speech model first: Settings › Server › Speech Recognition."));
+        area.append(h("p", { class: "muted small" }, "Download a speech model first: Settings › AI Subtitles › Speech Recognition."));
         return;
       }
       const job = state.job;

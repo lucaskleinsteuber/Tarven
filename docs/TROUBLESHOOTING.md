@@ -78,9 +78,9 @@ disk space on the drive and inspect `~/Library/Logs/Tarven Server/server.log`.
 *Review Matches* or with *Find Metadata Match…* on the title; your choice is kept.
 
 **Posters and details are missing.** TMDB must be turned on with your own token under
-*Settings › Metadata*. The artwork store has a limit of 1 GB; Server Health shows how much is used.
+*Settings › Library Maintenance › Movie & TV Info*. The artwork store has a limit of 1 GB; Server Health shows how much is used.
 
-**Is something slower than before?** *Settings › Server › Performance* (Mac, Linux, browser,
+**Is something slower than before?** *Settings › Performance* (Mac, Linux, browser,
 iPhone and iPad) shows how long each part of the server took over the last days and which
 database queries were slow. Include it when you report a slow screen: the diagnostics report
 carries the same numbers without any titles or paths.
@@ -100,7 +100,7 @@ remembers it for the series and the profile. Default languages are set under *Se
 
 **Subtitles are missing.** Name subtitle files after the video (`Movie.en.srt`), see
 [Organizing your media](MEDIA_LIBRARY.md#subtitle-files), or search them on OpenSubtitles from the
-player once a key is set under *Settings › Metadata*.
+player once a key is set under *Settings › Library Maintenance › Movie & TV Info*.
 
 **A browser does not play a file.** Browsers play only some formats themselves; the server
 converts the rest live, which needs `ffmpeg` on a Linux server (`sudo apt install ffmpeg`). The

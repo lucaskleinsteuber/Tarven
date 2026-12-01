@@ -54,11 +54,11 @@ Tarven works without them, but they make the library look like a streaming servi
 - **TMDB** (posters, descriptions, cast, collections): create a free account at
   [themoviedb.org](https://www.themoviedb.org/signup), open *Settings › API* on the website, request
   an API key for personal use and copy the **API Read Access Token** (the long one). In Tarven open
-  *Settings › Metadata*, paste it into *TMDB API Read Access Token* and choose **Enable TMDB**.
+  *Settings › Library Maintenance › Movie & TV Info*, paste it into *TMDB API Read Access Token* and choose **Enable TMDB**.
   Only titles, years and episode numbers are sent, never file paths.
 - **OpenSubtitles** (subtitles by search or automatically): create a free account at
   [opensubtitles.com](https://www.opensubtitles.com), add an *API consumer* in your profile there,
-  and paste its key under *Settings › Metadata › OpenSubtitles*.
+  and paste its key under *Settings › Library Maintenance › Subtitles*.
 
 ## 4. Connect your other devices
 

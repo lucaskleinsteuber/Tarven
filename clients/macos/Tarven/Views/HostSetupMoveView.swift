@@ -122,7 +122,7 @@ struct HostSetupMoveView: View {
 
   @ViewBuilder private var startForm: some View {
     Text(
-      "On the old server, open Settings › Server › Move to a New Server first. This Mac then takes over its name, identity, profiles and sign-ins. Media files are not copied."
+      "On the old server, open Settings › Move to a New Server first. This Mac then takes over its name, identity, profiles and sign-ins. Media files are not copied."
     )
     .fixedSize(horizontal: false, vertical: true)
     Picker("How", selection: $method) {

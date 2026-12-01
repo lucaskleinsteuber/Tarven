@@ -62,8 +62,8 @@ The code exists only while the server has no owner. It lives in the server's pri
 day, and ten wrong tries replace it, so someone else at home cannot claim the server first. Until
 the owner exists the network reaches only the browser app and the setup step.
 
-Settings › Server › Where AI Runs (owner) chooses for speech recognition and translation between
-this server and a Mac or Linux PC with Tarven that turned on Settings › AI Helper, which computer,
+Settings › AI Subtitles › Where AI Runs (owner) chooses for speech recognition and translation between
+this server and a Mac or Linux PC with Tarven that turned on AI Helper there, which computer,
 and whether the server takes over after the computer has been away for a day. The Speech
 Recognition and Translation sections show what the server runs on and mark the recommended model.
 
@@ -79,7 +79,7 @@ and **Later**. **Finish Move** restarts the server with the old one's identity; 
 it and asks to sign in with a code, because a browser's sign-in belongs to the address. Every setup
 call sends the code in `X-Tarven-Setup-Code`; it stays in the page's memory only.
 
-On the old server, **Settings › Server › Move to a New Server** (owner) shows the move code with its
+On the old server, **Settings › Move to a New Server** (owner) shows the move code with its
 countdown, or saves the moving file through the backup transfer download, and offers Cancel, Mark
 as Moved and Undo Move (only after confirming that the new server is off). **Storage Location
 Moved…** on each storage location points it at a new folder after a preview; a folder without any
@@ -267,20 +267,30 @@ When the server advertises `wishes-v1`, **Family Wishes** (`/wishes`, `js/wishes
 
 ## Settings
 
+Settings has the Mac's pages with the Mac's names and order (see
+[the settings map](../develop/SETTINGS_MAP.md)): General, Home, Sidebar, Activity (Statistics or
+History), Playback, Subtitles & Intros, Profile, Updates and About, and for the owner and
+administrators the server's pages, among them **AI Subtitles** with Tasks (the titles waiting for
+subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new
+titles), Where AI Runs, Speech Recognition and Translation. Home's rows, the sidebar and a
+collection's titles are sorted by dragging their two-line handle; the focused handle also moves
+with the up and down arrow keys. When the server has a new version, the owner sees it at the foot
+of the sidebar, and Settings › Server Updates installs it.
+
 Edit Metadata › **Intro and Credits** shows an episode's times with where they came from, lets
 them be typed, reset or the season re-analyzed, and opens **Edit Intro…** and **Edit Credits…**: the
 episode's picture (played in the browser when it can play the file, otherwise the server's
 stills), a film strip and yellow handles; Play Selection loops the yellow part, Mute silences the
 preview, the arrow buttons nudge by a tenth of a second, No Intro/No Credits saves that there is
-none. Every button says what it does when pointed at. Settings › Server › **Intros and Credits**
+none. Every button says what it does when pointed at. Settings › Subtitles & Intros › **Intros and Credits**
 shows the detection's progress, the episode it is on, the time left and each series with
 Re-analyze, and turns detection and the pictures on or off.
 
-With a server that has whisper.cpp and a speech model (Settings › Server › **Speech
+With a server that has whisper.cpp and a speech model (Settings › AI Subtitles › **Speech
 Recognition**, where the owner downloads one), Edit Metadata › Subtitles offers **Create
 Subtitles from Speech** in the spoken language and **Sync to Speech** for one of the title's
 subtitle tracks. The server does the listening in the background; the page shows how far it is
-and can stop it. With a server that translates (Settings › Server › **Translation**, a small Qwen
+and can stop it. With a server that translates (Settings › AI Subtitles › **Translation**, a small Qwen
 model the owner downloads once, an own model file or an own service in the home network such as
 Ollama), **Translate Subtitles** there turns one of the title's subtitle tracks into another
 language, saved as "… · Translated" beside the original. Speech Recognition and Translation both
@@ -398,7 +408,7 @@ node --test "tests/WebApp/*.test.mjs"
 ### Server updates in the browser
 
 Owners of a Linux server installed from the Tarven package can check and install releases
-under Settings › Server › Updates. The section shows the installed/newest versions and the
+under Settings › Server Updates. The section shows the installed/newest versions and the
 server updater's checking, installing, failed or completed state. Progress is indeterminate:
 the existing server contract does not provide a download percentage. Installation asks for
 confirmation first and never resets server data.

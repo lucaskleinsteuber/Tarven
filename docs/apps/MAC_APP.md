@@ -135,7 +135,7 @@ and the progress you make is sent to the server the next time it answers.
 ## Subtitles from speech
 
 For a title without fitting subtitles, Tarven can write them from what is said. With a server
-from 2.11.0 that has whisper.cpp and a speech model (Settings › Server › **Speech Recognition**,
+from 2.11.0 that has whisper.cpp and a speech model (Settings › AI Subtitles › **Speech Recognition**,
 where the owner downloads Base, Small or Medium once), the **server** listens in the background:
 Create Subtitles from Speech and Sync to Speech then start a job on the server, the editor shows
 its progress and Stop, and the Mac can be closed meanwhile. Without it, the Mac listens itself
@@ -179,7 +179,7 @@ accents and people talking over each other come out less well.
 
 ### Translated subtitles
 
-A server that can translate (Settings › Server › **Translation**) turns a title's subtitles into
+A server that can translate (Settings › AI Subtitles › **Translation**) turns a title's subtitles into
 another language: in **Edit Metadata › Subtitles**, under **Translate Subtitles**, pick the
 subtitles and the language, then **Translate**. The server works in the background with a small
 Qwen model and llama.cpp, the same on the Mac, on Linux and in Docker, pauses while anyone

@@ -783,7 +783,7 @@ export function createSettings(app) {
         h("div", { class: "button-row" }, openButton("Subtitle Settings…", () => admin.subtitleService(refresh))),
         // The server writes subtitles from speech itself when it has whisper.cpp (audit S17).
         h("p", { class: "muted small" }, state.server?.capabilities?.includes("server-speech-v1")
-          ? "Subtitles from speech are written by the server; see Settings › Server › Speech. Tarven for Mac can write them too."
+          ? "Subtitles from speech are written by the server; see Settings › AI Subtitles › Speech Recognition. Tarven for Mac can write them too."
           : "Subtitles from speech are written by Tarven for Mac, or by a server with whisper.cpp.")) : null,
 
       permissions.owner ? section("Artwork & Search", "star", "Housekeeping for pictures and the search index.",

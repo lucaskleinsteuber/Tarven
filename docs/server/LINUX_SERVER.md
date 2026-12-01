@@ -18,7 +18,7 @@ network. Media files are only read, never changed.
   (both MIT, in `/opt/tarven/whisper` and `/opt/tarven/llama`), the same on every distribution and
   as in the Mac app. They pick the fastest code for the processor when they start. With them the
   server writes subtitles from speech, syncs subtitles to speech and translates subtitles; the
-  owner downloads a model once in **Settings › Server › Speech Recognition** and **Translation**.
+  owner downloads a model once in **Settings › AI Subtitles › Speech Recognition** and **Translation**.
 - Optional: a video chip. Converting for browsers and for apps set to a streaming quality is much
   faster on Nvidia (NVENC), Intel (Quick Sync or VA-API) or AMD (VA-API) graphics. The installer
   adds the server's user to the `render` and `video` groups and, with `apt`, the VA-API driver
@@ -240,7 +240,7 @@ renamed or moved on such a drive is added again rather than followed.
 ## Saving power
 
 When nobody uses Tarven, the server can save power. Choose it in a browser under
-Settings › Power, in Tarven on a Mac or Linux under Settings › Server › Power Saving, or over SSH:
+Settings › Power, in Tarven on a Mac or Linux under Settings › Power, or over SSH:
 
 ```sh
 sudo tarven sleep server --idle 15   # stop only Tarven Server; the computer stays on

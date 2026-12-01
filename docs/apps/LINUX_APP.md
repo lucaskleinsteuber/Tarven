@@ -310,7 +310,7 @@ and they fail.
   scan activity, trailer reviews, Library Health (duplicates, offline titles, unmatched metadata,
   excluded items with reimport, File Problems and Drives, see
   [Organizing your media](../MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)), Hide Offline
-  Titles and Reset Library. Settings › Server › File Watch turns the background file check on. Location Moved… (owner)
+  Titles and Reset Library. Settings › Library Maintenance › File Watch turns the background file check on. Location Moved… (owner)
   points a location at the folder that holds its files now: the server's suggestions with their
   match counts, or a folder chosen on the server and previewed; a folder without any matching
   sample file needs a checkbox and a second question before it is sent with `force`.

@@ -294,7 +294,7 @@ public sealed class HostSetupView : UserControl
         body.Children.Add(ScreenParts.Symbol("IconServer", 50));
         body.Children.Add(ScreenParts.Title("Move from Another Tarven Server"));
         body.Children.Add(ScreenParts.Detail("This PC's server takes over the old one: its library, profiles, settings and identity. Devices switch on their own. "
-            + "On the old server, choose Settings › Server › Move to a New Server… first."));
+            + "On the old server, choose Settings › Move to a New Server first."));
         body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Center, Children = { network, file } });
         body.Children.Add(networkPart);
         body.Children.Add(filePart);

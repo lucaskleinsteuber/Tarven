@@ -160,7 +160,7 @@ Files can break without anyone noticing: a drive develops bad sectors, a copy st
 a file changes by itself while its size and date stay the same (bit rot). Tarven can watch for
 that.
 
-- **File Watch** (Settings › Server › File Watch, off until you turn it on) has the server read
+- **File Watch** (Settings › Library Maintenance › File Watch, off until you turn it on) has the server read
   every file in full in the background while nobody watches, at low priority, and remember its
   checksum. You can also let it have ffmpeg read every packet or decode every file, which finds
   more damage but takes longer. The file is only ever read.

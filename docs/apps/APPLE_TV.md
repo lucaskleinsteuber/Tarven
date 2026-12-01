@@ -90,10 +90,10 @@ Search shows this profile's last five searches on this Apple TV while its field 
 the subtitle look (size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow
 or no edge, and Raised above text in the picture; from the next title), **Show Time Left** for
 the time right of the timeline, and **Night Sound at Set Hours**: titles started in those hours
-play with Sleep leveling while the setting stays. **Settings › Interface** (in the Profile tab)
-chooses the start screen, whether rows show watched titles, the poster size, which rows Home
-shows and in which order (**Customize Home**), and after how many months untouched titles leave
-Continue Watching; all per profile on this Apple TV.
+play with Sleep leveling while the setting stays. The Apple TV keeps only what the remote needs:
+the Profile tab has **Playback**, **Subtitles & Intros**, Switch Profile and Disconnect. Home's
+rows, the start screen, the PIN and the server are set in Tarven on a Mac, Linux PC, iPhone, iPad
+or in the browser; Home and sidebar choices follow the profile to the Apple TV.
 
 The profile page opens **Watch History** (grouped by day; press and hold a title to remove it, or
 clear it all) and **Statistics and Wrapped**: watch time, streaks, the last weeks as a chart, top
@@ -107,7 +107,7 @@ Mac. Skip and Start Film take the focus; Back leaves the player.
 The player also has **Chapters** (a menu and marks on the timeline) and shows the profile's
 **Scene Notes** at their moment, with a list to jump to them; the notes are written on the other
 apps. Settings › Playback sets the default audio and subtitle languages and the subtitles' size
-and background. The profile page has **Change PIN**; a **People** tab lists everyone in the
+and background. A **People** tab lists everyone in the
 library's credits, and a person's page shows Known For with Wish or Me Too. **Wishes** has Make a
 Wish (a TMDB search with the keyboard or dictation), Me Too, and for administrators In Library and
 Decline; Home says when a wish arrived. **Collections** show their titles, years, running time
@@ -116,10 +116,9 @@ changed in the other apps.
 
 ### Managing the server
 
-For the owner and administrators the profile page opens **Server**: Status and Health with
-Restart, Performance, Background Work, Power with the Wake-on-LAN check and Sleep, Turn Off or
-Stop Now, Server Updates, Screen Time with Today's extras, Review Matches and New Devices, and
-Subtitles… on a title's page. A protected change first asks to unlock management for ten minutes:
+The Apple TV has no server settings (owner, 01.12.2026): the server is managed in Tarven on a
+Mac, Linux PC, iPhone, iPad or in the browser. For the owner and administrators a title's page
+still has **Subtitles…** to find and remove its subtitles. A protected change first asks to unlock management for ten minutes:
 **Confirm on Another Device** shows a four-digit code that an iPhone, iPad or Mac with Face ID or
 Touch ID confirms, or the Server Password is typed with the TV keyboard. While Tarven is open on
 Home, the owner hears about a new device with That Was Me or Block. Adding new devices still

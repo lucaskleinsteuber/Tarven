@@ -29,6 +29,12 @@ earlier habit suggests:
 - When the owner brings a new feature, first ask which clients it should come to
   (Mac, Linux, browser, iPhone & iPad, Apple TV) before planning or building it
   (owner's decision, 13.11.2026). The server part follows from that answer.
+- Settings are the same on the Mac, Linux, iPhone and iPad and in the browser wherever they make
+  sense, with the Mac's pages, names and order; the Apple TV keeps only Playback, Subtitles &
+  Intros, switching profiles and disconnecting (owner, 30.11. and 01.12.2026). Nothing hides behind
+  a disclosure, and lists are sorted by dragging a two-line handle, never with arrow buttons.
+  `docs/develop/SETTINGS_MAP.md` lists every page per client; a new setting goes into all of them
+  or the map says why not.
 - Tarven is a self-hosted media server with native clients. Do not replace it
   with a browser-only product or a shortcut that merely opens localhost.
 - The server also serves a browser app (`src/Tarven.Server/WebApp`, see
