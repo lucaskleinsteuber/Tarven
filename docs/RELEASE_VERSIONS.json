@@ -1,15 +1,15 @@
 [
   {
     "product": "Mac",
-    "version": "2.12.1",
-    "build": 170,
-    "tag": "2.12.1-170"
+    "version": "3.4.0",
+    "build": 194,
+    "tag": "3.4.0-194"
   },
   {
     "product": "Server",
-    "version": "2.12.0",
-    "build": 161,
-    "tag": "server-2.12.0-161"
+    "version": "3.5.0",
+    "build": 186,
+    "tag": "server-3.5.0-186"
   },
   {
     "product": "Linux Desktop",
