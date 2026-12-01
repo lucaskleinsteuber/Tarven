@@ -693,7 +693,7 @@ test("the new languages match the codes files use", () => {
 test("Home's rows follow the chosen order and leave out hidden ones", () => {
   assert.deepEqual(logic.homeRowOrder(null), logic.HOME_ROWS.map(([id]) => id));
   assert.deepEqual(logic.homeRowOrder(["favorites", "nonsense", "favorites"]).slice(0, 2), ["favorites", "continueWatching"]);
-  assert.deepEqual(logic.moveHomeRow(null, "favorites", -1).slice(0, 3), ["continueWatching", "favorites", "becauseYouWatched"]);
+  assert.deepEqual(logic.moveItem(logic.homeRowOrder(null), 2, 1).slice(0, 3), ["continueWatching", "favorites", "becauseYouWatched"]);
   const general = logic.normalizeGeneralPreferences({ homeRowOrder: ["recentlyAdded"], hiddenHomeRows: ["favorites", "unknown"] });
   assert.deepEqual(general.hiddenHomeRows, ["favorites"]);
   const rows = { continueWatching: ["C"], becauseYouWatched: ["B1", "B2"], favorites: ["F"], recentlyAdded: ["R"], collections: [] };

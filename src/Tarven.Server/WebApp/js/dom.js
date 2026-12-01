@@ -98,6 +98,8 @@ const PATHS = {
   info: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.8h.01", "stroke"],
   refresh: ["M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v3.7h-3.7", "stroke"],
   cards: ["M4 7.8l8.5-2.3 3 11.1-8.5 2.3zM14.2 5.6l5.5 1.5-2.6 9.6", "stroke"],
+  grip: ["M5 9.5h14M5 14.5h14", "stroke"],
+  sparkle: ["M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z", "stroke"],
 };
 
 export function icon(name, { size = 20, label } = {}) {
@@ -293,4 +295,92 @@ export function saveBlob(blob, name) {
   // Under Node (the logic tests) the pending timer must not keep the process running.
   setTimeout(revoke, 600_000)?.unref?.();
   addEventListener("pagehide", revoke, { once: true });
+}
+
+// MARK: Sorting by dragging a handle
+
+// Lists are sorted by dragging a ≡ handle, as in the Mac app's sidebar settings, never with arrow
+// buttons (owner, 30.11.2026). The handle also takes ↑ and ↓ from the keyboard.
+let pendingReorderFocus = null;
+let reorderAnnouncer = null;
+
+function announceReorder(text) {
+  if (!reorderAnnouncer?.isConnected) {
+    reorderAnnouncer = h("div", { class: "visually-hidden", role: "status", "aria-live": "polite" });
+    document.body?.append(reorderAnnouncer);
+  }
+  reorderAnnouncer.textContent = text;
+}
+
+/**
+ * The ≡ handle of one row in a sorted list. Every row of that list carries `data-reorder-row` and
+ * sits in the same parent (other elements may sit between them). Dragging moves the row along as
+ * the pointer goes and reports the new place once, on release: `onMove(from, to)`. Escape or a
+ * cancelled pointer puts it back. ↑ and ↓ on the focused handle move the row one place, and the
+ * handle of the same `key` gets the focus again after the list was drawn anew.
+ */
+export function reorderHandle({ key, label, index, count, onMove }) {
+  const handle = h("button", {
+    type: "button", class: "reorder-handle", title: "Drag to Move",
+    "aria-label": `Move ${label}. Use the up and down arrow keys.`, dataset: { reorderKey: key },
+  }, icon("grip", { size: 16 }));
+  handle.addEventListener("keydown", (event) => {
+    const offset = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (!offset) return;
+    event.preventDefault();
+    const to = index + offset;
+    if (to < 0 || to >= count) return;
+    pendingReorderFocus = key;
+    announceReorder(`${label}: place ${to + 1} of ${count}.`);
+    onMove(index, to);
+  });
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    const row = handle.closest("[data-reorder-row]");
+    const list = row?.parentElement;
+    if (!list) return;
+    event.preventDefault();
+    handle.setPointerCapture?.(event.pointerId);
+    const rows = () => [...list.children].filter((child) => child.hasAttribute("data-reorder-row"));
+    const start = rows().indexOf(row);
+    row.classList.add("reordering");
+    const follow = (moveEvent) => {
+      const others = rows().filter((other) => other !== row);
+      const before = others.find((other) => {
+        const box = other.getBoundingClientRect();
+        return moveEvent.clientY < box.top + box.height / 2;
+      });
+      if (before) { if (row.nextElementSibling !== before) before.before(row); }
+      else if (others.length && others.at(-1).nextElementSibling !== row) others.at(-1).after(row);
+    };
+    const finish = (commit) => {
+      handle.removeEventListener("pointermove", follow);
+      handle.removeEventListener("pointerup", released);
+      handle.removeEventListener("pointercancel", cancelled);
+      handle.removeEventListener("keydown", escaped);
+      row.classList.remove("reordering");
+      const to = rows().indexOf(row);
+      if (to === start) return;
+      if (commit) {
+        announceReorder(`${label}: place ${to + 1} of ${count}.`);
+        onMove(start, to);
+        return;
+      }
+      const others = rows().filter((other) => other !== row);
+      if (start < others.length) others[start].before(row);
+      else others.at(-1)?.after(row);
+    };
+    const released = () => finish(true);
+    const cancelled = () => finish(false);
+    const escaped = (keyEvent) => { if (keyEvent.key === "Escape") finish(false); };
+    handle.addEventListener("pointermove", follow);
+    handle.addEventListener("pointerup", released);
+    handle.addEventListener("pointercancel", cancelled);
+    handle.addEventListener("keydown", escaped);
+  });
+  if (pendingReorderFocus === key) {
+    pendingReorderFocus = null;
+    setTimeout(() => { if (handle.isConnected) handle.focus(); }, 0);
+  }
+  return handle;
 }

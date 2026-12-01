@@ -408,6 +408,10 @@ img { display: block; }
 .sidebar-item.selected .icon { color: var(--text); }
 .sidebar-item > span:not(.nav-badge) { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .nav-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.settings-tab-badge { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--accent); flex: none; }
+.sidebar-update { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; color: inherit; text-decoration: none; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--hairline); }
+.sidebar-update:hover, .sidebar-update:focus-visible { background: rgba(255, 255, 255, 0.14); }
+.sidebar-update > span { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
 .sidebar-foot { display: flex; align-items: center; gap: 4px; padding-top: 10px; border-top: 1px solid var(--hairline); margin-top: 6px; }
 .sidebar-profile { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; border: 0; border-radius: var(--small-radius); background: none; text-align: left; font-weight: 600; }
 .sidebar-profile > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -951,6 +955,7 @@ textarea.text-field { height: auto; padding: 8px 10px; }
 .popup-menu { right: auto; }
 @media (max-width: 640px) {
   .settings-row, .settings-card { flex-direction: column; align-items: flex-start; }
+  .settings-row.sortable { flex-direction: row; align-items: center; }
   .settings-value { text-align: left; }
 }
 
@@ -1470,6 +1475,23 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .metadata-artwork-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; }
 .metadata-artwork-backdrop { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
 .metadata-source { overflow-wrap: anywhere; user-select: text; font-size: 13px; }
+/* Settings › Activity: Statistics or History, like the Mac's segmented picker. */
+.segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); }
+.segmented-option { border: 0; padding: 5px 14px; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.segmented-option[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+.segmented-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.settings-activity-section { display: flex; flex-direction: column; gap: 16px; }
+.settings-activity .history-list { padding: 0; margin-top: 0; }
+/* After a page change the heading takes the focus for screen readers; it is no control, so it gets no ring. */
+h1[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
+/* Sorting by a ≡ handle (owner, 30.11.2026: never arrow buttons). */
+.reorder-handle { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.reorder-handle:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+.reorder-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.reordering, .reordering .reorder-handle { cursor: grabbing; }
+.settings-row.sortable { justify-content: flex-start; }
+.settings-row.sortable .settings-label { flex: 1; min-width: 0; }
+.settings-row.reordering { opacity: 0.6; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Edit Metadata: pictures with their crop, Cast and Crew, the video file. */
@@ -1542,6 +1564,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .history-item-row { display: flex; align-items: center; gap: 16px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 12px; }
 .history-item-poster { width: 50px; height: 75px; flex: none; border-radius: 6px; overflow: hidden; background: var(--hairline); }
 .history-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+/* The progress bar sits in the row under the date; positioned like a poster's, it hung at the page's
+   edge as a white line across the page (owner feedback 30.11.2026). */
+.history-item-info .progress { position: relative; left: auto; right: auto; bottom: auto; width: min(240px, 100%); height: 3px; margin-top: 2px; }
 .history-item-title { font-weight: 600; text-decoration: none; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Library Health Dialog */
@@ -1881,7 +1906,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
   border: 1px solid var(--hairline);
   transition: border-color 0.2s, background-color 0.2s;
 }
-.box-member-item.dragging { opacity: 0.55; border-color: var(--accent); }
+.box-member-item.reordering { opacity: 0.55; border-color: var(--accent); }
 .box-member-row {
   display: grid;
   grid-template-columns: 32px 60px minmax(0, 1fr) auto;
@@ -1928,7 +1953,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--hairline);
 }
-.box-editor-member.dragging { opacity: 0.55; border-color: var(--accent); }
+.box-editor-member.reordering { opacity: 0.55; border-color: var(--accent); }
 .box-picker-results { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 8px; }
 .box-picker-seasons { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 6px 14px; }
 .box-picker-result { display: flex; flex-direction: column; gap: 4px; }

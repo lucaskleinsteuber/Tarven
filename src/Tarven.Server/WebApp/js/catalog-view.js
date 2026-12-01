@@ -1,6 +1,6 @@
 // Viewer library screens and actions. Each route owns its reads and dialogs; navigation closes
 // them before another profile can use the page. Lists request one bounded page per action.
-import { h, icon, clear } from "./dom.js";
+import { h, icon, clear, reorderHandle } from "./dom.js";
 import { confirmSheet } from "./sheet.js";
 import { cropPicture, cropStyle } from "./metadata-extras.js";
 import {
@@ -362,26 +362,6 @@ export function createCatalogView({
     return member.seasonNumber != null ? `${base} · ${seasonTitle(member.seasonNumber)}` : base;
   }
 
-  function attachDragReorder(element, onMove) {
-    element.draggable = true;
-    element.addEventListener("dragstart", (event) => {
-      event.dataTransfer?.setData("text/plain", element.dataset.dragIndex ?? "");
-      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      element.classList.add("dragging");
-    });
-    element.addEventListener("dragend", () => element.classList.remove("dragging"));
-    element.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    });
-    element.addEventListener("drop", (event) => {
-      event.preventDefault();
-      const from = Number(event.dataTransfer?.getData("text/plain"));
-      const to = Number(element.dataset.dragIndex);
-      if (Number.isInteger(from) && Number.isInteger(to) && from !== to) onMove(from, to);
-    });
-  }
-
   async function openCollectionEditor(target = {}) {
     dialog?.close();
     if (target.id && !target.members && !target.isSmart && typeof api.collection === "function") {
@@ -518,14 +498,12 @@ export function createCatalogView({
         return;
       }
       members.forEach((m, index) => {
-        const row = h("div", { class: "box-editor-member", dataset: { dragIndex: String(index) } },
+        const key = `editor-${m.mediaId}-${m.seasonNumber ?? ""}`;
+        memberListEl.append(h("div", { class: "box-editor-member", dataset: { reorderRow: "" } },
+          reorderHandle({ key, label: m.title, index, count: members.length, onMove: moveMember }),
           h("span", { class: "muted small box-member-number" }, String(index + 1)),
           h("span", { class: "box-member-title" }, m.title),
-          h("button", { type: "button", class: "icon-button", "aria-label": "Move Up", disabled: index === 0, onclick: () => moveMember(index, index - 1) }, icon("arrowUp", { size: 15 })),
-          h("button", { type: "button", class: "icon-button", "aria-label": "Move Down", disabled: index === members.length - 1, onclick: () => moveMember(index, index + 1) }, icon("arrowDown", { size: 15 })),
-          h("button", { type: "button", class: "icon-button", "aria-label": `Remove ${m.title}`, onclick: () => { members.splice(index, 1); renderMembers(); } }, icon("close", { size: 15 })));
-        attachDragReorder(row, moveMember);
-        memberListEl.append(row);
+          h("button", { type: "button", class: "icon-button", "aria-label": `Remove ${m.title}`, onclick: () => { members.splice(index, 1); renderMembers(); } }, icon("close", { size: 15 }))));
       });
     }
     renderMembers();
@@ -964,13 +942,17 @@ export function createCatalogView({
             onChanged();
           } catch (error) {
             report(error, signal);
+            // The row was already dragged to its new place; drawing the list again puts it back.
+            onChanged();
           } finally {
             reordering = false;
           }
         };
 
-        const row = h("div", { class: "box-member-item", dataset: { dragIndex: String(index) } },
+        const row = h("div", { class: "box-member-item", dataset: canReorder ? { reorderRow: "" } : null },
           h("div", { class: "box-member-row" },
+            canReorder ? reorderHandle({ key: `member-${member.mediaId}-${member.seasonNumber ?? ""}`, label: memberDisplayTitle(member),
+              index, count: value.members.length, onMove: persistMove }) : null,
             h("div", { class: "box-member-index" }, String(index + 1)),
             h("a", { class: "box-member-thumb", href: targetHref, "data-route": true }, artwork(thumbArt, 320, "poster-art", "")),
             h("div", { class: "box-member-info" },
@@ -997,8 +979,6 @@ export function createCatalogView({
                   if (first) play?.(first, undefined, { intent: "play", playlist });
                 },
               }, "Play"),
-              canReorder ? h("button", { type: "button", class: "icon-button", "aria-label": "Move Up", disabled: index === 0, onclick: () => persistMove(index, index - 1) }, icon("arrowUp", { size: 15 })) : null,
-              canReorder ? h("button", { type: "button", class: "icon-button", "aria-label": "Move Down", disabled: index === value.members.length - 1, onclick: () => persistMove(index, index + 1) }, icon("arrowDown", { size: 15 })) : null,
               canReorder ? h("button", {
                 type: "button", class: "icon-button", "aria-label": `Remove ${memberDisplayTitle(member)}`,
                 onclick: () => confirmSheet({
@@ -1008,7 +988,6 @@ export function createCatalogView({
                 }).then((done) => { if (done) onChanged(); }, (error) => report(error, signal)),
               }, icon("close", { size: 15 })) : null)),
           episodesDrawer);
-        if (canReorder) attachDragReorder(row, persistMove);
         return row;
       });
       bodyContent = h("div", { class: "box-members" }, memberNodes);

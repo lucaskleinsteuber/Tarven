@@ -287,7 +287,9 @@ test("collection editor saves overview, sortMode, and reordered members includin
   const textarea = all(f.dialog).find((n) => n.tagName === "TEXTAREA");
   textarea.textContent = "Updated epic saga.";
   textarea.value = "Updated epic saga.";
-  all(f.dialog).find((n) => n.tagName === "BUTTON" && n.getAttribute("aria-label") === "Move Down").click();
+  // Sorting is by the ≡ handle; ↓ on the focused handle moves the title one place later.
+  const handle = all(f.dialog).find((n) => n.tagName === "BUTTON" && n.className === "reorder-handle" && n.getAttribute("aria-label").startsWith("Move Film A"));
+  handle.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "ArrowDown" }));
   f.dialog.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
   await flush();
   assert.equal(updates.length, 1);

@@ -307,6 +307,13 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
     startTranslation: (mediaId, body) => request(`/api/v1/media/${id(mediaId)}/translation`, { method: "POST", body }),
     cancelTranslation: (mediaId) => request(`/api/v1/media/${id(mediaId)}/translation`, { method: "DELETE" }),
 
+    // AI subtitles as tasks ("ai-tasks-v1")
+    aiTasks: (options = {}) => request("/api/v1/server/ai/tasks", options),
+    setAiTasksPaused: (paused) => request(`/api/v1/server/ai/tasks/${paused ? "pause" : "resume"}`, { method: "POST" }),
+    cancelAiTask: (mediaId, kind) => request(`/api/v1/server/ai/tasks/${id(mediaId)}?kind=${encodeURIComponent(kind)}`, { method: "DELETE" }),
+    aiTaskRules: (options = {}) => request("/api/v1/server/ai/rules", options),
+    saveAiTaskRules: (rules) => request("/api/v1/server/ai/rules", { method: "PUT", body: { rules } }),
+
     // Intro and credits ("media-segments-v2")
     mediaSegments: (mediaId, options = {}) => request(`/api/v1/media/${id(mediaId)}/segments`, options),
     saveMediaSegments: (mediaId, body) => request(`/api/v1/media/${id(mediaId)}/segments`, { method: "PUT", body }),

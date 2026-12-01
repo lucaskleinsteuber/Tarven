@@ -636,10 +636,18 @@ test("every settings page has its own place, says what it is for and is found by
   t.after(() => settings.closeEditors());
   const first = await settings.settingsScreen(state.route);
   const pages = all(first).filter((node) => node.tagName === "A" && node.className?.includes("settings-tab")).map((node) => node.getAttribute("href"));
-  for (const expected of ["/settings", "/settings/home", "/settings/sidebar", "/settings/subtitles", "/settings/profile", "/settings/library",
+  for (const expected of ["/settings", "/settings/home", "/settings/sidebar", "/settings/activity", "/settings/subtitles", "/settings/profile", "/settings/library",
     "/settings/maintenance", "/settings/backups", "/settings/move", "/settings/network", "/settings/profiles", "/settings/performance", "/settings/diagnostics"]) {
     assert.ok(pages.includes(expected), expected);
   }
+  // AI Subtitles is its own page, as on the Mac, but only on a server that can do AI work.
+  assert.ok(!pages.includes("/settings/ai-subtitles"));
+  state.server.capabilities.push("ai-tasks-v1");
+  const withAi = await settings.settingsScreen(state.route);
+  const aiPages = all(withAi).filter((node) => node.tagName === "A" && node.className?.includes("settings-tab")).map((node) => node.getAttribute("href"));
+  assert.ok(aiPages.indexOf("/settings/ai-subtitles") > aiPages.indexOf("/settings/maintenance"));
+  assert.ok(aiPages.indexOf("/settings/ai-subtitles") < aiPages.indexOf("/settings/backups"));
+  state.server.capabilities.pop();
   // Old addresses still open the page where their settings are now.
   for (const [old, title] of [["advanced", "Diagnostics"], ["metadata", "Library Maintenance"], ["account", "Profile"]]) {
     const screen = await settings.settingsScreen({ name: "settings", page: old });
@@ -663,4 +671,30 @@ test("every settings page has an address that survives a reload, and the tour le
   assert.ok(viewer.every((page) => page.title && page.text && page.symbol));
   for (const page of owner) if (page.settings) assert.ok(logic.SETTINGS_PAGES.includes(page.settings.page), page.settings.page);
   assert.ok(viewer.some((page) => /Still watching/.test(page.text)));
+});
+
+test("AI tasks read as on the Mac: what, state, why it waits, and rules in words", async () => {
+  const logic = await import("../../src/Tarven.Server/WebApp/js/logic.js");
+  const item = { mediaId: "m", title: "Film", kind: "translate", language: "de", state: "working", progress: 0.426, pausedForPlayback: false };
+  assert.equal(logic.aiTaskWhat(item), "Translate → German");
+  assert.equal(logic.aiTaskState(item), "43 %");
+  assert.equal(logic.aiTaskState({ ...item, pausedBecause: "owner" }), "Paused");
+  assert.equal(logic.aiTaskDetail({ ...item, pausedBecause: "owner" }), "Waits until you choose Resume.");
+  assert.equal(logic.aiTaskDetail({ ...item, pausedForPlayback: true }), "Waits while someone watches.");
+  assert.equal(logic.aiTaskActive({ ...item, state: "done" }), false);
+  assert.equal(logic.aiTaskState({ ...item, state: "inSync" }), "Already Fits");
+  assert.equal(logic.aiTaskWorker("server"), "This server");
+  assert.equal(logic.aiTaskRuleText({ kind: "translate", language: "de", sourceLanguage: "en", movies: true, episodes: true, quality: "accurate" }),
+    "Translate English subtitles into German for new movies and episodes, accurately");
+  assert.equal(logic.aiTaskRuleText({ kind: "speech", language: "en", movies: false, episodes: true }), "Write English subtitles from speech for new episodes");
+});
+
+test("the sidebar offers a new server version only when the package can install it", async () => {
+  const logic = await import("../../src/Tarven.Server/WebApp/js/logic.js");
+  assert.equal(logic.serverUpdateNotice({ available: true, updateAvailable: true, state: "idle", newest: "3.5.0" }), "3.5.0");
+  assert.equal(logic.serverUpdateNotice({ available: true, updateAvailable: true, state: "idle" }), "A new version");
+  assert.equal(logic.serverUpdateNotice({ available: true, updateAvailable: true, state: "installing", newest: "3.5.0" }), null);
+  assert.equal(logic.serverUpdateNotice({ available: false, updateAvailable: true, newest: "3.5.0" }), null);
+  assert.equal(logic.serverUpdateNotice({ available: true, updateAvailable: false }), null);
+  assert.equal(logic.serverUpdateNotice(null), null);
 });

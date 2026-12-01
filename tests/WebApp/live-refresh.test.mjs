@@ -103,7 +103,7 @@ test("sidebar and Home choices follow the profile and keep other apps' places", 
   assert.deepEqual(Object.keys(change), ["sidebarHidden"]);
   assert.deepEqual(change.sidebarHidden.sort(), ["downloads", "statistics"]);
   // Moving a section keeps other apps' places in their slots.
-  const moved = { ...fromMac, sectionOrder: logic.moveSection(fromMac.sectionOrder, "library", -1) };
+  const moved = { ...fromMac, sectionOrder: logic.moveItem(fromMac.sectionOrder, fromMac.sectionOrder.indexOf("library"), Math.max(0, fromMac.sectionOrder.indexOf("library") - 1)) };
   const order = logic.profilePreferenceChange(fromMac, moved, { sidebarOrder: ["home", "tvShows", "library", "downloads"] }).sidebarOrder;
   assert.equal(order[0], "home");
   assert.equal(order[1], "library");

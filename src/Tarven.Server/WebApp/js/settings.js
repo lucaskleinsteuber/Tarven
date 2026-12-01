@@ -3,17 +3,17 @@
 // (with Danger Zone).
 // A search field filters settings across categories in real time.
 
-import { h, icon, clear } from "./dom.js";
+import { h, icon, clear, reorderHandle } from "./dom.js";
 import { ApiError } from "./api.js";
 import {
   MAXIMUM_PHOTO_BYTES, PHOTO_PICTURE, PICTURE_PALETTES, PICTURE_SYMBOLS, PLAYBACK_DEFAULTS, PLAYBACK_RATES,
   ageLimitSummary, loadManagementSections, managementPermissions, normalizeGeneralPreferences, parsePicture,
   picturePaletteLabel, pictureSymbolLabel, rateLabel, scrubPreviewUsageText, shownName, transcodingSummary,
   DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES,
-  TOP_BAR_SECTIONS, EXTRA_PLACES, PROFILE_PREFERENCES_FEATURE, moveSection, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
+  TOP_BAR_SECTIONS, EXTRA_PLACES, PROFILE_PREFERENCES_FEATURE, moveItem, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
   powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft, backupHourLabel,
   performanceDuration, performanceRoute, performanceSummary,
-  HOME_ROWS, moveHomeRow, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel, AI_HELPER_FEATURE,
+  HOME_ROWS, CONTINUE_WATCHING_MONTHS, PLAYBACK_LANGUAGES, hourLabel, AI_HELPER_FEATURE, AI_TASKS_FEATURE, SPEECH_FEATURE, TRANSLATION_FEATURE, serverUpdateNotice,
 } from "./logic.js";
 import { loadPreferences, savePreferences } from "./player.js";
 import { applyAppearance, loadGeneral, saveGeneral } from "./preferences.js";
@@ -25,6 +25,7 @@ import { createImportPreview } from "./import-preview.js";
 import { cropPhoto, PHOTO_UNREADABLE } from "./photo-crop.js";
 import { serverSegmentsSection, SEGMENTS_FEATURE } from "./segments-view.js";
 import { serverAiPlaceSection, serverSpeechSection, serverTranslationSection } from "./speech-view.js";
+import { aiTasksSection } from "./ai-tasks-view.js";
 import { supportsFileChecks } from "./file-checks.js";
 import { renderDrives, renderFileProblems, serverFileChecksSection } from "./file-checks-view.js";
 import { deviceConfirmationMessage, supportsSecurity } from "./security.js";
@@ -40,14 +41,16 @@ const CATEGORIES = [
   { id: "general", label: "General", symbol: "gear", group: "personal", description: "How Tarven looks and starts in this browser." },
   { id: "home", label: "Home", symbol: "home", group: "personal", description: "Which rows Home shows and in which order." },
   { id: "sidebar", label: "Sidebar", symbol: "sidebar", group: "personal", description: "Which places the sidebar shows and in which order." },
+  { id: "activity", label: "Activity", symbol: "chart", group: "personal", description: "Your watch history and statistics." },
   { id: "playback", label: "Playback", symbol: "play", group: "personal", description: "How titles start, continue, sound and finish in this browser." },
-  { id: "subtitles", label: "Subtitles & Intros", symbol: "captions", group: "personal", description: "Subtitle languages and look, skipping intros, and for the owner the server's subtitles and intro detection." },
+  { id: "subtitles", label: "Subtitles & Intros", symbol: "captions", group: "personal", description: "Subtitle languages and look, skipping intros and credits, and how the server finds them." },
   { id: "profile", label: "Profile", symbol: "people", group: "personal", description: "Your name, picture and PIN, and switching profiles." },
   { id: "updates", label: "Updates", symbol: "refresh", group: "personal", description: "Which version this browser app runs." },
   { id: "about", label: "About", symbol: "info", group: "personal", description: "Version, the tour, source code and legal notes." },
   { id: "server", label: "Server", symbol: "tv", group: "server", adminOnly: true, description: "The server's state, name, limits and restart." },
   { id: "library", label: "Storage Locations", symbol: "folder", group: "server", adminOnly: true, description: "The folders on the server that Tarven reads your movies and shows from." },
   { id: "maintenance", label: "Library Maintenance", symbol: "library", group: "server", adminOnly: true, description: "Scans, movie and TV info, matches, previews, the file watch and drives." },
+  { id: "ai-subtitles", label: "AI Subtitles", symbol: "sparkle", group: "server", adminOnly: true, needsAi: true, description: "Subtitles written from speech and translated, for one title, a season or a whole series, and where that work runs." },
   { id: "backups", label: "Backups", symbol: "clock", group: "server", adminOnly: true, ownerOnly: true, description: "Automatic and encrypted backups of the server's data, and restoring them." },
   { id: "move", label: "Move to a New Server", symbol: "arrow", group: "server", adminOnly: true, ownerOnly: true, description: "Takes this server with everything in it to another computer." },
   { id: "network", label: "Network & Remote Access", symbol: "airplay", group: "server", adminOnly: true, ownerOnly: true, description: "Where the server can be reached at home and from outside." },
@@ -136,7 +139,8 @@ export function createSettings(app) {
     }
     if (page === "power" && !powerAvailable) page = "general";
     const availableCategories = CATEGORIES.filter((c) => (!c.adminOnly || canManage()) && (!c.ownerOnly || owner)
-      && (!c.needsPower || powerAvailable) && (!c.needsSecurity || supportsSecurity(state.server)));
+      && (!c.needsPower || powerAvailable) && (!c.needsSecurity || supportsSecurity(state.server))
+      && (!c.needsAi || [AI_TASKS_FEATURE, SPEECH_FEATURE, TRANSLATION_FEATURE].some((name) => state.server?.capabilities?.includes(name))));
 
     const refresh = () => app.navigate(state.route, { replace: true, quiet: true });
 
@@ -199,7 +203,10 @@ export function createSettings(app) {
           "aria-current": page === id ? "page" : null,
           // Choosing a category ends a search (audit S13).
           onclick: () => { searchQuery = ""; searchIndex = null; },
-        }, icon(symbol, { size: 17 }), label)]));
+        }, icon(symbol, { size: 17 }), label,
+        // A new server version shows as a dot, as in the sidebar's notice.
+        id === "server-updates" && serverUpdateNotice(sections?.updates)
+          ? h("span", { class: "settings-tab-badge", role: "img", "aria-label": "New version" }) : null)]));
 
     const contentContainer = h("div", { class: "settings-content" });
     const heading = h("h1", { class: "settings-heading" });
@@ -306,6 +313,17 @@ export function createSettings(app) {
     return el;
   }
 
+  /** A row sorted by dragging its ≡ handle (owner, 30.11.2026: no arrow buttons for sorting). */
+  function sortableRow(key, label, index, count, onMove, control) {
+    const el = h("div", { class: "settings-row sortable", dataset: { reorderRow: "" } },
+      reorderHandle({ key, label, index, count, onMove }),
+      h("div", { class: "settings-label" }, h("div", {}, label)),
+      h("div", { class: "settings-control" }, control));
+    el._searchLabel = label;
+    el._searchNote = "";
+    return el;
+  }
+
   function value(text) {
     return h("span", { class: "settings-value" }, text ?? "—");
   }
@@ -371,9 +389,10 @@ export function createSettings(app) {
       case "home": return pick(generalSections(refresh), "Home");
       case "sidebar": return pick(generalSections(refresh), "Sidebar");
       case "playback": return pick(playbackSections(refresh), "Playback Behavior", "Cinema Mode", "Controls & Comfort");
+      case "activity": return activitySections();
       case "subtitles": return [...pick(playbackSections(refresh), "Audio & Subtitles", "Skipping Intros & Credits"),
         ...(manage ? pick(metadataSections(sections, refresh), "Subtitles") : []),
-        ...pick(server, "Where AI Runs", "Speech Recognition", "Translation", "Intros and Credits")];
+        ...pick(server, "Intros and Credits")];
       case "profile": return pick(profilesSections(sections, refresh), "Current Profile", "Name and Picture");
       case "updates": return pick(updatesSections(sections, refresh), "Server Version");
       case "about": return aboutSections();
@@ -381,6 +400,7 @@ export function createSettings(app) {
       case "library": return manage ? pick(librarySections(sections, refresh), "Storage Locations") : [];
       case "maintenance": return manage ? [...pick(librarySections(sections, refresh), "Library Maintenance"), ...pick(server, "Automatic Library Maintenance"),
         ...pick(metadataSections(sections, refresh), "Movie & TV Info", "Review Matches", "Artwork & Search"), ...pick(server, "Scrub Previews", "File Watch")] : [];
+      case "ai-subtitles": return pick(server, "Tasks", "Where AI Runs", "Speech Recognition", "Translation");
       case "backups": return pick(server, "Backups", "Backup Schedule");
       case "move": return pick(server, "Move to a New Server");
       case "network": return networkSections();
@@ -398,6 +418,34 @@ export function createSettings(app) {
     const list = pageSections(page, sections, refresh);
     return h("div", { class: "settings-stack" }, ...(list.length ? list
       : [h("p", { class: "muted" }, "Nothing to set here on this server yet.")]));
+  }
+
+  /** "Activity", as on the Mac: Statistics or History, the same pages the sidebar opens. */
+  function activitySections() {
+    let chosen = "statistics";
+    try { chosen = globalThis.localStorage?.getItem("tarven.settings.activity") === "history" ? "history" : "statistics"; } catch { /* Private windows keep the default. */ }
+    const place = h("div", { class: "settings-activity" });
+    const buttons = {};
+    const show = async (kind) => {
+      chosen = kind;
+      try { globalThis.localStorage?.setItem("tarven.settings.activity", kind); } catch { /* Only a convenience. */ }
+      for (const [name, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", String(name === kind));
+      clear(place);
+      place.append(h("p", { class: "muted small" }, "Loading…"));
+      const page = await app.activityScreen?.(kind);
+      if (chosen !== kind) return;
+      clear(place);
+      if (page) place.append(page);
+    };
+    const picker = h("div", { class: "segmented", role: "group", "aria-label": "Show" },
+      [["statistics", "Statistics"], ["history", "History"]].map(([kind, label]) => {
+        buttons[kind] = h("button", { type: "button", class: "segmented-option", "aria-pressed": String(kind === chosen), onclick: () => show(kind) }, label);
+        return buttons[kind];
+      }));
+    show(chosen);
+    const element = h("section", { class: "settings-section settings-activity-section" }, picker, place);
+    element._searchMeta = { title: "Activity", description: "Your watch history and statistics.", rows: [] };
+    return [element];
   }
 
   /** "Network & Remote Access": where the server answers, and how to reach it from outside. */
@@ -477,10 +525,8 @@ export function createSettings(app) {
         ...general.homeRowOrder.map((id, index, order) => {
           const label = Object.fromEntries(HOME_ROWS)[id];
           const hidden = general.hiddenHomeRows.includes(id);
-          return row(label, h("div", { class: "inline-control" },
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} earlier`, disabled: index === 0, onclick: () => saveG({ homeRowOrder: moveHomeRow(order, id, -1) }) }, icon("arrowUp", { size: 15 })),
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} later`, disabled: index === order.length - 1, onclick: () => saveG({ homeRowOrder: moveHomeRow(order, id, 1) }) }, icon("arrowDown", { size: 15 })),
-            toggle(!hidden, (on) => saveG({ hiddenHomeRows: on ? general.hiddenHomeRows.filter((other) => other !== id) : [...general.hiddenHomeRows, id] }), `Show ${label}`)));
+          return sortableRow(`home-${id}`, label, index, order.length, (from, to) => saveG({ homeRowOrder: moveItem(order, from, to) }),
+            toggle(!hidden, (on) => saveG({ hiddenHomeRows: on ? general.hiddenHomeRows.filter((other) => other !== id) : [...general.hiddenHomeRows, id] }), `Show ${label}`));
         }),
         row("Remove from Continue Watching After", select(CONTINUE_WATCHING_MONTHS.map((months) => [months, months === 0 ? "Never" : months === 1 ? "1 month" : `${months} months`]),
           general.continueWatchingMonths, (months) => saveG({ continueWatchingMonths: Number(months) }), "Remove from Continue Watching After"),
@@ -491,10 +537,8 @@ export function createSettings(app) {
         ...general.sectionOrder.map((name, index, order) => {
           const label = Object.fromEntries(TOP_BAR_SECTIONS)[name];
           const key = { movies: "showMoviesInSidebar", shows: "showSeriesInSidebar", watchlist: "showWatchlistInSidebar", collections: "showCollectionsInSidebar" }[name];
-          return row(label, h("div", { class: "inline-control" },
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} earlier`, disabled: index === 0, onclick: () => saveG({ sectionOrder: moveSection(order, name, -1) }) }, icon("arrowUp", { size: 15 })),
-            h("button", { type: "button", class: "icon-button", "aria-label": `Move ${label} later`, disabled: index === order.length - 1, onclick: () => saveG({ sectionOrder: moveSection(order, name, 1) }) }, icon("arrowDown", { size: 15 })),
-            key ? toggle(general[key], (on) => saveG({ [key]: on }), `Show ${label}`) : null));
+          return sortableRow(`sidebar-${name}`, label, index, order.length, (from, to) => saveG({ sectionOrder: moveItem(order, from, to) }),
+            key ? toggle(general[key], (on) => saveG({ [key]: on }), `Show ${label}`) : null);
         }),
         ...EXTRA_PLACES.map(([id, label]) => row(label, toggle(!general.hiddenPlaces.includes(id),
           (on) => saveG({ hiddenPlaces: on ? general.hiddenPlaces.filter((other) => other !== id) : [...general.hiddenPlaces, id] }), `Show ${label}`))),
@@ -872,9 +916,10 @@ export function createSettings(app) {
 
       permissions.owner && state.server?.capabilities?.includes(SEGMENTS_FEATURE) ? serverSegmentsSection({ api, section, row, toggle }) : null,
 
+      state.server?.capabilities?.includes(AI_TASKS_FEATURE) ? aiTasksSection({ api, section, owner: permissions.owner }) : null,
       permissions.owner && state.server?.capabilities?.includes(AI_HELPER_FEATURE) ? serverAiPlaceSection({ api, section }) : null,
-      permissions.owner && state.server?.capabilities?.includes("server-speech-v1") ? serverSpeechSection({ api, section }) : null,
-      permissions.owner && state.server?.capabilities?.includes("subtitle-translation-v1") ? serverTranslationSection({ api, section }) : null,
+      permissions.owner && state.server?.capabilities?.includes(SPEECH_FEATURE) ? serverSpeechSection({ api, section }) : null,
+      permissions.owner && state.server?.capabilities?.includes(TRANSLATION_FEATURE) ? serverTranslationSection({ api, section }) : null,
 
       permissions.owner && supportsFileChecks(state.server) ? serverFileChecksSection({ api, section, row, toggle }) : null,
 

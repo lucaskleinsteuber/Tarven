@@ -15,6 +15,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Server and browser: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and, for the owner, the rules for new titles), Where AI Runs, Speech Recognition and Translation. Settings › Activity shows Statistics or History, as on the Mac.
+- Server and browser: the owner sees a new server version at the foot of the sidebar; a click opens Settings › Server Updates, which also carries a dot.
 - Mac: the download runs on any Mac. It is signed without the 7-day provisioning profile (with the free Apple Development certificate and a secure timestamp), so it no longer stops after a week or runs only on the developer's Macs. macOS asks once: choose Open Anyway in System Settings › Privacy & Security; updates install without asking after that. A Mac opened outside Applications says once to move it there.
 
 - Server and Mac: AI subtitles as tasks. Right-click a movie, a season or a whole series and choose Subtitles with AI › Translate Subtitles or Write Subtitles from Speech; each title waits its turn in Settings › AI Subtitles with a progress bar, who does the work (the server or a Mac) and why a title was left out, such as subtitles in that language already. Rules give new movies and episodes their subtitles by themselves. Translating picks the title's full subtitles in the chosen language, English first. Pause All holds every task until Resume, the list survives a restart of the server, and translations can be Fast or Accurate (fewer subtitles at a time with the ones before them as context, so names and forms of address stay the same).
@@ -91,6 +93,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Server and browser: lists are sorted by dragging a handle (two lines) instead of pressing up and down arrows: Home's rows, the sidebar and a collection's titles. The focused handle still moves a row with the arrow keys.
 - Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
 
 - Mac: Settings › Storage Locations is one page: the folders with Scan and a menu (Watch for Changes, Files Moved…, Remove…), Add Folder… with the server's folder browser, the scans, and Needs a Look only when there is something to decide. The separate Manage Media window is gone; Add Media opens this page. Library Health moved to Library Maintenance.
@@ -125,6 +128,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Server and browser: Watch History no longer shows a white line across the page when scrolling; each title's progress bar sits under its date. A page's heading no longer gets a focus ring after opening it.
 - Mac: Settings › Performance says when it is loading, when the server can't measure yet and when loading failed, with Try Again, instead of staying empty.
 - Mac: Storage Location Moved has Choose… with the server's folder browser for a server on another computer, starting at the old folder.
 - Mac: posters without a picture show the title again.

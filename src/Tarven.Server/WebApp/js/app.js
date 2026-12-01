@@ -194,7 +194,8 @@ function showServerOff() {
 // Settings needs these app functions; they are declarations, so they exist already.
 const deviceRequests = createDeviceRequests({ api, app: { state, toast } });
 const settings = createSettings({ api, state, navigate, toast, handleError, profilePicture, switchProfile, confirmSignOut, closeSettings: () => closeSettings(), deviceRequests,
-  rememberPhoto, updateProfile, pictureAddress, startTour: () => showGuide() });
+  rememberPhoto, updateProfile, pictureAddress, startTour: () => showGuide(),
+  activityScreen: (kind) => (kind === "history" ? historyScreen() : statisticsScreen()) });
 
 const catalog = createCatalogView({ api, navigate, artwork: (...args) => artwork(...args), progressBar: (progress) => progressBar(progress), posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
   play: playTitle, canManage: () => logic.managementPermissions(state.profile).administrator, profileId: () => state.profile?.id,
@@ -1146,6 +1147,7 @@ function shell(content) {
       places.map(item),
       yours.length ? h("div", { class: "sidebar-heading" }, "Yours") : null,
       yours.map(item)),
+    serverUpdateSlot(),
     h("div", { class: "sidebar-foot" },
       h("div", { class: "menu-anchor", style: { flex: "1", minWidth: "0", display: "flex" } }, profileButton, menu),
       h("a", { class: `sidebar-gear${state.route.name === "settings" ? " selected" : ""}`, href: "/settings", "data-route": true, "aria-label": "Settings", title: "Settings", onclick: () => closeDrawer() }, icon("gear", { size: 17 }))),
@@ -1153,6 +1155,36 @@ function shell(content) {
   window.addEventListener("tarven:page", () => { closeDrawer(); closeMenu(); }, { once: true });
   frame.append(skipLink, sidebar, h("div", { class: "sidebar-backdrop", onclick: () => closeDrawer({ restoreFocus: true }) }), show, page);
   return frame;
+}
+
+// The owner sees a new server version at the foot of the sidebar; a click opens Settings › Server
+// Updates, where it is installed. Asked once after sign-in and then hourly, never from a hidden tab.
+const serverUpdate = { newest: null, checkedAt: 0, asking: false };
+
+function serverUpdateSlot() {
+  const slot = h("div", { class: "sidebar-update-slot" });
+  fillServerUpdateSlot(slot);
+  if (logic.managementPermissions(state.profile).owner && !serverUpdate.asking && !document.hidden
+    && Date.now() - serverUpdate.checkedAt > logic.SERVER_UPDATE_NOTICE_INTERVAL) {
+    serverUpdate.asking = true;
+    api.serverUpdates().then((status) => {
+      serverUpdate.newest = logic.serverUpdateNotice(status);
+      serverUpdate.checkedAt = Date.now();
+    }, () => { serverUpdate.checkedAt = Date.now(); }).finally(() => {
+      serverUpdate.asking = false;
+      for (const each of document.querySelectorAll(".sidebar-update-slot")) fillServerUpdateSlot(each);
+    });
+  }
+  return slot;
+}
+
+function fillServerUpdateSlot(slot) {
+  clear(slot);
+  if (!serverUpdate.newest || !logic.managementPermissions(state.profile).owner) return;
+  slot.append(h("a", { class: "sidebar-update", href: "/settings/server-updates", "data-route": true },
+    icon("arrowDown", { size: 15 }),
+    h("span", {}, h("strong", {}, "Server Update"), h("span", { class: "muted small" }, serverUpdate.newest === "A new version"
+      ? "A new version is ready." : `${serverUpdate.newest} is ready.`))));
 }
 
 /** Waits a very short moment for the page's big picture, so it usually arrives with its page. */

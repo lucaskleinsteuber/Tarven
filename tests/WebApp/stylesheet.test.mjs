@@ -41,3 +41,9 @@ test("path containers preserve repeated spaces and sidebar resize handle has a k
   assert.match(css, /\.folder-entry\s*\{[^}]*white-space:\s*pre-wrap/);
   assert.match(css, /\.sidebar-resize:focus-visible\s*\{/);
 });
+
+test("Watch History's progress bars sit in their rows, not as one white line across the page", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../../src/Tarven.Server/WebApp/app.css", import.meta.url), "utf8");
+  assert.match(css, /\.history-item-info \.progress \{ position: relative;/);
+});

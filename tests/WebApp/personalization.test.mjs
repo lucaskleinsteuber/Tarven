@@ -76,8 +76,9 @@ test("Continue Watching is offered only for titles that are in the row or were h
 test("the top bar keeps every section once in the chosen order", () => {
   assert.deepEqual(logic.sectionOrder(null), ["library", "watchlist", "recent", "shows", "movies", "collections"]);
   assert.deepEqual(logic.sectionOrder(["movies", "movies", "nonsense", "shows"]), ["movies", "shows", "library", "watchlist", "recent", "collections"]);
-  assert.deepEqual(logic.moveSection(null, "movies", -1), ["library", "watchlist", "recent", "movies", "shows", "collections"]);
-  assert.deepEqual(logic.moveSection(null, "library", -1), ["library", "watchlist", "recent", "shows", "movies", "collections"]);
+  assert.deepEqual(logic.moveItem(logic.sectionOrder(null), 4, 3), ["library", "watchlist", "recent", "movies", "shows", "collections"]);
+  assert.deepEqual(logic.moveItem(logic.sectionOrder(null), 5, 0), ["collections", "library", "watchlist", "recent", "shows", "movies"]);
+  assert.deepEqual(logic.moveItem(logic.sectionOrder(null), 0, 9), logic.sectionOrder(null), "a place outside the list changes nothing");
   assert.deepEqual(logic.normalizeGeneralPreferences({ sectionOrder: ["collections"] }).sectionOrder[0], "collections");
 });
 

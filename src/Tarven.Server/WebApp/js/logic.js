@@ -916,8 +916,8 @@ export function scrubPreviewUsageText(settings) {
 
 const BROWSE_SECTIONS = ["library", "recent", "movies", "shows"];
 // Every settings page (30.11.2026), and the old ones whose links still lead to their settings.
-export const SETTINGS_PAGES = ["general", "home", "sidebar", "playback", "subtitles", "profile", "updates", "about", "server", "library",
-  "maintenance", "backups", "move", "network", "power", "profiles", "security", "server-updates", "performance", "diagnostics",
+export const SETTINGS_PAGES = ["general", "home", "sidebar", "activity", "playback", "subtitles", "profile", "updates", "about", "server", "library",
+  "maintenance", "ai-subtitles", "backups", "move", "network", "power", "profiles", "security", "server-updates", "performance", "diagnostics",
   "metadata", "advanced", "account"];
 
 /** Library filters from an address's query, without the defaults. */
@@ -1498,14 +1498,13 @@ export function sectionOrder(saved) {
   return [...chosen, ...known.filter((name) => !chosen.includes(name))];
 }
 
-/** The order after moving `name` one place earlier (-1) or later (+1). */
-export function moveSection(order, name, offset) {
-  const list = sectionOrder(order);
-  const index = list.indexOf(name);
-  const target = index + offset;
-  if (index < 0 || target < 0 || target >= list.length) return list;
-  [list[index], list[target]] = [list[target], list[index]];
-  return list;
+/** A copy of `list` with the entry at `from` moved to `to`, as dragging a row by its handle does. */
+export function moveItem(list, from, to) {
+  const copy = [...(list ?? [])];
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= copy.length || to < 0 || to >= copy.length) return copy;
+  const [moved] = copy.splice(from, 1);
+  copy.splice(to, 0, moved);
+  return copy;
 }
 
 export function normalizeGeneralPreferences(value) {
@@ -1541,16 +1540,6 @@ export const HOME_ROWS = Object.freeze([["continueWatching", "Continue Watching"
 export function homeRowOrder(saved, known = HOME_ROWS.map(([id]) => id)) {
   const chosen = Array.isArray(saved) ? [...new Set(saved.filter((id) => known.includes(id)))] : [];
   return [...chosen, ...known.filter((id) => !chosen.includes(id))];
-}
-
-/** The row order after moving `id` one place earlier (-1) or later (+1). */
-export function moveHomeRow(order, id, offset) {
-  const list = homeRowOrder(order);
-  const index = list.indexOf(id);
-  const target = index + offset;
-  if (index < 0 || target < 0 || target >= list.length) return list;
-  [list[index], list[target]] = [list[target], list[index]];
-  return list;
 }
 
 /** Home's rows to show, in the chosen order: `rows` maps a row id to its built rows (none, one or more). */
@@ -2661,4 +2650,67 @@ export function generalFromProfile(general, preferences) {
   if (typeof chosen.showWatchedInRows === "boolean") next.showWatchedInRows = chosen.showWatchedInRows;
   if (typeof chosen.hideOfflineTitles === "boolean") next.hideOfflineTitles = chosen.hideOfflineTitles;
   return normalizeGeneralPreferences(next);
+}
+
+// MARK: AI subtitles as tasks ("ai-tasks-v1"), as in Settings › AI Subtitles on the Mac
+
+export const AI_TASKS_FEATURE = "ai-tasks-v1";
+
+const languageName = (code) => PLAYBACK_LANGUAGES.find(([known]) => known === code)?.[1] ?? String(code ?? "").toUpperCase();
+
+/** Whether a task still waits or works (the others only stay in the list until cleared). */
+export function aiTaskActive(item) {
+  return item?.state === "waiting" || item?.state === "working" || item?.state === "saving";
+}
+
+/** "Speech → German" or "Translate → German". */
+export function aiTaskWhat(item) {
+  return `${item.kind === "speech" ? "Speech" : "Translate"} → ${languageName(item.language)}`;
+}
+
+/** The state word on the right of a task. */
+export function aiTaskState(item) {
+  const paused = item.pausedBecause != null;
+  switch (item.state) {
+    case "waiting": return paused ? "Paused" : "Waiting";
+    case "working": return paused ? "Paused" : `${Math.round(Math.min(Math.max(Number(item.progress) || 0, 0), 1) * 100)} %`;
+    case "saving": return "Saving";
+    case "done": return "Done";
+    case "inSync": return "Already Fits";
+    case "failed": return "Failed";
+    case "cancelled": return "Stopped";
+    case "skipped": return "Left Out";
+    default: return String(item.state ?? "");
+  }
+}
+
+/** The line under a task: why it waits, or what the server said. */
+export function aiTaskDetail(item) {
+  if (aiTaskActive(item) && item.pausedBecause === "owner") return "Waits until you choose Resume.";
+  if (aiTaskActive(item) && (item.pausedBecause === "playback" || item.pausedForPlayback)) return "Waits while someone watches.";
+  return item.message ?? null;
+}
+
+export function aiTaskWorker(value) {
+  return value === "server" ? "This server" : value;
+}
+
+/** A rule in words: "Translate English subtitles into German for new movies and episodes". */
+export function aiTaskRuleText(rule) {
+  const titles = rule.movies && rule.episodes ? "new movies and episodes" : rule.movies ? "new movies" : "new episodes";
+  const language = languageName(rule.language);
+  if (rule.kind === "speech") return `Write ${language} subtitles from speech for ${titles}`;
+  const source = rule.sourceLanguage ? languageName(rule.sourceLanguage) : "other";
+  return `Translate ${source} subtitles into ${language} for ${titles}${rule.quality === "accurate" ? ", accurately" : ""}`;
+}
+
+// MARK: A new server version, shown in the sidebar (owner feedback 30.11.2026: "not found")
+
+/** How often the sidebar asks whether the server has a new version: hourly. */
+export const SERVER_UPDATE_NOTICE_INTERVAL = 3_600_000;
+
+/** The version the sidebar offers, or null: only a package that can update and isn't busy updating. */
+export function serverUpdateNotice(status) {
+  if (!status?.available || !status.updateAvailable || status.state === "installing") return null;
+  return typeof status.newest === "string" && status.newest ? status.newest : "A new version";
 }
