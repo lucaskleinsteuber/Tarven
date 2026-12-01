@@ -1887,7 +1887,7 @@ function seasonsSection(item, seasons, target) {
   const show = (season, animate) => {
     current = season;
     seasonChoice.set(item.id, season.number);
-    titleButton.replaceChildren(icon("chevronUpDown", { size: 15 }), h("span", {}, logic.seasonTitle(season.number)), icon("chevronDown", { size: 13 }));
+    titleButton.replaceChildren(h("span", {}, logic.seasonTitle(season.number)), icon("chevronDown", { size: 13 }));
     count.textContent = `${season.episodes.length} episode${season.episodes.length === 1 ? "" : "s"}`;
     const allWatched = season.episodes.length > 0 && season.episodes.every((entry) => entry.item.watchState === "completed");
     watched.replaceChildren(...(allWatched ? [icon("checkCircle", { size: 14 }), "Watched"] : []));

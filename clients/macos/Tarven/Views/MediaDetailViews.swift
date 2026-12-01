@@ -468,8 +468,6 @@ struct MediaDetailView: View {
           }
         } label: {
           HStack(spacing: 6) {
-            Image(systemName: "chevron.up.chevron.down")
-              .font(.system(size: 13, weight: .medium))
             Text(seasonTitle(selectedSeason ?? detail.seasons.first?.number ?? 0))
               .font(TarvenDesign.sectionTitle)
             Image(systemName: "chevron.down")
