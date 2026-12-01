@@ -1,6 +1,6 @@
 #!/bin/bash
 # Publish one verified product from pushed source. Every product has its own tags; GitHub's Latest
-# is the newest stable server (direct stable --server or promote-release.sh), never a Mac release, which are all betas.
+# is the newest stable server (direct stable --server or promote-release.sh), never a Mac or Linux app release.
 #   --beta    publishes a GitHub pre-release: only apps with "Beta updates" on offer it.
 #   --promote <tag>  turns a tested beta into the stable release without rebuilding it.
 set -euo pipefail
@@ -21,10 +21,9 @@ if [ "${1:-}" = --linux-app ]; then
 fi
 case "$#:${1:-}" in
   0:)
-    product=Mac; latest=false
-    # The Mac app is development-signed and runs only on registered Macs, so it ships as betas
-    # only (owner's decision, 11.11.2026); everyone else uses Tarven in a browser.
-    [ "$beta" = true ] || { echo "The Mac app is published as a beta only: use publish-release.sh --beta." >&2; exit 1; } ;;
+    # Signed without a provisioning profile (TARVEN_DISTRIBUTION=free), the Mac app runs on any
+    # Mac after "Open Anyway" once and goes beta → stable like the others (owner, 30.11.2026).
+    product=Mac; latest=false ;;
   1:--server) product=Server; latest=true ;;
   *) echo "Usage: publish-release.sh [--beta] [--server | --linux-app] | --promote <tag>" >&2; exit 1 ;;
 esac
@@ -144,6 +143,16 @@ else
     [ "$(lipo -archs "$app/Contents/MacOS/Tarven")" = "$expected" ] \
       || { echo "$app is not built for $expected only." >&2; exit 1; }
     codesign --verify --deep --strict "$app"
+    # Only a profileless, timestamped build of Tarven's own team is published: a profile would
+    # tie it to registered Macs and stop it after 7 days.
+    if find "$app" -name embedded.provisionprofile -print -quit | grep -q .; then
+      echo "$app contains a provisioning profile; build it with TARVEN_DISTRIBUTION=free." >&2; exit 1
+    fi
+    signature=$(codesign --display --verbose=4 "$app" 2>&1)
+    case "$signature" in
+      *"TeamIdentifier=B5N7JVK37J"*"Timestamp="*|*"Timestamp="*"TeamIdentifier=B5N7JVK37J"*) ;;
+      *) echo "$app is not signed by Tarven's team with a secure timestamp; build it with TARVEN_DISTRIBUTION=free." >&2; exit 1 ;;
+    esac
     dmg="$output/Tarven-$tag-macOS-$arch.dmg"
     rm -rf "$stage/image" && mkdir "$stage/image"
     ditto "$app" "$stage/image/Tarven.app"
@@ -207,9 +216,9 @@ repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 notes="$notes
 
 $(python3 "$repository_root/scripts/release/release-links.py" "$repository" --candidate "$product" "$version" "$build" "$tag")"
-# Every Mac release says on whose Macs it runs and how to build it yourself.
+# Every Mac release says how to open it the first time.
 if [ "$product" = Mac ]; then
-  notes="$(cat "$repository_root/scripts/release/mac-registered-notice.md")
+  notes="$(cat "$repository_root/scripts/release/mac-first-launch-notice.md")
 
 $notes"
 fi

@@ -17,7 +17,10 @@ team_identifier=${TARVEN_TEAM_ID:-$owner_team}
 [[ "$team_identifier" =~ '^[A-Z0-9]{10}$' ]] || { echo "TARVEN_TEAM_ID must be a 10-character Apple team ID." >&2; exit 1; }
 own_build=0
 [[ "$team_identifier" != "$owner_team" ]] && own_build=1
-distribution=${TARVEN_DISTRIBUTION:-development}
+# free (the default since 30.11.2026, AGENTS.md): signed with the Apple Development certificate and
+# a secure timestamp, without a provisioning profile, so the app runs on any Mac after "Open
+# Anyway" once and never expires after 7 days. development keeps the old profile-bound signature.
+distribution=${TARVEN_DISTRIBUTION:-free}
 # TARVEN_TEST_EDITION=1 builds "Tarven Test": its own bundle identifier, App Group, Keychain entry and
 # launch agents beside the real app, no self-updates, and Reset App Data in Settings. It is signed
 # without a provisioning profile (profileless-development), auto-selecting the matching Apple Development
@@ -41,15 +44,20 @@ if (( test_edition )); then
   distribution=profileless-development
 fi
 # Another team has no provisioning profile for these bundle identifiers; it signs without one.
-if (( own_build )) && [[ "$distribution" != profileless-development ]]; then
+if (( own_build )) && [[ "$distribution" != profileless-development && "$distribution" != free ]]; then
   echo "A build with your own Apple ID uses TARVEN_DISTRIBUTION=profileless-development (scripts/build/build-mac-app-yourself.sh sets it)." >&2
   exit 1
 fi
 timestamp_option=--timestamp=none
-if [[ "$distribution" != development && "$distribution" != profileless-development && "$distribution" != developer-id ]]; then
-  echo "TARVEN_DISTRIBUTION must be development, profileless-development, or developer-id." >&2
+if [[ "$distribution" != free && "$distribution" != development && "$distribution" != profileless-development && "$distribution" != developer-id ]]; then
+  echo "TARVEN_DISTRIBUTION must be free, development, profileless-development, or developer-id." >&2
   exit 1
 fi
+# Both profileless modes sign without a provisioning profile; free also timestamps the signature,
+# so a published version stays validly signed after the certificate expires.
+profileless=0
+[[ "$distribution" == free || "$distribution" == profileless-development ]] && profileless=1
+[[ "$distribution" == free ]] && timestamp_option=--timestamp
 if [[ "$distribution" == developer-id ]]; then
   if [[ -z "$provisioning_profile" || -z "${TARVEN_SIGNING_IDENTITY:-}" ]]; then
     echo "Developer ID distribution requires an explicit matching profile and signing identity." >&2
@@ -88,12 +96,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ "$distribution" == profileless-development ]]; then
-  # This is an explicitly selected local mode, never a public package. Its
-  # certificate still expires; the short-lived provisioning profile is absent.
+if (( profileless )); then
+  # The short-lived provisioning profile is absent; the certificate still expires (about a year).
   signing_identity=${TARVEN_SIGNING_IDENTITY:-}
   if [[ -z "$signing_identity" ]]; then
-    # Auto-select the first valid Apple Development identity belonging to team_identifier.
+    # Auto-select the valid Apple Development identity of team_identifier that expires last.
     signing_identity=$(python3 - "$team_identifier" <<'PY'
 import re, subprocess, sys
 team = sys.argv[1]
@@ -128,6 +135,8 @@ for line in certs.splitlines():
             if current_hash:
                 by_hash[current_hash] = "\n".join(pem_lines) + "\n"
             pem_lines = []
+import datetime
+best = None
 for h in hashes:
     pem = by_hash.get(h)
     if not pem:
@@ -136,9 +145,20 @@ for h in hashes:
         ["/usr/bin/openssl", "x509", "-noout", "-subject", "-nameopt", "RFC2253"],
         input=pem, capture_output=True, text=True, check=False,
     ).stdout
-    if re.search(rf"(?:^|[=,\s])OU={re.escape(team)}(?:,|$)", subj.strip()):
-        print(h)
-        sys.exit(0)
+    if not re.search(rf"(?:^|[=,\s])OU={re.escape(team)}(?:,|$)", subj.strip()):
+        continue
+    end = subprocess.run(
+        ["/usr/bin/openssl", "x509", "-noout", "-enddate"],
+        input=pem, capture_output=True, text=True, check=False,
+    ).stdout.strip().removeprefix("notAfter=")
+    try:
+        expires = datetime.datetime.strptime(end, "%b %d %H:%M:%S %Y %Z")
+    except ValueError:
+        continue
+    if best is None or expires > best[0]:
+        best = (expires, h)
+if best:
+    print(best[1])
 PY
     )
   fi
@@ -149,6 +169,16 @@ PY
   fi
   /bin/zsh "$repository_root/scripts/test/verify-profileless-macos-identity.sh" \
     "$signing_identity" "$team_identifier" "$stage_root/Identity Verification"
+  # A published version must be signed well before the certificate runs out (renew it in Xcode ›
+  # Settings › Accounts › Manage Certificates); the timestamp keeps signed versions valid after.
+  certificate_file="$stage_root/Identity Verification/certificate-0"
+  if ! /usr/bin/openssl x509 -inform DER -in "$certificate_file" -checkend $((7 * 86400)) -noout >/dev/null; then
+    echo "The signing certificate expires within 7 days. Renew it in Xcode › Settings › Accounts › Manage Certificates first." >&2
+    exit 1
+  fi
+  if ! /usr/bin/openssl x509 -inform DER -in "$certificate_file" -checkend $((60 * 86400)) -noout >/dev/null; then
+    echo "WARNING: the signing certificate expires within 60 days. Renew it in Xcode › Settings › Accounts › Manage Certificates and publish an update before then." >&2
+  fi
   if [[ -n "$provisioning_profile" ]]; then
     echo "Profileless development must not select a provisioning profile." >&2
     exit 1
@@ -319,7 +349,7 @@ for agent in $bundle_identifier.host.background $bundle_identifier.host.login; d
     exit 1
   fi
 done
-if [[ "$distribution" != profileless-development ]]; then
+if (( ! profileless )); then
   /usr/bin/ditto "$provisioning_profile" "$candidate/Contents/embedded.provisionprofile"
 else
   # Do not silently inherit an embedded profile from a future build step.
@@ -416,7 +446,7 @@ fi
 codesign --force --sign "$signing_identity" --options runtime "$timestamp_option" \
   --entitlements "$helper_entitlements" \
   "$candidate/Contents/Helpers/Tarven Server Host.app"
-if [[ "$distribution" == profileless-development ]]; then
+if (( profileless )); then
   # Existing Mac queries target the ordinary file-based Keychain, not the
   # restricted Data Protection access groups. The sandbox, selected-file
   # permissions, network permissions and team-prefixed App Group stay intact.
@@ -456,7 +486,7 @@ for binary in "$candidate/Contents/MacOS/Tarven" \
   [[ "$(/usr/bin/lipo -archs "$binary")" == "$xcode_arch" ]] \
     || { echo "${binary#$candidate/} is not built for $xcode_arch only." >&2; exit 1; }
 done
-if [[ "$distribution" == profileless-development ]]; then
+if (( profileless )); then
   if find "$candidate" -name embedded.provisionprofile -print -quit | grep -q .; then
     echo "The signed profileless candidate unexpectedly contains a provisioning profile." >&2
     exit 1

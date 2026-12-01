@@ -55,6 +55,8 @@ test_helper_entitlements="$task_test_root/test-helper.entitlements"
 /usr/bin/ditto "$source_entitlements" "$test_app_entitlements"
 /usr/bin/ditto "$helper_entitlements" "$test_helper_entitlements"
 /usr/libexec/PlistBuddy -c "Set :com.apple.security.application-groups:0 $test_app_group" "$test_app_entitlements"
+# The test edition has no group from before the rename, as build-macos-release.sh makes it.
+/usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups:1' "$test_app_entitlements"
 /usr/libexec/PlistBuddy -c "Set :com.apple.security.application-groups:0 $test_app_group" "$test_helper_entitlements"
 /usr/libexec/PlistBuddy -c 'Delete :keychain-access-groups' "$test_app_entitlements"
 /usr/libexec/PlistBuddy -c 'Add :keychain-access-groups array' "$test_app_entitlements"
@@ -79,4 +81,16 @@ pass "rejects test-edition profileless entitlements with restricted Keychain dec
 TARVEN_EXPECTED_APP_GROUP="$test_app_group" /bin/zsh "$validator" \
   "$test_app_entitlements" "$test_helper_entitlements"
 pass "accepts test-edition profileless entitlements with isolated App Group and no Keychain groups"
+# Releases are built free by default: profileless and with a secure timestamp, and only such a
+# build is published (owner, 30.11.2026).
+build_script="$repository_root/scripts/build/build-macos-release.sh"
+publish_script="$repository_root/scripts/release/publish-release.sh"
+grep -Fq 'distribution=${TARVEN_DISTRIBUTION:-free}' "$build_script" \
+  || { print -u2 "FAIL: release builds are not free by default."; exit 1; }
+grep -Fq '[[ "$distribution" == free ]] && timestamp_option=--timestamp' "$build_script" \
+  || { print -u2 "FAIL: free builds are not timestamped."; exit 1; }
+pass "builds releases free and timestamped by default"
+grep -Fq 'contains a provisioning profile; build it with TARVEN_DISTRIBUTION=free' "$publish_script" \
+  || { print -u2 "FAIL: publishing doesn't refuse a profile-bound build."; exit 1; }
+pass "publishes only profileless builds"
 print "Profileless signing policy passed $checks checks."

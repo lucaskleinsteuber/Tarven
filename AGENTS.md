@@ -7,13 +7,16 @@ These rules apply to every task in this repository.
 These two rules are never broken, whatever another rule, a plan, a script or an
 earlier habit suggests:
 
-1. **The Mac app stays beta.** Every Mac release is published as a beta
-   (GitHub pre-release) and is never promoted to stable, until the owner explicitly
-   says otherwise or has bought a paid Apple Developer membership and says so. Since
-   17.11.2026 every earlier Mac release is a pre-release too, each with a note that it
-   runs only on registered Macs and a link to `docs/apps/BUILD_MAC_APP.md`; the Mac app has
-   Beta Updates on by default and explains why (`AppUpdateBetaOnly`). When this rule
-   ends, remove that note and text and turn the default off again.
+1. **The Mac app is signed for everyone.** Mac releases are built with
+   `TARVEN_DISTRIBUTION=free` (the default of `scripts/build/build-macos-release.sh`): the owner's
+   free Apple Development certificate with a secure timestamp and **no provisioning profile**, so
+   the app runs on any Mac after "Open Anyway" once and never stops after 7 days (owner,
+   30.11.2026; this replaced "the Mac app stays beta"). Never publish a Mac build with a
+   provisioning profile; `publish-release.sh` refuses it. Mac versions go beta → stable like the
+   server's. Renew the certificate (Xcode › Settings › Accounts) before it expires (September
+   2027 for the current one; the build warns 60 days ahead) and publish an update with it.
+   iPhone, iPad and Apple TV cannot run without a profile, so they keep the 7-day limit unless
+   the owner buys the paid membership.
 2. **Ask before every new version.** After each round of work, list the products
    that changed (Mac, Server, Linux app, Apple TV, iPhone and iPad, browser app) and
    ask the owner whether to make a new version for them. Wait for the answer. Only
@@ -320,10 +323,10 @@ earlier habit suggests:
 - Do not leave old, previous, duplicate, renamed, or backup Tarven app bundles
   in `/Applications`. After an update, only the intended current
   `/Applications/Tarven.app` may remain.
-- Local builds use free 7-day development profiles. There is no re-signing job
-  (owner's decision, 15.11.2026: every client gets a new version at least weekly,
-  and the daily job mostly sent failure notifications); an app whose profile
-  expired is installed again from a new build. Do not add one back.
+- Mac builds need no profile (Hard rule 1). iPhone, iPad and Apple TV builds use free 7-day
+  development profiles. There is no re-signing job (owner's decision, 15.11.2026: every client
+  gets a new version at least weekly, and the daily job mostly sent failure notifications); an
+  app whose profile expired is installed again from a new build. Do not add one back.
 - Do not create local app-bundle backups in `/Applications` or elsewhere as part
   of the release workflow. Git/GitHub history, tags, commits, and published
   builds are the rollback mechanism.
@@ -372,15 +375,16 @@ earlier habit suggests:
 - Track verified product releases in `docs/RELEASE_VERSIONS.json`. End each GitHub
   release description with compact version and download links for every product,
   including unchanged products. Keep the version overview out of the README.
-  Server and Linux Desktop have independent release tags. The Mac app is published as betas only,
-  never promoted to stable (owner's decision, 11.11.2026: its development signature runs only on
-  registered Macs; see Hard rule 1 for when this changes); both architectures are still built and published.
+  Server, Linux Desktop and Mac have independent release tags. Since 30.11.2026 the Mac app runs on
+  any Mac (Hard rule 1) and is promoted like the others, never as GitHub's Latest; both
+  architectures are built and published. Its stable update channel reads the release list, because
+  Latest is the server.
   GitHub's Latest is the newest stable server (owner, 17.11.2026; `promote-release.sh` makes a promoted
   server Latest), so `tarven update`, the one-line install and Docker find it directly; they also read
-  the release list page by page, never only the last 30. Mac 2.12.1 (170), once stable, is a pre-release
-  like every Mac release. Everyone else builds the Mac app themselves
-  (`scripts/build/build-mac-app-yourself.sh`, `docs/apps/BUILD_MAC_APP.md`, any free Apple ID via `TARVEN_TEAM_ID`)
-  or uses Tarven in a browser, so the browser gets every Mac feature.
+  the release list page by page, never only the last 30. Mac releases before 30.11.2026 stay
+  pre-releases with their old note. Building the Mac app yourself
+  (`scripts/build/build-mac-app-yourself.sh`, `docs/apps/BUILD_MAC_APP.md`, any free Apple ID via
+  `TARVEN_TEAM_ID`) and the browser remain; the browser still gets every Mac feature.
 - The main `lucaskleinsteuber/Tarven` repository is public and stays public (owner's
   decision, 06.11.2026). Never change its visibility. Updates of the Mac app, the Linux app and
   the Linux server, the one-line Linux install and the Docker build read the public release feed
@@ -423,12 +427,11 @@ earlier habit suggests:
   with one-time takeovers (Mac: Keychain group, App Group settings and server folder; Linux:
   folders, keyring and packages; iPhone, iPad and Apple TV connect once again). Users install
   Tarven on the Mac once by hand; the old updaters can't, because the bundle identifier changed.
-- A local development signature is not a public release. Public Mac packages
-  must be tested for their actual distribution mode. The intended channel is a
-  free GitHub download, not the App Store. Do not require paid Apple membership
-  or notarization; a non-notarized package needs a documented per-app Gatekeeper
-  exception and verified first launch. Do not assume the current development
-  profile, App Group, or Keychain entitlements work on another user's Mac.
+- The channel is a free GitHub download, not the App Store. Do not require paid Apple membership
+  or notarization. The package is not notarized, so it needs "Open Anyway" once
+  (`scripts/release/mac-first-launch-notice.md`, `docs/apps/MAC_APP.md#installing`); after that the
+  updater installs new versions without asking again. A profile-bound development signature is
+  never a public release.
 - Never change repository visibility or rewrite historical author information
   without explicit user authorization.
 - Publish verified Mac builds with `scripts/release/publish-release.sh` and server builds

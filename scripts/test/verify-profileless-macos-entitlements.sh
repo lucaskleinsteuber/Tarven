@@ -18,7 +18,7 @@ for entitlements in "$application_entitlements" "$helper_entitlements"; do
       # The signing team (the owner, or whoever builds it with their own Apple ID) prefixes it.
       abort "Unexpected App Group." unless
         expected.match?(/\A[A-Z0-9]{10}\.org\.tarven\.mac(\.test)?\.host\z/)
-      # The real app also reads Aurelia's group once (Tarven's former name, same team).
+      # The real app also reads the group of Aurelia once (the former name, same team).
       legacy = expected[0, 10] + ".com.lucas.aurelia.media.host"
       groups = value["com.apple.security.application-groups"]
       abort "The existing team-prefixed App Group must be retained." unless

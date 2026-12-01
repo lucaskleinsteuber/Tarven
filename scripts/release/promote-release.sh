@@ -1,8 +1,8 @@
 #!/bin/bash
 # Turn a tested beta (a GitHub pre-release) into the stable release of its product, with the
 # same verified downloads. A promoted server becomes GitHub's Latest, which `tarven update`, the
-# one-line install and Docker read first; Linux desktop tags stay independent and Mac versions stay
-# betas. Afterwards record the version in docs/RELEASE_VERSIONS.json.
+# one-line install and Docker read first; Linux desktop and Mac tags stay independent of it.
+# Afterwards record the version in docs/RELEASE_VERSIONS.json.
 set -euo pipefail
 repository_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 tag=${1:-}
@@ -15,8 +15,9 @@ cd "$repository_root"
 case "$tag" in
   server-*) latest=true ;;
   linux-app-*) latest=false ;;
-  [0-9]*) echo "Mac versions stay betas (owner's decision, 11.11.2026); only Server and Linux app tags are promoted." >&2; exit 1 ;;
-  *) echo "$tag is no Server or Linux app tag." >&2; exit 1 ;;
+  # Mac versions are promoted too since they run on any Mac (owner, 30.11.2026).
+  [0-9]*) latest=false ;;
+  *) echo "$tag is no Server, Linux app or Mac tag." >&2; exit 1 ;;
 esac
 title=$(gh release view "$tag" --json name --jq .name)
 title=${title% Beta}

@@ -34,7 +34,7 @@ The scripts live in four folders (since 30.11.2026). Run them from the repositor
 | `scripts/collect-third-party-notices.sh` | `scripts/build/collect-third-party-notices.sh` |
 | `scripts/full-chain-server-control.rb` | `scripts/test/full-chain-server-control.rb` |
 | `scripts/install-linux-app.sh` | `scripts/release/install-linux-app.sh` |
-| `scripts/mac-registered-notice.md` | `scripts/release/mac-registered-notice.md` |
+| `scripts/mac-registered-notice.md` | `scripts/release/mac-first-launch-notice.md` (replaced, 30.11.2026) |
 | `scripts/make-showcase.swift` | `scripts/tools/make-showcase.swift` |
 | `scripts/make-tv-brand-images.swift` | `scripts/build/make-tv-brand-images.swift` |
 | `scripts/make-web-icons.swift` | `scripts/build/make-web-icons.swift` |
