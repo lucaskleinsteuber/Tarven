@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// Server administration on the Apple TV: one-time approvals, unlocking on another device, power
-/// and Wake-on-LAN, Power Now and screen time words. A fake server and invented names only.
+/// What the Apple TV still manages (owner, 01.12.2026: no server settings on the TV): a title's
+/// subtitles with one-time approvals, and unlocking on another device. A fake server only.
 @Suite struct TVAdministrationTests {
   private let fingerprint = String(repeating: "B", count: 64)
 
@@ -10,17 +10,20 @@ import Testing
     let transport = TVAdminTestTransport(responses: [
       problem(403, "approval_required"),
       raw(#"{"token":"\#(String(repeating: "T", count: 43))","expiresAt":"2099-01-01T00:00:00Z"}"#),
-      raw(
-        #"{"id":"77000000-0000-0000-0000-000000000001","kind":"restart","state":"running","confirmBefore":null,"httpsPort":null}"#
-      ),
+      raw("{}"),
     ])
-    _ = try await api(transport).restartServer()
+    let media = UUID(uuidString: "77000000-0000-0000-0000-000000000001")!
+    let subtitle = UUID(uuidString: "77000000-0000-0000-0000-000000000003")!
+    try await api(transport).removeSubtitle(id: media, subtitle: subtitle)
     let requests = await transport.requests
     #expect(requests.count == 3)
     #expect(requests[1].url?.path == "/api/v1/management/approval")
     let confirmation = try JSONDecoder().decode(
       [String: String].self, from: requests[1].httpBody ?? Data())
-    #expect(confirmation["action"] == "POST /api/v1/server/operations/restart")
+    #expect(
+      confirmation["action"]
+        == "DELETE /api/v1/media/\(media.uuidString.lowercased())/subtitles/\(subtitle.uuidString.lowercased())"
+    )
     #expect(confirmation["payloadHash"] == TVApprovalExecutor.payloadHash(nil))
     #expect(requests[2].value(forHTTPHeaderField: "X-Tarven-Approval")?.count == 43)
   }
@@ -28,7 +31,7 @@ import Testing
   @Test func lockedManagementIsReportedForTheUnlockScreen() async throws {
     let transport = TVAdminTestTransport(responses: [problem(403, "management_locked")])
     await #expect {
-      _ = try await api(transport).serverPower()
+      _ = try await api(transport).downloadedSubtitles(id: UUID())
     } throws: { error in
       (error as? TVCoreError)?.isManagementLocked == true
     }
@@ -60,30 +63,7 @@ import Testing
     #expect(paths[1] == "/api/v1/management/remote-unlock/\(started.id.uuidString.lowercased())")
   }
 
-  @Test func powerSettingsCheckWakeOnLANAndPowerNowSaysWhatHappens() throws {
-    let power = TVServerPower(
-      available: true, mode: "sleep", idleMinutes: 30, awakeFrom: nil, awakeUntil: nil,
-      wakeSupport: "pumbg", hosting: "linuxPackage", network: "wired", wakeOn: "g",
-      sleepKind: "deep")
-    let check = try #require(TVPowerRules.wakeCheck(power))
-    #expect(check.contains { $0.title == "Wake-on-LAN is on" && $0.state == .ok })
-    #expect(!TVPowerRules.wakeCheckFooter.contains("BTV"))
-    #expect(TVPowerRules.wakeCheck(power, mode: "off") == nil)
-    var draft = power
-    draft.awakeFrom = "07:00"
-    draft.awakeUntil = "07:00"
-    #expect(throws: TVPowerRules.Problem.sameAwakeTimes) {
-      try TVPowerRules.payload(for: draft, awakeHours: true, server: power)
-    }
-    #expect(TVPowerNowText.known(["sleep", "explode", "stop"]) == ["sleep", "stop"])
-    #expect(TVPowerNowText.title("shutdown") == "Turn Off Now")
-    #expect(TVPowerNowText.isOffered(by: ["power-now-v1"]))
-  }
-
-  @Test func screenTimeLimitsReadNaturally() {
-    #expect(TVScreenTimeAdminText.minutes(45) == "45 min")
-    #expect(TVScreenTimeAdminText.minutes(120) == "2 h")
-    #expect(TVScreenTimeAdminText.minutes(150) == "2 h 30 min")
+  @Test func onlyOwnersAndAdministratorsManage() {
     #expect(TVAdminPermissions(role: "admin", accessMode: nil).administrator)
     #expect(!TVAdminPermissions(role: "admin", accessMode: nil).owner)
     #expect(!TVAdminPermissions(role: "user", accessMode: nil).administrator)
@@ -112,54 +92,6 @@ import Testing
       statusCode: status, headers: ["Content-Type": "application/json"],
       body: Data(#"{"code":"\#(code)","message":"Synthetic refusal."}"#.utf8),
       fingerprint: fingerprint)
-  }
-
-  @Test func serverUpdateShowsTheStepAndPercentageWhileItInstalls() throws {
-    let older = try updateStatus()
-    #expect(older.isBusy)
-    #expect(older.progressPercent == nil)
-    #expect(UpdateProgress.fraction(older, reconnecting: false) == nil)
-    #expect(
-      UpdateProgress.text(older, reconnecting: false)
-        == "Installing 2.25.0 (179)… The server restarts by itself.")
-
-    let downloading = try updateStatus(#","progressPercent":42,"phase":"downloading""#)
-    #expect(UpdateProgress.percent(downloading, reconnecting: false) == 42)
-    #expect(UpdateProgress.fraction(downloading, reconnecting: false) == 0.42)
-    #expect(UpdateProgress.text(downloading, reconnecting: false) == "Downloading server update…")
-    // While the server restarts it does not answer; the page waits instead of showing an error.
-    #expect(UpdateProgress.percent(downloading, reconnecting: true) == 95)
-    #expect(
-      UpdateProgress.text(downloading, reconnecting: true) == "Waiting for server to restart…")
-
-    var odd = downloading
-    odd.progressPercent = 140
-    #expect(UpdateProgress.percent(odd, reconnecting: false) == 100)
-    odd.progressPercent = -3
-    #expect(UpdateProgress.percent(odd, reconnecting: false) == 0)
-
-    var preparing = downloading
-    preparing.phase = "starting"
-    #expect(UpdateProgress.text(preparing, reconnecting: false) == "Preparing server update…")
-    let check = TVServerUpdateStatus(
-      available: true, installed: "2.24.0 (178)", newest: nil, updateAvailable: false,
-      state: "checking", checkedAt: nil, message: nil, progressPercent: 10, phase: "starting")
-    #expect(UpdateProgress.text(check, reconnecting: false) == "Starting update check…")
-    let idle = TVServerUpdateStatus(
-      available: true, installed: "2.25.0 (179)", newest: nil, updateAvailable: false,
-      state: "idle", checkedAt: nil, message: nil)
-    #expect(!idle.isBusy)
-  }
-
-  private typealias UpdateProgress = TVServerUpdateProgress
-
-  /// A server installing 2.25.0; `extra` adds fields, as a newer server sends them.
-  private func updateStatus(_ extra: String = "") throws -> TVServerUpdateStatus {
-    let json =
-      #"{"available":true,"installed":"2.24.0 (178)","newest":"2.25.0 (179)","#
-      + #""updateAvailable":true,"state":"installing","checkedAt":null,"message":null"#
-      + extra + "}"
-    return try JSONDecoder().decode(TVServerUpdateStatus.self, from: Data(json.utf8))
   }
 }
 

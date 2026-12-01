@@ -494,6 +494,8 @@ struct TVConnectionMenu: View {
           Text(model.connection?.name ?? "Tarven Server").font(.system(size: 24))
             .foregroundStyle(.secondary)
         }
+        // Only what the remote needs (owner, 01.12.2026): playback, subtitles, switching profiles
+        // and disconnecting. Home, the sidebar, the PIN and the server are set in the other apps.
         VStack(spacing: 22) {
           NavigationLink {
             TVPlaybackSettingsView()
@@ -505,25 +507,6 @@ struct TVConnectionMenu: View {
           } label: {
             Label("Subtitles & Intros", systemImage: "captions.bubble").frame(width: 560)
           }.accessibilityIdentifier("profile-subtitle-settings")
-          NavigationLink {
-            TVInterfaceSettingsView()
-          } label: {
-            Label("Interface", systemImage: "rectangle.3.group").frame(width: 560)
-          }.accessibilityIdentifier("profile-interface-settings")
-          NavigationLink {
-            TVChangePINView()
-          } label: {
-            Label("Change PIN", systemImage: "lock.rotation").frame(width: 560)
-          }.accessibilityIdentifier("profile-pin")
-          if TVAdminPermissions(
-            role: model.session?.user.role, accessMode: model.session?.user.accessMode
-          ).administrator {
-            NavigationLink {
-              TVServerAdminView()
-            } label: {
-              Label("Server", systemImage: "server.rack").frame(width: 560)
-            }.accessibilityIdentifier("profile-server")
-          }
           NavigationLink {
             TVWatchHistoryView()
           } label: {

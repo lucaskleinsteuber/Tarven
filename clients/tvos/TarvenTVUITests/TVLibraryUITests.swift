@@ -201,22 +201,17 @@ final class TVLibraryUITests: XCTestCase {
     capture(app, "Search - Reset Preserves Query")
   }
 
+  /// The TV keeps only what the remote needs (owner, 01.12.2026): no server, Home or PIN settings.
   @MainActor
-  func testOwnerSeesServerAdministrationWithStatusAndPerformance() {
+  func testOwnerSeesOnlyPlaybackAndSubtitleSettings() {
     let app = launch("admin")
     defer { app.terminate() }
     selectTab(app, title: "Test Owner")
-    select(app.buttons["profile-server"], in: app)
-    XCTAssertTrue(app.buttons["admin-status"].waitForExistence(timeout: 8))
-    XCTAssertTrue(app.buttons["admin-performance"].exists)
-    XCTAssertTrue(app.buttons["admin-power"].exists)
-    select(app.buttons["admin-status"], in: app)
-    XCTAssertTrue(app.buttons["admin-restart"].waitForExistence(timeout: 8))
-    XCTAssertTrue(app.staticTexts["Tarven Server 2.24.0"].exists)
-    capture(app, "Server - Status and Health")
-    remote.press(.menu)
-    select(app.buttons["admin-performance"], in: app)
-    XCTAssertTrue(app.buttons["performance-reset"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["profile-playback-settings"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["profile-subtitle-settings"].exists)
+    XCTAssertFalse(app.buttons["profile-server"].exists)
+    XCTAssertFalse(app.buttons["profile-interface-settings"].exists)
+    capture(app, "Settings - Only What the Remote Needs")
   }
 
   @MainActor

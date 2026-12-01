@@ -429,28 +429,6 @@ struct TVAPIClient: Sendable {
     return try? Self.decode(TVSleepTimerEndedResponse.self, data: data)
   }
 
-  /// Sets a new PIN for the signed-in profile; the current one is needed when it has a PIN.
-  func changeProfilePIN(current: String?, new: String) async throws {
-    struct Payload: Encodable {
-      let pinProtectionEnabled: Bool
-      let currentPin: String?
-      let pin: String?
-    }
-    _ = try await send(
-      "/api/v1/profile/pin-protection", method: "PUT",
-      body: JSONEncoder().encode(
-        Payload(pinProtectionEnabled: true, currentPin: current, pin: new)))
-  }
-  /// Turns the PIN off; the server allows this only for profiles that are not Owner or Admin.
-  func removeProfilePIN(current: String) async throws {
-    struct Payload: Encodable {
-      let pinProtectionEnabled: Bool
-      let currentPin: String?
-    }
-    _ = try await send(
-      "/api/v1/profile/pin-protection", method: "PUT",
-      body: JSONEncoder().encode(Payload(pinProtectionEnabled: false, currentPin: current)))
-  }
   /// This profile's scene notes for a title; the Apple TV only shows them.
   func sceneNotes(mediaID: UUID) async throws -> [TVSceneNote] {
     try Self.decode(
