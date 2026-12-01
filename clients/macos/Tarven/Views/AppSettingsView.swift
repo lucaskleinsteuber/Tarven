@@ -167,7 +167,7 @@ struct AppSettingsView: View {
   @AppStorage(TarvenRest.enabledKey) private var restsWhenUnused = true
   @AppStorage(TarvenRest.minutesKey) private var restMinutes = TarvenRest.defaultMinutes
   @AppStorage(AppUpdatePreferences.automaticChecksKey) private var automaticUpdateChecks = true
-  @AppStorage(AppUpdatePreferences.betaUpdatesKey) private var betaUpdates = true
+  @AppStorage(AppUpdatePreferences.betaUpdatesKey) private var betaUpdates = false
   @AppStorage(RemoveWatchedDownloadsPreference.key) private var removeWatchedDownloads = false
   @AppStorage(DownloadQualityPreference.key) private var downloadQuality = DownloadQualityPreference
     .ask
@@ -1522,7 +1522,7 @@ struct AppSettingsView: View {
 
         Toggle("Beta Updates", isOn: $betaUpdates)
           .accessibilityIdentifier("updates-beta")
-        Text(AppUpdateBetaOnly.explanation)
+        Text(AppUpdateBetaText.explanation)
           .font(.callout).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
 

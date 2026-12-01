@@ -50,7 +50,7 @@ struct AppUpdateLogicTests {
 
   @Test func cachedNewReleaseRemainsAvailableAfter304() async throws {
     let transport = StubUpdateTransport(steps: [
-      .tagged(releaseData(), "release-100"), .partialFailure(.notModified),
+      .tagged(releaseListData(), "release-100"), .partialFailure(.notModified),
     ])
     let client = AppUpdateClient(transport: transport)
     let first = try await client.catalog(repository: "owner/repo", cached: nil)
@@ -64,7 +64,7 @@ struct AppUpdateLogicTests {
 
   @Test func unexpected304WithoutCacheRetriesUnconditionally() async throws {
     let transport = StubUpdateTransport(steps: [
-      .partialFailure(.notModified), .body(releaseData()),
+      .partialFailure(.notModified), .body(releaseListData()),
     ])
     let result = try await AppUpdateClient(transport: transport).catalog(
       repository: "owner/repo", cached: nil)
@@ -115,9 +115,10 @@ struct AppUpdateLogicTests {
     #expect(
       AppUpdateClient.catalogURL(repository: "owner/repo", beta: true)?.absoluteString
         == "https://api.github.com/repos/owner/repo/releases?per_page=100")
+    // GitHub's Latest is the server's, so the stable channel reads the list as well.
     #expect(
       AppUpdateClient.catalogURL(repository: "owner/repo", beta: false)?.absoluteString
-        == "https://api.github.com/repos/owner/repo/releases/latest")
+        == "https://api.github.com/repos/owner/repo/releases?per_page=100")
     let list = try JSONSerialization.data(withJSONObject: [
       try JSONSerialization.jsonObject(with: releaseData())
     ])
@@ -127,9 +128,15 @@ struct AppUpdateLogicTests {
     #expect(result.release.build == 100)
     #expect(await transport.requests.first?.url?.query == "per_page=100")
     try withPreferences { defaults, _ in
-      // Every Mac version is a beta for now, so Beta Updates is on until someone turns it off.
+      // A new installation gets stable versions; one that already checked keeps its betas once.
+      #expect(!AppUpdatePreferences.betaUpdates(in: defaults))
+      AppUpdatePreferences.keepBetasOfEarlierInstallation(in: defaults)
+      #expect(!AppUpdatePreferences.betaUpdates(in: defaults))
+      defaults.set(Date(), forKey: AppUpdatePreferences.lastCheckKey)
+      AppUpdatePreferences.keepBetasOfEarlierInstallation(in: defaults)
       #expect(AppUpdatePreferences.betaUpdates(in: defaults))
       defaults.set(false, forKey: AppUpdatePreferences.betaUpdatesKey)
+      AppUpdatePreferences.keepBetasOfEarlierInstallation(in: defaults)
       #expect(!AppUpdatePreferences.betaUpdates(in: defaults))
       AppUpdateCatalogCache.save(
         result.cache, repository: "owner/repo", beta: true, defaults: defaults)
@@ -226,7 +233,7 @@ struct AppUpdateLogicTests {
 
   @Test func cachedBodiesAndCheckTimesAreValidatedAndSeparatedByFeed() throws {
     try withPreferences { defaults, _ in
-      let cached = AppUpdateCatalogCache(data: releaseData(), etag: "release-100")
+      let cached = AppUpdateCatalogCache(data: releaseListData(), etag: "release-100")
       AppUpdateCatalogCache.save(cached, repository: "owner/repo", defaults: defaults)
       #expect(
         AppUpdateCatalogCache.load(repository: "owner/repo", defaults: defaults)?.etag
@@ -489,7 +496,7 @@ struct AppUpdateLogicTests {
     let folder = try testFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     let transport = StubUpdateTransport(steps: [
-      .body(releaseData()), .body(checksums()), .body(signature()), .body(Data("abc".utf8)),
+      .body(releaseListData()), .body(checksums()), .body(signature()), .body(Data("abc".utf8)),
     ])
     let client = AppUpdateClient(transport: transport, signingKey: UpdateSigningFixture.publicKey)
     let release = try await client.latest(repository: "owner/repo")
@@ -708,7 +715,7 @@ struct AppUpdateLogicTests {
     let folder = try testFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     let transport = StubUpdateTransport(steps: [
-      .body(releaseData()), .body(checksums()), .body(signature()), .body(Data("abc".utf8)),
+      .body(releaseListData()), .body(checksums()), .body(signature()), .body(Data("abc".utf8)),
     ])
     let client = AppUpdateClient(transport: transport, signingKey: UpdateSigningFixture.publicKey)
     let release = try await client.latest(repository: "owner/repo")
@@ -834,6 +841,12 @@ struct AppUpdateLogicTests {
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     try check(defaults, suite)
+  }
+
+  /// GitHub's release list with one Mac release, as both update channels read it.
+  private func releaseListData() -> Data {
+    let release = (try? JSONSerialization.jsonObject(with: releaseData())) ?? [:]
+    return (try? JSONSerialization.data(withJSONObject: [release])) ?? Data("[]".utf8)
   }
 
   private func releaseData(
@@ -1082,11 +1095,13 @@ struct AppUpdateFakeGitHubHarnessTests {
       let path = req.url?.path ?? ""
       let host = req.url?.host ?? ""
 
-      if host == "api.github.com" && path.hasSuffix("/releases/latest") {
+      if host == "api.github.com" && path.hasSuffix("/releases") {
         return .respond(
           status: 200,
-          headers: ["Content-Type": "application/json", "Content-Length": "\(releaseJson.count)"],
-          body: Data(releaseJson.utf8))
+          headers: [
+            "Content-Type": "application/json", "Content-Length": "\(releaseJson.count + 2)",
+          ],
+          body: Data("[\(releaseJson)]".utf8))
       }
 
       if host == "api.github.com" && path.hasSuffix("/assets/109") {
@@ -1192,9 +1207,10 @@ struct AppUpdateFakeGitHubHarnessTests {
       let path = req.url?.path ?? ""
       let host = req.url?.host ?? ""
 
-      if host == "api.github.com" && path.hasSuffix("/releases/latest") {
+      if host == "api.github.com" && path.hasSuffix("/releases") {
         return .respond(
-          status: 200, headers: ["Content-Type": "application/json"], body: Data(releaseJson.utf8))
+          status: 200, headers: ["Content-Type": "application/json"],
+          body: Data("[\(releaseJson)]".utf8))
       }
       if host == "api.github.com" && path.hasSuffix("/assets/209") {
         return .respond(
@@ -1270,9 +1286,10 @@ struct AppUpdateFakeGitHubHarnessTests {
       let path = req.url?.path ?? ""
       let host = req.url?.host ?? ""
 
-      if host == "api.github.com" && path.hasSuffix("/releases/latest") {
+      if host == "api.github.com" && path.hasSuffix("/releases") {
         return .respond(
-          status: 200, headers: ["Content-Type": "application/json"], body: Data(releaseJson.utf8))
+          status: 200, headers: ["Content-Type": "application/json"],
+          body: Data("[\(releaseJson)]".utf8))
       }
       if host == "api.github.com" && path.hasSuffix("/assets/309") {
         return .respond(
@@ -1487,15 +1504,15 @@ struct AppUpdateFakeGitHubHarnessTests {
       let path = req.url?.path ?? ""
       let host = req.url?.host ?? ""
 
-      if host == "api.github.com" && path.hasSuffix("/releases/latest") {
+      if host == "api.github.com" && path.hasSuffix("/releases") {
         return .respond(
           status: 200,
           headers: [
             "Content-Type": "application/json",
-            "Content-Length": "\(releaseJson.count)",
+            "Content-Length": "\(releaseJson.count + 2)",
             "ETag": "W/\"etag-release-110\"",
           ],
-          body: Data(releaseJson.utf8))
+          body: Data("[\(releaseJson)]".utf8))
       }
 
       if host == "api.github.com" && path.hasSuffix("/assets/509") {
@@ -1579,9 +1596,10 @@ struct AppUpdateFakeGitHubHarnessTests {
 
     FakeGitHubURLProtocol.configure { req in
       let path = req.url?.path ?? ""
-      if path.hasSuffix("/releases/latest") {
+      if path.hasSuffix("/releases") {
         return .respond(
-          status: 200, headers: ["Content-Type": "application/json"], body: Data(releaseJson.utf8))
+          status: 200, headers: ["Content-Type": "application/json"],
+          body: Data("[\(releaseJson)]".utf8))
       }
       Issue.record("Download assets should never be requested for an older/equal release.")
       return .respond(status: 404, headers: [:], body: nil)

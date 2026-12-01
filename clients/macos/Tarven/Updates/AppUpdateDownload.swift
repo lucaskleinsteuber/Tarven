@@ -294,18 +294,18 @@ struct AppUpdateClient: Sendable {
   func latestRelease(
     repository: String, ifNoneMatch: String? = nil
   ) async throws -> (release: AppRelease, etag: String?) {
-    guard AppUpdateLogic.isRepository(repository),
-      let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")
+    // GitHub's Latest is the server's, so the newest stable Mac release comes from the list.
+    guard let url = Self.catalogURL(repository: repository, beta: false)
     else { throw AppUpdateError.invalidURL }
     let result: AppUpdateTransfer
     do {
       result = try await transfer(
-        url, ifNoneMatch: ifNoneMatch, maximumBytes: 2 * 1_024 * 1_024)
+        url, ifNoneMatch: ifNoneMatch, maximumBytes: 3 * 1_024 * 1_024)
     } catch AppUpdateError.github(404) {
       throw AppUpdateError.privateRepository
     }
-    let release = try AppUpdateLogic.validatedRelease(
-      fromLatest: result.data, repository: repository)
+    let release = try AppUpdateLogic.newestRelease(
+      fromList: result.data, repository: repository, allowsBeta: false)
     return (release, result.etag)
   }
 
@@ -316,9 +316,7 @@ struct AppUpdateClient: Sendable {
   static func catalogURL(repository: String, beta: Bool) -> URL? {
     guard AppUpdateLogic.isRepository(repository) else { return nil }
     return URL(
-      string: beta
-        ? "https://api.github.com/repos/\(repository)/releases?per_page=100"
-        : "https://api.github.com/repos/\(repository)/releases/latest")
+      string: "https://api.github.com/repos/\(repository)/releases?per_page=100")
   }
 
   func catalog(
@@ -331,27 +329,9 @@ struct AppUpdateClient: Sendable {
     let cachedRelease = cached.flatMap {
       try? AppUpdateLogic.release(in: $0.data, beta: beta, repository: repository)
     }
-    if !beta {
-      do {
-        let result = try await transfer(
-          url, ifNoneMatch: cachedRelease == nil ? nil : cached?.etag, maximumBytes: limit)
-        let release = try AppUpdateLogic.validatedRelease(
-          fromLatest: result.data, repository: repository)
-        return (release, result.etag.map { AppUpdateCatalogCache(data: result.data, etag: $0) })
-      } catch AppUpdateError.notModified {
-        if let cached, let cachedRelease { return (cachedRelease, cached) }
-        let result = try await transfer(url, maximumBytes: limit)
-        return (
-          try AppUpdateLogic.validatedRelease(fromLatest: result.data, repository: repository),
-          result.etag.map { AppUpdateCatalogCache(data: result.data, etag: $0) }
-        )
-      } catch AppUpdateError.github(404) {
-        throw AppUpdateError.privateRepository
-      }
-    }
-
-    // Beta channel: check page 1 (with ETag cache), then walk Link rel="next" up to maxBetaPages
-    // so server/Linux releases never hide an older Mac build.
+    // Both channels read the release list, because GitHub's Latest is always the server: page 1
+    // (with ETag cache), then Link rel="next" up to maxBetaPages, so server and Linux releases
+    // never hide an older Mac build. Without betas, pre-releases are passed over.
     let firstPage: AppUpdateTransfer
     do {
       firstPage = try await transfer(
@@ -367,7 +347,7 @@ struct AppUpdateClient: Sendable {
       throw AppUpdateError.privateRepository
     }
     if let release = try AppUpdateLogic.newestReleaseIfPresent(
-      fromList: firstPage.data, repository: repository)
+      fromList: firstPage.data, repository: repository, allowsBeta: beta)
     {
       return (release, firstPage.etag.map { AppUpdateCatalogCache(data: firstPage.data, etag: $0) })
     }
@@ -385,7 +365,7 @@ struct AppUpdateClient: Sendable {
         throw AppUpdateError.privateRepository
       }
       if let release = try AppUpdateLogic.newestReleaseIfPresent(
-        fromList: result.data, repository: repository)
+        fromList: result.data, repository: repository, allowsBeta: beta)
       {
         return (release, nil)
       }

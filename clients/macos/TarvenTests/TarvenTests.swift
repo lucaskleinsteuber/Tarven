@@ -1368,6 +1368,28 @@ struct AppUpdaterInstallFlowTests {
     #expect(remaining.isEmpty)
   }
 
+  @Test func aDownloadedAppIsToldOnceToMoveToApplications() throws {
+    let suite = "Tarven.InstallAdvice.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var shown: [String] = []
+    var hooks = AppUpdater.InstallHooks()
+    hooks.presentAlert = { title, _ in shown.append(title) }
+    func updater(_ path: String, repository: String? = "owner/repo") -> AppUpdater {
+      AppUpdater(
+        defaults: defaults, bundlePath: path, repositoryOverride: repository,
+        currentVersion: "3.2.0", currentBuild: 200, installHooks: hooks)
+    }
+    updater("/Applications/Tarven.app").adviseInstallLocationOnce()
+    #expect(shown.isEmpty)
+    updater("/Volumes/Tarven 3.2.0/Tarven.app").adviseInstallLocationOnce()
+    updater("/Volumes/Tarven 3.2.0/Tarven.app").adviseInstallLocationOnce()
+    #expect(shown == ["Move Tarven to Applications"])
+    // A build without an update source (Xcode, tests) never asks.
+    updater("/Users/someone/Downloads/Tarven.app", repository: nil).adviseInstallLocationOnce()
+    #expect(shown.count == 1)
+  }
+
   @Test func appUpdaterInstallLateAcknowledgementAfterClaimSucceedsWithoutDeletingImage()
     async throws
   {

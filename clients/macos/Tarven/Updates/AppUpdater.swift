@@ -72,6 +72,7 @@ final class AppUpdater: ObservableObject {
     repository =
       AppEdition.isTest ? nil : configured.flatMap { AppUpdateLogic.isRepository($0) ? $0 : nil }
     AppUpdateSource.retirePublicTest(in: defaults)
+    AppUpdatePreferences.keepBetasOfEarlierInstallation(in: defaults)
     self.currentVersion =
       currentVersion
       ?? (bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
@@ -123,6 +124,29 @@ final class AppUpdater: ObservableObject {
     NSApp.windows.first { $0.canBecomeMain && $0.isVisible }?.makeKeyAndOrderFront(nil)
     model.openSettings(.updates)
     return true
+  }
+
+  /// At the first launch from a downloaded disk image or the Downloads folder: updates can only
+  /// replace Tarven in Applications, so it says so once for that place (since 30.11.2026 anyone
+  /// can download the app, and many open it straight from the disk image).
+  func adviseInstallLocationOnce() {
+    guard canCheck, let issue = installLocationIssue else { return }
+    let key = "TarvenInstallLocationAdvice.\(bundlePath)"
+    guard !defaults.bool(forKey: key) else { return }
+    defaults.set(true, forKey: key)
+    if let present = installHooks.presentAlert {
+      present("Move Tarven to Applications", issue.message)
+      return
+    }
+    let alert = NSAlert()
+    alert.messageText = "Move Tarven to Applications"
+    alert.informativeText =
+      "Drag Tarven into the Applications folder and open it from there. Updates can only install there."
+    alert.addButton(withTitle: "Show in Finder")
+    alert.addButton(withTitle: "Later")
+    if alert.runModal() == .alertFirstButtonReturn {
+      NSWorkspace.shared.selectFile(bundlePath, inFileViewerRootedAtPath: "")
+    }
   }
 
   /// At launch, at most once a day; it speaks up only when there is news.
@@ -188,7 +212,7 @@ final class AppUpdater: ObservableObject {
       }
       let message =
         noMacRelease
-        ? AppUpdateBetaOnly.noStableVersion
+        ? AppUpdateBetaText.noStableVersion
         : (error as? AppUpdateError)?.message
           ?? "GitHub couldn't be reached. Check the internet connection, then try again."
       state = .failed(message)

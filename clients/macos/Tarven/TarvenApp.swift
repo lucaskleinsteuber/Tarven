@@ -167,6 +167,7 @@ final class TarvenAppDelegate: NSObject, NSApplicationDelegate {
       AppModel.active?.openWishes()
     }
     NSApplication.shared.activate()
+    AppUpdater.shared.adviseInstallLocationOnce()
     AppUpdater.shared.checkInBackgroundIfDue()
     let timer = Timer.scheduledTimer(withTimeInterval: 3_600, repeats: true) { _ in
       Task { @MainActor in AppUpdater.shared.checkInBackgroundIfDue() }

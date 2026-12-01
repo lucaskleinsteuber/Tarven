@@ -118,15 +118,13 @@ struct AppRelease: Equatable, Sendable {
   }
 }
 
-/// Tarven for Mac is published only as betas while it is development-signed and starts only on
-/// Macs registered to the developer's Apple account (AGENTS.md, Hard rule 1). Beta Updates is
-/// therefore on by default and these texts say why. With a paid Apple Developer membership and
-/// stable Mac releases again, remove this and turn the default off in AppUpdatePreferences.
-enum AppUpdateBetaOnly {
+/// What Settings › Updates says about Beta Updates. Since 30.11.2026 the Mac app runs on any Mac
+/// and has stable versions like the server; betas are a choice.
+enum AppUpdateBetaText {
   static let explanation =
-    "Tarven for Mac comes only as beta versions for now: it starts only on Macs registered to the developer's Apple account, so there are no stable Mac versions. Keep Beta Updates on to get the newest version."
+    "Beta versions come a few days before everyone else gets them, to try new things early. They may still have rough edges."
   static let noStableVersion =
-    "There are no stable versions of Tarven for Mac yet. Turn on Beta Updates to get the newest version."
+    "There's no stable version of Tarven for Mac yet. Turn on Beta Updates to get the newest version."
 }
 
 /// Local update choices; callers inject a private defaults suite in tests.
@@ -135,12 +133,21 @@ enum AppUpdatePreferences {
   static let skippedVersionsKey = "TarvenSkippedUpdateVersions"
   static let lastCheckKey = "TarvenLastUpdateCheck"
   static let latestETagKey = "TarvenUpdateLatestETag"
-  /// On unless turned off: every Mac version is a beta for now (see AppUpdateBetaOnly).
+  /// Off unless turned on (until 30.11.2026 on by default, while every Mac version was a beta).
   static let betaUpdatesKey = "TarvenBetaUpdates"
   static let checkInterval: TimeInterval = 24 * 3_600
 
   static func betaUpdates(in defaults: UserDefaults) -> Bool {
-    defaults.object(forKey: betaUpdatesKey) == nil || defaults.bool(forKey: betaUpdatesKey)
+    defaults.bool(forKey: betaUpdatesKey)
+  }
+
+  /// A Mac that already used Tarven while Beta Updates was on by default keeps betas: the choice
+  /// it never had to make is written down once. A new installation starts with stable versions.
+  static func keepBetasOfEarlierInstallation(in defaults: UserDefaults) {
+    guard defaults.object(forKey: betaUpdatesKey) == nil,
+      defaults.object(forKey: lastCheckKey) != nil
+    else { return }
+    defaults.set(true, forKey: betaUpdatesKey)
   }
 
   static func checksAutomatically(in defaults: UserDefaults) -> Bool {
@@ -254,23 +261,28 @@ enum AppUpdateLogic {
     return try validatedRelease(object, allowsBeta: false, repository: repository)
   }
 
-  /// The beta channel reads GitHub's release list: the Mac release with the highest build,
-  /// pre-releases included. Linux and server releases in the same list have other tags and are
-  /// passed over.
-  static func newestReleaseIfPresent(fromList data: Data, repository: String? = nil) throws
-    -> AppRelease?
-  {
+  /// Both channels read GitHub's release list: the Mac release with the highest build, with
+  /// pre-releases only on the beta channel. Linux and server releases in the same list have other
+  /// tags and are passed over.
+  static func newestReleaseIfPresent(
+    fromList data: Data, repository: String? = nil, allowsBeta: Bool = true
+  ) throws -> AppRelease? {
     guard let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
       throw AppUpdateError.invalidRelease
     }
     let releases = list.compactMap {
-      try? validatedRelease($0, allowsBeta: true, repository: repository)
+      try? validatedRelease($0, allowsBeta: allowsBeta, repository: repository)
     }
     return releases.max(by: { $0.build < $1.build })
   }
 
-  static func newestRelease(fromList data: Data, repository: String? = nil) throws -> AppRelease {
-    guard let newest = try newestReleaseIfPresent(fromList: data, repository: repository) else {
+  static func newestRelease(
+    fromList data: Data, repository: String? = nil, allowsBeta: Bool = true
+  ) throws -> AppRelease {
+    guard
+      let newest = try newestReleaseIfPresent(
+        fromList: data, repository: repository, allowsBeta: allowsBeta)
+    else {
       throw AppUpdateError.noMacRelease
     }
     return newest
@@ -343,9 +355,7 @@ enum AppUpdateLogic {
   }
 
   static func release(in data: Data, beta: Bool, repository: String? = nil) throws -> AppRelease {
-    beta
-      ? try newestRelease(fromList: data, repository: repository)
-      : try validatedRelease(fromLatest: data, repository: repository)
+    try newestRelease(fromList: data, repository: repository, allowsBeta: beta)
   }
 
   private static func validatedRelease(
