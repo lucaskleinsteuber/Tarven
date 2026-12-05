@@ -35,6 +35,15 @@ public static class WrappedStory
     /// <summary>Home shows the new month in its first week, from the 2nd to the 8th.</summary>
     public static bool MonthIsNew(DateTime today) => today.Day is >= 2 and <= 8;
 
+    /// <summary>
+    /// Whether the profile has watched anything yet. A new server or a profile with no history
+    /// gets no Wrapped banner, since its story would be empty.
+    /// </summary>
+    public static bool HasHistory(Tarven.Contracts.HomeResponse home, IEnumerable<Tarven.Contracts.CatalogItemSummary> catalog) =>
+        home.ContinueWatching.Count > 0
+        || home.BecauseYouWatched is { Count: > 0 }
+        || catalog.Any(item => item.WatchState != Tarven.Contracts.CatalogWatchState.Unplayed || item.Progress is not null);
+
     /// <summary>A color field and the ink and sticker on it, as #RRGGBB.</summary>
     public sealed record Accent(string Field, string Ink, string Sticker);
 

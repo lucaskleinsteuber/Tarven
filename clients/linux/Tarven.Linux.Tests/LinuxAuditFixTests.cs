@@ -98,6 +98,8 @@ public sealed class LinuxAuditFixTests
     [InlineData("Tasks")]
     [InlineData("This Computer")]
     [InlineData("Skipping Intros & Credits")]
+    [InlineData("Downloads")]
+    [InlineData("Right Now")]
     public void EverySettingsSectionHasASymbol(string title) => Assert.NotNull(SettingsRows.SectionIcon(title));
 
     [AvaloniaTheory]

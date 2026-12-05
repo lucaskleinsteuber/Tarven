@@ -207,8 +207,12 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             if (shell is null || !Flow.Guide.TourPending) return;
             Flow.Guide.TourShown();
-            // The tour's pages first; the spotlight on the library follows them.
-            shell.ShowGuide(Session.Profile?.User.Role == Tarven.Contracts.UserRole.Owner, () => shell?.StartTour(() => shell?.Focus()));
+            // The tour's pages first; the spotlight on the library follows them, unless Skip Tour ended both.
+            shell.ShowGuide(Session.Profile?.User.Role == Tarven.Contracts.UserRole.Owner, finished =>
+            {
+                if (finished) shell?.StartTour(() => shell?.Focus());
+                else shell?.Focus();
+            });
         }, DispatcherPriority.Background);
     }
 

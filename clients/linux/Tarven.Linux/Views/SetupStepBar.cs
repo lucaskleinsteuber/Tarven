@@ -22,7 +22,8 @@ public sealed class SetupStepBar : Border
         Margin = new Thickness(0, 16, 0, 0);
         Padding = new Thickness(16, 8);
         CornerRadius = new CornerRadius(20);
-        Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x1C, 0x1E, 0x22));
+        // Nearly opaque: without a blur behind it, a see-through bar let scrolled text run through its labels.
+        Background = new SolidColorBrush(Color.FromArgb(0xF5, 0x1C, 0x1E, 0x22));
         BorderBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
         BorderThickness = new Thickness(1);
         AutomationProperties.SetName(this, "Setup Progress");

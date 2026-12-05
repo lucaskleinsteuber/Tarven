@@ -137,7 +137,7 @@ public sealed class ProfilePicturePicker : StackPanel
             {
                 Classes = { "plain" },
                 Padding = new Thickness(2),
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 4, 0),
                 Content = new Border
                 {
                     Width = 24,

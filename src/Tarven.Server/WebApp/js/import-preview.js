@@ -89,10 +89,11 @@ export function createImportPreview({ api, app, kit }) {
       items = loaded;
       selected.clear();
       const c = summary.counts;
+      const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
       const parts = [
-        `${c.files} files`,
-        `${c.movies} movies · ${c.series} series · ${c.episodes} episodes`,
-        `${c.extras} extras · ${c.trailers} trailers`,
+        count(c.files, "file"),
+        `${count(c.movies, "movie")} · ${c.series} series · ${count(c.episodes, "episode")}`,
+        `${count(c.extras, "extra")} · ${count(c.trailers, "trailer")}`,
         `${c.pending} need review`,
       ];
       if (c.errors > 0) parts.push(`${c.errors} error${c.errors === 1 ? "" : "s"}`);

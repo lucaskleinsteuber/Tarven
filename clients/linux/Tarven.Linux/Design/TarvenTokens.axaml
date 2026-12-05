@@ -57,7 +57,8 @@
   <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#33FFFFFF" />
   <SolidColorBrush x:Key="ComboBoxForeground" Color="#F2FFFFFF" />
   <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#B3FFFFFF" />
-  <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F72A2D31" />
+  <!-- Opaque: with popups drawn inside the window, any transparency lets the field's text show through. -->
+  <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF2A2D31" />
   <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2BFFFFFF" />
   <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="{StaticResource TarvenAccentColor}" />
   <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="#FFFFFF" />
@@ -67,7 +68,7 @@
   <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FFFFFF" />
   <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#0070E0" />
   <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#0070E0" />
-  <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F72A2D31" />
+  <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF2A2D31" />
   <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#2BFFFFFF" />
   <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#F2FFFFFF" />
   <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="{StaticResource TarvenAccentColor}" />

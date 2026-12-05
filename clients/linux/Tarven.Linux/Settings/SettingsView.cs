@@ -175,7 +175,8 @@ public sealed class SettingsView : UserControl
         };
         var navigation = new Grid
         {
-            Width = 230,
+            // Wide enough for "Network & Remote Access"; longer names end in "…".
+            Width = 252,
             HorizontalAlignment = HorizontalAlignment.Left,
             Background = new SolidColorBrush(Color.Parse("#1B1E21")),
             Children =
@@ -321,7 +322,7 @@ public sealed class SettingsView : UserControl
                     Children =
                     {
                         new PathIcon { Data = Application.Current?.FindResource(CategoryIcon(category)) as Geometry, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center },
-                        new TextBlock { Text = CategoryName(category), VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = CategoryName(category), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
             };

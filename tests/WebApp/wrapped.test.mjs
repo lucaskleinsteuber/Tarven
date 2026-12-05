@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACCENTS, accentFor, countTarget, countValue, stepFrom, readyMonth, readyMonths, wrappedYears, monthIsNew, openWrapped } from "../../src/Tarven.Server/WebApp/js/wrapped.js";
+import { ACCENTS, accentFor, countTarget, countValue, stepFrom, readyMonth, readyMonths, wrappedYears, monthIsNew, hasHistory, openWrapped } from "../../src/Tarven.Server/WebApp/js/wrapped.js";
 import { installDOM, all, flush } from "./dom-fixture.mjs";
 
 // Wrapped's rules in the browser; the slides themselves come from the server.
@@ -88,4 +88,12 @@ test("app-level Reduce Motion keeps Wrapped slides still until tapped", async (t
   assert.match(overlay.textContent, /Second slide/);
   const closeButton = all(overlay).find((node) => node.getAttribute?.("aria-label") === "Close Wrapped");
   closeButton.click();
+});
+
+test("the Wrapped banner waits for watch history", () => {
+  const empty = { recommendation: null, continueWatching: [], recentlyAdded: [{ watchState: "unplayed" }], favorites: [] };
+  assert.equal(hasHistory(empty), false);
+  assert.equal(hasHistory(null), false);
+  assert.equal(hasHistory({ ...empty, continueWatching: [{}] }), true);
+  assert.equal(hasHistory({ ...empty, recentlyAdded: [{ watchState: "completed" }] }), true);
 });

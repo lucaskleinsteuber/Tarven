@@ -318,7 +318,8 @@ public sealed class CollectionEditorSheet : UserControl
     {
         var search = new TextBox { PlaceholderText = "Find titles, seasons, or episodes…", Text = filter };
         AutomationProperties.SetName(search, "Find Titles");
-        var list = new StackPanel { Spacing = 4 };
+        // Room on the right for the sheet's scroll bar, which floats over its content.
+        var list = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 14, 0) };
         void Fill()
         {
             list.Children.Clear();

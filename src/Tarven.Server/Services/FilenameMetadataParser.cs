@@ -47,6 +47,22 @@ public static partial class FilenameMetadataParser
         return new MovieIdentity(title, trailerYear);
     }
 
+    /// <summary>
+    /// A movie title someone typed or confirmed, such as "Alpha Voyage (2020)": a plausible year in
+    /// parentheses at its end becomes the year, so the title doesn't carry it twice.
+    /// </summary>
+    public static MovieIdentity MovieTitle(string title)
+    {
+        var trimmed = title.Trim();
+        var match = MovieYearExpression().Match(trimmed);
+        if (trimmed.EndsWith(')') && match.Success && int.TryParse(match.Groups[2].Value, CultureInfo.InvariantCulture, out var year)
+            && year >= 1888 && year <= DateTime.UtcNow.Year + 2 && match.Groups[1].Value.Any(char.IsLetter))
+        {
+            return new MovieIdentity(match.Groups[1].Value.Trim(), year);
+        }
+        return new MovieIdentity(trimmed, null);
+    }
+
     public static MovieIdentity Series(string directoryPath)
     {
         var title = CleanTitle(Path.GetFileName(directoryPath));
@@ -315,8 +331,49 @@ public static partial class FilenameMetadataParser
         // part of the title; a year before them stays, so it can still be recognized.
         title = EditionSuffixExpression().Replace(title, string.Empty);
         title = WhitespaceExpression().Replace(title, " ");
-        title = title.Trim(' ', '-', '–', '—', '[', ']', '(', ')');
+        title = TrimEdges(title);
         return string.IsNullOrWhiteSpace(title) ? null : title;
+    }
+
+    /// <summary>
+    /// Trims spaces, dashes and brackets from both ends, but keeps a bracket whose partner stays in
+    /// the title, so "Alpha Voyage (2020)" keeps its closing parenthesis.
+    /// </summary>
+    private static string TrimEdges(string value)
+    {
+        var title = value;
+        while (true)
+        {
+            var trimmed = title.Trim(' ', '-', '–', '—');
+            if (trimmed.Length >= 2 && Pair(trimmed[0]) == trimmed[^1] && WrapsWhole(trimmed))
+                trimmed = trimmed[1..^1];
+            else if (trimmed.Length > 0 && trimmed[^1] is '(' or '[')
+                trimmed = trimmed[..^1];
+            else if (trimmed.Length > 0 && trimmed[0] is ')' or ']')
+                trimmed = trimmed[1..];
+            else if (trimmed.Length > 0 && trimmed[^1] is ')' or ']' && !Balanced(trimmed))
+                trimmed = trimmed[..^1];
+            else if (trimmed.Length > 0 && trimmed[0] is '(' or '[' && !Balanced(trimmed))
+                trimmed = trimmed[1..];
+            if (trimmed == title) return title;
+            title = trimmed;
+        }
+
+        static char Pair(char open) => open switch { '(' => ')', '[' => ']', _ => '\0' };
+        // The first bracket closes only at the very end: "(Alpha Voyage)", not "(Alpha) Beta (Gamma)".
+        static bool WrapsWhole(string text)
+        {
+            var depth = 0;
+            for (var index = 0; index < text.Length; index++)
+            {
+                if (text[index] == text[0]) depth++;
+                else if (text[index] == text[^1]) depth--;
+                if (depth == 0 && index < text.Length - 1) return false;
+            }
+            return depth == 0;
+        }
+        static bool Balanced(string text) =>
+            text.Count(c => c == '(') == text.Count(c => c == ')') && text.Count(c => c == '[') == text.Count(c => c == ']');
     }
 
     private static IReadOnlyList<Regex> EpisodeExpressions()

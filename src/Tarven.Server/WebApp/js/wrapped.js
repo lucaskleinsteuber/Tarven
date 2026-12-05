@@ -68,6 +68,14 @@ export function monthIsNew(today = new Date()) {
   return today.getDate() >= 2 && today.getDate() <= 8;
 }
 
+/** Whether the profile has watched anything yet: a new server or a profile with no history gets no banner. */
+export function hasHistory(home) {
+  if (!home) return false;
+  if ((home.continueWatching ?? []).length || (home.becauseYouWatched ?? []).length) return true;
+  const shown = [home.recommendation, ...(home.recentlyAdded ?? []), ...(home.favorites ?? [])].filter(Boolean);
+  return shown.some((item) => item.progress || (item.watchState && item.watchState !== "unplayed"));
+}
+
 /**
  * Opens a year, or with `month` one month, over the whole window. `artworkUrl(image, width)`
  * makes picture addresses.

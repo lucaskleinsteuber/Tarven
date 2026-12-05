@@ -259,7 +259,7 @@ public sealed class ServerPage : StackPanel
         grid.Children.Add(Fact("Database", Bytes(current.DatabaseBytes), small: true));
         grid.Children.Add(Fact("Playing / Converting", $"{current.ActiveStreams} / {current.ActiveLiveConversions}", small: true));
         grid.Children.Add(Fact("Scrub Previews", current.ScrubPreviewTitleCount == 0 ? "None" : $"{current.ScrubPreviewTitleCount} titles ({Bytes(current.ScrubPreviewBytes)})", small: true));
-        grid.Children.Add(Fact("Last Scan", current.LastScan is { } scan ? $"{Capitalize(scan.State)} (+{scan.AddedFiles}, -{scan.MissingFiles})" : "None", small: true));
+        grid.Children.Add(Fact("Last Scan", current.LastScan is { } scan ? $"{Capitalize(scan.State)} · {scan.AddedFiles} new{(scan.MissingFiles > 0 ? $", {scan.MissingFiles} missing" : "")}" : "None", small: true));
         grid.Children.Add(Fact("Database Backups", backup, small: true));
         grid.Children.Add(Fact("Background Jobs", jobs == 0 ? "Idle" : $"{jobs} active", small: true));
         var stack = new StackPanel { Spacing = 14, Children = { SectionHeading("Server Health"), grid } };
@@ -277,7 +277,7 @@ public sealed class ServerPage : StackPanel
                     Children =
                     {
                         new TextBlock { Text = Date(issue.At), Classes = { "subdued" }, FontSize = 11 }.Also(t => DockPanel.SetDock(t, Dock.Right)),
-                        new TextBlock { Text = (issue.Severity == "error" ? "⛔ " : "⚠ ") + issue.Code, FontFamily = new FontFamily("monospace"), FontSize = 12 },
+                        new TextBlock { Text = (issue.Severity == "error" ? "⛔ " : "⚠ ") + ServerIssueText.Title(issue.Code), FontSize = 12, TextWrapping = TextWrapping.Wrap }.Also(t => ToolTip.SetTip(t, issue.Code)),
                     },
                 });
             }
@@ -310,7 +310,16 @@ public sealed class ServerPage : StackPanel
         await scope.RunAsync(async () => loaded = await Client.UpdatesAsync(), note);
         if (loaded is not { Available: true } initial)
         {
-            return Section("Server Updates", Block(Note("This server cannot update itself from here."), note));
+            // A server that comes with an app updates with that app, not on its own.
+            var why = Hosting switch
+            {
+                ServerHosting.DesktopApp => "This server comes with Tarven for Linux and updates with the app in Settings › Updates.",
+                ServerHosting.MacApp => "This server comes with the Tarven Mac app and updates with the app.",
+                _ => localHosting is not null
+                    ? "This server comes with Tarven for Linux and updates with the app in Settings › Updates."
+                    : "This server cannot update itself from here.",
+            };
+            return Section("Server Updates", Block(Note(why), note));
         }
         var updates = initial;
         var values = new StackPanel { Spacing = 2 };
@@ -1098,7 +1107,7 @@ public sealed class ServerPage : StackPanel
             events.Children.Clear();
             foreach (var item in list.Take(12))
             {
-                events.Children.Add(new TextBlock { Text = $"{Date(item.At)} · {item.Severity} · {item.Code}", FontFamily = new FontFamily("monospace"), FontSize = 11 });
+                events.Children.Add(new TextBlock { Text = $"{Date(item.At)} · {ServerIssueText.Words(item.Severity)} · {ServerIssueText.Title(item.Code)}", FontSize = 11, TextWrapping = TextWrapping.Wrap }.Also(t => ToolTip.SetTip(t, item.Code)));
             }
             if (list.Count == 0) events.Children.Add(Note("No events recorded."));
         }

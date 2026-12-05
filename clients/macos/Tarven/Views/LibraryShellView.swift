@@ -648,7 +648,9 @@ private struct HomePage: View {
               }
             }
           }
-          if model.supportsMonthlyWrapped, WrappedStory.monthIsNew() {
+          if model.supportsMonthlyWrapped, WrappedStory.monthIsNew(),
+            WrappedStory.hasHistory(home: model.home, catalog: model.catalogItems)
+          {
             MonthlyWrappedButton().padding(.horizontal, TarvenDesign.pagePadding)
           }
           // Settings › General › Customize Home chooses the rows and their order.

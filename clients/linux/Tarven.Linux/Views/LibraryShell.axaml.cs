@@ -236,9 +236,10 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
 
     /// <summary>
     /// The tour's pages (F1, and once after the first connection): what Tarven does, each with a
-    /// way to its settings. Done or Skip Tour close it; <paramref name="closed"/> follows.
+    /// way to its settings. Done or Skip Tour close it; <paramref name="closed"/> follows with
+    /// false after Skip Tour, which skips the spotlight tour too, as on the Mac.
     /// </summary>
-    public void ShowGuide(bool owner, Action? closed = null)
+    public void ShowGuide(bool owner, Action<bool>? closed = null)
     {
         var pages = Core.Flow.TarvenGuide.Pages(owner);
         var index = 0;
@@ -258,7 +259,9 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
             Child = picture,
         };
         var title = new TextBlock { FontSize = 20, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
-        var text = new TextBlock { Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 420 };
+        // Room for the longest page's text and a settings button on every page, so the card keeps
+        // its size and Next stays where it was.
+        var text = new TextBlock { Classes = { "subdued" }, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 420, MinHeight = 72 };
         var open = new Button { Classes = { "chip" }, HorizontalAlignment = HorizontalAlignment.Center };
         var counter = new TextBlock { Classes = { "subdued" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         var back = new Button { Content = "Back", Classes = { "chip" } };
@@ -271,7 +274,8 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
             picture.Data = Application.Current?.FindResource(page.Icon) as Geometry;
             title.Text = page.Title;
             text.Text = page.Text;
-            open.IsVisible = page.Settings is not null;
+            open.Opacity = page.Settings is null ? 0 : 1;
+            open.IsHitTestVisible = open.Focusable = page.Settings is not null;
             open.Content = page.Settings is null ? "" : $"Open Settings › {(Enum.TryParse<Settings.SettingsCategory>(page.Settings, out var shown) ? Settings.SettingsView.CategoryName(shown) : page.Settings)}";
             counter.Text = $"{index + 1} of {pages.Count}";
             back.IsEnabled = index > 0;
@@ -312,10 +316,10 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
         _ = ShowGuideAsync(panel, closed);
     }
 
-    private async Task ShowGuideAsync(Control panel, Action? closed)
+    private async Task ShowGuideAsync(Control panel, Action<bool>? closed)
     {
-        await Sheets.ShowAsync(panel);
-        closed?.Invoke();
+        var finished = await Sheets.ShowAsync(panel);
+        closed?.Invoke(finished);
     }
 
     /// <summary>Lists the keyboard shortcuts, as the Mac app's Keyboard Shortcuts sheet.</summary>

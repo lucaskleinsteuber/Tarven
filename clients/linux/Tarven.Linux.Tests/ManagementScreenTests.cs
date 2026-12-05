@@ -217,7 +217,7 @@ public sealed class ManagementScreenTests
                      (SettingsCategory.ServerUpdates, "Tarven Server 1.26.3 (120) is available."),
                      (SettingsCategory.Backups, "Manual · "),
                      (SettingsCategory.Network, "sudo tarven setup"),
-                     (SettingsCategory.Diagnostics, "scan_slow"),
+                     (SettingsCategory.Diagnostics, "Scan slow"),
                  })
         {
             settings.Category = category;
@@ -403,7 +403,7 @@ public sealed class ManagementScreenTests
         Click(NamedButton(page, "Import Preview Films"));
         var preview = Assert.IsType<ImportPreviewSheet>(Sheet(settings));
         FakeLibrary.Pump(() => Shows(preview, "Gamma Lights"), rounds: 40);
-        Assert.True(Shows(preview, "2 files · 1 movies"));
+        Assert.True(Shows(preview, "2 files · 1 movie ·"));
         Assert.True(Shows(preview, "Needs Review"));
         Snapshot(settings, "import-preview");
         Assert.Contains($"POST /api/v1/libraries/{LibraryId}/import-preview", server.Requests);

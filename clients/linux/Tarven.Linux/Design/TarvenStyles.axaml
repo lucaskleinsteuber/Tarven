@@ -10,10 +10,11 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="TransparencyLevelHint" Value="Transparent" />
   </Style>
-  <!-- Menus are dark rounded glass with a soft shadow, like the Mac app's menus. -->
+  <!-- Menus are dark and rounded with a soft shadow, like the Mac app's menus. Opaque: there is no
+       blur behind them, so text underneath would show through and clash with their items. -->
   <Style Selector="MenuFlyoutPresenter, ContextMenu">
     <Setter Property="Padding" Value="6" />
-    <Setter Property="Background" Value="#F01B1E22" />
+    <Setter Property="Background" Value="#FF1B1E22" />
     <Setter Property="BorderBrush" Value="#26FFFFFF" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
@@ -436,6 +437,25 @@
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="#2E3236" />
     <Setter Property="BorderBrush" Value="{StaticResource TarvenAccentBrush}" />
+  </Style>
+
+  <!-- Number fields: the value centered beside its arrows, and an arrow that can't go further
+       just fades instead of showing a grey square. -->
+  <Style Selector="NumericUpDown">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="NumericUpDown /template/ TextBox">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton">
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton:disabled">
+    <Setter Property="Opacity" Value="0.3" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
   </Style>
 
   <!-- A card on a shelf or grid: no button chrome, a gentle lift on hover, pressed down a little. -->

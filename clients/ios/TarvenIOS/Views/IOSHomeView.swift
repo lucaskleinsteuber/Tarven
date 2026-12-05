@@ -80,7 +80,9 @@ struct IOSHomeView: View {
             Text("Home").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
               .padding(.horizontal, margin).padding(.top, 12)
           }
-          if model.supportsMonthlyWrapped, IOSWrapped.monthIsNew() {
+          if model.supportsMonthlyWrapped, IOSWrapped.monthIsNew(),
+            IOSWrapped.hasHistory(home: home)
+          {
             IOSMonthlyWrappedButton { monthlyWrapped = $0 }
               .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth, alignment: .leading)
               .padding(.horizontal, margin)

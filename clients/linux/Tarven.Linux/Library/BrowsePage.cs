@@ -192,7 +192,7 @@ public sealed class BrowsePage : LibraryPageBase
             if (Model.IsLoading) return new Tarven.Linux.Controls.Spinner { Margin = Inset(120), HorizontalAlignment = HorizontalAlignment.Center };
             return Model.IsSearching || Model.Query.HasFilters
                 ? EmptyState("No Results", "No titles match. Try another search or fewer filters.")
-                : EmptyState("No Media Yet", Context.Store.CanManageMedia ? "Add a folder with movies or TV shows on the server." : "Titles appear here once the server's owner adds media.");
+                : EmptyState("No Media Yet", Context.Store.EmptyLibraryText("Add a folder with movies or TV shows on the server."));
         }
         var width = Context.Store.Preferences.PosterWidth;
         var results = new StackPanel { Spacing = 30 };

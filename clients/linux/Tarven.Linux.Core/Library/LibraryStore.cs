@@ -81,6 +81,15 @@ public sealed partial class LibraryStore(LibraryClient client, ArtworkCache artw
 
     public bool CanManageMedia => Client.Profile.CanManageMedia;
 
+    /// <summary>
+    /// What an empty library says: owners and admins are asked to add a folder; a profile with an age
+    /// limit learns that its limit hides the titles; anyone else waits for the owner.
+    /// </summary>
+    public string EmptyLibraryText(string ownerText) =>
+        CanManageMedia ? ownerText
+        : Client.Profile.User.AgeLimit is not null ? "No movies or shows are available for this profile right now. Ask a parent or the server's owner to allow titles or add age ratings."
+        : "Titles appear here once the server's owner adds media.";
+
     public bool IsWishAdmin => WishPresentation.IsAdmin(Client.Profile.User);
 
     public WishSummaryResponse? WishSummary

@@ -24,6 +24,39 @@ public sealed class MediaLibraryScannerTests
         Assert.Equal(shown, FilenameMetadataParser.Movie(name + ".mp4").Title);
     }
 
+    // A title cleaned from a file name keeps a bracket whose partner stays: a movie assigned by hand
+    // was called "Alpha Voyage (2020" before.
+    [Theory]
+    [InlineData("Alpha Voyage (2020)", "Alpha Voyage (2020)")]
+    [InlineData("(Alpha Voyage)", "Alpha Voyage")]
+    [InlineData("(Alpha) Beta (Gamma)", "(Alpha) Beta (Gamma)")]
+    [InlineData("Alpha Voyage (", "Alpha Voyage")]
+    [InlineData("Alpha Voyage - ", "Alpha Voyage")]
+    [InlineData("Alpha Voyage)", "Alpha Voyage")]
+    [InlineData("[Alpha Voyage", "Alpha Voyage")]
+    public void CleanTitlesKeepPairedBrackets(string name, string cleaned)
+    {
+        Assert.Equal(cleaned, FilenameMetadataParser.CleanTitle(name));
+    }
+
+    [Theory]
+    [InlineData("Alpha Voyage (2020)", "Alpha Voyage", 2020)]
+    [InlineData("Space 1999", "Space 1999", null)]
+    [InlineData("(2020)", "(2020)", null)]
+    [InlineData("Blade Runner (2049)", "Blade Runner (2049)", null)]
+    public void TypedMovieTitlesGiveUpTheirYear(string typed, string title, int? year)
+    {
+        Assert.Equal(new FilenameMetadataParser.MovieIdentity(title, year), FilenameMetadataParser.MovieTitle(typed));
+    }
+
+    [Fact]
+    public void ImportReasonsAreSentences()
+    {
+        Assert.DoesNotContain("_", ImportPlanningService.ReviewReason("multiple_unmatched_videos"));
+        Assert.DoesNotContain("_", ImportPlanningService.ReviewReason("some_future_code"));
+        Assert.Equal("Choose a movie or series for this file.", ImportPlanningService.ReviewReason("Choose a movie or series for this file."));
+    }
+
     [Theory]
     [InlineData("Show - S02E01 - Seven Thirty-Seven.mkv", null, 2, 1, "Seven Thirty-Seven")]
     [InlineData("Show.2x03.Grilled.1080p.mkv", null, 2, 3, "Grilled")]

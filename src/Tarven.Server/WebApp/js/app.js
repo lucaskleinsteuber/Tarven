@@ -11,7 +11,7 @@ import { createWishesView } from "./wishes-view.js";
 import { supportsSecurity } from "./security.js";
 import { createSecurityAlerts } from "./security-view.js";
 import { describeWishError, formatWishNotification, supportsWishes, wishBadgeCount, wishPosterUrl } from "./wishes.js";
-import { openWrapped, readyMonth, readyMonths, wrappedYears, monthIsNew, MONTHS } from "./wrapped.js";
+import { openWrapped, readyMonth, readyMonths, wrappedYears, monthIsNew, hasHistory, MONTHS } from "./wrapped.js";
 import { Player, loadPreferences, savePreferences } from "./player.js";
 import { clockTime, closedLabel } from "./screen-time.js";
 import { LIVE_FEATURE } from "./live-logic.js";
@@ -1559,7 +1559,7 @@ async function homeScreen() {
       )
       : emptyState("film", empty.title, empty.text);
   }
-  return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() ? monthlyWrappedLaunch({ compact: true }) : null, sections));
+  return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() && hasHistory(home) ? monthlyWrappedLaunch({ compact: true }) : null, sections));
 }
 
 function heroBanner(item, { suggested = false } = {}) {

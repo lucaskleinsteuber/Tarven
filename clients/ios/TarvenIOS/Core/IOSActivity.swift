@@ -135,6 +135,16 @@ enum IOSWrapped {
     (2...8).contains(calendar.component(.day, from: today))
   }
 
+  /// Whether the profile has watched anything yet. A new server or a profile with no history gets
+  /// no Wrapped banner, since its story would be empty.
+  static func hasHistory(home: IOSHome) -> Bool {
+    if !home.continueWatching.isEmpty || !(home.becauseYouWatched ?? []).isEmpty { return true }
+    let shown = [home.recommendation].compactMap { $0 } + home.recentlyAdded + home.favorites
+    return shown.contains { item in
+      item.progress != nil || (item.watchState.map { $0 != "unplayed" } ?? false)
+    }
+  }
+
   /// English month names; the app's text stays English.
   static func monthName(_ month: Int) -> String {
     let names = [

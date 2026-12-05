@@ -271,6 +271,9 @@ struct AITaskRuleSheet: View {
           .font(.caption).foregroundStyle(.secondary)
       }
       .formStyle(.grouped)
+      .onChange(of: kind, initial: true) { _, kind in
+        if kind == .translate { language = AITaskText.translationTarget(language, from: source) }
+      }
     }
     .frame(width: 480, height: 470)
   }
@@ -310,6 +313,12 @@ enum AITaskText {
   static var preferredLanguage: String {
     let code = Locale.current.language.languageCode?.identifier ?? "en"
     return SubtitleLanguages.choices.contains(code) ? code : "en"
+  }
+
+  /// A translation's "Into" when this Mac's language is the "From" one (English into English
+  /// would refuse to start): the first other language Tarven offers.
+  static func translationTarget(_ preferred: String, from source: String) -> String {
+    preferred != source ? preferred : SubtitleLanguages.choices.first { $0 != source } ?? preferred
   }
 
   static func worker(_ value: String) -> String { value == "server" ? "This server" : value }
@@ -445,6 +454,11 @@ struct AITaskStartSheet: View {
         }
       }
       .formStyle(.grouped)
+    }
+    .onAppear {
+      if target.kind == .translate {
+        language = AITaskText.translationTarget(language, from: source)
+      }
     }
     .frame(width: 500, height: 450)
   }

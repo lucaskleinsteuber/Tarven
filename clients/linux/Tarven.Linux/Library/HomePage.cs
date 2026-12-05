@@ -61,12 +61,12 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
         if (!hasContent)
         {
             page.Children.Add(EmptyState("Your Library Is Ready",
-                store.CanManageMedia ? "Add a folder with movies or TV shows on the server to fill it." : "Titles appear here once the server's owner adds media."));
+                store.EmptyLibraryText("Add a folder with movies or TV shows on the server to fill it.")));
             return page;
         }
         if (home.Recommendation is { } hero) page.Children.Add(Hero(hero));
         else page.Children.Add(new Panel { Height = 64 });
-        if (store.Client.SupportsMonthlyWrapped && WrappedStory.MonthIsNew(DateTime.Now))
+        if (store.Client.SupportsMonthlyWrapped && WrappedStory.MonthIsNew(DateTime.Now) && WrappedStory.HasHistory(home, store.Catalog))
             page.Children.Add(MonthlyWrappedButton.Create(Context, Inset()));
         var posterWidth = prefs.PosterWidth;
         // Settings › General › Customize Home chooses the rows and their order.

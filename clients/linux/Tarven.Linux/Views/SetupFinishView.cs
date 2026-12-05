@@ -121,7 +121,10 @@ public sealed partial class SetupFinishView : UserControl
         }
         var name = new TextBox { PlaceholderText = "Name", MaxLength = 40 };
         AutomationProperties.SetName(name, "Person's Name");
-        var picture = new ProfilePicturePicker(null, () => string.IsNullOrWhiteSpace(name.Text) ? "?" : name.Text, null, 0);
+        ProfilePicturePicker NewPicture() => new(null, () => string.IsNullOrWhiteSpace(name.Text) ? "?" : name.Text, null, 0);
+        var picture = NewPicture();
+        // Each new person starts with a fresh picture instead of the last person's symbol and color.
+        var pictureHost = new ContentControl { Content = picture };
         name.TextChanged += (_, _) => picture.Refresh();
         var pin = new TextBox { PasswordChar = '•', PlaceholderText = "PIN (optional, 4–8 digits)", MaxLength = 8 };
         AutomationProperties.SetName(pin, "Person's PIN");
@@ -130,8 +133,30 @@ public sealed partial class SetupFinishView : UserControl
         var admin = new ToggleSwitch { OnContent = "", OffContent = "" };
         AutomationProperties.SetName(admin, "Can Manage the Server");
         var age = 6;
-        var ageRow = Settings.SettingsRows.Choice("Age", "Titles above this age and titles without a rating are hidden.", ProfileEditorSheet.AgeSteps, age, value => age = value);
-        ageRow.IsVisible = false;
+        // The age menu goes under its explanation: beside it the narrow column squeezed the text
+        // into six short lines.
+        var ageBox = new ComboBox
+        {
+            ItemsSource = ProfileEditorSheet.AgeSteps.Select(step => step.Label).ToList(),
+            SelectedIndex = Math.Max(0, ProfileEditorSheet.AgeSteps.ToList().FindIndex(step => step.Value == age)),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(ageBox, "Age");
+        ageBox.SelectionChanged += (_, _) =>
+        {
+            if (ageBox.SelectedIndex >= 0) age = ProfileEditorSheet.AgeSteps[ageBox.SelectedIndex].Value;
+        };
+        var ageRow = new StackPanel
+        {
+            Spacing = 6,
+            IsVisible = false,
+            Children =
+            {
+                new TextBlock { Text = "Age", FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = "Titles above this age and titles without a rating are hidden.", Classes = { "subdued" }, FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                ageBox,
+            },
+        };
         var ageSupported = session.Capabilities.Contains(ServerFeatures.AgeLimits);
         child.IsEnabled = ageSupported;
         child.IsCheckedChanged += (_, _) =>
@@ -186,6 +211,8 @@ public sealed partial class SetupFinishView : UserControl
             skip.IsVisible = false;
             next.BringIntoView();
             name.Text = pin.Text = "";
+            picture = NewPicture();
+            pictureHost.Content = picture;
             child.IsChecked = admin.IsChecked = false;
         };
         // Name, PIN and switches beside the picture, so the step fits the standard window (audit Linux W5).
@@ -200,7 +227,8 @@ public sealed partial class SetupFinishView : UserControl
                 {
                     new Grid
                     {
-                        ColumnDefinitions = new ColumnDefinitions("*,20,240"),
+                        // 260 fits six symbols and all eight colors in a row.
+                        ColumnDefinitions = new ColumnDefinitions("*,20,260"),
                         Children =
                         {
                             new StackPanel
@@ -215,7 +243,7 @@ public sealed partial class SetupFinishView : UserControl
                                     Labeled("Can Manage the Server", "Adds storage, edits details and approves devices. Needs a PIN.", admin),
                                 },
                             },
-                            picture.Also(p => Grid.SetColumn(p, 2)),
+                            pictureHost.Also(p => Grid.SetColumn(p, 2)),
                         },
                     },
                     problem,
@@ -288,8 +316,13 @@ public sealed partial class SetupFinishView : UserControl
                 askedHostInfo = true;
                 _ = AskHostInfoAsync(server);
             }
-            var address = BrowserAddress.Resolve(server.Address, hostInfo?.LanAccessEnabled, hostInfo?.LanHttpsPort).Url.ToString().TrimEnd('/');
-            cards.Children.Add(DeviceCard("IconNetwork", "Web Browser", $"Open {address} in a browser at home.", "Accept the security notice once: it is your own server.",
+            var browser = BrowserAddress.Resolve(server.Address, hostInfo?.LanAccessEnabled, hostInfo?.LanHttpsPort);
+            var address = browser.Url.ToString().TrimEnd('/');
+            // A loopback address opens only on this computer: say how to get the real one instead.
+            var open = browser.ThisComputerOnly
+                ? "This PC has no home network address right now. Once it is connected, Settings › Profiles and Devices shows the address to open in a browser at home."
+                : $"Open {address} in a browser at home.";
+            cards.Children.Add(DeviceCard("IconNetwork", "Web Browser", open, "Accept the security notice once: it is your own server.",
                 AllowHint));
         }
         var start = new Button { Content = "Start Watching", Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 200, IsDefault = true };

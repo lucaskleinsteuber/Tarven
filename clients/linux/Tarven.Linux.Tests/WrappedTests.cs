@@ -1,3 +1,4 @@
+using Tarven.Contracts;
 using Tarven.Linux.Core.Playback;
 using Xunit;
 
@@ -37,5 +38,17 @@ public sealed class WrappedTests
         Assert.False(WrappedStory.MonthIsNew(new DateTime(2026, 11, 1)));
         Assert.True(WrappedStory.MonthIsNew(new DateTime(2026, 11, 8)));
         Assert.False(WrappedStory.MonthIsNew(new DateTime(2026, 11, 9)));
+    }
+
+    // A new server, or a profile that has watched nothing, gets no Wrapped banner on Home.
+    [Fact]
+    public void WrappedBannerNeedsHistory()
+    {
+        var empty = new HomeResponse(null, [], [], [], [], DateTimeOffset.UtcNow);
+        var unwatched = new CatalogItemSummary(Guid.NewGuid(), MediaKind.Movie, "Invented Film", null, 2020, null, [], null, null,
+            MediaAvailability.Available, false, null, DateTimeOffset.UnixEpoch);
+        Assert.False(WrappedStory.HasHistory(empty, [unwatched]));
+        Assert.True(WrappedStory.HasHistory(empty, [unwatched with { WatchState = CatalogWatchState.Completed }]));
+        Assert.True(WrappedStory.HasHistory(empty with { ContinueWatching = [unwatched] }, []));
     }
 }

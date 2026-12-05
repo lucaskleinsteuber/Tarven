@@ -563,8 +563,18 @@ public sealed class MediaLibraryScanner : IMediaLibraryScanner
             }
             var title = assignment.Title ?? detected?.DetectedTitle
                 ?? FilenameMetadataParser.CleanTitle(Path.GetFileNameWithoutExtension(file.Path));
-            items[pathKey] = ToItem(file, kind, parent, title,
-                kind == MediaKind.Movie ? FilenameMetadataParser.Movie(file.Path).Year : detected?.Year,
+            var year = kind == MediaKind.Movie ? FilenameMetadataParser.Movie(file.Path).Year : detected?.Year;
+            if (kind == MediaKind.Movie)
+            {
+                // A movie assigned by hand keeps its year beside the title, not in it: "Alpha Voyage", 2020.
+                var named = FilenameMetadataParser.MovieTitle(title);
+                if (named.Year is { } typedYear && (year is null || year == typedYear))
+                {
+                    title = named.Title;
+                    year = typedYear;
+                }
+            }
+            items[pathKey] = ToItem(file, kind, parent, title, year,
                 season, episode, assignment.Category ?? detected?.Category ?? string.Empty);
         }
 

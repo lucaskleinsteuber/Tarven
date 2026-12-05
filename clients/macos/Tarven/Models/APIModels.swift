@@ -2008,6 +2008,17 @@ enum WrappedStory {
     (2...8).contains(calendar.component(.day, from: today))
   }
 
+  /// Whether the profile has watched anything yet. A new server or a profile with no history gets
+  /// no Wrapped banner, since its story would be empty.
+  static func hasHistory(home: HomeResponse?, catalog: [CatalogItemSummary]) -> Bool {
+    if let home, !home.continueWatching.isEmpty || !(home.becauseYouWatched ?? []).isEmpty {
+      return true
+    }
+    return catalog.contains { item in
+      item.progress != nil || (item.watchState ?? .unplayed) != .unplayed
+    }
+  }
+
   /// English month names; the app's text stays English.
   static func monthName(_ month: Int) -> String {
     let names = [

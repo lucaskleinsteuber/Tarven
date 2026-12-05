@@ -757,8 +757,10 @@ public sealed class ImportPreviewSheet : UserControl
     {
         if (model.Summary is { Counts: var c })
         {
-            counts.Text = $"{c.Files} files · {c.Movies} movies · {c.Series} series · {c.Episodes} episodes · {c.Extras} extras · {c.Trailers} trailers"
-                + (c.Pending > 0 ? $" · {c.Pending} need review" : "") + (c.Errors > 0 ? $" · {c.Errors} errors" : "");
+            static string Count(int number, string one, string many) => $"{number} {(number == 1 ? one : many)}";
+            counts.Text = string.Join(" · ", Count(c.Files, "file", "files"), Count(c.Movies, "movie", "movies"), $"{c.Series} series",
+                    Count(c.Episodes, "episode", "episodes"), Count(c.Extras, "extra", "extras"), Count(c.Trailers, "trailer", "trailers"))
+                + (c.Pending > 0 ? $" · {c.Pending} need review" : "") + (c.Errors > 0 ? " · " + Count(c.Errors, "error", "errors") : "");
         }
         confirm.IsEnabled = model.CanConfirm;
         edit.IsEnabled = automatic.IsEnabled = selected.Count > 0;
@@ -787,7 +789,8 @@ public sealed class ImportPreviewSheet : UserControl
             };
             rows.Children.Add(new DockPanel
             {
-                Margin = new Thickness(depth * 18, 2, 4, 2),
+                // The right margin keeps the status clear of the list's floating scroll bar.
+                Margin = new Thickness(depth * 18, 2, 16, 2),
                 Children =
                 {
                     new TextBlock { Text = status, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse(item.Status == ImportPreviewItemStatus.Error ? "#FF6B6B" : "#FFB36B")) }.Also(t => DockPanel.SetDock(t, Dock.Right)),
@@ -818,8 +821,8 @@ public sealed class ImportPreviewSheet : UserControl
         var entireSeries = first.SeasonNumber is null;
         var season = new TextBox { Text = first.SeasonNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "1", Width = 80 };
         var episode = new TextBox { Text = first.EpisodeNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "1", Width = 80, PlaceholderText = "Episode number" };
-        var category = new TextBox { Text = first.Category ?? "", PlaceholderText = "Category (optional)", Width = 260 };
-        var title = new TextBox { Text = items.Count == 1 && !first.IsDirectory ? first.Title : "", PlaceholderText = "Title", Width = 260, IsVisible = items.Count == 1 && !first.IsDirectory };
+        var category = new TextBox { Text = first.Category ?? "", PlaceholderText = "Category (optional)", Width = 260, HorizontalAlignment = HorizontalAlignment.Right };
+        var title = new TextBox { Text = items.Count == 1 && !first.IsDirectory ? first.Title : "", PlaceholderText = "Title", Width = 260, HorizontalAlignment = HorizontalAlignment.Right, IsVisible = items.Count == 1 && !first.IsDirectory };
         AutomationProperties.SetName(season, "Season");
         AutomationProperties.SetName(episode, "Episode");
         AutomationProperties.SetName(category, "Category");

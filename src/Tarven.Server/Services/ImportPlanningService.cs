@@ -205,7 +205,7 @@ public sealed class ImportPlanningService(
         foreach (var review in discovery.ImportReviews ?? [])
         {
             var path = Relative(root, review.SourcePath);
-            if (paths.Add(Normalize(path))) items.Add(new(path, review.DetectedTitle, null, null, null, null, null, ImportPreviewItemStatus.Pending, review.Reason));
+            if (paths.Add(Normalize(path))) items.Add(new(path, review.DetectedTitle, null, null, null, null, null, ImportPreviewItemStatus.Pending, ReviewReason(review.Reason)));
         }
         foreach (var file in discovery.Files ?? [])
         {
@@ -218,7 +218,7 @@ public sealed class ImportPlanningService(
             var classification = discovery.Classifications?.Where(value => value.NeedsReview && Descendant(path, value.RelativePath)).OrderByDescending(value => value.RelativePath.Length).FirstOrDefault();
             items.Add(new(path, Path.GetFileNameWithoutExtension(path), null, null, null, null, null,
                 ignored ? ImportPreviewItemStatus.Ignored : ImportPreviewItemStatus.Pending,
-                ignored ? "Excluded by a saved import decision." : classification?.Reason ?? "This video needs an explicit title and content-type assignment."));
+                ignored ? "Excluded by a saved import decision." : ReviewReason(classification?.Reason)));
         }
         foreach (var issue in discovery.Issues.Where(issue => issue.Code is "unreadable_directory" or "unreadable_entry" or "unreadable_file"))
             items.Add(new(issue.Path is null ? string.Empty : Relative(root, issue.Path), "Unreadable source", null, null, null, null, null, ImportPreviewItemStatus.Error, issue.Message, true));
@@ -321,6 +321,25 @@ public sealed class ImportPlanningService(
     }
     private static ImportPreviewSummary Summary(LibraryImportPreview value) => Deserialize<ImportPreviewSummary>(value.SummaryJson);
     private static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Json) ?? throw new InvalidOperationException("The stored import draft is invalid.");
+    /// <summary>
+    /// The sentence the import preview shows for why a video needs a decision. The scanner's codes
+    /// stay in its records; people read this instead.
+    /// </summary>
+    internal static string ReviewReason(string? code) => code switch
+    {
+        "multiple_unmatched_videos" => "This folder holds several videos that don't look like episodes. Choose what each one is.",
+        "mixed_root_episode_files" => "This folder mixes episodes with other videos. Choose what each one is.",
+        "unrecognized_structure" => "Tarven couldn't tell what this folder holds. Choose what it is.",
+        "supplement_without_owner" => "These look like extras, but there is no movie or show here they belong to.",
+        "ambiguous_movie_extra" => "This could be the movie or one of its extras. Choose which.",
+        "season_mismatch" => "The folder and the file name name different seasons. Choose the right one.",
+        "duplicate_episode" => "Another file already is this episode. Choose which one to keep as the episode.",
+        "manual_classification" => "This folder has a saved decision that needs checking again.",
+        null or "" => "This video needs an explicit title and content-type assignment.",
+        _ when code.Contains(' ', StringComparison.Ordinal) => code,
+        _ => "This video needs an explicit title and content-type assignment.",
+    };
+
     private static string Relative(LibraryRoot root, string path) => Path.GetRelativePath(root.Path, path) is "." ? "" : Path.GetRelativePath(root.Path, path).Replace('\\', '/');
     private static string Canonical(string path) => path.Replace('\\', '/').Trim('/');
     private static string Normalize(string path) => MediaPath.NormalizeRelative(Canonical(path), '/');

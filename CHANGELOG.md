@@ -17,6 +17,19 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server, Mac and iPhone & iPad: when playback keeps failing on a device (three playback requests in a row refused or failed, without a successful one between them), the server log gets one warning naming the device, its app and the last reason, and Settings › Server lists "Playback kept failing on a device" among recent problems. It repeats at most every 30 minutes per device.
 
+### Changed
+
+- Linux: Diagnostics and Settings › Server's recent problems show events in words ("Server started", "A device sent too many requests and was slowed down") instead of the server's codes, as on the Mac; an app-hosted server's Server Updates page says it updates with the app.
+- Mac, Linux, iPhone & iPad and browser: the monthly Wrapped banner on Home appears only once the profile has watched something, not on a new server.
+
+### Fixed
+
+- Server: the import preview explains in a sentence why a video needs a decision instead of showing a code such as "multiple_unmatched_videos", and a movie assigned by hand is called "Alpha Voyage" with the year 2020 instead of "Alpha Voyage (2020".
+- Linux: in the setup assistant the step bar is no longer see-through, the Age choice for a children's profile has room, all eight profile colors fit on one line, a person's symbol and color reset after Add Person, and the Web Browser card no longer offers 127.0.0.1 when the PC has no home network address. Skip Tour no longer starts the coach marks, and the tour's Next button stays in place.
+- Linux: menus and drop-down lists are opaque, so text underneath no longer shows through; number fields line up with their arrows, and an arrow at its limit fades instead of showing a grey square; the Downloads and Right Now cards have icons; "Network & Remote Access" fits in the settings sidebar; scrollbars no longer cover the import preview's and New Collection's right-hand column; the assignment dialog's fields line up on the right; counts say "1 movie".
+- Mac and Linux: a new AI subtitle rule or translation no longer starts as English into English, and a library scan reads "Completed · 24 new" instead of "Completed (+24, -0)".
+- Linux: a children's profile whose age limit hides every title explains that instead of waiting for the owner to add media.
+
 ## [Server 3.6.0 (187), Mac 3.4.2 (196), Linux app 2.20.0 (49), Apple TV 3.3.0 (54) and iPhone & iPad 3.3.0 (47)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.6.0-187) - 05.12.2026
 
 ### Added

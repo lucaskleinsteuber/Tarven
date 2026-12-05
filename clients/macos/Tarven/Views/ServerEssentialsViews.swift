@@ -418,7 +418,9 @@ struct ServerHealthCard: View {
 
   private var scanSummary: String {
     guard let scan = health.lastScan else { return "None" }
-    return "\(scan.state.capitalized) (+\(scan.addedFiles), -\(scan.missingFiles))"
+    // "Completed · 24 new, 2 missing" instead of the cryptic "(+24, -2)".
+    let missing = scan.missingFiles > 0 ? ", \(scan.missingFiles) missing" : ""
+    return "\(scan.state.capitalized) · \(scan.addedFiles) new\(missing)"
   }
 
   private var backgroundJobsSummary: String {

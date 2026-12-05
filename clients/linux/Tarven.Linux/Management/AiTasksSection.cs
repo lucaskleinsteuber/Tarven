@@ -127,6 +127,8 @@ public static class AiTasksSection
             var source = "en";
             var target = PlaybackPreferences.LanguageChoices.Any(choice => choice.Code == System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)
                 ? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en";
+            // English into English would refuse to start: "Into" begins at the first other language.
+            var into = target != source ? target : PlaybackPreferences.LanguageChoices.First(choice => choice.Code != source).Code;
             var quality = TranslationQuality.Fast;
             var movies = true;
             var episodes = true;
@@ -139,7 +141,7 @@ public static class AiTasksSection
                 if (kind == AiTaskKind.Translate)
                 {
                     form.Children.Add(Choice("From", null, languages, source, value => source = value));
-                    form.Children.Add(Choice("Into", null, languages, target, value => target = value));
+                    form.Children.Add(Choice("Into", null, languages, into, value => into = value));
                     form.Children.Add(Choice("Quality", "Accurate keeps names and forms of address the same, at about half the speed.",
                         [(TranslationQuality.Fast, "Fast"), (TranslationQuality.Accurate, "Accurate")], quality, value => quality = value));
                 }
@@ -152,8 +154,8 @@ public static class AiTasksSection
                 form.Children.Add(Padded(Buttons(Button("Add Rule", async () =>
                 {
                     if (!movies && !episodes) { problem.Text = "Choose new movies, new episodes or both."; return; }
-                    if (kind == AiTaskKind.Translate && source == target) { problem.Text = "Choose two different languages."; return; }
-                    await SaveRules([.. current, new AiTaskRule(kind, target, kind == AiTaskKind.Translate ? source : null, movies, episodes,
+                    if (kind == AiTaskKind.Translate && source == into) { problem.Text = "Choose two different languages."; return; }
+                    await SaveRules([.. current, new AiTaskRule(kind, kind == AiTaskKind.Translate ? into : target, kind == AiTaskKind.Translate ? source : null, movies, episodes,
                         kind == AiTaskKind.Translate ? quality : TranslationQuality.Fast)]);
                 }))));
             }
