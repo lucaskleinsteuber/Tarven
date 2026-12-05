@@ -63,7 +63,7 @@ public sealed partial class RequestRefusalLog(ILogger<RequestRefusalLog> logger,
         }
     }
 
-    private static string Reason(HttpContext context, int status)
+    internal static string Reason(HttpContext context, int status)
     {
         if (context.Items[ReasonItem] is string answered) return answered;
         if (status == 403)
@@ -79,7 +79,7 @@ public sealed partial class RequestRefusalLog(ILogger<RequestRefusalLog> logger,
             : "the credential was not accepted";
     }
 
-    private static async Task<string?> DeviceNameAsync(HttpContext context, string? installation)
+    internal static async Task<string?> DeviceNameAsync(HttpContext context, string? installation)
     {
         if (installation is null) return null;
         try

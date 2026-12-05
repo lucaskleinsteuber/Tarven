@@ -206,6 +206,7 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddSingleton<ProfileSessionStore>();
 builder.Services.AddSingleton<RequestRefusalLog>();
+builder.Services.AddSingleton<PlaybackTroubleLog>();
 builder.Services.AddSingleton<ProfilePinAttemptGuard>();
 builder.Services.AddSingleton<DeviceAuthorizationGuard>();
 builder.Services.AddScoped<DeviceAuthorizationService>();
@@ -524,6 +525,8 @@ app.Use(async (context, next) =>
     }
     if (context.Response.StatusCode is 401 or 403)
         await context.RequestServices.GetRequiredService<RequestRefusalLog>().ReportAsync(context);
+    if (PlaybackTroubleLog.IsPlaybackPath(context.Request.Path))
+        await context.RequestServices.GetRequiredService<PlaybackTroubleLog>().ObserveAsync(context);
 });
 // A server that moved to another computer answers only what devices need to find it there.
 app.Use(ServerMoveGuard.InvokeAsync);

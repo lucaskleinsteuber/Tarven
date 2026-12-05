@@ -410,6 +410,8 @@ enum ServerIssueText {
       "The server refused a request it couldn't read"
     case "request_too_large": "A request was too large and was refused"
     case "request_failed": "A request failed on the server"
+    case "playback_failing":
+      "Playback kept failing on a device; the server log names the device and why"
     case "host_rejected", "host_operation_rejected":
       "The server refused an address it doesn't answer to"
     case "backup_attempt_failed": "An automatic backup failed"

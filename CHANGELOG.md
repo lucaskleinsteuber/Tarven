@@ -15,124 +15,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
-- Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
-- All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
-- Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
-- Server and all apps: sidebar and Home choices follow your profile to every app: which places the sidebar shows and in which order, Home's rows, Remove from Continue Watching After, the start page and Show Watched in Rows. Window and poster sizes stay on each device.
-- Mac, Linux, iPhone & iPad and Apple TV: the first page names a Tarven server found in the network with Connect first. After the fingerprint, the app asks to connect and shows its code large (no typing with the remote on Apple TV); Enter a Code Instead and older servers keep the code. The hints now say where the code and the fingerprint really are, and a profile without language choices on the device starts with the household's audio and subtitles.
-- Mac, Linux and iPhone & iPad: owners see "… wants to connect" over the library with the code to compare, Deny and Allow, and the waiting devices in Settings › Profiles and Devices; Settings › Server has Where AI Runs. Hosting on the Mac or Linux PC adds short, skippable Power, Languages and AI Subtitles steps to setup.
-- Mac and Linux: Settings › AI Helper lets the server use this computer for speech recognition and translation (off by default; on a laptop only while plugged in). It downloads the server's pinned models with their size shown, runs Tarven's own whisper.cpp and llama.cpp at the lowest priority while Tarven is open, keeps sound and text in memory only and steps aside while something plays here.
-- Server, Mac, Linux, browser and iPhone & iPad: Speech Recognition and Translation show what the server runs on, mark the model that suits it and give a rough time per episode; a slow home server suggests letting a Mac or Linux PC do it. On Apple Silicon translations run on the graphics chip.
-- Server, Mac, Linux, browser and iPhone & iPad: translated subtitles. The server translates one of a title's subtitle tracks into another language with a small Qwen 3.5 model (Small, Standard or Large, downloaded once in Settings › Server › Translation) and llama.cpp, the same engine on the Mac, on Linux and in Docker. It works in the background, pauses while anyone watches and saves the result as "German · Translated" with the original's times; Edit Metadata › Subtitles has Translate Subtitles.
-- Server, Mac, Linux, browser and iPhone & iPad: own models. Speech Recognition and Translation take the owner's own model file by address, or the owner's own OpenAI-compatible service such as Ollama or LM Studio, only in the home network (this computer, another one at home or through Tailscale); its key stays on the server. Speech Recognition also offers Large Turbo.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: Customize Home. Settings › General (Settings › Interface on iPhone, iPad and Apple TV) shows or hides Home's rows and puts them in any order, with Reset Home to Defaults, and Remove from Continue Watching After (Never, 1, 3 or 6 months) lets titles nobody played for that long leave the row; their progress stays.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: more ways to set subtitles and the player in Settings › Playback: Extra Large subtitles, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture; separate Skip Back and Skip Forward steps; 18 default audio and subtitle languages instead of 6; Show Time Left (a click or tap on the time right of the timeline switches it too); and Night Sound at Set Hours, which plays titles started between two chosen hours (22:00 to 07:00 at first) with Sleep leveling while the setting stays.
-- Mac, Linux and browser: Settings › Playback › Open Player in Full Screen.
-- iPhone & iPad and Apple TV: Settings › Interface with the start screen (Home, Movies, TV Shows or Search), Show Watched Titles in Rows and Poster Size (iPad and Apple TV), kept per profile on the device.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: "Still watching?". After two episodes (or suggestions) that started by themselves without anyone touching the player or the remote, the next one waits for Continue Watching or Stop, so someone who fell asleep keeps their place and the server can rest.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: the subtitle menu has Earlier and Later, moving a title's subtitles by half a second (up to 30 seconds), and Reset Timing. The timing is kept on the device for that title.
-- Mac, Linux and iPhone & iPad: Settings › Playback › Remove Watched Downloads (off unless turned on) removes a download watched to the end when the player closes; one watched offline stays until its progress has reached the server.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: Search shows the profile's last five searches on the device while its field is empty, with Clear.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: Start with this profile. Ticked under a profile's PIN (or in a profile's menu), the device opens that profile by itself when Tarven starts, at its PIN with Choose Another Profile beneath it; a profile without a PIN opens at once. A server with a single profile starts with it without being asked. Switch Profile always shows every profile, and the choice stays on that device, one per server.
-- Linux and Mac: preparing for Aurelia's new name, Tarven. The Linux app looks for updates in the renamed repository as well and offers Tarven like any update; installing it replaces Aurelia (deb, rpm and Arch) or installs the Tarven Flatpak beside it, and Restart opens Tarven. The Mac keeps a copy of its settings in its App Group for Tarven to take over, and once Tarven has a Mac release, Check for Updates points to it instead (Tarven is a new app the updater can't install in Aurelia's place).
-- Server and all apps: updating a Linux package server shows a progress bar and the current step (checking, verifying, downloading, unpacking, restarting) in Server Updates on the Mac, in the Linux app, in the browser, on iPhone and iPad and on Apple TV, as well as in the terminal during `sudo aurelia update`; on the Mac, iPhone, iPad and Apple TV the page waits through the restart instead of showing an error.
-- Server and all apps: Edit Profile › Screen Time has Allow Offline Downloads (off by default). While screen time rules apply to a profile, new offline downloads are refused unless the owner turns this switch on; titles already downloaded on a device stay.
-- Apple TV: the player has Chapters (a menu and marks on the timeline) and shows the profile's Scene Notes at their moment, with a list to jump to them. Administrators find Subtitles… in a title's More menu: the downloaded subtitles, an OpenSubtitles search by language, Download and Remove.
-- Apple TV: a People tab lists everyone in the library's credits with a search, and a person's page shows their life and Known For with Wish or Me Too. Wishes has Make a Wish (a TMDB search by keyboard or dictation), Me Too and Remove My Wish, and for administrators In Library and Decline with a short answer. Home shows “Your wish is here” when a wish arrived, and the owner hears about a new device with That Was Me or Block.
-- Apple TV: owners and administrators manage the server with the remote under Profile › Server: Status and Health with Restart, Performance, Background Work (previews, intros, speech model, conversion, jobs), Power with the Wake-on-LAN check and Sleep, Turn Off or Stop Now, Server Updates, Screen Time with Today's extras, Review Matches and New Devices. Protected changes are unlocked with Confirm on Another Device (a code confirmed on an iPhone, iPad or Mac) or the Server Password. Change PIN, Default Audio and Subtitle Language and Subtitle Size and Background are new in the profile and Playback settings.
-- iPhone & iPad: a server without an owner is set up right there with the setup code from the server computer: the owner's name, the Server Password and a viewing PIN, or Move from Another Server with a move code or a moving file and where the storage locations are now. The owner finds Settings › Server › Move to a New Server (move code or encrypted moving file, Mark as Moved, Undo) and Location Moved… on a storage location, which suggests the new folder and checks its sample files.
-- iPhone & iPad: Smart Lists can be made and changed in the collection editor: movies or shows, genres, a decade or years, a minimum rating, when added, watched, favorites, the watchlist and words in the title, matching all rules or any.
-- iPhone & iPad: Edit… on a title's page, for administrators: title, year, runtime, FSK, overview, genres, studios, country, cast and crew, a poster and backdrop chosen from Photos and cropped, and another video file of its storage location, with Use Found Values. Subtitles there lists the downloaded ones, searches OpenSubtitles by language and has the server write subtitles from speech or sync them to it; Intro and Credits corrects the times over a strip of pictures, goes back to the server's times or looks again.
-- iPhone & iPad: Settings › Playback › Audio & Subtitles has Default Audio Language, Default Subtitle Language, Subtitle Size and Subtitle Background; the languages apply until you choose tracks, a series keeps its own choice. The lock screen and Control Center show the playing title with its poster and play, pause, skip, seek and the next episode. Picture in Picture and AirPlay to an Apple TV move the title to Apple's player at the same position, over the server's live conversion (with the title's default sound and without subtitles), and back when they end.
-- Linux: Settings › Playback › Subtitle Size and Subtitle Background, as in the browser; they apply from the next title. Download Season in a series' season menu loads its episodes one after another in one chosen quality; downloads now run one at a time, and the Downloads page shows the waiting ones.
-- Server, browser, Mac, Linux and iPhone & iPad: People. A People page (in the sidebar; on iPhone and iPad from Search) lists everyone TMDB identified in the library, those in the most titles first, with a search. With TMDB turned on, a person's page shows their birthday, age, birthplace and biography, their titles in the library, and under Known For the titles they are known for that the library doesn't have, each with Wish or Me Too. The server asks TMDB when a person's page first opens and keeps the answer for 30 days.
-- Server, Mac, Linux and iPhone & iPad: smaller downloads. With Download Quality in Settings › Playback (Ask Every Time, Original, 1080p, 720p, 480p) a download can be a copy the server converts while it downloads, shown with its expected size and how long the server needs; a title that is already small keeps its original. Only the device keeps the copy, the server stores nothing, and its conversion steps aside whenever someone starts watching. On iPhone and iPad it continues in the background with the system's progress and Try Again goes on where it stopped.
-- Server, Mac, browser, Linux and iPhone & iPad: a file watch. Settings › Server › File Watch (off until turned on) has the server read every file in the background while nobody watches, keep its checksum and, by choice, let ffmpeg read every packet or decode everything. Library Health › File Problems lists files the drive can't read, files that are cut off or damaged (with about where) and files that changed by themselves although their size and date stayed the same (bit rot), with Examine Again and Set Aside.
-- Server, Mac, browser, Linux and iPhone & iPad: Library Health › Drives shows how the drives with storage locations are doing, as they report it themselves (SMART): state, temperature, running hours and bad sectors, from UDisks on Linux and diskutil on a Mac, without waking a sleeping drive.
-- Server, browser, Mac and Linux: move a whole server to another computer. On the old server, Settings › Server › Move to a New Server shows a move code or saves an encrypted moving file; setting up the new server (browser, `sudo aurelia setup --move`, Set Up This Mac, hosting in the Linux app) offers Move from another Aurelia server. Titles, progress, favorites, profiles, settings, the server's identity and every device's sign-in come along; media files are not copied. See docs/SERVER_MOVE.md.
-- Server, browser, Mac and Linux: when the files now live in another folder, Aurelia suggests it ("412 of 415 sample files found") for each storage location during a move, and Storage Location Moved repoints a location at any time; titles, progress and favorites stay.
-- Mac, Linux, Apple TV and iPhone & iPad: devices follow a server that moved to another computer by themselves and stay signed in; they switch only to the same server with the same key. The old server steps aside and can undo the move.
-- Server, Mac, browser and Linux: screen time for children's profiles. Edit Profile › Screen Time sets a bedtime, a wake time and a daily limit for school nights (Sunday to Thursday) and the weekend. It also chooses whether only playback or the whole profile closes, and whether a playing title may finish (within a set number of minutes) or stops at once. The server decides in its own time zone and counts only time that actually played.
-- Server, Mac, browser and Linux: Today in Screen Time shows the time watched and offers +15, +30 or +60 minutes, No Bedtime Tonight and One More Episode, until the next wake time.
-- Mac, browser, Linux, Apple TV and iPhone & iPad: five minutes before the time, the player says it is the last episode and offers no Up Next. When time is up, a good-night screen shows the profile's name and when Aurelia opens again, instead of the next episode or an error. "Who's watching?" shows a closed profile with a moon and "Good night · back at 07:00".
-- Server, browser, Mac, Linux, iPhone & iPad and Apple TV: collections work like box sets. One can hold movies, whole series, single seasons (such as a show's Specials) and single episodes, in your own order or by release or title, with a description, a cover and a background picture. Without pictures of its own, a collection shows its film series' TMDB artwork or a cover made from its titles.
-- All apps: a collection's page shows its years, running time and how much of it is watched, and Play or Resume continues through it in order. Apple TV shows and plays collections; the other apps also edit them, add seasons and episodes and save a film series or universe as an editable collection.
-- Server, browser, Mac, Linux and iPhone & iPad: a family wish list. Anyone can wish for a movie or show found on TMDB (or typed in when TMDB is off), and others can add "Me Too". Administrators see a count of open wishes and mark them fulfilled or declined; a wish is fulfilled by itself when the title arrives in the library, and the person who wished sees "Your wish is here". Mac and iPhone also notify while the app runs. Children's profiles see only wishes within their age limit and their own. Apple TV shows the wish list.
-- All apps: Settings › Playback can show a good-night screen when the sleep timer ends (off by default). It says when the server goes to sleep or turns off afterwards, and closes by itself after five minutes.
-- iPhone & iPad: Settings › Server Administration with everything the Mac, Linux app and browser manage: storage locations with a server folder browser, scans, Import Preview with corrections, Library Health, TMDB and OpenSubtitles, Review Matches, profiles (role, PIN, picture, age limit, screen time, content access), device codes and signed-in devices, server status and health, backups (check, encrypted backup to Files, restore), scrub previews, intros and credits, speech recognition, video conversion, limits, maintenance, diagnostics, power, server updates and the Danger Zone. On iPad, Settings has a sidebar like the Mac.
-- iPhone & iPad: protected changes ask once for the Server Password, which unlocks management for ten minutes and is never stored on the device.
-- Server and all apps: a security log for the owner in Settings › Profiles and Devices › Security on the Mac, Linux, in the browser and on iPhone & iPad. It shows who signed in when and from which device and IP address, failed attempts (wrong password, PIN or device code) and changes such as a removed storage location or a changed profile, never passwords, PINs or paths, and keeps them for 90 days (30 to 365).
-- Server and all apps: when a device signs in for the first time, the owner's open apps say so at once (the Mac also as a notification) with That Was Me and Block. Blocking signs the device out and keeps it from signing in or pairing again until it is unblocked. Every app now tells the server which device it is.
-- iPhone, iPad and Mac: Face ID or Touch ID can unlock server management instead of the Server Password; the key stays in the device's Secure Enclave. The owner can require it for administrators, and Linux and the browser then ask an iPhone, iPad or Mac to confirm with a code. On the server computer itself the Server Password always works.
-- iPhone & iPad: Wake Server on the "server is off" screen sends Wake-on-LAN for two minutes and connects once the server answers; Settings › Server shows whether waking can work and sends a wake signal.
-- Server, Mac, browser, Linux and iPhone & iPad: Settings › Power has a Wake-on-LAN Check while the server sleeps or turns off. It shows whether the computer is connected by cable, whether its network card can wake it and is switched on, and whether it has real sleep. It explains the BIOS settings that waking from off needs and how to try it. `sudo aurelia sleep status` shows the same.
-- Server, Mac, browser, Linux and iPhone & iPad: Settings › Power › Right Now has Sleep, Turn Off or Stop Now for the owner. On a Linux package server it happens at once through a new path unit; a server in the Mac or Linux app stops.
-- Apple TV: follows pause, continue, seek and skip from another device, not only play and stop.
-
-### Changed
-
-- Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
-- All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
-- All apps: Subtitles & Intros brings together subtitle languages and look, skipping intros and, for the owner, speech recognition, translation, where that work runs and intro detection. On the Mac and Linux, This Computer (once AI Helper) can help only between chosen hours and with at most a chosen number of processor cores.
-- Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
-- iPhone & iPad: Settings is rebuilt. Every page says what it is for, every option explains itself, and actions show their progress, "Done" or the problem in their own row. For administrators the server pages come first; nothing appears twice any more (one devices page, backups only under Server, one Connection page). On iPad, pages opened inside a page (a storage location, a profile, Library Health) work again, and the sidebar marks the chosen page.
-- iPhone & iPad: the Library acts instead of only showing. Each storage location has Scan, Watch for Changes, Review Import and Remove on its row; adding takes several folders at once with Review Before Importing on, then opens the review or starts the first scan; the folder browser goes up, takes a typed path and uses a drive directly. Import Preview corrects several items at once and can analyze again; files to check can be assigned to a movie; titles without information can be matched on TMDB; offline titles can be listed after 7, 30 or 90 days. Power and Server Updates say why when the server can't use them.
-- All apps: the power choices say how long waking takes: about 10 to 20 seconds from sleep, and 30 to 60 seconds from off, because the whole computer starts up.
-- Linux: one look throughout. Settings pages share one reading width, every section has a symbol, on/off choices are switches, folded sections are rounded cards, buttons on cards are readable, and forms with typed values save with Save Changes, active only while something changed. Empty pages show a symbol in the middle, posters without a picture show the title, folders show a drawn symbol instead of an emoji, and Wishes uses a sparkle instead of a plus.
-- Linux: setup asks for the Server Password once, fits the standard window, keeps every chosen storage location in one list (imported, waiting for review or still to add) and opens the next import review by itself. The profile picker has a Settings button, the tour mentions People and Wishes, and the profile list shows a children's profile's age limit.
-- Linux: Settings › Updates shows the release notes as text and the download's progress, and Restart Aurelia opens the new version; About links to a beta's release notes. The window opens with its last size and maximized again if it was.
-
-### Fixed
-
-- Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
-- Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
-- Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.
-- Browser, Mac and Linux: a title's backdrop and Home's picture start at the sidebar's edge, so nothing in them hides beneath it; Home's picture is 420 high with two lines of text and a quiet Suggested for You.
-- Browser and Linux: another settings page fades in where the last one was; the list of categories stays still.
-- All apps: watch time reads in hours and minutes ("25 h 12 min"), never in days.
-- Mac, Linux, browser, iPhone & iPad and Apple TV: Forgot PIN? names that command for a server without a screen instead of instructions that didn't exist; on the Mac and in the Linux app it now also appears when the server runs on another computer.
-- Mac and Linux: "Aurelia Is Resting" appears only when connected to another computer's server that actually has power saving turned on, never for a server with power saving off or on the same computer, and leaves rest automatically as soon as the server is reachable or you click, type or return to Aurelia.
-- Linux: people pages send the expected person key, Linux server upgrades keep the previous binary until readiness succeeds and roll back on failure, and autosleep verifies active Wake-on-LAN magic-packet support before suspending or shutting down.
-- iPhone & iPad: Slide Over and compact split views adapt Settings and personalization margins cleanly, and landscape Home heroes cap their height on compact screens.
-- iPhone & iPad: every screen was checked on iPhone SE to iPhone 18 Pro Max and iPad mini to iPad Pro 13-inch, in portrait and landscape, at every text size and in Slide Over and Split View, and fixed where it fell short. Text no longer breaks in the middle of a word at the largest sizes (Statistics, profiles, Watch History, Settings); the pairing screen stays below the status bar with the keyboard open and has a Done button above number pads; Family Wishes buttons are readable and "Make a Wish" is no longer cut off; the Home hero keeps clear of the status bar and has soft edges in landscape; Title pages on iPad no longer stretch Resume across the whole width; the player's top bar folds extra buttons into a menu when there is no room; buttons are at least 44 points; Increase Contrast, Reduce Transparency and Reduce Motion are respected; and Touch ID devices say Touch ID instead of Face ID.
-- iPhone & iPad: the title editor lines up its Poster and Backdrop rows, Set Up Server is a white main button like the others, and Intro and Credits say "Not examined yet" until the server has looked at the title.
-- Apple TV: Profile › Server shows the owner's own rows (Background Work, Power, Server Updates, Screen Time, New Devices) right away; before, they stayed hidden until something else redrew the page.
-- iPhone & iPad: Me Too, removing a vote and declining a wish work again (the app used the wrong request), saving a profile with several changes no longer fails with a conflict, and an error while loading download qualities no longer starts the full-size original.
-- iPhone & iPad: reads the app makes by itself no longer count as using the server, so it can still rest; polling stops with its page, and late answers after a profile or filter change no longer replace newer ones.
-- iPhone & iPad: pairing keeps its buttons above the keyboard and wraps its steps, setup no longer sits under the Dynamic Island, the PIN screen's Profiles button no longer covers the clock, buttons wrap at large text sizes, and Forgot PIN? explains how to get a new one.
-- iPhone & iPad: titles without artwork no longer leave large empty areas on Home and their page, security banners no longer cover the iPad's tabs, Wrapped scrolls and has Previous and Next at large text sizes, choosing a server folder on iPad returns to the form, and an invalid device code keeps the sheet and the code.
-- iPhone & iPad: an iPad keyboard types the PIN, Return opens the profile and Escape goes back, which it didn't on the PIN and pairing screens. At large text sizes the welcome screen and "Who's watching?" scroll instead of cutting their text short, and a new-device banner shows all of its text with Block and That Was Me one above the other.
-- iPhone & iPad and Mac: after Aurelia sent the server a wake signal, iPhone and iPad say "Waking …" with the seconds so far, as the Mac does, instead of only waiting. Both now say a sleeping server answers within about half a minute and one that was turned off needs one to two minutes to start; the Mac promised half a minute either way.
-- iPhone & iPad: a children's profile whose age limit leaves nothing to show sees "Nothing to Watch Yet" instead of "Your Library Is Empty"; Watch Downloads centers a single profile and shows its current name and picture; every entry of a title's menu has a symbol; and Home's Details button lines up with the title.
-- Apple TV: Cinema Mode plays its trailers and the end of a film shows suggestions again; both requests were refused inside the app before they were sent. Reads the app makes by itself (such as a reload after a change) no longer count as using the server, so it can still rest.
-- Apple TV: the first press of the remote acts on every setup page, the code field and the server list; before, it often only moved the focus there, or Back was chosen instead of Trust and Continue. Filter & Sort and Clear Filters can be reached when a row has fewer than six titles, and an empty Watch History goes back with Menu instead of leaving Aurelia.
-- Apple TV: Filter & Sort is a full page in the style of Playback Settings; the focused row was unreadable. After a wake signal the "server is off" screen says "Waking …" with the seconds so far, as the other apps do, and the PIN screen has Forgot PIN?.
-- Apple TV: a children's profile that sees nothing gets "Nothing to Watch Yet" on a full-width Home; episodes in Search name their show and number; Wrapped's blue slides are readable; Disconnect says a new code is needed afterwards; a failed history page or year in review says so instead of showing nothing or another year's numbers.
-- Linux: Ctrl+F, Ctrl+/, Alt+Left and Esc work right after a profile opens and wherever the focus is.
-- Linux: reading pages and watching scans no longer count as using the server, so a server can still rest while Aurelia only shows a page; a title's page reloads less often and an older answer can't replace a newer one. Home's rows keep their position when the library changes.
-- Linux: Settings › Profiles and Devices › Web Browser shows the address for the home network when it is on; closing Edit Metadata without changes doesn't ask to discard them; a new profile's picture is no longer blue in the preview and another color once saved; the whisper.cpp note names the package for Debian, Fedora and Arch.
-- Server, Mac, Linux and iPhone & iPad: starting the app or the server no longer pages through the server's whole change history; the Mac reloaded its library and pictures once per page (twelve times on a large server), which made the first load slow.
-- Server, Mac, Linux and iPhone & iPad: a download no longer prepares scrub previews for the title.
-- Linux: Home appears right after entering the PIN. It stayed a spinner until another page was opened, because it was built while the library loaded and missed its arrival; pages left while the library changed also showed old rows when opened again.
-- Linux: the app starts and works with less waiting. It comes compiled ahead of time instead of compiling its own code while it runs (the window's first picture after 331 ms instead of 519 ms; the same clicks take 7.7 s of processor time instead of 10.9 s on a six-core laptop), and a title prepared while its card was hovered opens complete without being loaded and built a second time.
-- Linux: 4K titles play at their full frame rate. Turning each picture into the screen's size took longer than a frame lasts, so only every second picture was shown (12.8 of 24 a second on a six-core laptop); pictures are now scaled the fast way (23.6).
-- Mac and Linux: Play on a title's page opens the player at once, as on iPhone and Apple TV. It asked the server again for the plan the page already showed and waited for the answer first.
-- iPhone & iPad: Wake-on-LAN also reaches a server found with Bonjour, whose name is now looked up to its IPv4 address.
-- Apple TV and iPhone & iPad: when the sleep timer's minutes run out, the player closes as on the other apps instead of only pausing. On Apple TV, the Menu button on the good-night screen now does the same as Done.
-- Apple TV and iPhone & iPad: after the sleep timer has ended, the app no longer wakes the server by itself for an hour; it did so right after the server turned off. Waking by hand still works.
-- Mac, Linux and iPhone & iPad: folders left by a cancelled download or a damaged download list are cleaned up instead of taking space unseen, and a damaged list is kept aside. On the Mac, cancelling a download and starting it again at once no longer removes the new one; on iPhone & iPad, a stopped download no longer claims the server's identity couldn't be confirmed.
-- Linux: a restore that takes over ten minutes is stopped and reported, and the server starts again; a settings file that can't be read for a moment is no longer replaced by defaults; the autostart entry works for programs in paths with special characters. Mac and Linux: automatic update checks no longer pause after the clock was set back; a Mac update may take up to an hour on a slow line.
-
-### Removed
-
-- Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. The server no longer answers Play On requests from older apps.
-- Server and all apps: Watch Together and Movie Night.
-- Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
-
-### Security
-
-- Server and apps: revoking libraries or selected titles from an owner or administrator profile now requires the Server Password, authenticated profile lists include Wake-on-LAN addresses and hosting metadata so apps remember them after signing in, and HTTPS cookies at the root path use the `__Host-` prefix.
-- Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
+- Server, Mac and iPhone & iPad: when playback keeps failing on a device (three playback requests in a row refused or failed, without a successful one between them), the server log gets one warning naming the device, its app and the last reason, and Settings › Server lists "Playback kept failing on a device" among recent problems. It repeats at most every 30 minutes per device.
 
 ## [Server 3.6.0 (187), Mac 3.4.2 (196), Linux app 2.20.0 (49), Apple TV 3.3.0 (54) and iPhone & iPad 3.3.0 (47)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.6.0-187) - 05.12.2026
 
@@ -333,6 +216,285 @@ versioned commit, so their skipped numbers are preserved.
 - Server: changing a role, creating an owner or administrator, and switching off an owner or administrator or giving them a new PIN need the Server Password, as the security model says. Wrong PINs lock per device with a higher limit for the profile, a PIN reset lifts the lock, and wrong pairing codes from one address no longer end pairing for everyone.
 - Server: the speech model is checked against its published SHA-256; the sleep-timer countdown needs recent playback; conversions and players have per-profile limits. The browser setup code is no longer written to the log, and the certificate is renewed while the server runs.
 - Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
+
+## [Linux app 2.19.0 (48), Apple TV 3.2.0 (53) and iPhone & iPad 3.2.0 (46)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.19.0-48) - 30.11.2026
+
+### Added
+
+- Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
+- All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
+- Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
+- Server and all apps: sidebar and Home choices follow your profile to every app: which places the sidebar shows and in which order, Home's rows, Remove from Continue Watching After, the start page and Show Watched in Rows. Window and poster sizes stay on each device.
+
+### Changed
+
+- Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
+- All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
+- All apps: Subtitles & Intros brings together subtitle languages and look, skipping intros and, for the owner, speech recognition, translation, where that work runs and intro detection. On the Mac and Linux, This Computer (once AI Helper) can help only between chosen hours and with at most a chosen number of processor cores.
+
+### Fixed
+
+- Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
+- Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
+- Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.
+- Browser, Mac and Linux: a title's backdrop and Home's picture start at the sidebar's edge, so nothing in them hides beneath it; Home's picture is 420 high with two lines of text and a quiet Suggested for You.
+- Browser and Linux: another settings page fades in where the last one was; the list of categories stays still.
+- All apps: watch time reads in hours and minutes ("25 h 12 min"), never in days.
+
+### Removed
+
+- Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. The server no longer answers Play On requests from older apps.
+
+## [Linux app 2.18.0 (47), Apple TV 3.1.0 (52) and iPhone & iPad 3.1.0 (45)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.18.0-47) - 29.11.2026
+
+### Added
+
+- Mac, Linux, iPhone & iPad and Apple TV: the first page names a Tarven server found in the network with Connect first. After the fingerprint, the app asks to connect and shows its code large (no typing with the remote on Apple TV); Enter a Code Instead and older servers keep the code. The hints now say where the code and the fingerprint really are, and a profile without language choices on the device starts with the household's audio and subtitles.
+- Mac, Linux and iPhone & iPad: owners see "… wants to connect" over the library with the code to compare, Deny and Allow, and the waiting devices in Settings › Profiles and Devices; Settings › Server has Where AI Runs. Hosting on the Mac or Linux PC adds short, skippable Power, Languages and AI Subtitles steps to setup.
+- Mac and Linux: Settings › AI Helper lets the server use this computer for speech recognition and translation (off by default; on a laptop only while plugged in). It downloads the server's pinned models with their size shown, runs Tarven's own whisper.cpp and llama.cpp at the lowest priority while Tarven is open, keeps sound and text in memory only and steps aside while something plays here.
+- Server, Mac, Linux, browser and iPhone & iPad: Speech Recognition and Translation show what the server runs on, mark the model that suits it and give a rough time per episode; a slow home server suggests letting a Mac or Linux PC do it. On Apple Silicon translations run on the graphics chip.
+- Server, Mac, Linux, browser and iPhone & iPad: translated subtitles. The server translates one of a title's subtitle tracks into another language with a small Qwen 3.5 model (Small, Standard or Large, downloaded once in Settings › Server › Translation) and llama.cpp, the same engine on the Mac, on Linux and in Docker. It works in the background, pauses while anyone watches and saves the result as "German · Translated" with the original's times; Edit Metadata › Subtitles has Translate Subtitles.
+- Server, Mac, Linux, browser and iPhone & iPad: own models. Speech Recognition and Translation take the owner's own model file by address, or the owner's own OpenAI-compatible service such as Ollama or LM Studio, only in the home network (this computer, another one at home or through Tailscale); its key stays on the server. Speech Recognition also offers Large Turbo.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: Customize Home. Settings › General (Settings › Interface on iPhone, iPad and Apple TV) shows or hides Home's rows and puts them in any order, with Reset Home to Defaults, and Remove from Continue Watching After (Never, 1, 3 or 6 months) lets titles nobody played for that long leave the row; their progress stays.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: more ways to set subtitles and the player in Settings › Playback: Extra Large subtitles, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture; separate Skip Back and Skip Forward steps; 18 default audio and subtitle languages instead of 6; Show Time Left (a click or tap on the time right of the timeline switches it too); and Night Sound at Set Hours, which plays titles started between two chosen hours (22:00 to 07:00 at first) with Sleep leveling while the setting stays.
+- Mac, Linux and browser: Settings › Playback › Open Player in Full Screen.
+- iPhone & iPad and Apple TV: Settings › Interface with the start screen (Home, Movies, TV Shows or Search), Show Watched Titles in Rows and Poster Size (iPad and Apple TV), kept per profile on the device.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: "Still watching?". After two episodes (or suggestions) that started by themselves without anyone touching the player or the remote, the next one waits for Continue Watching or Stop, so someone who fell asleep keeps their place and the server can rest.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: the subtitle menu has Earlier and Later, moving a title's subtitles by half a second (up to 30 seconds), and Reset Timing. The timing is kept on the device for that title.
+- Mac, Linux and iPhone & iPad: Settings › Playback › Remove Watched Downloads (off unless turned on) removes a download watched to the end when the player closes; one watched offline stays until its progress has reached the server.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: Search shows the profile's last five searches on the device while its field is empty, with Clear.
+- Mac, Linux, browser, iPhone & iPad and Apple TV: Start with this profile. Ticked under a profile's PIN (or in a profile's menu), the device opens that profile by itself when Tarven starts, at its PIN with Choose Another Profile beneath it; a profile without a PIN opens at once. A server with a single profile starts with it without being asked. Switch Profile always shows every profile, and the choice stays on that device, one per server.
+
+### Fixed
+
+- Mac, Linux, browser, iPhone & iPad and Apple TV: Forgot PIN? names that command for a server without a screen instead of instructions that didn't exist; on the Mac and in the Linux app it now also appears when the server runs on another computer.
+
+## [Linux app 2.17.0 (46), Apple TV 3.0.0 (51) and iPhone & iPad 3.0.0 (44)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.17.0-46) - 28.11.2026
+
+### Changed
+
+- Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
+
+## [Linux app 2.16.0 (45)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.16.0-45) - 28.11.2026
+
+### Added
+
+- Linux and Mac: preparing for Aurelia's new name, Tarven. The Linux app looks for updates in the renamed repository as well and offers Tarven like any update; installing it replaces Aurelia (deb, rpm and Arch) or installs the Tarven Flatpak beside it, and Restart opens Tarven. The Mac keeps a copy of its settings in its App Group for Tarven to take over, and once Tarven has a Mac release, Check for Updates points to it instead (Tarven is a new app the updater can't install in Aurelia's place).
+
+## [Linux app 2.15.0 (44), Apple TV 2.13.0 (50) and iPhone & iPad 2.23.0 (43)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.15.0-44) - 28.11.2026
+
+### Added
+
+- Server and all apps: updating a Linux package server shows a progress bar and the current step (checking, verifying, downloading, unpacking, restarting) in Server Updates on the Mac, in the Linux app, in the browser, on iPhone and iPad and on Apple TV, as well as in the terminal during `sudo aurelia update`; on the Mac, iPhone, iPad and Apple TV the page waits through the restart instead of showing an error.
+
+### Fixed
+
+- Mac and Linux: "Aurelia Is Resting" appears only when connected to another computer's server that actually has power saving turned on, never for a server with power saving off or on the same computer, and leaves rest automatically as soon as the server is reachable or you click, type or return to Aurelia.
+
+### Removed
+
+- Server and all apps: Watch Together and Movie Night.
+
+## Linux app 2.14.0 (43), Apple TV 2.12.0 (49) and iPhone & iPad 2.22.0 (42) - 26.11.2026
+
+### Added
+
+- Server and all apps: Edit Profile › Screen Time has Allow Offline Downloads (off by default). While screen time rules apply to a profile, new offline downloads are refused unless the owner turns this switch on; titles already downloaded on a device stay.
+
+### Fixed
+
+- Linux: people pages send the expected person key, Linux server upgrades keep the previous binary until readiness succeeds and roll back on failure, and autosleep verifies active Wake-on-LAN magic-packet support before suspending or shutting down.
+- iPhone & iPad: Slide Over and compact split views adapt Settings and personalization margins cleanly, and landscape Home heroes cap their height on compact screens.
+
+### Security
+
+- Server and apps: revoking libraries or selected titles from an owner or administrator profile now requires the Server Password, authenticated profile lists include Wake-on-LAN addresses and hosting metadata so apps remember them after signing in, and HTTPS cookies at the root path use the `__Host-` prefix.
+
+## Apple TV 2.11.1 (48) and iPhone & iPad 2.21.0 (41) - 20.11.2026
+
+### Fixed
+
+- iPhone & iPad: every screen was checked on iPhone SE to iPhone 18 Pro Max and iPad mini to iPad Pro 13-inch, in portrait and landscape, at every text size and in Slide Over and Split View, and fixed where it fell short. Text no longer breaks in the middle of a word at the largest sizes (Statistics, profiles, Watch History, Settings); the pairing screen stays below the status bar with the keyboard open and has a Done button above number pads; Family Wishes buttons are readable and "Make a Wish" is no longer cut off; the Home hero keeps clear of the status bar and has soft edges in landscape; Title pages on iPad no longer stretch Resume across the whole width; the player's top bar folds extra buttons into a menu when there is no room; buttons are at least 44 points; Increase Contrast, Reduce Transparency and Reduce Motion are respected; and Touch ID devices say Touch ID instead of Face ID.
+- iPhone & iPad: the title editor lines up its Poster and Backdrop rows, Set Up Server is a white main button like the others, and Intro and Credits say "Not examined yet" until the server has looked at the title.
+- Apple TV: Profile › Server shows the owner's own rows (Background Work, Power, Server Updates, Screen Time, New Devices) right away; before, they stayed hidden until something else redrew the page.
+
+## Apple TV 2.11.0 (47) and iPhone & iPad 2.20.0 (40) - 18.11.2026
+
+### Added
+
+- Apple TV: the player has Chapters (a menu and marks on the timeline) and shows the profile's Scene Notes at their moment, with a list to jump to them. Administrators find Subtitles… in a title's More menu: the downloaded subtitles, an OpenSubtitles search by language, Download and Remove.
+- Apple TV: a People tab lists everyone in the library's credits with a search, and a person's page shows their life and Known For with Wish or Me Too. Wishes has Make a Wish (a TMDB search by keyboard or dictation), Me Too and Remove My Wish, and for administrators In Library and Decline with a short answer. Home shows “Your wish is here” when a wish arrived, and the owner hears about a new device with That Was Me or Block.
+- Apple TV: owners and administrators manage the server with the remote under Profile › Server: Status and Health with Restart, Performance, Background Work (previews, intros, speech model, conversion, jobs), Power with the Wake-on-LAN check and Sleep, Turn Off or Stop Now, Server Updates, Screen Time with Today's extras, Review Matches and New Devices. Protected changes are unlocked with Confirm on Another Device (a code confirmed on an iPhone, iPad or Mac) or the Server Password. Change PIN, Default Audio and Subtitle Language and Subtitle Size and Background are new in the profile and Playback settings.
+- iPhone & iPad: a server without an owner is set up right there with the setup code from the server computer: the owner's name, the Server Password and a viewing PIN, or Move from Another Server with a move code or a moving file and where the storage locations are now. The owner finds Settings › Server › Move to a New Server (move code or encrypted moving file, Mark as Moved, Undo) and Location Moved… on a storage location, which suggests the new folder and checks its sample files.
+- iPhone & iPad: Smart Lists can be made and changed in the collection editor: movies or shows, genres, a decade or years, a minimum rating, when added, watched, favorites, the watchlist and words in the title, matching all rules or any.
+- iPhone & iPad: Edit… on a title's page, for administrators: title, year, runtime, FSK, overview, genres, studios, country, cast and crew, a poster and backdrop chosen from Photos and cropped, and another video file of its storage location, with Use Found Values. Subtitles there lists the downloaded ones, searches OpenSubtitles by language and has the server write subtitles from speech or sync them to it; Intro and Credits corrects the times over a strip of pictures, goes back to the server's times or looks again.
+- iPhone & iPad: Settings › Playback › Audio & Subtitles has Default Audio Language, Default Subtitle Language, Subtitle Size and Subtitle Background; the languages apply until you choose tracks, a series keeps its own choice. The lock screen and Control Center show the playing title with its poster and play, pause, skip, seek and the next episode. Picture in Picture and AirPlay to an Apple TV move the title to Apple's player at the same position, over the server's live conversion (with the title's default sound and without subtitles), and back when they end.
+- Server, Mac, browser, Linux and iPhone & iPad: Settings › Power › Right Now has Sleep, Turn Off or Stop Now for the owner. On a Linux package server it happens at once through a new path unit; a server in the Mac or Linux app stops.
+- Apple TV: follows pause, continue, seek and skip from another device, not only play and stop.
+
+### Fixed
+
+- Server, Mac, Linux and iPhone & iPad: a download no longer prepares scrub previews for the title.
+
+### Removed
+
+- Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
+
+## [Linux app 2.13.0 (42)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.13.0-42) - 18.11.2026
+
+### Added
+
+- Linux: Settings › Playback › Subtitle Size and Subtitle Background, as in the browser; they apply from the next title. Download Season in a series' season menu loads its episodes one after another in one chosen quality; downloads now run one at a time, and the Downloads page shows the waiting ones.
+
+## Apple TV 2.10.0 (46) and iPhone & iPad 2.19.1 (39) - 17.11.2026
+
+### Fixed
+
+- iPhone & iPad and Mac: after Aurelia sent the server a wake signal, iPhone and iPad say "Waking …" with the seconds so far, as the Mac does, instead of only waiting. Both now say a sleeping server answers within about half a minute and one that was turned off needs one to two minutes to start; the Mac promised half a minute either way.
+- Apple TV: Cinema Mode plays its trailers and the end of a film shows suggestions again; both requests were refused inside the app before they were sent. Reads the app makes by itself (such as a reload after a change) no longer count as using the server, so it can still rest.
+- Apple TV: the first press of the remote acts on every setup page, the code field and the server list; before, it often only moved the focus there, or Back was chosen instead of Trust and Continue. Filter & Sort and Clear Filters can be reached when a row has fewer than six titles, and an empty Watch History goes back with Menu instead of leaving Aurelia.
+- Apple TV: Filter & Sort is a full page in the style of Playback Settings; the focused row was unreadable. After a wake signal the "server is off" screen says "Waking …" with the seconds so far, as the other apps do, and the PIN screen has Forgot PIN?.
+- Apple TV: a children's profile that sees nothing gets "Nothing to Watch Yet" on a full-width Home; episodes in Search name their show and number; Wrapped's blue slides are readable; Disconnect says a new code is needed afterwards; a failed history page or year in review says so instead of showing nothing or another year's numbers.
+
+## iPhone & iPad 2.19.0 (38) - 17.11.2026
+
+### Fixed
+
+- iPhone & iPad: Me Too, removing a vote and declining a wish work again (the app used the wrong request), saving a profile with several changes no longer fails with a conflict, and an error while loading download qualities no longer starts the full-size original.
+- iPhone & iPad: reads the app makes by itself no longer count as using the server, so it can still rest; polling stops with its page, and late answers after a profile or filter change no longer replace newer ones.
+- iPhone & iPad: pairing keeps its buttons above the keyboard and wraps its steps, setup no longer sits under the Dynamic Island, the PIN screen's Profiles button no longer covers the clock, buttons wrap at large text sizes, and Forgot PIN? explains how to get a new one.
+- iPhone & iPad: titles without artwork no longer leave large empty areas on Home and their page, security banners no longer cover the iPad's tabs, Wrapped scrolls and has Previous and Next at large text sizes, choosing a server folder on iPad returns to the form, and an invalid device code keeps the sheet and the code.
+- iPhone & iPad: an iPad keyboard types the PIN, Return opens the profile and Escape goes back, which it didn't on the PIN and pairing screens. At large text sizes the welcome screen and "Who's watching?" scroll instead of cutting their text short, and a new-device banner shows all of its text with Block and That Was Me one above the other.
+- iPhone & iPad: a children's profile whose age limit leaves nothing to show sees "Nothing to Watch Yet" instead of "Your Library Is Empty"; Watch Downloads centers a single profile and shows its current name and picture; every entry of a title's menu has a symbol; and Home's Details button lines up with the title.
+
+## [Linux app 2.12.0 (41) and iPhone & iPad 2.18.0 (37)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.12.0-41) - 16.11.2026
+
+### Added
+
+- Server, browser, Mac, Linux and iPhone & iPad: People. A People page (in the sidebar; on iPhone and iPad from Search) lists everyone TMDB identified in the library, those in the most titles first, with a search. With TMDB turned on, a person's page shows their birthday, age, birthplace and biography, their titles in the library, and under Known For the titles they are known for that the library doesn't have, each with Wish or Me Too. The server asks TMDB when a person's page first opens and keeps the answer for 30 days.
+
+### Changed
+
+- Linux: one look throughout. Settings pages share one reading width, every section has a symbol, on/off choices are switches, folded sections are rounded cards, buttons on cards are readable, and forms with typed values save with Save Changes, active only while something changed. Empty pages show a symbol in the middle, posters without a picture show the title, folders show a drawn symbol instead of an emoji, and Wishes uses a sparkle instead of a plus.
+- Linux: setup asks for the Server Password once, fits the standard window, keeps every chosen storage location in one list (imported, waiting for review or still to add) and opens the next import review by itself. The profile picker has a Settings button, the tour mentions People and Wishes, and the profile list shows a children's profile's age limit.
+- Linux: Settings › Updates shows the release notes as text and the download's progress, and Restart Aurelia opens the new version; About links to a beta's release notes. The window opens with its last size and maximized again if it was.
+
+### Fixed
+
+- Linux: Ctrl+F, Ctrl+/, Alt+Left and Esc work right after a profile opens and wherever the focus is.
+- Linux: reading pages and watching scans no longer count as using the server, so a server can still rest while Aurelia only shows a page; a title's page reloads less often and an older answer can't replace a newer one. Home's rows keep their position when the library changes.
+- Linux: Settings › Profiles and Devices › Web Browser shows the address for the home network when it is on; closing Edit Metadata without changes doesn't ask to discard them; a new profile's picture is no longer blue in the preview and another color once saved; the whisper.cpp note names the package for Debian, Fedora and Arch.
+
+## [Linux app 2.11.1 (40) and iPhone & iPad 2.17.1 (36)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.11.1-40) - 16.11.2026
+
+### Fixed
+
+- Server, Mac, Linux and iPhone & iPad: starting the app or the server no longer pages through the server's whole change history; the Mac reloaded its library and pictures once per page (twelve times on a large server), which made the first load slow.
+
+## [Linux app 2.11.0 (39) and iPhone & iPad 2.17.0 (35)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.11.0-39) - 16.11.2026
+
+### Added
+
+- Server, Mac, Linux and iPhone & iPad: smaller downloads. With Download Quality in Settings › Playback (Ask Every Time, Original, 1080p, 720p, 480p) a download can be a copy the server converts while it downloads, shown with its expected size and how long the server needs; a title that is already small keeps its original. Only the device keeps the copy, the server stores nothing, and its conversion steps aside whenever someone starts watching. On iPhone and iPad it continues in the background with the system's progress and Try Again goes on where it stopped.
+
+## [Linux app 2.10.0 (38) and iPhone & iPad 2.16.0 (34)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.10.0-38) - 15.11.2026
+
+### Added
+
+- Server, Mac, browser, Linux and iPhone & iPad: a file watch. Settings › Server › File Watch (off until turned on) has the server read every file in the background while nobody watches, keep its checksum and, by choice, let ffmpeg read every packet or decode everything. Library Health › File Problems lists files the drive can't read, files that are cut off or damaged (with about where) and files that changed by themselves although their size and date stayed the same (bit rot), with Examine Again and Set Aside.
+- Server, Mac, browser, Linux and iPhone & iPad: Library Health › Drives shows how the drives with storage locations are doing, as they report it themselves (SMART): state, temperature, running hours and bad sectors, from UDisks on Linux and diskutil on a Mac, without waking a sleeping drive.
+
+## Linux app 2.9.0 (37), Apple TV 2.9.0 (45) and iPhone & iPad 2.15.0 (33) - 15.11.2026
+
+### Added
+
+- Server, browser, Mac and Linux: move a whole server to another computer. On the old server, Settings › Server › Move to a New Server shows a move code or saves an encrypted moving file; setting up the new server (browser, `sudo aurelia setup --move`, Set Up This Mac, hosting in the Linux app) offers Move from another Aurelia server. Titles, progress, favorites, profiles, settings, the server's identity and every device's sign-in come along; media files are not copied. See docs/SERVER_MOVE.md.
+- Server, browser, Mac and Linux: when the files now live in another folder, Aurelia suggests it ("412 of 415 sample files found") for each storage location during a move, and Storage Location Moved repoints a location at any time; titles, progress and favorites stay.
+- Mac, Linux, Apple TV and iPhone & iPad: devices follow a server that moved to another computer by themselves and stay signed in; they switch only to the same server with the same key. The old server steps aside and can undo the move.
+
+## [Linux app 2.8.3 (36), Apple TV 2.8.1 (44) and iPhone & iPad 2.14.2 (32)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.8.3-36) - 15.11.2026
+
+### Fixed
+
+- Apple TV and iPhone & iPad: after the sleep timer has ended, the app no longer wakes the server by itself for an hour; it did so right after the server turned off. Waking by hand still works.
+- Mac, Linux and iPhone & iPad: folders left by a cancelled download or a damaged download list are cleaned up instead of taking space unseen, and a damaged list is kept aside. On the Mac, cancelling a download and starting it again at once no longer removes the new one; on iPhone & iPad, a stopped download no longer claims the server's identity couldn't be confirmed.
+- Linux: a restore that takes over ten minutes is stopped and reported, and the server starts again; a settings file that can't be read for a moment is no longer replaced by defaults; the autostart entry works for programs in paths with special characters. Mac and Linux: automatic update checks no longer pause after the clock was set back; a Mac update may take up to an hour on a slow line.
+
+### Security
+
+- Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
+
+## Linux app 2.8.2 (35) - 15.11.2026
+
+### Fixed
+
+- Linux: Home appears right after entering the PIN. It stayed a spinner until another page was opened, because it was built while the library loaded and missed its arrival; pages left while the library changed also showed old rows when opened again.
+- Linux: the app starts and works with less waiting. It comes compiled ahead of time instead of compiling its own code while it runs (the window's first picture after 331 ms instead of 519 ms; the same clicks take 7.7 s of processor time instead of 10.9 s on a six-core laptop), and a title prepared while its card was hovered opens complete without being loaded and built a second time.
+
+## Linux app 2.8.1 (34) - 15.11.2026
+
+### Fixed
+
+- Linux: 4K titles play at their full frame rate. Turning each picture into the screen's size took longer than a frame lasts, so only every second picture was shown (12.8 of 24 a second on a six-core laptop); pictures are now scaled the fast way (23.6).
+- Mac and Linux: Play on a title's page opens the player at once, as on iPhone and Apple TV. It asked the server again for the plan the page already showed and waited for the answer first.
+
+## [Linux app 2.8.0 (33), Apple TV 2.7.0 (42) and iPhone & iPad 2.13.0 (29)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.8.0-33) - 14.11.2026
+
+### Added
+
+- Server, Mac, browser, Linux and iPhone & iPad: Settings › Power has a Wake-on-LAN Check while the server sleeps or turns off. It shows whether the computer is connected by cable, whether its network card can wake it and is switched on, and whether it has real sleep. It explains the BIOS settings that waking from off needs and how to try it. `sudo aurelia sleep status` shows the same.
+
+### Changed
+
+- All apps: the power choices say how long waking takes: about 10 to 20 seconds from sleep, and 30 to 60 seconds from off, because the whole computer starts up.
+
+## iPhone & iPad 2.12.0 (28) - 13.11.2026
+
+### Changed
+
+- iPhone & iPad: Settings is rebuilt. Every page says what it is for, every option explains itself, and actions show their progress, "Done" or the problem in their own row. For administrators the server pages come first; nothing appears twice any more (one devices page, backups only under Server, one Connection page). On iPad, pages opened inside a page (a storage location, a profile, Library Health) work again, and the sidebar marks the chosen page.
+- iPhone & iPad: the Library acts instead of only showing. Each storage location has Scan, Watch for Changes, Review Import and Remove on its row; adding takes several folders at once with Review Before Importing on, then opens the review or starts the first scan; the folder browser goes up, takes a typed path and uses a drive directly. Import Preview corrects several items at once and can analyze again; files to check can be assigned to a movie; titles without information can be matched on TMDB; offline titles can be listed after 7, 30 or 90 days. Power and Server Updates say why when the server can't use them.
+
+## [Linux app 2.7.0 (32), Apple TV 2.6.0 (41) and iPhone & iPad 2.11.0 (27)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.7.0-32) - 13.11.2026
+
+### Added
+
+- All apps: Settings › Playback can show a good-night screen when the sleep timer ends (off by default). It says when the server goes to sleep or turns off afterwards, and closes by itself after five minutes.
+- Server and all apps: a security log for the owner in Settings › Profiles and Devices › Security on the Mac, Linux, in the browser and on iPhone & iPad. It shows who signed in when and from which device and IP address, failed attempts (wrong password, PIN or device code) and changes such as a removed storage location or a changed profile, never passwords, PINs or paths, and keeps them for 90 days (30 to 365).
+- Server and all apps: when a device signs in for the first time, the owner's open apps say so at once (the Mac also as a notification) with That Was Me and Block. Blocking signs the device out and keeps it from signing in or pairing again until it is unblocked. Every app now tells the server which device it is.
+- iPhone, iPad and Mac: Face ID or Touch ID can unlock server management instead of the Server Password; the key stays in the device's Secure Enclave. The owner can require it for administrators, and Linux and the browser then ask an iPhone, iPad or Mac to confirm with a code. On the server computer itself the Server Password always works.
+
+### Fixed
+
+- Apple TV and iPhone & iPad: when the sleep timer's minutes run out, the player closes as on the other apps instead of only pausing. On Apple TV, the Menu button on the good-night screen now does the same as Done.
+
+## Linux app 2.6.0 (31) and iPhone & iPad 2.10.0 (26) - 13.11.2026
+
+### Added
+
+- Server, browser, Mac, Linux and iPhone & iPad: a family wish list. Anyone can wish for a movie or show found on TMDB (or typed in when TMDB is off), and others can add "Me Too". Administrators see a count of open wishes and mark them fulfilled or declined; a wish is fulfilled by itself when the title arrives in the library, and the person who wished sees "Your wish is here". Mac and iPhone also notify while the app runs. Children's profiles see only wishes within their age limit and their own. Apple TV shows the wish list.
+
+## iPhone & iPad 2.9.0 (25) - 13.11.2026
+
+### Added
+
+- iPhone & iPad: Settings › Server Administration with everything the Mac, Linux app and browser manage: storage locations with a server folder browser, scans, Import Preview with corrections, Library Health, TMDB and OpenSubtitles, Review Matches, profiles (role, PIN, picture, age limit, screen time, content access), device codes and signed-in devices, server status and health, backups (check, encrypted backup to Files, restore), scrub previews, intros and credits, speech recognition, video conversion, limits, maintenance, diagnostics, power, server updates and the Danger Zone. On iPad, Settings has a sidebar like the Mac.
+- iPhone & iPad: protected changes ask once for the Server Password, which unlocks management for ten minutes and is never stored on the device.
+- iPhone & iPad: Wake Server on the "server is off" screen sends Wake-on-LAN for two minutes and connects once the server answers; Settings › Server shows whether waking can work and sends a wake signal.
+
+### Fixed
+
+- iPhone & iPad: Wake-on-LAN also reaches a server found with Bonjour, whose name is now looked up to its IPv4 address.
+
+## [Linux app 2.5.0 (30), Apple TV 2.5.0 (40) and iPhone & iPad 2.8.0 (24)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.5.0-30) - 12.11.2026
+
+### Added
+
+- Server, Mac, browser and Linux: screen time for children's profiles. Edit Profile › Screen Time sets a bedtime, a wake time and a daily limit for school nights (Sunday to Thursday) and the weekend. It also chooses whether only playback or the whole profile closes, and whether a playing title may finish (within a set number of minutes) or stops at once. The server decides in its own time zone and counts only time that actually played.
+- Server, Mac, browser and Linux: Today in Screen Time shows the time watched and offers +15, +30 or +60 minutes, No Bedtime Tonight and One More Episode, until the next wake time.
+- Mac, browser, Linux, Apple TV and iPhone & iPad: five minutes before the time, the player says it is the last episode and offers no Up Next. When time is up, a good-night screen shows the profile's name and when Aurelia opens again, instead of the next episode or an error. "Who's watching?" shows a closed profile with a moon and "Good night · back at 07:00".
+- Server, browser, Mac, Linux, iPhone & iPad and Apple TV: collections work like box sets. One can hold movies, whole series, single seasons (such as a show's Specials) and single episodes, in your own order or by release or title, with a description, a cover and a background picture. Without pictures of its own, a collection shows its film series' TMDB artwork or a cover made from its titles.
+- All apps: a collection's page shows its years, running time and how much of it is watched, and Play or Resume continues through it in order. Apple TV shows and plays collections; the other apps also edit them, add seasons and episodes and save a film series or universe as an editable collection.
 
 ## [Linux app 2.4.0 (29), Apple TV 2.4.0 (39) and iPhone & iPad 2.7.0 (23)](https://github.com/lucaskleinsteuber/Aurelia/releases/tag/linux-app-2.4.0-29) - 12.11.2026
 

@@ -1199,6 +1199,8 @@ enum IOSAdminText {
     case "invalid_pairing_code": "Wrong device code"
     case "owner_change_completed": "A protected setting was changed"
     case "request_failed": "A request failed on the server"
+    case "playback_failing":
+      "Playback kept failing on a device; the server log names the device and why"
     default: code.replacingOccurrences(of: "_", with: " ").capitalized
     }
   }
