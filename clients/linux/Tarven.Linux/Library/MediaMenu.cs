@@ -76,6 +76,7 @@ internal static class MediaMenu
             items.Add(Item(listed ? "Remove from Watchlist" : "Add to Watchlist", "IconBookmarkOutline", () => _ = store.SetWatchlistAsync(item.Id, !listed)));
         }
         items.Add(CollectionsMenu(context, item));
+        if (AiSubtitlesMenu(context, item) is { } aiSubtitles) items.Add(aiSubtitles);
         if (item.Progress is { PositionMilliseconds: > 0 } || item.ContinueWatchingHidden)
         {
             items.Add(Item(item.ContinueWatchingHidden ? "Show in Continue Watching" : "Remove from Continue Watching", "IconHistory",
@@ -157,6 +158,28 @@ internal static class MediaMenu
         children.Add(Item("New Collection…", "IconPlus", () => context.Navigator.EditCollection(null, item, seasonNumber)));
         menu.ItemsSource = children;
         return menu;
+    }
+
+    /// <summary>
+    /// "Subtitles with AI" for owners and administrators of a server with AI tasks, as on the Mac: a translation
+    /// or subtitles from speech for a movie, an episode, a whole series or, from a season's menu, one season.
+    /// </summary>
+    internal static MenuItem? AiSubtitlesMenu(LibraryContext context, CatalogItemSummary item, int? seasonNumber = null)
+    {
+        var store = context.Store;
+        if (!store.CanManageMedia || !store.Client.Supports(ServerFeatures.AiTasks)
+            || item.Kind is not (MediaKind.Movie or MediaKind.Series or MediaKind.Episode)) return null;
+        var season = item.Kind == MediaKind.Series ? seasonNumber : null;
+        return new MenuItem
+        {
+            Header = season is null ? "Subtitles with AI" : "Subtitles with AI for Season",
+            Icon = IconFor("IconSubtitles"),
+            ItemsSource = new List<Control>
+            {
+                Item("Translate Subtitles…", null, () => _ = context.Navigator.StartAiTaskAsync(item, season, AiTaskKind.Translate)),
+                Item("Write Subtitles from Speech…", null, () => _ = context.Navigator.StartAiTaskAsync(item, season, AiTaskKind.Speech)),
+            },
+        };
     }
 
     private static MenuItem Item(string header, string? icon, Action action)

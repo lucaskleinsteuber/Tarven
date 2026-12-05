@@ -60,6 +60,10 @@ Subtitles shows when the server can do AI work (`ai-tasks-v1`, `server-speech-v1
 | Translation, own model file, own service | ✓ | ✓ | ✓ | ✓ |
 | This computer as AI Helper | ✓ | ✓ | — | — |
 
+Tasks are started from a title's menu ("Subtitles with AI": Translate Subtitles… or Write Subtitles
+from Speech…, for a movie, an episode, a whole series or one season) on the Mac and Linux; the browser
+and iPhone & iPad don't offer it yet.
+
 ## Known gaps
 
 These are the places where a client still lacks a setting that makes sense there; close them

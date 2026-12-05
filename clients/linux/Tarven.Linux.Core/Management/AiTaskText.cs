@@ -45,4 +45,37 @@ public static class AiTaskText
         var source = rule.SourceLanguage is { } code ? SubtitleLanguages.Name(code) : "other";
         return $"Translate {source} subtitles into {language} for {titles}{(rule.Quality == TranslationQuality.Accurate ? ", accurately" : "")}";
     }
+
+    /// <summary>The sheet's first "Into" or spoken language: this computer's language where Tarven offers it, else English.</summary>
+    public static string PreferredLanguage(string? uiLanguage = null)
+    {
+        var code = uiLanguage ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return Playback.PlaybackPreferences.LanguageChoices.Any(choice => choice.Code == code) ? code : "en";
+    }
+
+    /// <summary>English into English would refuse to start: "Into" moves to the first other language, as on the Mac.</summary>
+    public static string TranslationTarget(string language, string from) =>
+        language != from ? language : Playback.PlaybackPreferences.LanguageChoices.First(choice => choice.Code != from).Code;
+
+    /// <summary>What a title menu's sheet sends to POST /api/v1/server/ai/tasks.</summary>
+    public static StartAiTaskRequest StartRequest(Guid mediaId, AiTaskKind kind, string language, int? seasonNumber,
+        bool anySource, string source, bool includeTitlesWithSubtitles, TranslationQuality quality) =>
+        new(mediaId, kind, language, seasonNumber,
+            kind == AiTaskKind.Translate && !anySource ? source : null,
+            includeTitlesWithSubtitles,
+            kind == AiTaskKind.Translate ? quality : TranslationQuality.Fast);
+
+    /// <summary>Start waits for two different languages unless any language may be translated.</summary>
+    public static bool CanStart(AiTaskKind kind, bool anySource, string source, string language) =>
+        kind != AiTaskKind.Translate || anySource || source != language;
+
+    /// <summary>What the sheet says once the server queued the work.</summary>
+    public static string Queued(StartAiTaskResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        if (response.Queued == 1) return "Queued. Follow it in Settings › AI Subtitles.";
+        if (response.Queued > 1) return $"{response.Queued} titles queued. Follow them in Settings › AI Subtitles.";
+        var reasons = response.Skipped.Select(skip => skip.Reason).Where(reason => !string.IsNullOrWhiteSpace(reason)).Distinct().Take(2).ToList();
+        return reasons.Count == 0 ? "Nothing was queued." : $"Nothing was queued: {string.Join(" ", reasons)}";
+    }
 }

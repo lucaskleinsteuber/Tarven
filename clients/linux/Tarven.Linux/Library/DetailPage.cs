@@ -303,6 +303,7 @@ public sealed class DetailPage : LibraryPageBase
         }
         menuItems.Add(new Separator());
         menuItems.Add(MediaMenu.CollectionsMenu(Context, Item, current.Number));
+        if (MediaMenu.AiSubtitlesMenu(Context, Item, current.Number) is { } aiSubtitles) menuItems.Add(aiSubtitles);
         var picker = new Button
         {
             Classes = { "seasonMenu" },

@@ -36,6 +36,9 @@ public interface ILibraryNavigator
     /// <summary>An administrator's change to a title: edit its metadata, match it or remove it from the library.</summary>
     Task ManageTitleAsync(CatalogItemSummary item, TitleAction action) => Task.CompletedTask;
 
+    /// <summary>Subtitles from speech or a translation for a title, or one season of a series ("ai-tasks-v1").</summary>
+    Task StartAiTaskAsync(CatalogItemSummary item, int? seasonNumber, AiTaskKind kind) => Task.CompletedTask;
+
     /// <summary>Plays the profile's year as Wrapped slides.</summary>
     Task ShowWrappedAsync(int year, int? month = null) => Task.CompletedTask;
 

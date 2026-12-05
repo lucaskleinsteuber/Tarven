@@ -15,6 +15,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Linux: owners and administrators start AI subtitles from a title, as on the Mac. A movie's, episode's or series' menu and a season's menu have "Subtitles with AI" with Translate Subtitles… and Write Subtitles from Speech…; the sheet picks the languages and quality, and its Open AI Subtitles button shows the queued work.
 - Server, Mac and iPhone & iPad: when playback keeps failing on a device (three playback requests in a row refused or failed, without a successful one between them), the server log gets one warning naming the device, its app and the last reason, and Settings › Server lists "Playback kept failing on a device" among recent problems. It repeats at most every 30 minutes per device.
 
 ### Changed

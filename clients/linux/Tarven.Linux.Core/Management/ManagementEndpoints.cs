@@ -50,6 +50,10 @@ public sealed partial class ManagementClient
     // AI subtitles as tasks ("ai-tasks-v1"): the queue, Pause All and the owner's rules for new titles.
     public Task<AiTasksResponse> AiTasksAsync() => GetAsync<AiTasksResponse>("/api/v1/server/ai/tasks");
 
+    /// <summary>Queues subtitles from speech or a translation for a movie, an episode, a season or a whole series.</summary>
+    public Task<StartAiTaskResponse> StartAiTaskAsync(StartAiTaskRequest request) =>
+        SendAsync<StartAiTaskResponse>(HttpMethod.Post, "/api/v1/server/ai/tasks", request);
+
     public Task<AiTasksResponse> SetAiTasksPausedAsync(bool paused) =>
         SendAsync<AiTasksResponse>(HttpMethod.Post, $"/api/v1/server/ai/tasks/{(paused ? "pause" : "resume")}", null);
 

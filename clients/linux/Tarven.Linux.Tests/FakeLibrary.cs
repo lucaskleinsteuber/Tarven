@@ -38,7 +38,7 @@ internal static class FakeLibrary
             position > 0 ? new PlaybackProgressResponse(id, position, 3_600_000, false, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 1) : null,
             DateTimeOffset.UtcNow.AddDays(-2), kind == MediaKind.Episode ? "Cobalt Station" : null, season, episode, parent, state);
 
-    public static FakeServer Create(bool watchlist = true, bool pictures = true, bool wishes = false, bool people = false, bool powerSaving = false)
+    public static FakeServer Create(bool watchlist = true, bool pictures = true, bool wishes = false, bool people = false, bool powerSaving = false, params string[] features)
     {
         artworkCount = 0;
         var series = Item(SeriesId, MediaKind.Series, "Cobalt Station", 2024, ["Science Fiction", "Drama"]);
@@ -80,6 +80,7 @@ internal static class FakeLibrary
         }
         if (wishes) caps.Add("\"wishes-v1\"");
         if (people) caps.Add("\"people-v1\"");
+        caps.AddRange(features.Select(feature => $"\"{feature}\""));
         var capabilities = string.Join(",", caps);
         var powerFlag = powerSaving ? "true" : "false";
         var server = new FakeServer()

@@ -402,6 +402,14 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
         await library.RefreshAsync();
     }
 
+    public async Task StartAiTaskAsync(CatalogItemSummary item, int? seasonNumber, AiTaskKind kind)
+    {
+        if (session?.Library is not { CanManageMedia: true } library || !library.Client.Supports(ServerFeatures.AiTasks)) return;
+        var scope = new AdminScope(session, Sheets);
+        await Sheets.ShowAsync(new AiTaskStartSheet(scope, item, seasonNumber, kind,
+            () => SettingsPageRequested?.Invoke(Settings.SettingsCategory.AiSubtitles)));
+    }
+
     /// <summary>Applies a changed sidebar layout from Settings › Sidebar.</summary>
     public void ReloadSidebar()
     {

@@ -27,7 +27,7 @@ public static class AiTasksSection
         var list = Block();
         var rulePanel = Block();
         var section = Section(Title,
-            Padded(Note("Give a movie, a season or a whole series subtitles from its speech or a translation: start it from a title's menu on the Mac or in the browser. Each title waits its turn here and pauses while anyone watches.")),
+            Padded(Note("Give a movie, a season or a whole series subtitles from its speech or a translation: start it from a title's menu. Each title waits its turn here and pauses while anyone watches.")),
             list, scope.IsOwner ? rulePanel : null, Block(problem));
 
         async Task Load()
