@@ -15,8 +15,6 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
-- Linux: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new titles), Where AI Runs, Speech Recognition, Translation and This Computer.
-- iPhone & iPad: Settings has the Mac's pages with the Mac's names and order: General (with alerts and stored artwork), Home, Activity (Statistics or History), Playback, Subtitles & Intros, Downloads, Profile (name, picture and PIN), About and, for the owner, Server, Storage Locations, Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics, each its own page instead of links on one Server page.
 - Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
 - All apps: a tour in short pages with a picture each: Home and Continue Watching, the library, playing, profiles and screen time, downloads, Settings and, for the owner, the server, each with a way to its settings. It is offered once after the first connection and any time from Help › Tarven Tour (Mac), F1 (Linux), Settings › About (browser, iPhone, iPad and Apple TV).
 - Server, browser, Mac, Linux and iPhone & iPad: the folder browser shows the server's drives with their size and free space, about how many videos each folder holds and which folders Tarven may not read, finds folders by name, and still takes a typed path under Enter a Path.
@@ -73,10 +71,6 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
-- Server: a refused request leaves one warning in the server log that names the device, its app, the kind of request and the reason, such as "The profile session ended: 12 hours passed without use", instead of two lines without either; the same refusal repeats at most once per five minutes with a count. Three design notes about the database model no longer appear at every start.
-- Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
-- iPhone & iPad: Home's rows are sorted by dragging their handle instead of arrow buttons.
-- Apple TV: Settings keeps only what the remote needs: Playback, Subtitles & Intros, Switch Profile and Disconnect. Home's rows, the start screen, the PIN and the server are set in the other apps; Home and sidebar choices still follow the profile.
 - Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
 - All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
 - All apps: Subtitles & Intros brings together subtitle languages and look, skipping intros and, for the owner, speech recognition, translation, where that work runs and intro detection. On the Mac and Linux, This Computer (once AI Helper) can help only between chosen hours and with at most a chosen number of processor cores.
@@ -90,8 +84,6 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
-- Server and all apps: an open profile no longer closes 12 hours after it was opened, which on a server that runs day and night stopped playback in the middle of an evening until the server was restarted. The server keeps a profile open while it is used and ends it after 12 hours without use; the apps no longer close it on their own clock, and when the server did end it, a profile without a PIN opens again by itself.
-- Mac, Linux, iPhone & iPad and Apple TV: when a profile ended, a late answer to a request that still carried it could make the app believe the device itself had been removed ("Pair this device again"). The app now asks the server once more with the device's own sign-in before it shows the pairing screen.
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
 - Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.
@@ -135,13 +127,35 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and all apps: Play On. Nobody used it; titles no longer go to another device from a title's page, and apps no longer follow commands from other devices. The server no longer answers Play On requests from older apps.
 - Server and all apps: Watch Together and Movie Night.
-- Apple TV: the Server page (status, performance, background work, power, server updates, screen time, review matches and new devices), Interface and Change PIN. They are in the other apps.
 - Server and all apps: Smart Home and Siri, which were only in betas. Webhooks for Home Assistant, keys for Home Assistant and shortcuts, the players' instant state reports, and Siri and Shortcuts on iPhone, iPad and Mac are gone; updating the server deletes saved webhooks and keys. Sleep, Turn Off and Stop Now stay, in Settings › Power › Right Now.
 
 ### Security
 
 - Server and apps: revoking libraries or selected titles from an owner or administrator profile now requires the Server Password, authenticated profile lists include Wake-on-LAN addresses and hosting metadata so apps remember them after signing in, and HTTPS cookies at the root path use the `__Host-` prefix.
 - Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
+
+## [Server 3.6.0 (187), Mac 3.4.2 (196), Linux app 2.20.0 (49), Apple TV 3.3.0 (54) and iPhone & iPad 3.3.0 (47)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.6.0-187) - 05.12.2026
+
+### Added
+
+- Linux: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new titles), Where AI Runs, Speech Recognition, Translation and This Computer.
+- iPhone & iPad: Settings has the Mac's pages with the Mac's names and order: General (with alerts and stored artwork), Home, Activity (Statistics or History), Playback, Subtitles & Intros, Downloads, Profile (name, picture and PIN), About and, for the owner, Server, Storage Locations, Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics, each its own page instead of links on one Server page.
+
+### Changed
+
+- Server: a refused request leaves one warning in the server log that names the device, its app, the kind of request and the reason, such as "The profile session ended: 12 hours passed without use", instead of two lines without either; the same refusal repeats at most once per five minutes with a count. Three design notes about the database model no longer appear at every start.
+- Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
+- iPhone & iPad: Home's rows are sorted by dragging their handle instead of arrow buttons.
+- Apple TV: Settings keeps only what the remote needs: Playback, Subtitles & Intros, Switch Profile and Disconnect. Home's rows, the start screen, the PIN and the server are set in the other apps; Home and sidebar choices still follow the profile.
+
+### Fixed
+
+- Server and all apps: an open profile no longer closes 12 hours after it was opened, which on a server that runs day and night stopped playback in the middle of an evening until the server was restarted. The server keeps a profile open while it is used and ends it after 12 hours without use; the apps no longer close it on their own clock, and when the server did end it, a profile without a PIN opens again by itself.
+- Mac, Linux, iPhone & iPad and Apple TV: when a profile ended, a late answer to a request that still carried it could make the app believe the device itself had been removed ("Pair this device again"). The app now asks the server once more with the device's own sign-in before it shows the pairing screen.
+
+### Removed
+
+- Apple TV: the Server page (status, performance, background work, power, server updates, screen time, review matches and new devices), Interface and Change PIN. They are in the other apps.
 
 ## [Mac 3.4.1 (195)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.4.1-195) - 01.12.2026
 
