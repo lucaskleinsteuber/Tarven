@@ -97,7 +97,8 @@
       "profile-preferences-v1",
       "folder-browser-v1",
       "ai-tasks-v1",
-      "linux-network-v1"
+      "linux-network-v1",
+      "profile-sessions-renew-v1"
     ]
   },
   "problem": {

@@ -903,7 +903,7 @@ async function switchProfile() {
   try {
     await api.endProfile();
   } catch {
-    // Ending is best effort: the profile session also ends after twelve hours or on restart.
+    // Ending is best effort: the profile session also ends after twelve hours without use or on restart.
   }
   showProfiles();
 }

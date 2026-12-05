@@ -94,6 +94,12 @@ final class IOSAppModel: ObservableObject {
   @Published private(set) var defaultProfileIDs = IOSDefaultProfile.chosen()
   /// The profile without a PIN that opens by itself right now.
   @Published private var startingProfileID: UUID?
+  /// The profile the server ended (not the person): it opens again by itself when it has no PIN.
+  private var reopenProfileID: UUID?
+  private var isConfirmingDeviceRejection = false
+  /// Servers with "profile-sessions-renew-v1" end an unused profile themselves; older servers end
+  /// it 12 hours after it was opened, so the app follows that deadline.
+  private var closesProfileOnOwnClock: Bool { capabilities?.supportsProfileSessionRenewal != true }
 
   /// The profile choice stays hidden while Tarven opens the chosen profile by itself: before the
   /// list arrives when one was chosen on this device, and while it opens (owner, 30.11.2026).
@@ -699,11 +705,13 @@ final class IOSAppModel: ObservableObject {
           do { try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow))) } catch {
             return
           }
-          guard !Task.isCancelled, let self, self.session?.sessionId == opened.sessionId else {
+          guard !Task.isCancelled, let self, self.session?.sessionId == opened.sessionId,
+            self.closesProfileOnOwnClock
+          else {
             return
           }
           self.expiry = nil
-          await self.switchProfile()
+          await self.switchProfile(reopening: true)
         }
       } catch { show(error, run: run) }
     }
@@ -754,7 +762,9 @@ final class IOSAppModel: ObservableObject {
     error = nil
   }
 
-  func switchProfile() async {
+  /// `reopening`: the server's deadline ended the profile, not the person.
+  func switchProfile(reopening: Bool = false) async {
+    reopenProfileID = reopening ? session?.user.id : nil
     startingProfileOffered = true
     startingProfileID = nil
     let old = client
@@ -822,7 +832,14 @@ final class IOSAppModel: ObservableObject {
       || ["profile_session_expired", "profile_session_revoked", "device_session_revoked"].contains(
         core.code ?? "")
     {
-      let deviceRejected = core.code == "device_session_revoked" || session == nil
+      if core.code != "device_session_revoked", session == nil {
+        // A request that still carried the ended profile can answer after the profile closed.
+        // Only a refusal of the device's own credential means it must be paired again.
+        Task { await confirmDeviceRejection() }
+        return
+      }
+      let deviceRejected = core.code == "device_session_revoked"
+      reopenProfileID = core.code == "profile_session_revoked" ? nil : session?.user.id
       retireWork()
       clearPersonalState()
       if deviceRejected {
@@ -839,6 +856,23 @@ final class IOSAppModel: ObservableObject {
         }
       }
     }
+  }
+
+  private func confirmDeviceRejection() async {
+    guard let connection, !isConfirmingDeviceRejection else { return }
+    isConfirmingDeviceRejection = true
+    defer { isConfirmingDeviceRejection = false }
+    do {
+      _ = try await makeClient(connection: connection).profiles()
+    } catch let failure as IOSCoreError
+      where failure.statusCode == 401 || failure.code == "device_session_revoked"
+    {
+      guard self.connection == connection, session == nil else { return }
+      handleSessionFailure(
+        IOSCoreError.server(
+          status: 401, code: "device_session_revoked", message: failure.localizedDescription,
+          retryAfter: nil))
+    } catch {}
   }
 
   func enterBackground() {
@@ -859,8 +893,10 @@ final class IOSAppModel: ObservableObject {
     // The server may have been woken meanwhile, for example by opening Tarven on a Mac.
     if phase == .connection, savedServerUnreachable { Task { await reconnect() } }
     if phase == .profiles, selectedProfile == nil { Task { await refreshProfiles() } }
-    if let session, let date = IOSServerDate.parse(session.expiresAt), date <= Date() {
-      Task { await switchProfile() }
+    if let session, closesProfileOnOwnClock, let date = IOSServerDate.parse(session.expiresAt),
+      date <= Date()
+    {
+      Task { await switchProfile(reopening: true) }
     } else if let connection, let session {
       activateProgress(connection: connection, session: session)
     }
@@ -976,6 +1012,17 @@ final class IOSAppModel: ObservableObject {
     error = nil
     phase = .profiles
     browser.stop()
+    if let ended = reopenProfileID {
+      reopenProfileID = nil
+      if let profile = profiles.first(where: {
+        $0.id == ended && !$0.pinProtectionEnabled && !$0.needsPinSetup && $0.closedUntil == nil
+      }) {
+        startingProfileOffered = true
+        startingProfileID = profile.id
+        Task { [weak self] in self?.openProfile(profile) }
+        return
+      }
+    }
     offerStartingProfile()
   }
 

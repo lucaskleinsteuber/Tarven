@@ -73,6 +73,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Server: a refused request leaves one warning in the server log that names the device, its app, the kind of request and the reason, such as "The profile session ended: 12 hours passed without use", instead of two lines without either; the same refusal repeats at most once per five minutes with a count. Three design notes about the database model no longer appear at every start.
 - Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
 - iPhone & iPad: Home's rows are sorted by dragging their handle instead of arrow buttons.
 - Apple TV: Settings keeps only what the remote needs: Playback, Subtitles & Intros, Switch Profile and Disconnect. Home's rows, the start screen, the PIN and the server are set in the other apps; Home and sidebar choices still follow the profile.
@@ -89,6 +90,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Server and all apps: an open profile no longer closes 12 hours after it was opened, which on a server that runs day and night stopped playback in the middle of an evening until the server was restarted. The server keeps a profile open while it is used and ends it after 12 hours without use; the apps no longer close it on their own clock, and when the server did end it, a profile without a PIN opens again by itself.
+- Mac, Linux, iPhone & iPad and Apple TV: when a profile ended, a late answer to a request that still carried it could make the app believe the device itself had been removed ("Pair this device again"). The app now asks the server once more with the device's own sign-in before it shows the pairing screen.
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
 - Browser and Linux: Cast and Crew in Edit Metadata shows 50 people at a time with Show More and a search by name or role (iPhone and iPad: 50 instead of 30). Titles with up to 500 people can be saved again in the browser.

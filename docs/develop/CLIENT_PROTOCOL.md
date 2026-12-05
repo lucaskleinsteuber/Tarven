@@ -26,8 +26,12 @@ button is not an access control. Owner-only host settings are optional client
 features; a normal user must not need them just to browse or watch.
 
 Normal profiles may have no PIN; owners and administrators always require one.
-Viewing sessions expire after at most twelve hours and are invalidated by server
-restart. A device credential never substitutes for an expired viewing token.
+Viewing sessions stay open while they are used and expire twelve hours after their last
+request ("profile-sessions-renew-v1"; before it, twelve hours after they were opened, the
+`expiresAt` of the unlock answer). A server restart ends them. With the feature, apps don't close
+a profile on their own clock: they wait for a 401, then open a profile without a PIN again by
+itself. A 401 after the profile already closed is checked with the device credential before an
+app asks to pair again. A device credential never substitutes for an expired viewing token.
 Check `/api/v1/capabilities` for minimum client version and feature support.
 
 See [SECURITY_MODEL.md](../server/SECURITY_MODEL.md) for the three-tier action classification

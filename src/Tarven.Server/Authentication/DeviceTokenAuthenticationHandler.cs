@@ -59,7 +59,10 @@ public sealed class DeviceTokenAuthenticationHandler(
 
         if (session is null)
         {
-            return AuthenticateResult.Fail("Invalid or expired device token.");
+            // Said plainly, because it is what the log shows when an app suddenly can't play.
+            return AuthenticateResult.Fail(profiles.EndedReason(tokenHash) is { } reason
+                ? $"The profile session ended: {reason}."
+                : "Unknown or expired credential: a profile opened before the server last started, or a device that was removed.");
         }
         var user = viewing is null ? session.User : await database.Users.AsNoTracking()
             .SingleOrDefaultAsync(user => user.Id == viewing.UserId && user.IsEnabled, Context.RequestAborted);

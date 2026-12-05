@@ -230,6 +230,10 @@ struct IOSCapabilities: Codable, Equatable, Sendable {
   var supportsCinema: Bool { capabilities?.contains(IOSCinemaPlan.feature) == true }
   /// The year as slides with the server's lines.
   var supportsWrapped: Bool { capabilities?.contains("year-wrapped-v1") == true }
+  /// The server keeps a profile open while it is used and ends it 12 hours after its last request.
+  var supportsProfileSessionRenewal: Bool {
+    capabilities?.contains("profile-sessions-renew-v1") == true
+  }
   /// One month as slides, from the 2nd of the following month.
   var supportsMonthlyWrapped: Bool { capabilities?.contains("monthly-wrapped-v1") == true }
   /// HLS in several qualities, converted live by the server.

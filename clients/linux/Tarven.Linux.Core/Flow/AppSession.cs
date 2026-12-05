@@ -110,6 +110,20 @@ public sealed class AppSession : ObservableObject
         private set => SetProperty(ref capabilities, value);
     }
 
+    /// <summary>
+    /// The server keeps a profile open while it is used ("profile-sessions-renew-v1") and ends it
+    /// after 12 hours without use, so this app doesn't close it on its own clock.
+    /// </summary>
+    public bool ProfileSessionsRenew => Capabilities.Contains(ServerFeatures.ProfileSessionsRenew);
+
+    /// <summary>
+    /// The profile the server ended (not the person): the picker opens it again by itself when it
+    /// has no PIN. Null after a deliberate switch.
+    /// </summary>
+    public Guid? ReopenProfileId { get; set; }
+
+    private bool IsOpen(ProfileSession open) => ProfileSessionsRenew || open.ExpiresAt > time.GetUtcNow();
+
     /// <summary>The open profile's library, kept current by the sync loop; null without an open profile.</summary>
     public LibraryStore? Library
     {
@@ -340,12 +354,17 @@ public sealed class AppSession : ObservableObject
             syncing = sync;
             _ = StartLibraryAsync(store, sync.Token);
         }
+        ReopenProfileId = null;
         profileTimer?.Cancel();
-        var timer = new CancellationTokenSource();
-        profileTimer = timer;
-        var remaining = session.ExpiresAt - time.GetUtcNow();
-        if (remaining <= TimeSpan.Zero || remaining > MaximumProfileSession) remaining = MaximumProfileSession;
-        _ = ExpireProfileAsync(remaining, timer.Token);
+        profileTimer = null;
+        if (!ProfileSessionsRenew)
+        {
+            var timer = new CancellationTokenSource();
+            profileTimer = timer;
+            var remaining = session.ExpiresAt - time.GetUtcNow();
+            if (remaining <= TimeSpan.Zero || remaining > MaximumProfileSession) remaining = MaximumProfileSession;
+            _ = ExpireProfileAsync(remaining, timer.Token);
+        }
         flow.Show(NeedsInitialLibrarySetup && session.User.Role == UserRole.Owner ? AppScreen.InitialLibrarySetup : AppScreen.Library);
     }
 
@@ -397,6 +416,7 @@ public sealed class AppSession : ObservableObject
     public async Task SwitchProfileAsync()
     {
         StartingProfileOffered = true;
+        ReopenProfileId = null;
         CancelNetworkConfirmation();
         await EndProfileAsync();
         flow.Show(AppScreen.ProfilePicker);
@@ -414,7 +434,14 @@ public sealed class AppSession : ObservableObject
             FollowMovedServer();
             return;
         }
-        if (error.Code is "device_session_revoked" || (error.IsAuthenticationFailure && Profile is null))
+        if (error.Code is not "device_session_revoked" && error.IsAuthenticationFailure && Profile is null)
+        {
+            // A request that still carried the ended profile can answer after the picker opened.
+            // Only a refusal of the device's own credential means it must be paired again.
+            _ = ConfirmDeviceRejectionAsync();
+            return;
+        }
+        if (error.Code is "device_session_revoked")
         {
             CloseLibrary();
             Profile = null;
@@ -430,6 +457,7 @@ public sealed class AppSession : ObservableObject
         }
         if (error.IsAuthenticationFailure || error.Code is "profile_session_expired" or "profile_session_revoked")
         {
+            ReopenProfileId = error.Code is "profile_session_revoked" ? null : Profile?.User.Id;
             CloseLibrary();
             Profile = null;
             flow.Show(AppScreen.ProfilePicker);
@@ -544,7 +572,7 @@ public sealed class AppSession : ObservableObject
             Capabilities = reached.Info.Capabilities ?? Capabilities;
             // A server found at another address or with updated power/hosting metadata keeps the sign-in current.
             if (reached.Server != saved) await SaveAsync(reached.Server);
-            if (Profile is { } open && open.ExpiresAt > time.GetUtcNow()) OpenProfile(open);
+            if (Profile is { } open && IsOpen(open)) OpenProfile(open);
             else await SwitchProfileAsync();
         }
         finally
@@ -612,9 +640,31 @@ public sealed class AppSession : ObservableObject
         {
             return;
         }
+        ReopenProfileId = Profile?.User.Id;
         CloseLibrary();
         Profile = null;
         flow.Show(AppScreen.ProfilePicker);
+    }
+
+    private bool confirmingDeviceRejection;
+
+    private async Task ConfirmDeviceRejectionAsync()
+    {
+        if (confirmingDeviceRejection || Server is not { } saved) return;
+        confirmingDeviceRejection = true;
+        try
+        {
+            await Api.ProfilesAsync(saved, CancellationToken.None);
+        }
+        catch (TarvenApiException failure) when (failure.IsAuthenticationFailure || failure.Code is "device_session_revoked")
+        {
+            if (Server == saved && Profile is null) HandleSessionFailure(new TarvenApiException(failure.Status, "device_session_revoked", failure.Message));
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException) { }
+        finally
+        {
+            confirmingDeviceRejection = false;
+        }
     }
 
     private async Task SaveAsync(StoredServer updated)
@@ -636,13 +686,13 @@ public sealed class AppSession : ObservableObject
     /// Without an open profile nothing is offered.
     /// </summary>
     public IReadOnlyList<Playback.OfflineTitle> OfflineTitlesForOpenProfile(Playback.OfflineDownloads? downloads) =>
-        downloads is not null && Server is { } saved && Profile is { } open && open.ExpiresAt > time.GetUtcNow()
+        downloads is not null && Server is { } saved && Profile is { } open && IsOpen(open)
             ? downloads.For(saved.ServerId, open.User.Id)
             : [];
 
     /// <summary>A library client for the open profile, for playing a download while the library is closed.</summary>
     public LibraryClient? OfflineClient() =>
-        Library?.Client ?? (Server is { } saved && Profile is { } open && open.ExpiresAt > time.GetUtcNow()
+        Library?.Client ?? (Server is { } saved && Profile is { } open && IsOpen(open)
             ? new LibraryClient(Api, saved, open, Capabilities)
             : null);
 

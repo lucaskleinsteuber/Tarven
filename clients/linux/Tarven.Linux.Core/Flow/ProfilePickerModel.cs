@@ -98,10 +98,17 @@ public sealed class ProfilePickerModel : ObservableObject
             var response = await session.Api.ProfilesAsync(server, CancellationToken.None);
             await session.RememberWakeOnLanAsync(response.WakeOnLanAddresses, response.Hosting, response.PowerSavingEnabled);
             NeedsSetup = response.ManagementSetupRequired;
-            // The profile that opens by itself is decided before the list is shown.
-            var starting = !NeedsSetup && !session.StartingProfileOffered && Selected is null
-                ? DefaultProfile.Starting(response.Profiles.ToList(), DefaultProfile.Chosen(session.Preferences.Store))
+            // The profile that opens by itself is decided before the list is shown. A profile the
+            // server ended (not the person) opens again when it has no PIN.
+            var ended = session.ReopenProfileId;
+            session.ReopenProfileId = null;
+            var reopen = ended is { } id && !NeedsSetup && Selected is null
+                ? response.Profiles.FirstOrDefault(profile => profile.Id == id && !profile.PinProtectionEnabled
+                    && !profile.NeedsPinSetup && profile.ClosedUntil is null)
                 : null;
+            var starting = reopen ?? (!NeedsSetup && !session.StartingProfileOffered && Selected is null
+                ? DefaultProfile.Starting(response.Profiles.ToList(), DefaultProfile.Chosen(session.Preferences.Store))
+                : null);
             if (!NeedsSetup && Selected is null) session.StartingProfileOffered = true;
             if (starting is not null) OpensStartingProfile = true;
             Profiles.Clear();

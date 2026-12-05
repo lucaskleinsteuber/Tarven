@@ -12,8 +12,16 @@ public static class ServerFeatures
         WebPairingCode, CinemaTrailers, YearWrapped, MonthlyWrapped, MediaSegments, ServerSpeech, Suggestions,
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
         SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant, AiHelper,
-        ProfilePreferences, FolderBrowser, AiTasks, LinuxNetwork,
+        ProfilePreferences, FolderBrowser, AiTasks, LinuxNetwork, ProfileSessionsRenew,
     });
+
+    /// <summary>
+    /// A profile session stays open while it is used ("profile-sessions-renew-v1"): it ends
+    /// 12 hours after the profile's last request, when the device ends it or when the server
+    /// stops. The expiry in the unlock response is only the first deadline, so apps don't close
+    /// the profile on their own clock; they choose a profile again when the server answers 401.
+    /// </summary>
+    public const string ProfileSessionsRenew = "profile-sessions-renew-v1";
 
     /// <summary>
     /// The folder browser shows whether each folder can be read and about how many videos it holds,

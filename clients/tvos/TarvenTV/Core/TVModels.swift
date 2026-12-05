@@ -214,6 +214,10 @@ struct TVCapabilities: Codable, Equatable, Sendable {
   /// What to watch next after a movie or a series' last episode, and Home's "Because You Watched".
   var supportsSuggestions: Bool { capabilities?.contains("suggestions-v1") == true }
   var supportsWrapped: Bool { capabilities?.contains("year-wrapped-v1") == true }
+  /// The server keeps a profile open while it is used and ends it 12 hours after its last request.
+  var supportsProfileSessionRenewal: Bool {
+    capabilities?.contains("profile-sessions-renew-v1") == true
+  }
   var supportsMonthlyWrapped: Bool { capabilities?.contains("monthly-wrapped-v1") == true }
   /// Cinema mode's trailers before a film.
   var supportsCinema: Bool { capabilities?.contains(TVCinemaPlan.feature) == true }

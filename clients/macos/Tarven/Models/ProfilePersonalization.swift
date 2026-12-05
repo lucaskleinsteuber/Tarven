@@ -173,4 +173,6 @@ enum ServerFeatureNames {
   static let aiTasks = "ai-tasks-v1"
   /// A Linux package server changes its name, home network access, port and tarven.local from here.
   static let linuxNetwork = "linux-network-v1"
+  /// A profile stays open while it is used; it ends 12 hours after its last request.
+  static let profileSessionsRenew = "profile-sessions-renew-v1"
 }

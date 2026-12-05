@@ -144,11 +144,15 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 // Every database command at the default level would fill a Linux journal with hundreds of
 // thousands of lines an hour; warnings and errors still appear.
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+// Three design notes about query filters on every start, not problems with this server; real
+// model errors still appear.
+builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Model.Validation", LogLevel.Error);
+// The handler's two lines per refused request said too little; RequestRefusalLog writes one
+// warning that names the device and the reason.
+builder.Logging.AddFilter("Tarven.Server.Authentication.DeviceTokenAuthenticationHandler", LogLevel.Warning);
 if (commandLine.Command is "setup-owner" or "setup-browser")
 {
     builder.Logging.SetMinimumLevel(LogLevel.Warning);
-    // A model design note, not a problem with this server; setup over SSH stays readable.
-    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Model.Validation", LogLevel.Error);
 }
 
 var connectionString = SqliteConnections.ConnectionString(runtime.DatabasePath);
@@ -201,6 +205,7 @@ builder.Services.AddSingleton(PlaybackTicketPolicy.Resolve(
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddSingleton<ProfileSessionStore>();
+builder.Services.AddSingleton<RequestRefusalLog>();
 builder.Services.AddSingleton<ProfilePinAttemptGuard>();
 builder.Services.AddSingleton<DeviceAuthorizationGuard>();
 builder.Services.AddScoped<DeviceAuthorizationService>();
@@ -517,6 +522,8 @@ app.Use(async (context, next) =>
         context.RequestServices.GetRequiredService<ServerDiagnosticsStore>().Record(code, status >= 500 ? "error" : "warning",
             context.User.Identity?.IsAuthenticated == true ? context.User.RequireUserId() : null, status);
     }
+    if (context.Response.StatusCode is 401 or 403)
+        await context.RequestServices.GetRequiredService<RequestRefusalLog>().ReportAsync(context);
 });
 // A server that moved to another computer answers only what devices need to find it there.
 app.Use(ServerMoveGuard.InvokeAsync);
@@ -570,6 +577,7 @@ app.Use(async (context, next) =>
             ? "information" : exception.StatusCode >= 500 ? "error" : "warning";
         context.RequestServices.GetRequiredService<ServerDiagnosticsStore>().Record(exception.Code, severity, context.User.Identity?.IsAuthenticated == true ? context.User.RequireUserId() : null, exception.StatusCode);
         context.Items["Tarven.FailureRecorded"] = true;
+        context.Items[RequestRefusalLog.ReasonItem] = $"{exception.Code}: {exception.Message.TrimEnd('.')}";
         if (SecurityChangeClassifier.FailureKind(exception.Code) is { } failure)
             context.RequestServices.GetRequiredService<SecurityLog>().Record(context, failure, SecurityLog.Failed,
                 SecurityTargets.Path(context.Request.Path.Value));

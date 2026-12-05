@@ -86,6 +86,7 @@ final class AppModel: ObservableObject {
   private let managementUnlocker: (@MainActor (StoredServerProfile, String) async throws -> String)?
   private let managementLocker: (@MainActor (StoredServerProfile) async throws -> Void)?
   private var profileExpiryTask: Task<Void, Never>?
+  private var isConfirmingDeviceRejection = false
   private var managementExpiryTask: Task<Void, Never>?
   private var profileSelectionGeneration = UUID()
   private var networkConfirmationDeadline: Date?
@@ -1844,8 +1845,10 @@ final class AppModel: ObservableObject {
     if let date = Self.sessionDate(updated.expiresAt), updated.isViewingSession {
       profileExpiryTask = Task { [weak self] in
         try? await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
-        guard !Task.isCancelled, self?.profile?.sessionId == updated.sessionId else { return }
-        await self?.switchWatchingProfile()
+        guard !Task.isCancelled, self?.profile?.sessionId == updated.sessionId,
+          self?.closesProfileOnOwnClock == true
+        else { return }
+        await self?.switchWatchingProfile(reopening: true)
       }
     }
     if let date = managementExpiresAt {
@@ -3749,8 +3752,10 @@ final class AppModel: ObservableObject {
       profileExpiryTask?.cancel()
       profileExpiryTask = Task { [weak self] in
         try? await Task.sleep(for: .seconds(max(0, expires.timeIntervalSinceNow)))
-        guard !Task.isCancelled, self?.profile?.sessionId == active.sessionId else { return }
-        await self?.switchWatchingProfile()
+        guard !Task.isCancelled, self?.profile?.sessionId == active.sessionId,
+          self?.closesProfileOnOwnClock == true
+        else { return }
+        await self?.switchWatchingProfile(reopening: true)
       }
       try await refresh(requireCompleteSnapshot: true)
       guard expected == profileSelectionGeneration,
@@ -3781,8 +3786,17 @@ final class AppModel: ObservableObject {
     }
   }
 
-  func switchWatchingProfile() async {
+  /// Servers with "profile-sessions-renew-v1" keep a profile open while it is used and end it
+  /// themselves after 12 hours without use; older servers end it 12 hours after it was opened.
+  private var closesProfileOnOwnClock: Bool {
+    !libraryCapabilities.contains(ServerFeatureNames.profileSessionsRenew)
+  }
+
+  /// `reopening`: the server ended the profile, not the person. A profile without a PIN opens
+  /// again quietly; one with a PIN waits in the picker for its PIN.
+  func switchWatchingProfile(reopening: Bool = false) async {
     guard let device = deviceConnection, !isSelectingProfile else { return }
+    let ended = reopening ? profile?.user?.id : nil
     startingProfileOffered = true
     let expected = UUID()
     isSelectingProfile = true
@@ -3818,6 +3832,12 @@ final class AppModel: ObservableObject {
     isSelectingProfile = false
     isSwitchingProfile = false
     await reloadWatchingProfiles()
+    guard let ended, expected == profileSelectionGeneration, deviceConnection == device,
+      !Task.isCancelled,
+      let choice = watchingProfiles.first(where: { $0.id == ended }),
+      !choice.pinProtectionEnabled, !choice.needsPinSetup, choice.closedUntil == nil
+    else { return }
+    _ = await selectWatchingProfile(choice, pin: "")
   }
 
   func unlockManagement(password: String) async -> Bool {
@@ -4473,7 +4493,7 @@ final class AppModel: ObservableObject {
         } catch let failure as APIClientError where failure.httpStatus == 401 {
           guard let currentModel = self, currentModel.isCurrent(resumedGeneration) else { return }
           if currentModel.profile?.isViewingSession == true {
-            await currentModel.switchWatchingProfile()
+            await currentModel.switchWatchingProfile(reopening: true)
           } else {
             currentModel.requireDevicePairing()
           }
@@ -4500,20 +4520,44 @@ final class AppModel: ObservableObject {
     {
       return false
     }
-    if failure.problemCode == "device_session_revoked"
-      || (failure.httpStatus == 401 && profile?.isViewingSession != true)
-    {
+    if failure.problemCode == "device_session_revoked" {
       requireDevicePairing()
+      return true
+    }
+    if failure.httpStatus == 401 && profile?.isViewingSession != true {
+      // A request that still carried the ended profile can answer after the switch back to the
+      // device. Only a refusal of the device's own credential means it must be paired again.
+      Task { await confirmDeviceRejection() }
       return true
     }
     if profile?.isViewingSession == true, !hasPendingNetworkConfirmation,
       failure.httpStatus == 401 || failure.problemCode == "profile_session_expired"
         || failure.problemCode == "profile_session_revoked"
     {
-      Task { await switchWatchingProfile() }
+      // Revoked means someone ended it on purpose: then the picker stays.
+      let reopening = failure.problemCode != "profile_session_revoked"
+      Task { await switchWatchingProfile(reopening: reopening) }
       return true
     }
     return false
+  }
+
+  private func confirmDeviceRejection() async {
+    guard let device = deviceConnection ?? profile, !device.isViewingSession,
+      !isConfirmingDeviceRejection
+    else { return }
+    isConfirmingDeviceRejection = true
+    defer { isConfirmingDeviceRejection = false }
+    do {
+      _ = try await APIClient(profile: device).watchingProfiles()
+    } catch let failure as APIClientError
+      where failure.httpStatus == 401 || failure.problemCode == "device_session_revoked"
+    {
+      guard deviceConnection == device || (deviceConnection == nil && profile == device) else {
+        return
+      }
+      requireDevicePairing()
+    } catch {}
   }
 
   private func requireDevicePairing() {
