@@ -223,9 +223,16 @@ earlier habit suggests:
   with platform specifics behind small adapters. It shares only `src/Tarven.Contracts`
   with the server and copies no Mac code. Verify it with `scripts/test/test-linux-app.sh`
   (formatting, warning-free build, headless Avalonia tests, which need no screen and no
-  question first) and build it with `scripts/build/build-linux-app.sh`. Its packages are always made
-  on the owner's Linux server (owner, 16.11.2026: slower, but the laptop's fans are too loud),
-  never on the laptop: `TARVEN_LINUX_PACKAGE_HOST=tarven-test`,
+  question first) and build it with `scripts/build/build-linux-app.sh`. Everything that has to run
+  on Linux is done on the owner's Linux server, which is always reachable (owner, 16.11. and
+  05.12.2026), never on the laptop and never on the owner's desktop session: the packages, the
+  package checks in Ubuntu, Fedora and Arch, the Flatpak check, the Wayland/X11 startup check and
+  looking through the app's pages. Each runs in a throwaway container (Docker there needs `sudo`);
+  checks that need a screen get a virtual one, and checks that need a server get their own
+  temporary test server with an invented library. Nothing is
+  installed on the server itself, its GNOME and display manager stay off, the Tarven server
+  running there, its data and its media are never used, and the container and its files are
+  removed afterwards. The packages: `TARVEN_LINUX_PACKAGE_HOST=tarven-test`,
   `TARVEN_LINUX_PACKAGE_SSH_CONFIG=Local/LinuxServer/ssh_config` and
   `TARVEN_LINUX_PACKAGE_DOCKER=1` run `scripts/build/package-linux-app.sh` there in a throwaway Arch
   Linux container (`scripts/build/package-linux-app-in-docker.sh`) at the lowest priority, without
@@ -233,7 +240,8 @@ earlier habit suggests:
   with Wake-on-LAN (address in `Local/LinuxServer/wake-on-lan.txt`), and while the packages are
   made pause only `tarven-autosleep.timer` (`aurelia-autosleep.timer` while it still runs a server
   from before the rename) (with a fallback that starts it again after three
-  hours) and start it again right after; never change its power settings. Install each verified
+  hours) and start it again right after; never change its power settings. The same pause covers
+  the checks above. Install each verified
   test build on the owner's CachyOS laptop (`Local/LinuxLaptop/ssh_config`) with
   `scripts/release/install-linux-app.sh` without asking when the laptop answers (ssh with a short
   `ConnectTimeout`); installing replaces only the package. When it is off, don't ask to switch

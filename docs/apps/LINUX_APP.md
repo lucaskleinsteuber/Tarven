@@ -535,7 +535,8 @@ scripts/release/install-linux-app.sh <ssh host>
 installs the newest build on a Linux computer with its own package manager. It replaces only the
 package; settings in the home folder stay.
 
-Additional package checks run on Linux with invented state and no media:
+Additional package checks run on Linux with invented state and no media. They run on the owner's
+Linux server in throwaway containers, like the packaging, never on a desktop someone uses:
 
 ```bash
 scripts/test/test-linux-app-install.sh <package-directory> [<aurelia-package-directory>]
@@ -549,9 +550,10 @@ packaged server. Given the packages from before the rename (`aurelia-desktop`, 2
 installs those first and then Tarven with the updater's commands, and checks that Tarven replaces
 the package and takes the settings folder over. The second uses a disposable Flatpak installation, a private D-Bus and hidden home
 contents, and verifies the actual bundle, runtime encoders, packaged server and window mapping
-under headless X11 and Wayland. The third checks the installed native app under the laptop's
-Wayland and X11 session, with isolated XDG directories and a private D-Bus; it also checks that a
-second background launch hands off to the existing instance. These checks do not open a video.
+under headless X11 and Wayland. The third checks the installed native app under Wayland and X11
+(it uses the running session's compositors; on the server it runs inside a container that first
+starts headless Wayland and X11 compositors), with isolated XDG directories and a
+private D-Bus; it also checks that a second background launch hands off to the existing instance. These checks do not open a video.
 
 Publish verified packages with `scripts/release/publish-release.sh --beta --linux-app` (a test build), and
 make a tested beta stable with `scripts/release/publish-release.sh --promote linux-app-<version>-<build>`. Publishing requires clean,
