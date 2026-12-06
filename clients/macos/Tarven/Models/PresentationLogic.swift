@@ -74,6 +74,7 @@ enum CatalogPlaybackLogic {
     guard item.isPlayable else { return nil }
     return PlaybackPresentation(
       mediaId: item.id, title: item.title, subtitle: subtitle(for: item), startIntent: intent,
+      trackScope: item.kind == .episode ? item.parentId : nil,
       artwork: artwork(for: item))
   }
 

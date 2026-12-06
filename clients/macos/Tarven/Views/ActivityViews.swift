@@ -73,8 +73,15 @@ struct ActivityStatisticsView: View {
         } else {
           summary(stats)
           if model.supportsMonthlyWrapped {
-            MonthlyWrappedButton()
-            MonthlyWrappedArchive(activityYears: stats.yearsAvailable ?? [])
+            if WrappedStory.readyMonthAvailable(availableMonths: stats.monthsAvailable) {
+              MonthlyWrappedButton()
+            }
+            if !WrappedStory.wrappedYears(
+              activityYears: stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable
+            ).isEmpty {
+              MonthlyWrappedArchive(
+                activityYears: stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable)
+            }
           }
           highlights(stats)
           if !stats.weeklyHours.isEmpty { weeks(WatchTime.lastWeeks(stats.weeklyHours)) }

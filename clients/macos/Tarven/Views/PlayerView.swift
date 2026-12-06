@@ -596,7 +596,8 @@ struct PlayerView: View {
       }
       .accessibilityValue(
         controller.sleepTimer == .off
-          ? "Off" : (controller.sleepTimer == .endOfEpisode ? "At end of episode" : "Active")
+          ? "Off"
+          : (controller.sleepTimer == .endOfEpisode ? controller.sleepEndOfTitleLabel : "Active")
       )
 
       Button {
@@ -673,8 +674,9 @@ struct PlayerView: View {
         controller.setSleepTimer(.off)
         revealControls()
       }, .divider,
-      PlayerMenuOption(title: "At end of episode", selected: controller.sleepTimer == .endOfEpisode)
-      {
+      PlayerMenuOption(
+        title: controller.sleepEndOfTitleLabel, selected: controller.sleepTimer == .endOfEpisode
+      ) {
         controller.setSleepTimer(.endOfEpisode)
         revealControls()
       },

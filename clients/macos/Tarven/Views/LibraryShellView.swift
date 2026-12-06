@@ -649,7 +649,7 @@ private struct HomePage: View {
             }
           }
           if model.supportsMonthlyWrapped, WrappedStory.monthIsNew(),
-            WrappedStory.hasHistory(home: model.home, catalog: model.catalogItems)
+            WrappedStory.homeMonthlyWrappedReady(home: model.home, catalog: model.catalogItems)
           {
             MonthlyWrappedButton().padding(.horizontal, TarvenDesign.pagePadding)
           }

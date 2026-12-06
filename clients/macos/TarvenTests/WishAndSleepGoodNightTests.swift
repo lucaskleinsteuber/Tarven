@@ -54,6 +54,18 @@ final class WishAndSleepGoodNightTests: XCTestCase {
       ScreenTimeText.goodNight(sleepTimerStatus: stopMode, name: "Robin").text, "Sleep well.")
   }
 
+  func testSleepTimerEndOfTitleLabelMatchesMovieAndEpisode() {
+    let movie = PlaybackPresentation(mediaId: UUID(), title: "Night Film", subtitle: "2026")
+    let episode = PlaybackPresentation(
+      mediaId: UUID(), title: "Pilot", subtitle: "Series · S01 E01", trackScope: UUID())
+    XCTAssertFalse(movie.isEpisode)
+    XCTAssertTrue(episode.isEpisode)
+    XCTAssertEqual(
+      PlaybackSleepTimer.endOfEpisode.title(isEpisode: movie.isEpisode), "At End of Movie")
+    XCTAssertEqual(
+      PlaybackSleepTimer.endOfEpisode.title(isEpisode: episode.isEpisode), "At End of Episode")
+  }
+
   func testSleepTimerShowsGoodNightReleasesWakeLockAndAutoClosesAfterFiveMinutes() async throws {
     let source = Self.makeSource()
     let client = SleepGoodNightClientFake(source: source)

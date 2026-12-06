@@ -61,4 +61,50 @@ struct WatchTimeTests {
     let older = WatchTime.dayTitle(for: lastWeek, now: now, calendar: calendar)
     #expect(older != "Today" && older != "Yesterday" && !older.contains("2026"))
   }
+
+  @Test func monthlyWrappedFiltersEmptyMonthsAndHonorsHomeReadiness() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let dec6 = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 12)))
+
+    // When the server sends monthsAvailable, empty months and unready current-month events are hidden.
+    let available = ["2026-12", "2026-09", "2025-11"]
+    #expect(
+      WrappedStory.readyMonths(
+        year: 2026, availableMonths: available, today: dec6, calendar: calendar) == [9])
+    #expect(
+      WrappedStory.readyMonths(
+        year: 2025, availableMonths: available, today: dec6, calendar: calendar) == [11])
+    #expect(
+      WrappedStory.wrappedYears(
+        activityYears: [2026, 2025], availableMonths: available, today: dec6, calendar: calendar)
+        == [2026, 2025])
+    #expect(
+      !WrappedStory.readyMonthAvailable(
+        availableMonths: available, today: dec6, calendar: calendar))
+    #expect(
+      WrappedStory.readyMonthAvailable(
+        availableMonths: ["2026-11"], today: dec6, calendar: calendar))
+    #expect(
+      WrappedStory.wrappedYears(
+        activityYears: [2026], availableMonths: ["2026-12"], today: dec6, calendar: calendar
+      )
+      .isEmpty)
+
+    // Older servers omit monthsAvailable and monthlyWrappedReady, falling back safely.
+    #expect(
+      WrappedStory.readyMonths(
+        year: 2026, availableMonths: nil, today: dec6, calendar: calendar) == Array(1...11))
+    #expect(WrappedStory.readyMonthAvailable(availableMonths: nil, today: dec6, calendar: calendar))
+
+    let notReadyHome = HomeResponse(
+      recommendation: nil, continueWatching: [], recentlyAdded: [], favorites: [], collections: [],
+      recommendationChangesAt: "2026-12-07T00:00:00Z", monthlyWrappedReady: false)
+    let readyHome = HomeResponse(
+      recommendation: nil, continueWatching: [], recentlyAdded: [], favorites: [], collections: [],
+      recommendationChangesAt: "2026-12-07T00:00:00Z", monthlyWrappedReady: true)
+    #expect(!WrappedStory.homeMonthlyWrappedReady(home: notReadyHome, catalog: []))
+    #expect(WrappedStory.homeMonthlyWrappedReady(home: readyHome, catalog: []))
+  }
 }

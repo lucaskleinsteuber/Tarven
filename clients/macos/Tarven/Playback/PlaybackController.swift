@@ -145,9 +145,13 @@ enum PlaybackSleepTimer: Equatable, Sendable {
   case minutes(Int)
 
   var title: String {
+    title(isEpisode: true)
+  }
+
+  func title(isEpisode: Bool) -> String {
     switch self {
     case .off: "Off"
-    case .endOfEpisode: "End of episode"
+    case .endOfEpisode: isEpisode ? "At End of Episode" : "At End of Movie"
     case .minutes(let value): "\(value) minutes"
     }
   }
@@ -155,6 +159,10 @@ enum PlaybackSleepTimer: Equatable, Sendable {
 
 @MainActor
 final class PlaybackController: ObservableObject {
+  var isEpisode: Bool { presentation.isEpisode }
+  var sleepEndOfTitleLabel: String {
+    PlaybackSleepTimer.endOfEpisode.title(isEpisode: isEpisode)
+  }
   @Published private(set) var isPreparing = true
   /// The start screen covers the player from Play until the picture moves, for the first title
   /// and each next episode; pausing, an error or closing ends it.
