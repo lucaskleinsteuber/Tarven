@@ -1280,8 +1280,26 @@ export function showsSkipIntro(position, intro) {
 }
 
 /** The intro is skipped on its own once per episode, never after the viewer moved into it themselves. */
-export function skipsIntroAutomatically({ setting, alreadySkipped, movedIntoIntro, buttonShown }) {
-  return setting === "automatic" && buttonShown && !alreadySkipped && !movedIntoIntro;
+export function skipsIntroAutomatically({ setting, alreadySkipped, movedIntoIntro, buttonShown, position = Infinity, introStart = 0, delaySeconds = 0 }) {
+  return setting === "automatic" && buttonShown && !alreadySkipped && !movedIntoIntro
+    && (delaySeconds <= 0 || position >= introStart + delaySeconds);
+}
+
+/** Where a skip lands (seconds): a little before the intro ends, never before it starts. */
+export function introLanding(intro, leadSeconds = 1) {
+  if (!intro) return 0;
+  const lead = Number.isFinite(Number(leadSeconds)) ? Math.max(0, Number(leadSeconds)) : 0;
+  return Math.max(intro.start, intro.end - lead);
+}
+
+/** After a skip the button stays away, also in the seconds before the intro's end it landed in. */
+export function showsSkipIntroAfterSkip(position, landing, skipped) {
+  return !(skipped && position >= landing - 0.5);
+}
+
+/** Sleep timer "end of title" label matching the playing item's kind. */
+export function sleepEndOfTitleLabel(item) {
+  return item?.kind === "episode" ? "At End of Episode" : "At End of Movie";
 }
 
 /** A credits time (seconds) is only trusted in the second half of the title and before its end. */
@@ -1379,6 +1397,14 @@ export const INTRO_SKIPPING_CHOICES = Object.freeze([
   ["off", "Don’t Offer"], ["button", "Show Skip Intro"], ["automatic", "Skip Automatically"],
 ]);
 
+export const INTRO_LANDING_CHOICES = Object.freeze([
+  [0, "Right at the End"], [0.5, "½ Second Before"], [1, "1 Second Before"], [2, "2 Seconds Before"], [3, "3 Seconds Before"],
+]);
+
+export const INTRO_DELAY_CHOICES = Object.freeze([
+  [0, "The Intro Begins"], [1, "1 Second of It"], [2, "2 Seconds of It"], [3, "3 Seconds of It"], [5, "5 Seconds of It"],
+]);
+
 /** The small line above the title in the player: "Mr. Robot · Season 1 · Episode 1". */
 export function playerSubtitle(item) {
   if (item?.kind === "episode") {
@@ -1408,6 +1434,9 @@ export const PLAYBACK_DEFAULTS = Object.freeze({
   cinemaTrailers: 2,
   upNextCountdownSeconds: UP_NEXT_LEAD,
   introSkipping: "button",
+  introLandingLead: 1,
+  introSkipDelay: 0,
+  softIntroSkip: true,
   upNextAtCredits: true,
   playSuggestionsAutomatically: false,
   resumeThresholdSeconds: 0,
@@ -1450,6 +1479,9 @@ export function normalizePreferences(value) {
     cinemaTrailers: Math.round(number(merged.cinemaTrailers, 0, 3, 2)),
     upNextCountdownSeconds: Math.round(number(merged.upNextCountdownSeconds, 5, 30, UP_NEXT_LEAD)),
     introSkipping: ["off", "button", "automatic"].includes(merged.introSkipping) ? merged.introSkipping : "button",
+    introLandingLead: number(merged.introLandingLead, 0, 5, 1),
+    introSkipDelay: Math.round(number(merged.introSkipDelay, 0, 10, 0)),
+    softIntroSkip: merged.softIntroSkip !== false,
     upNextAtCredits: merged.upNextAtCredits !== false,
     playSuggestionsAutomatically: merged.playSuggestionsAutomatically === true,
     resumeThresholdSeconds: Math.round(number(merged.resumeThresholdSeconds, 0, 120, 0)),

@@ -129,8 +129,9 @@ img { display: block; }
 .icon-button.active { color: var(--accent); }
 
 .link-button { border: 0; background: none; color: var(--muted); padding: 10px; }
-/* A link inside running text lines up with the text around it. */
-p > .link-button:only-child { padding: 0; }
+/* A link inside running text lines up with the text around it and reads as interactive. */
+p > .link-button { padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+p > .link-button:only-child { color: var(--muted); text-decoration: none; font-weight: inherit; }
 .link-button:hover { color: var(--text); text-decoration: underline; }
 
 .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -1828,6 +1829,7 @@ h1[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
 .setup-list li > :last-child { justify-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .setup-add-person { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
 .setup-add-person .text-field { min-width: 0; height: 38px; }
+select.text-field { padding: 0 30px 0 12px; line-height: normal; }
 @media (max-width: 600px) { .setup-add-person { grid-template-columns: 1fr; } }
 .setup-choices { display: flex; flex-direction: column; gap: 8px; }
 .setup-choice { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(0, 0, 0, 0.16); cursor: pointer; }

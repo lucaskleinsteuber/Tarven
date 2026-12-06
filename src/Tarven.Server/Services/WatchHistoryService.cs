@@ -127,7 +127,8 @@ public sealed partial class WatchHistoryService(TarvenDbContext database, TimePr
                 "Monday",
                 "Evening",
                 0,
-                Array.Empty<int>());
+                Array.Empty<int>(),
+                Array.Empty<string>());
         }
 
         var totalSeconds = events.Sum(e => e.SecondsWatched);
@@ -147,6 +148,12 @@ public sealed partial class WatchHistoryService(TarvenDbContext database, TimePr
             .Select(e => Local(e.Timestamp).Year)
             .Distinct()
             .OrderByDescending(y => y)
+            .ToList();
+
+        var monthsAvailable = events
+            .Select(e => Local(e.Timestamp).ToString("yyyy-MM", CultureInfo.InvariantCulture))
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(m => m, StringComparer.Ordinal)
             .ToList();
 
         // Group by week (ISO 8601 week: yyyy-'W'ww)
@@ -246,7 +253,24 @@ public sealed partial class WatchHistoryService(TarvenDbContext database, TimePr
             busiestWeekday,
             busiestTimeOfDay,
             completionRate,
-            yearsAvailable);
+            yearsAvailable,
+            monthsAvailable);
+    }
+
+    /// <summary>
+    /// The newest completed calendar month whose Wrapped is ready (last month from the 2nd on,
+    /// else two months ago), as local start/end timestamps in the server's time zone.
+    /// </summary>
+    internal static (DateTimeOffset Start, DateTimeOffset End) ReadyWrappedMonthWindow(TimeProvider clock)
+    {
+        var zone = clock.LocalTimeZone;
+        var localNow = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
+        var back = localNow.Day >= 2 ? -1 : -2;
+        var startDate = new DateTime(localNow.Year, localNow.Month, 1).AddMonths(back);
+        var endDate = startDate.AddMonths(1);
+        return (
+            new DateTimeOffset(startDate, zone.GetUtcOffset(startDate)),
+            new DateTimeOffset(endDate, zone.GetUtcOffset(endDate)));
     }
 
     public async Task<YearInReview> GetYearInReviewAsync(

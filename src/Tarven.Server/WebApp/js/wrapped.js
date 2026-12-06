@@ -43,29 +43,68 @@ export function stepFrom(index, count, forward) {
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
   "September", "October", "November", "December"];
 
+/** "2026-04" for month matching with the server's `monthsAvailable`. */
+export function monthKey(year, month) {
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
+}
+
 /** The newest month whose Wrapped is ready: last month from the 2nd on, else the one before. */
 export function readyMonth(today = new Date()) {
   const first = new Date(today.getFullYear(), today.getMonth() - (today.getDate() >= 2 ? 1 : 2), 1);
   return { year: first.getFullYear(), month: first.getMonth() + 1, name: MONTHS[first.getMonth()] };
 }
 
-/** The months of `year` whose Wrapped is ready: all of a past year, up to the newest ready one. */
-export function readyMonths(year, today = new Date()) {
+/**
+ * The months of `year` whose Wrapped is ready: when the server reports `availableMonths`, only
+ * ready months with watch time; on older servers, all ready months of `year`.
+ */
+export function readyMonths(year, today = new Date(), availableMonths = null) {
   const ready = readyMonth(today);
-  if (year < ready.year) return Array.from({ length: 12 }, (_, index) => index + 1);
-  if (year === ready.year) return Array.from({ length: ready.month }, (_, index) => index + 1);
-  return [];
+  let candidates = [];
+  if (year < ready.year) candidates = Array.from({ length: 12 }, (_, index) => index + 1);
+  else if (year === ready.year) candidates = Array.from({ length: ready.month }, (_, index) => index + 1);
+  if (!Array.isArray(availableMonths)) return candidates;
+  const known = new Set(availableMonths);
+  return candidates.filter((month) => known.has(monthKey(year, month)));
 }
 
-/** The years that can have a monthly Wrapped: those with activity and the newest ready month's, newest first. */
-export function wrappedYears(activityYears, today = new Date()) {
+/**
+ * The years that can have a monthly Wrapped, newest first: when the server reports
+ * `availableMonths`, only years with at least one ready watched month; otherwise the older
+ * activity-years fallback.
+ */
+export function wrappedYears(activityYears, today = new Date(), availableMonths = null) {
   const ready = readyMonth(today).year;
+  if (Array.isArray(availableMonths)) {
+    const years = new Set();
+    for (const entry of availableMonths) {
+      const match = /^(\d{4})-(\d{2})$/.exec(String(entry ?? ""));
+      if (!match) continue;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      if (readyMonths(year, today, availableMonths).includes(month)) years.add(year);
+    }
+    return [...years].sort((left, right) => right - left);
+  }
   return [...new Set([...(activityYears ?? []).filter((year) => year <= ready), ready])].sort((left, right) => right - left);
+}
+
+/** Whether the newest ready month actually has watch activity (older servers without `availableMonths` stay true). */
+export function readyMonthAvailable(today = new Date(), availableMonths = null) {
+  if (!Array.isArray(availableMonths)) return true;
+  const ready = readyMonth(today);
+  return availableMonths.includes(monthKey(ready.year, ready.month));
 }
 
 /** Home shows the new month in its first week, from the 2nd to the 8th. */
 export function monthIsNew(today = new Date()) {
   return today.getDate() >= 2 && today.getDate() <= 8;
+}
+
+/** Whether Home should offer last month's Wrapped banner: trusts server's `monthlyWrappedReady` when present. */
+export function homeMonthlyWrappedReady(home) {
+  if (typeof home?.monthlyWrappedReady === "boolean") return home.monthlyWrappedReady;
+  return hasHistory(home);
 }
 
 /** Whether the profile has watched anything yet: a new server or a profile with no history gets no banner. */

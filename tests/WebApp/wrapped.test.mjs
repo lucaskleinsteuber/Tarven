@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACCENTS, accentFor, countTarget, countValue, stepFrom, readyMonth, readyMonths, wrappedYears, monthIsNew, hasHistory, openWrapped } from "../../src/Tarven.Server/WebApp/js/wrapped.js";
+import { ACCENTS, accentFor, countTarget, countValue, stepFrom, readyMonth, readyMonths, wrappedYears, readyMonthAvailable, monthIsNew, hasHistory, homeMonthlyWrappedReady, openWrapped } from "../../src/Tarven.Server/WebApp/js/wrapped.js";
 import { installDOM, all, flush } from "./dom-fixture.mjs";
 
 // Wrapped's rules in the browser; the slides themselves come from the server.
@@ -96,4 +96,22 @@ test("the Wrapped banner waits for watch history", () => {
   assert.equal(hasHistory(null), false);
   assert.equal(hasHistory({ ...empty, continueWatching: [{}] }), true);
   assert.equal(hasHistory({ ...empty, recentlyAdded: [{ watchState: "completed" }] }), true);
+  assert.equal(homeMonthlyWrappedReady({ ...empty, continueWatching: [{}], monthlyWrappedReady: false }), false);
+  assert.equal(homeMonthlyWrappedReady({ ...empty, monthlyWrappedReady: true }), true);
+  assert.equal(homeMonthlyWrappedReady({ ...empty, continueWatching: [{}] }), true);
+});
+
+test("Monthly Wrapped hides empty months when the server reports monthsAvailable", () => {
+  const today = new Date(2026, 11, 6); // Dec 6, 2026 -> ready month is Nov 2026
+  // Activity only in December (not ready yet): no ready months or years.
+  assert.equal(readyMonthAvailable(today, ["2026-12"]), false);
+  assert.deepEqual(wrappedYears([2026], today, ["2026-12"]), []);
+  assert.deepEqual(readyMonths(2026, today, ["2026-12"]), []);
+  // Activity in Oct 2026 and Dec 2025: only those ready months appear.
+  const available = ["2026-12", "2026-10", "2025-12"];
+  assert.equal(readyMonthAvailable(today, available), false);
+  assert.deepEqual(wrappedYears([2026, 2025], today, available), [2026, 2025]);
+  assert.deepEqual(readyMonths(2026, today, available), [10]);
+  assert.deepEqual(readyMonths(2025, today, available), [12]);
+  assert.equal(readyMonthAvailable(today, ["2026-11"]), true);
 });

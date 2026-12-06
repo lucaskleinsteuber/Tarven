@@ -13,7 +13,7 @@ import {
   ProgressSaver, SLEEP_MINUTES, PLAYBACK_RATES, clock, endsAt, normalizePreferences,
   playerSubtitle, rateLabel, playbackStartSeconds, sessionRefused, scrubPreviewFrameUrl, showsUpNext, upNextSeconds,
   wantsSuggestions, showsSuggestion, suggestionCaption, artworkUrl,
-  introRange, showsSkipIntro, skipsIntroAutomatically, creditsStart, nextFinishesCurrent,
+  introRange, showsSkipIntro, skipsIntroAutomatically, introLanding, showsSkipIntroAfterSkip, sleepEndOfTitleLabel, creditsStart, nextFinishesCurrent,
   timelineValueText, trackForLanguage, volumeValueText, audioProfile, decibels, DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES,
   stillWatchingDue, nextSubtitleTiming, subtitleTimingLabel, rememberSubtitleTiming, SUBTITLE_TIMING_STEP,
   playerEndLabel, startingVolumeLeveling,
@@ -1201,7 +1201,7 @@ export class Player {
     const options = [
       { title: "Off", selected: this.sleep.mode === "off", action: () => this.setSleep("off") },
       "divider",
-      { title: "At end of episode", selected: this.sleep.mode === "end", action: () => this.setSleep("end") },
+      { title: sleepEndOfTitleLabel(this.item), selected: this.sleep.mode === "end", action: () => this.setSleep("end") },
       ...SLEEP_MINUTES.map((minutes) => ({
         title: `${minutes} minutes`,
         selected: this.sleep.mode === "minutes" && this.sleep.minutes === minutes,
@@ -1324,22 +1324,61 @@ export class Player {
       this.skipIntroButton.hidden = true;
       return;
     }
-    const shown = showsSkipIntro(video.currentTime, intro);
-    if (!video.paused && skipsIntroAutomatically({ setting: this.preferences.introSkipping, alreadySkipped: this.introSkipped,
-      movedIntoIntro: this.movedIntoIntro, buttonShown: shown })) {
+    const landing = introLanding(intro, this.preferences.introLandingLead);
+    const shown = showsSkipIntro(video.currentTime, intro)
+      && showsSkipIntroAfterSkip(video.currentTime, landing, this.introSkipped);
+    if (!video.paused && skipsIntroAutomatically({
+      setting: this.preferences.introSkipping, alreadySkipped: this.introSkipped,
+      movedIntoIntro: this.movedIntoIntro, buttonShown: shown,
+      position: video.currentTime, introStart: intro.start, delaySeconds: this.preferences.introSkipDelay,
+    })) {
       this.skipIntro(true);
       return;
     }
     this.skipIntroButton.hidden = !shown || !this.upNext.hidden;
   }
 
-  /** Jumps to the end of the intro. */
+  /** Jumps to the end of the intro, or a moment before it as chosen in Settings. */
   skipIntro(automatic = false) {
     const intro = this.intro();
     if (!intro || (!automatic && this.skipIntroButton.hidden)) return;
     this.introSkipped = true;
     this.skipIntroButton.hidden = true;
-    this.video.currentTime = intro.end;
+    const target = introLanding(intro, this.preferences.introLandingLead);
+    const video = this.video;
+    if (!this.preferences.softIntroSkip || video.muted || !(video.volume > 0)) {
+      video.currentTime = target;
+      return;
+    }
+    const baseVolume = this.softSkipBaseVolume ?? video.volume;
+    this.softSkipBaseVolume = baseVolume;
+    const run = (this.softSkipGeneration = (this.softSkipGeneration ?? 0) + 1);
+    const wait = (ms) => new Promise((resolve) => {
+      const id = setTimeout(resolve, ms);
+      this.timers.add(id);
+    });
+    (async () => {
+      try {
+        for (const step of [0.75, 0.5, 0.25, 0]) {
+          if (this.closed || this.softSkipGeneration !== run) return;
+          video.volume = baseVolume * step;
+          await wait(40);
+        }
+        if (this.closed || this.softSkipGeneration !== run) return;
+        video.currentTime = target;
+        await wait(120);
+        for (const step of [0.25, 0.5, 0.75, 1]) {
+          if (this.closed || this.softSkipGeneration !== run) return;
+          video.volume = baseVolume * step;
+          await wait(60);
+        }
+      } finally {
+        if (!this.closed && this.softSkipGeneration === run) {
+          video.volume = baseVolume;
+          this.softSkipBaseVolume = null;
+        }
+      }
+    })();
   }
 
   /** After a movie or a series' last episode: the server's suggestion from the credits on, without a countdown. */
@@ -1862,6 +1901,11 @@ export class Player {
     if (this.closed) return;
     this.saveNow({ keepalive: true });
     this.closed = true;
+    this.softSkipGeneration = (this.softSkipGeneration ?? 0) + 1;
+    if (this.softSkipBaseVolume != null) {
+      this.video.volume = this.softSkipBaseVolume;
+      this.softSkipBaseVolume = null;
+    }
     this.mediaSession?.detach();
     this.sceneNotes.close();
     for (const timer of this.timers) {

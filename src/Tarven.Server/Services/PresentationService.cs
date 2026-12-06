@@ -364,6 +364,11 @@ public sealed class PresentationService(
         var recommendationItem = chosen is not { } chosenId
             ? null
             : await Cards(BaseItems(userId).Where(item => item.Id == chosenId), userId).SingleOrDefaultAsync(cancellationToken);
+        var (wrappedStart, wrappedEnd) = WatchHistoryService.ReadyWrappedMonthWindow(timeProvider);
+        var monthlyWrappedReady = await database.WatchEvents.AsNoTracking()
+            .Where(e => e.UserId == userId && e.Timestamp >= wrappedStart && e.Timestamp < wrappedEnd)
+            .Join(database.MediaItems.AsNoTracking(), e => e.MediaItemId, m => m.Id, (e, _) => e.Id)
+            .AnyAsync(cancellationToken);
         return new HomeResponse(
             recommendationItem is null ? null : ToCatalog(recommendationItem, userId),
             continueItems,
@@ -371,7 +376,8 @@ public sealed class PresentationService(
             favoriteItems.Select(item => ToCatalog(item, userId)).ToList(),
             await CollectionsAsync(userId, 0, 30, cancellationToken),
             hour.AddHours(1),
-            suggestions is null ? null : rails);
+            suggestions is null ? null : rails,
+            monthlyWrappedReady);
     }
 
     private sealed record CollectionBuildResult(

@@ -170,9 +170,37 @@ public sealed class WrappedTests
         Assert.Equal(HttpStatusCode.NotFound, notReady.StatusCode);
     }
 
+    [Fact]
+    public async Task StatisticsListOnlyWatchedMonthsAndHomeFlagsMonthlyWrappedReadiness()
+    {
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        await using var home = await Home.CreateAsync(now: now);
+        var person = home.Person("Mila");
+        var film = home.Title(MediaKind.Movie, "Current Month Film", null, "Drama");
+        home.Watched(person, film, new DateTimeOffset(2026, 12, 3, 20, 0, 0, TimeSpan.Zero), 40, completed: true);
+        await home.SaveAsync();
+
+        var stats = await home.History.GetStatisticsAsync(person.Id, CancellationToken.None);
+        Assert.Equal(["2026-12"], stats.MonthsAvailable);
+
+        var homeResponse = await home.Presentation.HomeAsync(person.Id, CancellationToken.None);
+        Assert.False(homeResponse.MonthlyWrappedReady);
+
+        // Once there is watch activity in the newest ready month (November 2026), Home enables it.
+        home.Watched(person, film, new DateTimeOffset(2026, 11, 18, 20, 0, 0, TimeSpan.Zero), 45, completed: true);
+        await home.SaveAsync();
+
+        var updatedStats = await home.History.GetStatisticsAsync(person.Id, CancellationToken.None);
+        Assert.Equal(["2026-12", "2026-11"], updatedStats.MonthsAvailable);
+
+        var updatedHome = await home.Presentation.HomeAsync(person.Id, CancellationToken.None);
+        Assert.True(updatedHome.MonthlyWrappedReady);
+    }
+
     private sealed class Home(string root, SqliteConnection connection, TarvenDbContext database, LibraryRoot storage, DateTimeOffset? now) : IAsyncDisposable
     {
         public WatchHistoryService History { get; } = new(database, new UtcClock(now));
+        public PresentationService Presentation { get; } = new(database, new UtcClock(now), new MediaSearchIndexService(database));
 
         public static async Task<Home> CreateAsync(DateTimeOffset? now = null)
         {

@@ -9,7 +9,7 @@ import {
   MAXIMUM_PHOTO_BYTES, PHOTO_PICTURE, PICTURE_PALETTES, PICTURE_SYMBOLS, PLAYBACK_DEFAULTS, PLAYBACK_RATES,
   ageLimitSummary, loadManagementSections, managementPermissions, normalizeGeneralPreferences, parsePicture,
   picturePaletteLabel, pictureSymbolLabel, rateLabel, scrubPreviewUsageText, shownName, transcodingSummary,
-  DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES,
+  DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES, INTRO_SKIPPING_CHOICES, INTRO_LANDING_CHOICES, INTRO_DELAY_CHOICES,
   TOP_BAR_SECTIONS, EXTRA_PLACES, PROFILE_PREFERENCES_FEATURE, moveItem, POWER_IDLE_CHOICES, powerPayload, wakeOnAccessOffered, rememberWakeOnAccess,
   powerModesFor, appHostName, wakeCheck, SERVER_POLICY_FIELDS, serverPolicyDraft, backupHourLabel,
   performanceDuration, performanceRoute, performanceSummary,
@@ -333,8 +333,8 @@ export function createSettings(app) {
     return h("span", { class: "settings-value" }, text ?? "—");
   }
 
-  function toggle(checked, onChange, label) {
-    const input = h("input", { type: "checkbox", class: "switch", checked, "aria-label": label });
+  function toggle(checked, onChange, label, disabled = false) {
+    const input = h("input", { type: "checkbox", class: "switch", checked, disabled, "aria-label": label });
     input.addEventListener("change", () => onChange(input.checked));
     return input;
   }
@@ -631,12 +631,20 @@ export function createSettings(app) {
           select(hours, preferences.nightSoundUntil, (hour) => save({ nightSoundUntil: Number(hour) }), "Night Sound Until"))) : null),
 
       state.server?.capabilities?.includes("media-segments-v2") ? section("Skipping Intros & Credits", "next", "What happens when an episode's intro or credits begin.",
-        state.server?.capabilities?.includes("media-segments-v2") ? row("Intros", select(INTRO_SKIPPING_CHOICES, preferences.introSkipping,
+        row("Intros", select(INTRO_SKIPPING_CHOICES, preferences.introSkipping,
           (choice) => save({ introSkipping: choice }), "Intros"),
-          "Your server finds where an episode’s intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.") : null,
-        state.server?.capabilities?.includes("media-segments-v2") ? row("Offer Next Episode When Credits Begin",
-          toggle(preferences.upNextAtCredits, (on) => save({ upNextAtCredits: on }), "Offer Next Episode When Credits Begin"),
-          "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.") : null) : null,
+          "Your server finds where an episode’s intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself."),
+        preferences.introSkipping !== "off" ? row("Land Before the Intro Ends", select(INTRO_LANDING_CHOICES, preferences.introLandingLead,
+          (lead) => save({ introLandingLead: Number(lead) }), "Land Before the Intro Ends"),
+          "Skipping lands a moment before the episode begins, so its first second isn’t cut off.") : null,
+        preferences.introSkipping === "automatic" ? row("Skip Automatically After", select(INTRO_DELAY_CHOICES, preferences.introSkipDelay,
+          (delay) => save({ introSkipDelay: Number(delay) }), "Skip Automatically After")) : null,
+        preferences.introSkipping !== "off" ? row("Soft Skip", toggle(preferences.softIntroSkip,
+          (on) => save({ softIntroSkip: on }), "Soft Skip"),
+          "The sound fades out and back in around the jump instead of cutting off.") : null,
+        row("Offer Next Episode When Credits Begin",
+          toggle(preferences.upNextAtCredits, (on) => save({ upNextAtCredits: on }), "Offer Next Episode When Credits Begin", !preferences.automaticallyPlayNextEpisode),
+          "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.")) : null,
 
       section("Cinema Mode", "film", "A night at the cinema: before a film that starts from the beginning comes a made-up ad, trailers of films you haven’t watched, and the curtain.",
         row("Cinema Mode", toggle(preferences.cinemaMode, (on) => save({ cinemaMode: on }), "Cinema Mode"),

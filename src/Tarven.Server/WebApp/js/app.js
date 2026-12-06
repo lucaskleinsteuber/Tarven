@@ -11,7 +11,7 @@ import { createWishesView } from "./wishes-view.js";
 import { supportsSecurity } from "./security.js";
 import { createSecurityAlerts } from "./security-view.js";
 import { describeWishError, formatWishNotification, supportsWishes, wishBadgeCount, wishPosterUrl } from "./wishes.js";
-import { openWrapped, readyMonth, readyMonths, wrappedYears, monthIsNew, hasHistory, MONTHS } from "./wrapped.js";
+import { openWrapped, readyMonth, readyMonths, wrappedYears, readyMonthAvailable, monthIsNew, homeMonthlyWrappedReady, MONTHS } from "./wrapped.js";
 import { Player, loadPreferences, savePreferences } from "./player.js";
 import { clockTime, closedLabel } from "./screen-time.js";
 import { LIVE_FEATURE } from "./live-logic.js";
@@ -400,11 +400,12 @@ function showServerSetup() {
     submit.disabled = true;
     message.textContent = "";
     try {
-      await api.webSetup({ code: code.value, ownerName: owner.value.trim(), password: password.value,
+      const chosenPassword = password.value;
+      await api.webSetup({ code: code.value, ownerName: owner.value.trim(), password: chosenPassword,
         deviceName: logic.deviceName(navigator.userAgent, navigator.maxTouchPoints) });
       password.value = repeat.value = "";
       try { sessionStorage.setItem("tarven.welcome", "1"); } catch { /* The welcome page is optional. */ }
-      if (token === state.renderToken) return showProfiles("Choose your profile and give it a viewing PIN.");
+      if (token === state.renderToken) return showProfiles("Choose your profile and give it a viewing PIN.", { setupPassword: chosenPassword });
     } catch (error) {
       if (token !== state.renderToken) return;
       if (error instanceof ApiError && error.offline) return showServerOff();
@@ -419,7 +420,11 @@ function showServerSetup() {
   } },
     h("img", { class: "brand-mark", src: "/web/icon.svg", alt: "" }),
     h("h1", {}, "Set Up Your Tarven Server"),
-    h("p", {}, `“${state.server?.name ?? "Tarven"}” has no owner yet. Type the one-time setup code, then choose your name and a Server Password. A few short steps follow: who watches, your media, power, languages and AI subtitles.`),
+    h("p", {}, `“${state.server?.name ?? "Tarven"}” has no owner yet. Type the one-time setup code, then choose your name and a Server Password. ${
+      state.server?.hosting === "linuxServer"
+        ? "A few short steps follow: who watches, your media, power, languages and AI subtitles."
+        : "A few short steps follow: who watches, your media, languages and AI subtitles."
+    }`),
     h("p", { class: "muted small" }, "The code was shown when Tarven was installed. In Docker, docker compose logs tarven shows it."),
     // The installer shows the same fingerprint, so the owner knows this page is their server.
     state.server?.displayFingerprint ? h("p", { class: "muted small" }, "Fingerprint: ", h("span", { class: "mono" }, state.server.displayFingerprint)) : null,
@@ -501,7 +506,7 @@ function setStartingProfile(profile, isDefault, profiles) {
   } catch { /* Kept for this visit only. */ }
 }
 
-async function showProfiles(note) {
+async function showProfiles(note, { setupPassword = null } = {}) {
   catalog.close();
   settings.closeEditors();
   stopSync();
@@ -531,7 +536,7 @@ async function showProfiles(note) {
     const asleep = closedLabel(profile);
     return h("button", { class: `profile-entry${asleep ? " asleep" : ""}`,
       onclick: () => asleep ? showProfiles(`${profile.name} is asleep. Tarven opens again at ${clockTime(profile.closedUntil)}.`)
-        : firstPin && profile.role === "owner" ? showFirstPin(profile) : chooseProfile(profile, picker.profiles) },
+        : firstPin && profile.role === "owner" ? showFirstPin(profile, setupPassword) : chooseProfile(profile, picker.profiles) },
       profilePicture(profile, "large"),
       h("span", { class: "profile-name" }, profile.name, asleep ? icon("moonFill", { size: 14, label: "Good night" })
         : profile.pinProtectionEnabled ? icon("lock", { size: 14, label: "PIN protected" }) : null),
@@ -540,7 +545,7 @@ async function showProfiles(note) {
   const message = h("p", { class: "error-text", role: "alert" }, note ?? "");
   if (firstPin && !note) message.textContent = picker.profiles.some((profile) => profile.role === "owner")
     ? "Choose the owner’s profile to give it a viewing PIN."
-    : "Finish setting up profiles in Tarven on your Mac first.";
+    : "Finish setting up profiles in Tarven on the server computer first.";
   clear(root);
   root.append(profileFrame(h("div", { class: "center-stack wide" },
     h("h1", { class: "picker-title" }, "Who’s watching?"),
@@ -613,7 +618,7 @@ function updateProfile(user) {
 }
 
 async function chooseProfile(profile, profiles = [profile]) {
-  if (profile.needsPinSetup) return showProfiles(`${profile.name} needs a PIN first. Set it up in Tarven on the Mac.`);
+  if (profile.needsPinSetup) return showProfiles(`${profile.name} needs a PIN first. Set it up in Tarven on the server computer.`);
   if (!profile.pinProtectionEnabled) return unlock(profile, null).catch((error) => showProfiles(error.message));
   showPin(profile, profiles);
 }
@@ -720,16 +725,18 @@ function showPin(profile, profiles = [profile]) {
  * The owner's first viewing PIN, right after setting up the server in this browser, as the Mac's
  * setup assistant asks for it: the Server Password confirms it is the owner, then the PIN twice.
  */
-function showFirstPin(profile) {
+function showFirstPin(profile, setupPassword = null) {
   const token = ++state.renderToken;
   const field = (label, control) => h("label", { class: "setup-field" }, h("span", {}, label), control);
+  let rememberedPassword = setupPassword;
   const password = h("input", { class: "text-field", type: "password", autocomplete: "current-password", "aria-label": "Server Password" });
   const digits = (label) => h("input", { class: "text-field", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "8", autocomplete: "off", "aria-label": label });
   const pin = digits("Viewing PIN");
   const repeat = digits("Repeat Viewing PIN");
   const message = h("p", { class: "error-text", role: "alert" });
   const submit = h("button", { class: "primary-button large", type: "submit", disabled: true }, "Save PIN");
-  const check = () => { submit.disabled = !password.value || !logic.isPin(pin.value) || pin.value !== repeat.value; };
+  const currentPassword = () => rememberedPassword ?? password.value;
+  const check = () => { submit.disabled = !currentPassword() || !logic.isPin(pin.value) || pin.value !== repeat.value; };
   password.addEventListener("input", check);
   for (const input of [pin, repeat]) input.addEventListener("input", () => { input.value = input.value.replace(/[^0-9]/g, "").slice(0, 8); check(); });
   let busy = false;
@@ -739,10 +746,11 @@ function showFirstPin(profile) {
     busy = true;
     submit.disabled = true;
     message.textContent = "";
+    const secret = currentPassword();
     try {
-      await api.initializeProfiles(password.value, pin.value);
+      await api.initializeProfiles(secret, pin.value);
       const chosen = pin.value;
-      const secret = password.value;
+      rememberedPassword = null;
       password.value = pin.value = repeat.value = "";
       if (token !== state.renderToken) return;
       // The Server Password was just typed, so the welcome steps (adding folders) need no
@@ -753,8 +761,15 @@ function showFirstPin(profile) {
     } catch (error) {
       if (token !== state.renderToken) return;
       if (error instanceof ApiError && error.offline) return showServerOff();
-      message.textContent = error instanceof ApiError && (error.code === "invalid_credentials" || error.status === 401)
-        ? "That Server Password is not right." : error.message;
+      if (error instanceof ApiError && (error.code === "invalid_credentials" || error.status === 401)) {
+        if (rememberedPassword) {
+          rememberedPassword = null;
+          return showFirstPin(profile);
+        }
+        message.textContent = "That Server Password is not right.";
+      } else {
+        message.textContent = error.message;
+      }
     } finally {
       busy = false;
       check();
@@ -762,16 +777,18 @@ function showFirstPin(profile) {
   } },
     profilePicture(profile, "large"),
     h("h1", {}, "Choose a Viewing PIN"),
-    h("p", {}, `${profile.name} opens with this PIN on every device. Enter the Server Password you just chose to confirm it is you.`),
-    field("Server Password", password),
+    h("p", {}, rememberedPassword
+      ? `${profile.name} opens with this PIN on every device.`
+      : `${profile.name} opens with this PIN on every device. Enter the Server Password you just chose to confirm it is you.`),
+    rememberedPassword ? null : field("Server Password", password),
     field("Viewing PIN (4–8 digits)", pin),
     field("Repeat Viewing PIN", repeat),
     message,
     h("div", { class: "button-row" },
-      h("button", { class: "secondary-button large", type: "button", onclick: () => showProfiles() }, "Back"), submit));
+      h("button", { class: "secondary-button large", type: "button", onclick: () => showProfiles(null, { setupPassword: rememberedPassword }) }, "Back"), submit));
   clear(root);
   root.append(screenFrame(form));
-  password.focus();
+  (rememberedPassword ? pin : password).focus();
 }
 
 async function enterProfile(user) {
@@ -1563,7 +1580,7 @@ async function homeScreen() {
       )
       : emptyState("film", empty.title, empty.text);
   }
-  return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() && hasHistory(home) ? monthlyWrappedLaunch({ compact: true }) : null, sections));
+  return h("div", { class: "home" }, hero ? heroBanner(hero, { suggested: hero === home.recommendation }) : null, h("div", { class: "sections" }, monthIsNew() && homeMonthlyWrappedReady(home) ? monthlyWrappedLaunch({ compact: true }) : null, sections));
 }
 
 function heroBanner(item, { suggested = false } = {}) {
@@ -2399,10 +2416,11 @@ async function statisticsScreen() {
     yearContainer) : null;
   if (years.length) loadYear(years[0]);
 
+  const monthsAvailable = stats.monthsAvailable ?? null;
   container.append(h("div", { class: "statistics-body" },
     summary,
-    monthlyWrappedLaunch(),
-    monthlyWrappedArchive(years),
+    readyMonthAvailable(new Date(), monthsAvailable) ? monthlyWrappedLaunch() : "",
+    monthlyWrappedArchive(years, monthsAvailable) ?? "",
     highlights,
     weeklySection ?? "",
     ranking("Most Watched", "Series count with all their episodes.", stats.topTitles) ?? "",
@@ -2412,12 +2430,13 @@ async function statisticsScreen() {
 }
 
 /** Every month's Wrapped, not only the newest: a year to choose and its ready months to play. */
-function monthlyWrappedArchive(activityYears) {
-  const years = wrappedYears(activityYears);
+function monthlyWrappedArchive(activityYears, availableMonths = null) {
+  const years = wrappedYears(activityYears, new Date(), availableMonths);
+  if (!years.length) return null;
   const grid = h("div", { class: "wrapped-months" });
   const select = h("select", { class: "select-input", "aria-label": "Monthly Wrapped Year" },
     years.map((year) => h("option", { value: String(year) }, String(year))));
-  const show = (year) => grid.replaceChildren(...readyMonths(year).reverse().map((month) =>
+  const show = (year) => grid.replaceChildren(...readyMonths(year, new Date(), availableMonths).reverse().map((month) =>
     h("button", { class: "wrapped-month", "aria-label": `Play ${MONTHS[month - 1]} ${year} Wrapped`,
       onclick: () => openWrapped({ api, year, month, artworkUrl: logic.artworkUrl }) },
     h("strong", {}, MONTHS[month - 1].slice(0, 3)), h("span", {}, MONTHS[month - 1]))));

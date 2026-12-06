@@ -741,3 +741,31 @@ test("translation jobs say what they do, and the service form sends a key only w
     { mode: "builtIn", address: null, model: null, apiKey: "secret" });
   assert.equal(logic.serviceRequest({ useService: false, removeKey: true }).removeKey, true);
 });
+
+test("intro landing lead, skip delay, soft skip and sleep timer label follow the Mac rules", () => {
+  const defaults = logic.normalizePreferences({});
+  assert.equal(defaults.introLandingLead, 1);
+  assert.equal(defaults.introSkipDelay, 0);
+  assert.equal(defaults.softIntroSkip, true);
+  const clamped = logic.normalizePreferences({ introLandingLead: 99, introSkipDelay: -5, softIntroSkip: false });
+  assert.equal(clamped.introLandingLead, 5);
+  assert.equal(clamped.introSkipDelay, 0);
+  assert.equal(clamped.softIntroSkip, false);
+
+  const intro = { start: 30, end: 90 };
+  assert.equal(logic.introLanding(intro, 1), 89);
+  assert.equal(logic.introLanding(intro, 0.5), 89.5);
+  assert.equal(logic.introLanding({ start: 10, end: 11 }, 5), 10);
+  assert.equal(logic.showsSkipIntroAfterSkip(89, 89, true), false);
+  assert.equal(logic.showsSkipIntroAfterSkip(40, 89, true), true);
+  assert.equal(logic.skipsIntroAutomatically({
+    setting: "automatic", alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+    position: 31, introStart: 30, delaySeconds: 3,
+  }), false);
+  assert.equal(logic.skipsIntroAutomatically({
+    setting: "automatic", alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+    position: 33, introStart: 30, delaySeconds: 3,
+  }), true);
+  assert.equal(logic.sleepEndOfTitleLabel({ kind: "movie" }), "At End of Movie");
+  assert.equal(logic.sleepEndOfTitleLabel({ kind: "episode" }), "At End of Episode");
+});

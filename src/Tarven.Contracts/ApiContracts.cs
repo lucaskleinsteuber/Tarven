@@ -824,7 +824,8 @@ public sealed record UserStatistics(
     string BusiestWeekday,
     string BusiestTimeOfDay,
     double CompletionRate,
-    IReadOnlyList<int> YearsAvailable);
+    IReadOnlyList<int> YearsAvailable,
+    IReadOnlyList<string>? MonthsAvailable = null);
 
 public sealed record PeriodHours(string Period, double Hours);
 public sealed record NamedCount(string Name, int Count, double? Hours = null);
@@ -918,4 +919,5 @@ public sealed record HomeResponse(
     IReadOnlyList<CatalogItemSummary> Favorites,
     IReadOnlyList<CollectionSummary> Collections,
     DateTimeOffset RecommendationChangesAt,
-    IReadOnlyList<HomeSuggestionRail>? BecauseYouWatched = null);
+    IReadOnlyList<HomeSuggestionRail>? BecauseYouWatched = null,
+    bool? MonthlyWrappedReady = null);
