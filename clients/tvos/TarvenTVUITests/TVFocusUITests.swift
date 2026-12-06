@@ -394,11 +394,73 @@ final class TVFocusUITests: XCTestCase {
     remote.press(.select)
     expectFocus(app.buttons["player-sleepOption(0)"])
     remote.press(.down)
+    expectFocus(app.buttons["player-sleepOption(-1)"])
+    XCTAssertEqual(app.buttons["player-sleepOption(-1)"].label, "At End of Movie")
     remote.press(.down)
     expectFocus(app.buttons["player-sleepOption(15)"])
     shot(app, "Player - Sleep Timer Menu")
     remote.press(.menu)
     expectFocus(app.buttons["player-sleep"])
+  }
+
+  @MainActor
+  func testTourBackToFirstPageAndScopedSettings() {
+    let app = launch()
+    defer { app.terminate() }
+    let remote = XCUIRemote.shared
+    selectTab(app, title: "Test Viewer")
+    // Profile menu calls Playback "Playback" (matching Mac/iOS) and reaches About Tarven -> Tour.
+    let playbackButton = app.buttons["profile-playback-settings"]
+    XCTAssertTrue(playbackButton.waitForExistence(timeout: 8))
+    XCTAssertEqual(playbackButton.label, "Playback")
+
+    let aboutButton = app.buttons["profile-about"]
+    for _ in 0..<8 where !aboutButton.hasFocus { remote.press(.down) }
+    expectFocus(aboutButton)
+    remote.press(.select)
+    let tourButton = app.buttons["about-tour"]
+    XCTAssertTrue(tourButton.waitForExistence(timeout: 8))
+    expectFocus(tourButton)
+    remote.press(.select)
+    let nextButton = app.buttons["guide-next"]
+    XCTAssertTrue(nextButton.waitForExistence(timeout: 8))
+    expectFocus(nextButton)
+    // Advance to page 2, move focus to Back, and return to page 1: focus must land on Next.
+    remote.press(.select)
+    let backButton = app.buttons["guide-back"]
+    XCTAssertTrue(backButton.waitForExistence(timeout: 5))
+    remote.press(.left)
+    expectFocus(backButton)
+    remote.press(.select)
+    XCTAssertFalse(backButton.isEnabled)
+    expectFocus(nextButton)
+    remote.press(.menu)
+    expectFocus(tourButton)
+    remote.press(.menu)
+
+    // Playback does not show Forget Audio & Subtitle Preferences; turning off Auto Next disables
+    // Offer Next Episode When Credits Begin on Subtitles & Intros.
+    for _ in 0..<8 where !playbackButton.hasFocus { remote.press(.up) }
+    expectFocus(playbackButton)
+    remote.press(.select)
+    let nextEpisode = app.buttons["settings-next"]
+    XCTAssertTrue(nextEpisode.waitForExistence(timeout: 8))
+    XCTAssertFalse(app.buttons["settings-forget-tracks"].exists)
+    for _ in 0..<6 where !nextEpisode.hasFocus { remote.press(.down) }
+    expectFocus(nextEpisode)
+    remote.press(.select)
+    XCTAssertEqual(nextEpisode.value as? String, "Off")
+    remote.press(.menu)
+
+    let subtitlesButton = app.buttons["profile-subtitle-settings"]
+    for _ in 0..<4 where !subtitlesButton.hasFocus { remote.press(.down) }
+    expectFocus(subtitlesButton)
+    remote.press(.select)
+    let upNextCredits = app.buttons["settings-up-next-credits"]
+    XCTAssertTrue(upNextCredits.waitForExistence(timeout: 8))
+    XCTAssertFalse(upNextCredits.isEnabled)
+    XCTAssertTrue(app.buttons["settings-forget-tracks"].exists)
+    XCTAssertEqual(app.buttons["settings-defaults"].label, "Restore Subtitle Defaults")
   }
 
   @MainActor

@@ -82,6 +82,7 @@ final class TVPlaybackController: ObservableObject {
   /// The series whose episodes share audio and subtitle choices; nil for a movie.
   private let seriesID: UUID?
   private var queue: [TVCatalogItem]
+  var isEpisode: Bool { seriesID != nil || !queue.isEmpty }
   private var preferences: TVPlaybackPreferences
   /// Whether the server streams in several qualities, so the streaming quality setting applies.
   private let adaptiveStreaming: Bool

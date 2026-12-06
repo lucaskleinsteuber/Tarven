@@ -119,7 +119,10 @@ struct TVRootView: View {
         .alert(
           "A New Device Signed In",
           isPresented: Binding(
-            get: { securityAlerts.device != nil && !model.playerPresented },
+            get: {
+              securityAlerts.device != nil && !model.playerPresented && !guide.tourPending
+                && !guide.isGuiding
+            },
             set: { if !$0, let id = securityAlerts.device?.id { securityAlerts.handled(id) } })
         ) {
           if let device = securityAlerts.device {
@@ -279,7 +282,7 @@ struct TVSavedServerView: View {
                 model.savedServerAppHost.map {
                   "“\(name)” runs inside the Tarven app on a \($0). Open Tarven there, or wake the \($0), and this Apple TV connects by itself."
                 }
-                  ?? "“\(name)” isn’t answering. Turn on the computer the server runs on, or open Tarven on your Mac to wake it."
+                  ?? "“\(name)” isn’t answering. Turn on the computer the server runs on, or open Tarven there to wake it."
               )
               .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
               .frame(maxWidth: 1100)
@@ -423,6 +426,14 @@ struct TVDeviceRequestView: View {
     }
     .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
     .defaultFocus($codeInsteadFocused, true)
+    .onChange(of: controller.phase, initial: true) { _, phase in
+      if case .waiting = phase { codeInsteadFocused = true }
+    }
+    .task(id: controller.phase) {
+      guard case .waiting = controller.phase else { return }
+      await Task.yield()
+      if !Task.isCancelled { codeInsteadFocused = true }
+    }
     .onExitCommand { model.cancelPairing() }
     .accessibilityIdentifier("device-request-waiting")
   }
@@ -500,7 +511,7 @@ struct TVConnectionMenu: View {
           NavigationLink {
             TVPlaybackSettingsView()
           } label: {
-            Label("Playback Settings", systemImage: "play.rectangle").frame(width: 560)
+            Label("Playback", systemImage: "play.rectangle").frame(width: 560)
           }.accessibilityIdentifier("profile-playback-settings")
           NavigationLink {
             TVPlaybackSettingsView(part: .subtitles)
@@ -549,7 +560,7 @@ struct TVConnectionMenu: View {
       Button("Disconnect", role: .destructive) { Task { await model.disconnect() } }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("To connect again, you need a new code from your Mac or Linux computer.")
+      Text("To connect again, approve this Apple TV from another Tarven app or enter a new code.")
     }
   }
 }

@@ -145,7 +145,7 @@ struct TVHomeView: View {
       Button("OK", role: .cancel) { unavailable = nil }
     } message: { item in
       Text(
-        "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on your Mac, then try again."
+        "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on the server computer, then try again."
       )
     }
   }
@@ -189,7 +189,9 @@ struct TVHomeView: View {
   }
 
   private func hero(_ home: TVHome) -> TVCatalogItem? {
-    home.recommendation ?? home.continueWatching.first ?? home.recentlyAdded.first
+    let candidates =
+      [home.recommendation].compactMap { $0 } + home.continueWatching + home.recentlyAdded
+    return candidates.first(where: { model.overlay($0).isPlayable }) ?? candidates.first
   }
 
   @ViewBuilder
@@ -351,6 +353,12 @@ private struct TVHomeHero: View {
         if !item.genres.isEmpty {
           Text(item.genres.prefix(3).joined(separator: " · ")).font(
             .system(size: 24, weight: .semibold))
+        }
+        if let availability = item.availabilityMessage {
+          Label(availability, systemImage: "externaldrive.badge.xmark")
+            .font(.system(size: 22, weight: .semibold))
+            .foregroundStyle(.orange)
+            .accessibilityIdentifier("home-hero-offline")
         }
         if let overview = item.overview {
           Text(overview).font(.system(size: 26)).lineLimit(3).frame(
@@ -712,7 +720,7 @@ struct TVCollectionView: View {
       Button("OK", role: .cancel) { unavailableItem = nil }
     } message: { item in
       Text(
-        "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on your Mac, then try again."
+        "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on the server computer, then try again."
       )
     }
   }

@@ -20,6 +20,8 @@ struct TVWatchHistoryView: View {
   @State private var loadingMore = false
   @State private var error: String?
   @State private var confirmClear = false
+  @State private var openingDetail: TVHistoryDetailTarget?
+  @State private var openingItemID: UUID?
 
   var body: some View {
     ScrollView {
@@ -54,15 +56,17 @@ struct TVWatchHistoryView: View {
             Text(day.title).font(.system(size: 30, weight: .semibold)).foregroundStyle(.secondary)
             ForEach(day.items) { item in
               Button {
+                Task { await open(item) }
               } label: {
                 TVHistoryRow(item: item)
               }
               .buttonStyle(TVButtonStyle(kind: .row))
+              .disabled(openingItemID != nil)
               .contextMenu {
                 Button("Remove from History", role: .destructive) { Task { await remove(item) } }
               }
               .onAppear { if item.id == items.last?.id { Task { await loadMore() } } }
-              .accessibilityHint("Press and hold to remove it from the history.")
+              .accessibilityHint("Opens details. Press and hold to remove it from the history.")
             }
           }
         }
@@ -90,7 +94,36 @@ struct TVWatchHistoryView: View {
     } message: {
       Text("Progress and watched marks stay as they are.")
     }
+    .navigationDestination(item: $openingDetail) { target in
+      TVDetailView(
+        id: target.id, initial: target.initial, selectedEpisodeID: target.selectedEpisodeID)
+    }
     .task { await load() }
+  }
+
+  private func open(_ item: TVWatchHistoryItem) async {
+    guard openingItemID == nil, let client = model.client else { return }
+    openingItemID = item.id
+    defer { openingItemID = nil }
+    do {
+      let plan = try await client.playbackPlan(mediaID: item.mediaId)
+      if let target = plan.target {
+        let detailID = plan.seriesId ?? target.detailID
+        openingDetail = TVHistoryDetailTarget(
+          id: detailID, initial: target,
+          selectedEpisodeID: item.kind == "episode" ? item.mediaId : nil)
+        error = nil
+        return
+      }
+      if item.kind != "episode" {
+        let detail = try await client.detail(id: item.mediaId)
+        openingDetail = TVHistoryDetailTarget(
+          id: detail.item.id, initial: detail.item, selectedEpisodeID: nil)
+        error = nil
+      }
+    } catch {
+      self.error = error.localizedDescription
+    }
   }
 
   private func load() async {
@@ -142,6 +175,21 @@ struct TVWatchHistoryView: View {
     } catch {
       self.error = error.localizedDescription
     }
+  }
+}
+
+private struct TVHistoryDetailTarget: Hashable {
+  let id: UUID
+  let initial: TVCatalogItem
+  let selectedEpisodeID: UUID?
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.id == rhs.id && lhs.selectedEpisodeID == rhs.selectedEpisodeID
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+    hasher.combine(selectedEpisodeID)
   }
 }
 
@@ -210,15 +258,21 @@ struct TVStatisticsView: View {
       VStack(alignment: .leading, spacing: 40) {
         Text("Statistics").font(.system(size: 52, weight: .bold))
         if let stats {
+          let hasInteractiveControls =
+            model.capabilities?.supportsMonthlyWrapped == true
+            || !(stats.yearsAvailable ?? []).isEmpty
           HStack(spacing: 24) {
             tile("Total", TVWatchTime.text(hours: stats.totalHoursWatched), symbol: "clock")
             tile(
               "Last 7 Days", TVWatchTime.text(hours: stats.hoursPast7Days ?? 0), symbol: "calendar")
             tile("Current Streak", days(stats.currentStreakDays ?? 0), symbol: "flame")
             tile(
-              "Finished", "\(Int((stats.completionRate ?? 0).rounded())) %",
+              "Finished", "\(Int((stats.completionRate ?? 0).rounded()))%",
               symbol: "checkmark.circle")
           }
+          // When there are no Wrapped or Year buttons, keep focus inside the page so Menu returns
+          // to Profile instead of leaving the app.
+          .focusable(!hasInteractiveControls)
           if model.capabilities?.supportsMonthlyWrapped == true {
             monthlyWrapped
             monthlyArchive(stats.yearsAvailable ?? [])
@@ -339,6 +393,9 @@ struct TVStatisticsView: View {
       TVWatchTime.weekStart(period.period).map { (week: $0, hours: period.hours) }
     }
     if !points.isEmpty {
+      let maxHours = points.map(\.hours).max() ?? 0
+      let axisValues = TVWatchTime.chartYAxisValues(maxHours: maxHours)
+      let upperBound = max(axisValues.last ?? 0, maxHours, 1.0 / 60.0)
       VStack(alignment: .leading, spacing: 16) {
         Text("Last Weeks").font(.system(size: 32, weight: .bold))
         Chart(points, id: \.week) { point in
@@ -349,8 +406,9 @@ struct TVStatisticsView: View {
           .foregroundStyle(.white.opacity(0.85))
           .cornerRadius(4)
         }
+        .chartYScale(domain: 0...upperBound)
         .chartYAxis {
-          AxisMarks { value in
+          AxisMarks(values: axisValues) { value in
             AxisGridLine().foregroundStyle(.white.opacity(0.1))
             AxisValueLabel {
               if let hours = value.as(Double.self) { Text(TVWatchTime.text(hours: hours)) }

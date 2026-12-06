@@ -5,6 +5,9 @@ struct TVGuideView: View {
   @EnvironmentObject private var model: TVAppModel
   @Environment(\.dismiss) private var dismiss
   @State private var index = 0
+  @FocusState private var focusedButton: GuideButton?
+
+  private enum GuideButton: Hashable { case back, next }
 
   private var pages: [TVGuidePage] { TVGuide.pages(owner: model.session?.user.role == "owner") }
 
@@ -29,16 +32,27 @@ struct TVGuideView: View {
         .multilineTextAlignment(.center).frame(maxWidth: 1100)
       Text("\(index + 1) of \(pages.count)").font(.system(size: 24)).foregroundStyle(.secondary)
       HStack(spacing: 30) {
-        Button("Back") { index -= 1 }.disabled(index == 0)
+        Button("Back") {
+          index = max(0, index - 1)
+          if index == 0 { focusedButton = .next }
+        }
+        .disabled(index == 0)
+        .focused($focusedButton, equals: .back)
+        .accessibilityIdentifier("guide-back")
         Button(index == pages.count - 1 ? "Done" : "Next") {
           if index == pages.count - 1 { dismiss() } else { index += 1 }
         }
+        .focused($focusedButton, equals: .next)
         .accessibilityIdentifier("guide-next")
       }
       .buttonStyle(TVButtonStyle())
       .focusSection()
     }
     .padding(80)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(TVDesign.canvas.ignoresSafeArea())
+    .defaultFocus($focusedButton, .next)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("tarven-guide")
   }
 }

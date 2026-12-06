@@ -82,13 +82,19 @@ private struct TVProfileEntry: View {
         pictureRevision: profile.pictureRevision
       )
       .shadow(color: .black.opacity(0.3), radius: 22, y: 12)
-      HStack(spacing: 10) {
-        Text(profile.name).font(.system(size: 30, weight: .semibold)).lineLimit(2)
+      if profile.pinProtectionEnabled || profile.needsPinSetup {
+        let lock = Text(Image(systemName: "lock.fill"))
+          .font(.system(size: 20, weight: .semibold))
+          .foregroundStyle(.secondary)
+        Text("\(profile.name) \(lock)")
+          .font(.system(size: 30, weight: .semibold))
+          .lineLimit(2)
+          .minimumScaleFactor(0.85)
           .multilineTextAlignment(.center)
-        if profile.pinProtectionEnabled || profile.needsPinSetup {
-          Image(systemName: "lock.fill").font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(.secondary)
-        }
+      } else {
+        Text(profile.name).font(.system(size: 30, weight: .semibold)).lineLimit(2)
+          .minimumScaleFactor(0.85)
+          .multilineTextAlignment(.center)
       }
       if let asleep = TVScreenTimeText.closedLabel(profile.closedUntil) {
         Label(asleep, systemImage: "moon.fill").font(.system(size: 20)).foregroundStyle(.secondary)
@@ -176,38 +182,53 @@ struct TVProfilePicture: View {
 /// The Mac picker's slowly drifting wash of color, so no profile's titles show before unlock.
 struct TVAmbientBackground: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @State private var drift = false
 
   var body: some View {
-    GeometryReader { geometry in
-      let size = max(geometry.size.width, geometry.size.height)
-      ZStack {
+    Group {
+      if reduceTransparency {
         TVDesign.canvas
-        glow(Color(red: 0.2, green: 0.26, blue: 0.62), diameter: size * 0.62)
-          .offset(
-            x: geometry.size.width * (drift ? -0.22 : -0.3),
-            y: geometry.size.height * (drift ? -0.24 : -0.16))
-        glow(Color(red: 0.05, green: 0.38, blue: 0.44), diameter: size * 0.55)
-          .offset(
-            x: geometry.size.width * (drift ? 0.3 : 0.22),
-            y: geometry.size.height * (drift ? 0.2 : 0.3))
-        glow(Color(red: 0.4, green: 0.16, blue: 0.44), diameter: size * 0.48)
-          .offset(
-            x: geometry.size.width * (drift ? 0.18 : 0.28),
-            y: geometry.size.height * (drift ? -0.3 : -0.2))
-        RadialGradient(
-          colors: [.clear, .black.opacity(0.35)], center: .center,
-          startRadius: size * 0.2, endRadius: size * 0.75)
+      } else {
+        GeometryReader { geometry in
+          let size = max(geometry.size.width, geometry.size.height)
+          ZStack {
+            TVDesign.canvas
+            glow(Color(red: 0.2, green: 0.26, blue: 0.62), diameter: size * 0.62)
+              .offset(
+                x: geometry.size.width * (drift ? -0.22 : -0.3),
+                y: geometry.size.height * (drift ? -0.24 : -0.16))
+            glow(Color(red: 0.05, green: 0.38, blue: 0.44), diameter: size * 0.55)
+              .offset(
+                x: geometry.size.width * (drift ? 0.3 : 0.22),
+                y: geometry.size.height * (drift ? 0.2 : 0.3))
+            glow(Color(red: 0.4, green: 0.16, blue: 0.44), diameter: size * 0.48)
+              .offset(
+                x: geometry.size.width * (drift ? 0.18 : 0.28),
+                y: geometry.size.height * (drift ? -0.3 : -0.2))
+            RadialGradient(
+              colors: [.clear, .black.opacity(0.35)], center: .center,
+              startRadius: size * 0.2, endRadius: size * 0.75)
+          }
+          .frame(width: geometry.size.width, height: geometry.size.height)
+        }
       }
-      .frame(width: geometry.size.width, height: geometry.size.height)
     }
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)
-    .onAppear {
-      guard !reduceMotion else { return }
-      withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
+    .onAppear { startDriftIfAllowed() }
+    .onChange(of: reduceMotion) { _, reduced in
+      if reduced { drift = false } else { startDriftIfAllowed() }
     }
+    .onChange(of: reduceTransparency) { _, reduced in
+      if reduced { drift = false } else { startDriftIfAllowed() }
+    }
+  }
+
+  private func startDriftIfAllowed() {
+    guard !reduceMotion, !reduceTransparency else { return }
+    withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
   }
 
   private func glow(_ color: Color, diameter: CGFloat) -> some View {
@@ -372,7 +393,7 @@ struct TVPINView: View {
     .defaultFocus($focusedKey, "1")
     .onChange(of: model.pinRejections) { _, _ in
       pin = ""
-      withAnimation(.linear(duration: 0.4)) { attempts += 1 }
+      withAnimation(reduceMotion ? nil : .linear(duration: 0.4)) { attempts += 1 }
     }
     .onExitCommand { model.cancelProfileSelection() }
     .alert("Forgot PIN?", isPresented: $showingRecovery) {
@@ -406,7 +427,7 @@ struct TVPINView: View {
       Capsule().fill(Color.black.opacity(0.25))
     }
     .overlay { Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1.5) }
-    .animation(.easeOut(duration: 0.12), value: pin.count)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pin.count)
     .accessibilityElement().accessibilityIdentifier("profile-pin")
     .accessibilityLabel("PIN").accessibilityValue("\(pin.count) digits entered")
   }

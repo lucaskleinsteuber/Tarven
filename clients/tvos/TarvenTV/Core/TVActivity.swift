@@ -203,6 +203,21 @@ enum TVWatchTime {
     return remainingMinutes == 0 ? "\(hours) h" : "\(hours) h \(remainingMinutes) min"
   }
 
+  /// Nice whole-minute or whole-hour Y-axis tick values (in hours) that never format to
+  /// duplicate rounded labels when total weekly watch time is small (e.g. 2 min).
+  static func chartYAxisValues(maxHours: Double) -> [Double] {
+    let finiteMax = maxHours.isFinite ? max(0, maxHours) : 0
+    let maxMinutes = max(1, Int(ceil(finiteMax * 60)))
+    let candidates = [
+      1, 2, 5, 10, 15, 30, 60, 120, 180, 240, 300, 360, 480, 600, 900, 1200, 1800, 3600,
+    ]
+    let stepMinutes =
+      candidates.first { maxMinutes <= $0 * 4 }
+      ?? (max(1, Int(ceil(Double(maxMinutes) / 240.0))) * 60)
+    let count = max(1, Int(ceil(Double(maxMinutes) / Double(stepMinutes))))
+    return (0...count).map { Double($0 * stepMinutes) / 60.0 }
+  }
+
   /// The Monday that starts an ISO week such as "2026-W43", as the server groups weeks.
   static func weekStart(_ period: String) -> Date? {
     let parts = period.split(separator: "-W")

@@ -239,6 +239,47 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
     try values.encode(nightSoundUntil, forKey: .nightSoundUntil)
   }
 
+  /// Resets only the settings on Settings › Playback, keeping subtitle and intro choices intact.
+  func resettingPlaybackDefaults() -> Self {
+    var value = self
+    let defaults = Self.defaultValue
+    value.automaticResume = defaults.automaticResume
+    value.automaticallyPlayNextEpisode = defaults.automaticallyPlayNextEpisode
+    value.showGoodNightOnSleepTimer = defaults.showGoodNightOnSleepTimer
+    value.playSuggestionsAutomatically = defaults.playSuggestionsAutomatically
+    value.cinemaMode = defaults.cinemaMode
+    value.cinemaAds = defaults.cinemaAds
+    value.cinemaTrailers = defaults.cinemaTrailers
+    value.dialogueBoost = defaults.dialogueBoost
+    value.nightSoundAtHours = defaults.nightSoundAtHours
+    value.nightSoundFrom = defaults.nightSoundFrom
+    value.nightSoundUntil = defaults.nightSoundUntil
+    value.volumeLeveling = defaults.volumeLeveling
+    value.streamingQuality = defaults.streamingQuality
+    value.defaultPlaybackRate = defaults.defaultPlaybackRate
+    value.controlsDelay = defaults.controlsDelay
+    value.seekBackInterval = defaults.seekBackInterval
+    value.seekInterval = defaults.seekInterval
+    value.showRemainingTime = defaults.showRemainingTime
+    return value
+  }
+
+  /// Resets only the settings on Settings › Subtitles & Intros, keeping playback settings intact.
+  func resettingSubtitleDefaults() -> Self {
+    var value = self
+    let defaults = Self.defaultValue
+    value.defaultAudioLanguage = defaults.defaultAudioLanguage
+    value.defaultSubtitleLanguage = defaults.defaultSubtitleLanguage
+    value.subtitleSize = defaults.subtitleSize
+    value.subtitleBackground = defaults.subtitleBackground
+    value.subtitleColor = defaults.subtitleColor
+    value.subtitleEdge = defaults.subtitleEdge
+    value.subtitlePosition = defaults.subtitlePosition
+    value.introSkipping = defaults.introSkipping
+    value.upNextAtCredits = defaults.upNextAtCredits
+    return value
+  }
+
   /// These preferences with a series' own track choices, where it has them.
   func applying(_ choice: TVSeriesTrackChoice?) -> Self {
     guard let choice else { return self }

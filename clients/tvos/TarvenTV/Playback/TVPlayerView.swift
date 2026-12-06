@@ -113,7 +113,7 @@ struct TVPlayerView: View {
           .transition(.opacity)
       }
     }
-    .animation(.easeInOut(duration: 0.45), value: controller.isStarting)
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: controller.isStarting)
     .preferredColorScheme(.dark)
     .onAppear {
       model.playerOpened(controller)
@@ -850,7 +850,8 @@ struct TVPlayerView: View {
                   let timer: TVSleepTimer =
                     value == 0 ? .off : value == -1 ? .endOfEpisode : .minutes(value)
                   option(
-                    timer.title, selected: controller.sleepTimer == timer, id: .sleepOption(value)
+                    timer.title(isEpisode: controller.isEpisode),
+                    selected: controller.sleepTimer == timer, id: .sleepOption(value)
                   ) { controller.setSleepTimer(timer) }.id(value)
                 }
               case .chapters:

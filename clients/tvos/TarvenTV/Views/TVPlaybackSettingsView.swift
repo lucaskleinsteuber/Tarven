@@ -8,6 +8,7 @@ struct TVPlaybackSettingsView: View {
   @EnvironmentObject private var model: TVAppModel
   @State private var value = TVPlaybackPreferences.defaultValue
   @State private var error: String?
+  @State private var statusMessage: String?
   @State private var loaded = false
   var body: some View {
     HStack(alignment: .top, spacing: 90) {
@@ -118,15 +119,16 @@ struct TVPlaybackSettingsView: View {
             ) { value.controlsDelay = Self.next(after: value.controlsDelay, in: [2.0, 4, 6, 8]) }
             row("Skip Back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
               value.seekBackInterval = Self.next(
-                after: value.seekBackInterval, in: [5, 10, 15, 30, 60])
+                after: value.seekBackInterval, in: [5, 10, 15, 30, 45, 60])
+            }
+            row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
+              value.seekInterval = Self.next(
+                after: value.seekInterval, in: [5, 10, 15, 30, 45, 60])
             }
             row(
               "Show Time Left", value: value.showRemainingTime ? "On" : "Off",
               id: "settings-show-remaining-time"
             ) { value.showRemainingTime.toggle() }
-            row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
-              value.seekInterval = Self.next(after: value.seekInterval, in: [5, 10, 15, 30, 60])
-            }
           }
           if part == .subtitles {
             row(
@@ -184,19 +186,40 @@ struct TVPlaybackSettingsView: View {
               "Offer Next Episode When Credits Begin", value: value.upNextAtCredits ? "On" : "Off",
               id: "settings-up-next-credits"
             ) { value.upNextAtCredits.toggle() }
+            .disabled(!value.automaticallyPlayNextEpisode)
+            .opacity(value.automaticallyPlayNextEpisode ? 1 : 0.45)
           }
           Spacer().frame(height: 18)
-          row("Forget Audio & Subtitle Preferences", value: nil, id: "settings-forget-tracks") {
-            value.preferredAudioTrack = nil
-            value.preferredSubtitleTrack = nil
-            value.subtitleTrackChosen = false
-            if let server = model.connection?.serverID, let profile = model.session?.user.id {
-              model.environment.preferences.forgetSeriesChoices(
-                serverID: server, profileID: profile)
+          if part == .subtitles {
+            row("Forget Audio & Subtitle Preferences", value: nil, id: "settings-forget-tracks") {
+              value.preferredAudioTrack = nil
+              value.preferredSubtitleTrack = nil
+              value.subtitleTrackChosen = false
+              if let server = model.connection?.serverID, let profile = model.session?.user.id {
+                model.environment.preferences.forgetSeriesChoices(
+                  serverID: server, profileID: profile)
+              }
+              statusMessage = "Audio and subtitle choices were cleared."
             }
           }
-          row("Restore Playback Defaults", value: nil, id: "settings-defaults") {
-            value = .defaultValue
+          row(
+            part == .playback ? "Restore Playback Defaults" : "Restore Subtitle Defaults",
+            value: nil, id: "settings-defaults"
+          ) {
+            value =
+              part == .playback
+              ? value.resettingPlaybackDefaults()
+              : value.resettingSubtitleDefaults()
+            statusMessage =
+              part == .playback
+              ? "Playback settings restored to defaults."
+              : "Subtitle and intro settings restored to defaults."
+          }
+          if let statusMessage {
+            Text(statusMessage)
+              .font(.system(size: 22)).foregroundStyle(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+              .accessibilityIdentifier("settings-status")
           }
           if let error { TVErrorText(message: error).padding(.top, 10) }
         }.padding(.vertical, 30).padding(.horizontal, 20)

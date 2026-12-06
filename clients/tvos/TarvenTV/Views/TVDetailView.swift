@@ -113,7 +113,7 @@ struct TVDetailView: View {
         Button("OK") { unavailable = nil }
       } message: { item in
         Text(
-          "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on your Mac, then try again."
+          "\(item.availabilityMessage ?? "This title can't be played right now.") Connect the drive on the server computer, then try again."
         )
       }
       .onChange(of: model.session?.sessionId) { _, _ in

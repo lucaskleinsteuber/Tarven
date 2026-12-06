@@ -74,7 +74,8 @@ struct TVTitleSubtitlesPage: View {
       if let provider = try? await admin.client?.subtitleProvider() {
         language = TVSubtitleLanguages.first(provider)
         if !provider.enabled {
-          message = "The owner sets up OpenSubtitles in the server's metadata settings first."
+          message =
+            "The owner sets up OpenSubtitles in Settings › Library Maintenance › Movie & TV Info first."
         }
       }
     }

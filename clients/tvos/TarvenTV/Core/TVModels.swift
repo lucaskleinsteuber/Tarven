@@ -53,13 +53,13 @@ enum TVCoreError: LocalizedError, Equatable, Sendable {
     switch self {
     case .invalidAddress: "Enter a valid HTTPS server address."
     case .identityMismatch:
-      "The server identity has changed. Confirm the server on your Mac before reconnecting."
+      "The server identity has changed. Confirm the server on the server computer before reconnecting."
     case .invalidResponse: "The server returned an invalid response."
     case .invalidRequest:
       "Tarven could not send this request. Check what you entered and try again."
     case .unsupportedServer: "Update Tarven Server to 1.5.5 or later to connect this Apple TV."
     case .lanAccessDisabled:
-      "This server accepts connections only from its own computer. Allow devices on your home network in Tarven on your Mac."
+      "This server accepts connections only from its own computer. Allow devices on your home network in Tarven on the server computer."
     case .outdatedClient:
       "This server is newer than Tarven on this Apple TV. Update the app to connect."
     case .profileRequired: "Choose a profile to continue."

@@ -624,7 +624,7 @@ final class TVAppModel: ObservableObject {
     } catch {
       if self.error == nil {
         self.error =
-          "This Apple TV is disconnected, but the server could not be told. Remove it in Tarven on your Mac."
+          "This Apple TV is disconnected, but the server could not be told. Remove it in Tarven on another device or the server computer."
       }
     }
   }

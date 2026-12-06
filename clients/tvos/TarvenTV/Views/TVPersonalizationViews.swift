@@ -107,6 +107,7 @@ struct TVAboutView: View {
         } label: {
           Label("Tarven Tour", systemImage: "sparkles").frame(width: 560)
         }
+        .buttonStyle(TVButtonStyle())
         .accessibilityIdentifier("about-tour")
         // Seeing the introduction again is for trying it out in the test edition; the real app
         // shows it once, at setup.

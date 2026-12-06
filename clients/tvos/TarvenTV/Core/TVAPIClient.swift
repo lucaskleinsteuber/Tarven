@@ -50,6 +50,9 @@ struct TVAPIClient: Sendable {
     try Task.checkCancellation()
     try requireSuccess(response)
     let info = try decode(TVServerInfo.self, data: response.body)
+    if !info.lanAccessEnabled && info.publicKeyFingerprint == nil {
+      throw TVCoreError.lanAccessDisabled
+    }
     guard let captured = response.fingerprint, TVServerIdentity.isValidFingerprint(captured),
       captured.caseInsensitiveCompare(info.publicKeyFingerprint ?? "") == .orderedSame
     else { throw TVCoreError.identityMismatch }

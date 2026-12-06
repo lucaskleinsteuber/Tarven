@@ -80,23 +80,28 @@ struct TVLibraryGrid: View {
             )
             .onSubmit { rememberSearch() }
           if search.isEmpty, !recentSearches.isEmpty {
-            HStack(spacing: 20) {
-              Text("Recent").font(.system(size: 24)).foregroundStyle(.secondary)
-              ForEach(recentSearches, id: \.self) { recent in
-                Button {
-                  search = recent
-                } label: {
-                  Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+            ScrollView(.horizontal) {
+              HStack(spacing: 20) {
+                Text("Recent").font(.system(size: 24)).foregroundStyle(.secondary)
+                ForEach(recentSearches, id: \.self) { recent in
+                  Button {
+                    search = recent
+                  } label: {
+                    Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+                  }
+                  .buttonStyle(TVButtonStyle())
+                }
+                Button("Clear") {
+                  TVRecentSearches.clear(userID: model.session?.user.id)
+                  recentSearches = []
                 }
                 .buttonStyle(TVButtonStyle())
+                .accessibilityIdentifier("library-recent-searches-clear")
               }
-              Button("Clear") {
-                TVRecentSearches.clear(userID: model.session?.user.id)
-                recentSearches = []
-              }
-              .buttonStyle(TVButtonStyle())
-              .accessibilityIdentifier("library-recent-searches-clear")
+              .padding(.vertical, 8)
             }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
             .focusSection()
             .accessibilityIdentifier("library-recent-searches")
           }
