@@ -149,12 +149,28 @@ struct IOSPlaybackSettingsView: View {
           Picker("Intros", selection: $value.introSkipping) {
             ForEach(IOSIntroSkipping.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-intros")
+          if value.introSkipping != .off {
+            Picker("Land Before the Intro Ends", selection: $value.introLandingLead) {
+              ForEach(IOSPlaybackPreferences.introLandingChoices, id: \.seconds) { choice in
+                Text(choice.label).tag(choice.seconds)
+              }
+            }.accessibilityIdentifier("settings-intro-landing")
+            if value.introSkipping == .automatic {
+              Picker("Skip Automatically After", selection: $value.introSkipDelay) {
+                ForEach(IOSPlaybackPreferences.introDelayChoices, id: \.seconds) { choice in
+                  Text(choice.label).tag(choice.seconds)
+                }
+              }.accessibilityIdentifier("settings-intro-delay")
+            }
+            Toggle("Soft Skip", isOn: $value.softIntroSkip)
+              .accessibilityIdentifier("settings-intro-soft")
+          }
           Toggle("Offer Next Episode When Credits Begin", isOn: $value.upNextAtCredits)
             .disabled(!value.automaticallyPlayNextEpisode)
             .accessibilityIdentifier("settings-up-next-credits")
         } footer: {
           Text(
-            "Your server finds where an episode's intro and credits are. Show Skip Intro offers a button while the intro plays; Skip Automatically jumps past it once per episode, but never when you go back into it yourself. Up Next appears when the credits begin, with Watch Credits."
+            "Your server finds where an episode's intro and credits are. Show Skip Intro offers a button while the intro plays; Skip Automatically jumps past it once per episode, but never when you go back into it yourself. Soft Skip fades the sound down before jumping and back up after. Up Next appears when the credits begin, with Watch Credits."
           )
         }
         // How the server finds them, for its owner, on this page as on the Mac.

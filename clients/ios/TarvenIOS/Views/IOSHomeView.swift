@@ -81,7 +81,7 @@ struct IOSHomeView: View {
               .padding(.horizontal, margin).padding(.top, 12)
           }
           if model.supportsMonthlyWrapped, IOSWrapped.monthIsNew(),
-            IOSWrapped.hasHistory(home: home)
+            IOSWrapped.homeMonthlyWrappedReady(home: home)
           {
             IOSMonthlyWrappedButton { monthlyWrapped = $0 }
               .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth, alignment: .leading)

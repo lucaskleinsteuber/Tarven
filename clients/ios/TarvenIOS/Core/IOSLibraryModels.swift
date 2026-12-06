@@ -592,6 +592,8 @@ struct IOSHome: Codable, Equatable, Sendable {
   let recommendationChangesAt: String
   /// "Because You Watched …" rails; servers before 2.11.0 send none.
   var becauseYouWatched: [IOSHomeSuggestionRail]? = nil
+  /// Whether the newest ready Wrapped month has watch activity; nil on older servers.
+  var monthlyWrappedReady: Bool? = nil
 }
 
 /// What to watch next with its reason in words ("suggestions-v1").

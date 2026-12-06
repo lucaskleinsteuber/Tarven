@@ -126,6 +126,7 @@ final class IOSPlaybackController: ObservableObject {
   private var movedIntoIntro = false
   /// Back over Skip Intro: the intro plays and the button stays away for this episode.
   private var introDeclined = false
+  private var introFadeTask: Task<Void, Never>?
   private var ticket: IOSPlaybackTicket?
   private var baselineRevision: Int64?
   private var openingTask: Task<Void, Never>?
@@ -256,6 +257,7 @@ final class IOSPlaybackController: ObservableObject {
   /// Apple TV player; the view shows only a brief position indicator.
   func seek(by offset: Int64, revealControls: Bool = true) {
     guard canSeek, !closed else { return }
+    cancelIntroFade()
     watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
     // Set before seeking: the engine reports the seek synchronously.
     if !revealControls { quietSkipUntil = ProcessInfo.processInfo.systemUptime + 2.5 }
@@ -293,13 +295,55 @@ final class IOSPlaybackController: ObservableObject {
     seek(to: chapter.timeOffsetMilliseconds)
   }
 
-  /// Jumps to the end of the intro.
+  /// Jumps to the end of the intro, or a moment before it as chosen in Settings.
   func skipIntro() {
     guard showsSkipIntro, let intro = currentSegments?.intro, canSeek, !closed else { return }
     introSkipped = true
     showsSkipIntro = false
-    watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
-    engine.seek(to: intro.end)
+    jumpPastIntro(intro)
+  }
+
+  private func introLanding(_ intro: (start: Int64, end: Int64)) -> Int64 {
+    IOSPlayerPolicy.introLanding(
+      introStart: intro.start, introEnd: intro.end, leadSeconds: preferences.introLandingLead)
+  }
+
+  private func cancelIntroFade() {
+    guard let task = introFadeTask else { return }
+    introFadeTask = nil
+    task.cancel()
+    engine.setAudioLevel(1)
+  }
+
+  private func jumpPastIntro(_ intro: (start: Int64, end: Int64)) {
+    let target = introLanding(intro)
+    guard preferences.softIntroSkip else {
+      watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
+      engine.seek(to: target)
+      return
+    }
+    cancelIntroFade()
+    introFadeTask = Task { @MainActor [weak self] in
+      guard let self else { return }
+      defer {
+        self.introFadeTask = nil
+        self.engine.setAudioLevel(1)
+      }
+      for step in stride(from: 0.75, through: 0, by: -0.25) {
+        guard !Task.isCancelled, !self.closed else { return }
+        self.engine.setAudioLevel(step)
+        try? await Task.sleep(for: .milliseconds(40))
+      }
+      guard !Task.isCancelled, !self.closed else { return }
+      self.watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
+      self.engine.seek(to: target)
+      try? await Task.sleep(for: .milliseconds(120))
+      for step in stride(from: 0.25, through: 1, by: 0.25) {
+        guard !Task.isCancelled, !self.closed else { return }
+        self.engine.setAudioLevel(step)
+        try? await Task.sleep(for: .milliseconds(60))
+      }
+    }
   }
 
   private func updateSkipIntro() {
@@ -309,17 +353,20 @@ final class IOSPlaybackController: ObservableObject {
       assignIfChanged(&showsSkipIntro, false)
       return
     }
-    let shown = IOSPlayerPolicy.showsSkipIntro(
-      position: position, introStart: intro.start, introEnd: intro.end)
+    let shown =
+      IOSPlayerPolicy.showsSkipIntro(
+        position: position, introStart: intro.start, introEnd: intro.end)
+      && IOSPlayerPolicy.showsSkipIntroAfterSkip(
+        position: position, landing: introLanding(intro), skipped: introSkipped)
     if isPlaying,
       IOSPlayerPolicy.skipsIntroAutomatically(
         setting: preferences.introSkipping, alreadySkipped: introSkipped,
-        movedIntoIntro: movedIntoIntro, buttonShown: shown)
+        movedIntoIntro: movedIntoIntro, buttonShown: shown,
+        position: position, introStart: intro.start, delaySeconds: preferences.introSkipDelay)
     {
       introSkipped = true
       assignIfChanged(&showsSkipIntro, false)
-      watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
-      engine.seek(to: intro.end)
+      jumpPastIntro(intro)
       return
     }
     assignIfChanged(&showsSkipIntro, shown && upNext == nil && !introDeclined)
@@ -327,6 +374,7 @@ final class IOSPlaybackController: ObservableObject {
 
   func seek(to milliseconds: Int64) {
     guard canSeek, !closed else { return }
+    cancelIntroFade()
     watchdog.noteSeek(at: ProcessInfo.processInfo.systemUptime)
     let target = IOSPlayerPolicy.seekPosition(current: 0, offset: milliseconds, duration: duration)
     noteMove(to: target)
@@ -1200,6 +1248,7 @@ final class IOSPlaybackController: ObservableObject {
     openingTask?.cancel()
     renewalTask?.cancel()
     watchdogTask?.cancel()
+    cancelIntroFade()
     cancelTrackSelections()
     relayGeneration = UUID()
     engine.stop()
@@ -1315,6 +1364,7 @@ final class IOSPlaybackController: ObservableObject {
     }
     renewalTask?.cancel()
     watchdogTask?.cancel()
+    cancelIntroFade()
     cancelTrackSelections()
     relayGeneration = UUID()
     engine.stop()
@@ -1394,6 +1444,7 @@ final class IOSPlaybackController: ObservableObject {
     openingTask?.cancel()
     renewalTask?.cancel()
     watchdogTask?.cancel()
+    cancelIntroFade()
     cancelTrackSelections()
     relayGeneration = UUID()
     engine.stop()
@@ -1445,6 +1496,7 @@ final class IOSPlaybackController: ObservableObject {
     sleepGoodNightTask = nil
     advanceTask?.cancel()
     watchdogTask?.cancel()
+    cancelIntroFade()
     cancelTrackSelections()
     progressTask?.cancel()
     controlsTask?.cancel()

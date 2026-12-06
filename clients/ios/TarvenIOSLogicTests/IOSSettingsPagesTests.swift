@@ -59,12 +59,18 @@ struct IOSSettingsPagesTests {
     #expect(IOSSettingsPage.network.title == "Network & Remote Access")
   }
 
-  @Test func anAdministratorManagesTheLibraryButNotTheServer() {
+  @Test func anAdministratorManagesTheLibraryAndOwnSecurityButNotTheServer() {
     let visibility = IOSSettingsPage.Visibility(
       permissions: IOSAdminPermissions(role: "admin", accessMode: "entireLibrary"),
       supportsSecurity: true, supportsAI: true)
     #expect(
-      visibility.pages(in: .server) == [.storageLocations, .maintenance, .profilesAndDevices])
+      visibility.pages(in: .server)
+        == [.storageLocations, .maintenance, .profilesAndDevices, .security])
+    let withoutSecurity = IOSSettingsPage.Visibility(
+      permissions: IOSAdminPermissions(role: "admin", accessMode: "entireLibrary"),
+      supportsSecurity: false, supportsAI: true)
+    #expect(
+      withoutSecurity.pages(in: .server) == [.storageLocations, .maintenance, .profilesAndDevices])
   }
 
   @Test func anAdministratorWithChosenTitlesCannotManageStorage() {

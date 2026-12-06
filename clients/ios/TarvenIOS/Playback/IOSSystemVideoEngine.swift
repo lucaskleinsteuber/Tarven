@@ -119,6 +119,10 @@ final class IOSSystemVideoEngine {
     onUpdate?()
   }
 
+  func setAudioLevel(_ level: Double) {
+    player.volume = Float(min(max(level, 0), 1))
+  }
+
   func setRate(_ rate: Double) {
     requestedRate = rate
     if wantsPlayback, isActive { player.rate = Float(rate) }

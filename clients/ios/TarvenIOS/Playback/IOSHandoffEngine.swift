@@ -273,8 +273,14 @@ final class IOSHandoffEngine: NSObject, IOSPlaybackEngine {
     }
     pictureInPicture?.delegate = nil
     pictureInPicture = nil
+    system.setAudioLevel(1)
     system.stop()
     showSystemView(false)
+  }
+
+  func setAudioLevel(_ level: Double) {
+    vlc.setAudioLevel(level)
+    system.setAudioLevel(level)
   }
 }
 

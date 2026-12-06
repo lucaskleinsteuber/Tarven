@@ -13,21 +13,42 @@ struct IOSWatchHistoryView: View {
   @State private var errorOnNextPage = false
   @State private var confirmClear = false
   @State private var requestID = UUID()
+  @State private var openedDetail: IOSHistoryDetailDestination?
+  @State private var openingItemID: UUID?
 
   var body: some View {
     List {
       ForEach(IOSWatchTime.days(items), id: \.title) { day in
         Section(day.title) {
           ForEach(day.items) { item in
-            IOSHistoryRow(item: item)
-              .onAppear { if item.id == items.last?.id { Task { await loadMore() } } }
-              .swipeActions {
-                Button("Remove", systemImage: "trash", role: .destructive) {
-                  Task { await remove(item) }
+            Button {
+              Task { await open(item) }
+            } label: {
+              HStack(spacing: 10) {
+                IOSHistoryRow(item: item)
+                Spacer(minLength: 8)
+                if openingItemID == item.id {
+                  ProgressView().controlSize(.small)
+                } else {
+                  Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
                 }
-                // The app tints everything white; without its own color the button showed white on white.
-                .tint(.red)
               }
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(openingItemID != nil)
+            .accessibilityIdentifier("history-row-\(item.id)")
+            .onAppear { if item.id == items.last?.id { Task { await loadMore() } } }
+            .swipeActions {
+              Button("Remove", systemImage: "trash", role: .destructive) {
+                Task { await remove(item) }
+              }
+              // The app tints everything white; without its own color the button showed white on white.
+              .tint(.red)
+            }
           }
         }
       }
@@ -81,6 +102,34 @@ struct IOSWatchHistoryView: View {
     }
     .refreshable { await load() }
     .task { await load() }
+    .navigationDestination(item: $openedDetail) { destination in
+      IOSDetailView(
+        id: destination.detailID, initial: destination.initial,
+        selectedEpisodeID: destination.selectedEpisodeID)
+    }
+  }
+
+  private func open(_ item: IOSWatchHistoryItem) async {
+    guard openingItemID == nil, let client = model.client else { return }
+    let sessionID = model.session?.sessionId
+    openingItemID = item.id
+    defer { if openingItemID == item.id { openingItemID = nil } }
+    do {
+      let plan = try await client.playbackPlan(mediaID: item.mediaId)
+      guard !Task.isCancelled, model.session?.sessionId == sessionID else { return }
+      guard let destination = IOSHistoryNavigation.destination(from: plan) else {
+        error = "This title is no longer in the library."
+        errorOnNextPage = false
+        return
+      }
+      error = nil
+      openedDetail = destination
+    } catch {
+      guard !Task.isCancelled, model.session?.sessionId == sessionID else { return }
+      self.error = error.localizedDescription
+      errorOnNextPage = false
+      model.handleSessionFailure(error)
+    }
   }
 
   private func load() async {
@@ -263,8 +312,16 @@ struct IOSStatisticsView: View {
           }
           .padding(.horizontal, margin)
           if model.supportsMonthlyWrapped {
-            IOSMonthlyWrappedButton { wrappedYear = $0 }.padding(.horizontal, margin)
-            IOSMonthlyWrappedArchive(activityYears: stats.yearsAvailable ?? []) { wrappedYear = $0 }
+            if IOSWrapped.readyMonthAvailable(availableMonths: stats.monthsAvailable) {
+              IOSMonthlyWrappedButton { wrappedYear = $0 }.padding(.horizontal, margin)
+            }
+            if !IOSWrapped.wrappedYears(
+              activityYears: stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable
+            ).isEmpty {
+              IOSMonthlyWrappedArchive(
+                activityYears: stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable
+              ) { wrappedYear = $0 }
+            }
           }
           weeks(stats.hoursByWeek ?? [])
           ranking("Top Titles", stats.topTitles ?? [])
@@ -678,53 +735,58 @@ struct IOSMonthlyWrappedArchive: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @ScaledMetric(relativeTo: .title3) private var monthCodeSize: CGFloat = 22
   let activityYears: [Int]
+  var availableMonths: [String]? = nil
   let open: (IOSWrappedLaunch) -> Void
   @State private var year: Int?
 
   var body: some View {
-    let years = IOSWrapped.wrappedYears(activityYears: activityYears)
+    let years = IOSWrapped.wrappedYears(
+      activityYears: activityYears, availableMonths: availableMonths)
     let shown = year.flatMap { years.contains($0) ? $0 : nil } ?? years.first ?? 0
+    let months = IOSWrapped.readyMonths(year: shown, availableMonths: availableMonths).reversed()
     let margin = IOSDesign.margin(for: sizeClass)
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text("Monthly Wrapped").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-        Spacer()
-        if years.count > 1 {
-          Picker("Year", selection: Binding(get: { shown }, set: { year = $0 })) {
-            ForEach(years, id: \.self) { Text(String($0)).tag($0) }
-          }
-          .pickerStyle(.menu)
-          .accessibilityIdentifier("wrapped-archive-year")
-        }
-      }
-      .padding(.horizontal, margin)
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 10) {
-          ForEach(IOSWrapped.readyMonths(year: shown).reversed(), id: \.self) { month in
-            Button {
-              open(IOSWrappedLaunch(year: shown, month: month))
-            } label: {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(String(IOSWrapped.monthName(month).prefix(3)))
-                  .font(.system(size: min(monthCodeSize, 32), weight: .black)).tracking(-0.8)
-                Text(IOSWrapped.monthName(month)).font(.caption.weight(.semibold)).opacity(0.9)
-              }
-              .foregroundStyle(Color(wrappedHex: 0x22000F))
-              .frame(minWidth: 96, alignment: .leading)
-              .padding(12)
-              .background(
-                Color(wrappedHex: 0xFF4D88),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-              )
-              .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    if !years.isEmpty && !months.isEmpty {
+      VStack(alignment: .leading, spacing: 12) {
+        HStack {
+          Text("Monthly Wrapped").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+          Spacer()
+          if years.count > 1 {
+            Picker("Year", selection: Binding(get: { shown }, set: { year = $0 })) {
+              ForEach(years, id: \.self) { Text(String($0)).tag($0) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Play \(IOSWrapped.monthName(month)) \(String(shown)) Wrapped")
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("wrapped-archive-year")
           }
         }
         .padding(.horizontal, margin)
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 10) {
+            ForEach(Array(months), id: \.self) { month in
+              Button {
+                open(IOSWrappedLaunch(year: shown, month: month))
+              } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(String(IOSWrapped.monthName(month).prefix(3)))
+                    .font(.system(size: min(monthCodeSize, 32), weight: .black)).tracking(-0.8)
+                  Text(IOSWrapped.monthName(month)).font(.caption.weight(.semibold)).opacity(0.9)
+                }
+                .foregroundStyle(Color(wrappedHex: 0x22000F))
+                .frame(minWidth: 96, alignment: .leading)
+                .padding(12)
+                .background(
+                  Color(wrappedHex: 0xFF4D88),
+                  in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel("Play \(IOSWrapped.monthName(month)) \(String(shown)) Wrapped")
+            }
+          }
+          .padding(.horizontal, margin)
+        }
       }
+      .accessibilityIdentifier("monthly-wrapped-archive")
     }
-    .accessibilityIdentifier("monthly-wrapped-archive")
   }
 }

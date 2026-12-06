@@ -13,8 +13,21 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+### Added
+
+- Browser, Linux, iPhone & iPad and Apple TV: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
+- iPhone & iPad: tapping a row in Watch History opens the movie's or series' detail page (with the watched episode selected).
+
+### Changed
+
+- Server, Mac, Linux, Browser, iPhone & iPad and Apple TV: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Apple TV: People moves into the Search header (matching iPhone & iPad) so the top tab bar stays within six tabs and fits comfortably on 1080p screens.
+- iPhone & iPad: non-owner administrators now see Settings › Security to manage their own Face ID or Touch ID key while owner-only security logs and device blocks stay hidden.
+
 ### Fixed
 
+- Browser (Server): the first-time setup wizard omits power-management copy on non-Linux-package hosts, aligns select dropdown labels vertically, styles inline "More Options…" links clearly and keeps the newly created Server Password in memory across the first-PIN step so it does not have to be retyped.
+- Mac, Linux and Browser: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
 - iPhone & iPad: Settings › Library Maintenance no longer fails with a 403 error for non-owner administrators (owner-only server actions stay hidden for administrators), and the Library Maintenance, Storage Locations, Movie & TV Info, Network & Remote Access, Activity and Profile pages show their own Mac-matching titles, headers and order (with You before Server, General selected first on iPad, and clean sidebar highlights).
 - iPhone & iPad: the Family Wishes badge moves from the Settings tab to Home, switching profiles reloads admin permissions cleanly, Settings › Playback no longer duplicates the server audio block, Download Quality and Remove Watched Downloads move to Settings › Downloads, and Restore Defaults stays scoped to Playback or Subtitles & Intros with confirmation.
 - iPhone & iPad: the Tarven Tour scrolls cleanly at large Accessibility text sizes on iPhone SE, Settings › Home's Continue Watching duration picker stays readable at large text sizes, Settings › Storage Locations shows scan issues directly without a disclosure group, Settings › Network & Remote Access wraps IPv6 addresses without clipping, Settings › Power hides the immediate-action footnote when no actions are available, Increase Contrast keeps settings icons readable, and the Statistics weekly chart avoids duplicate rounded Y-axis labels.

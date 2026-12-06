@@ -46,7 +46,8 @@ Two rules hold on every client:
 | Connection | in Server | in Server | — (the browser is the server's page) | ✓ | Disconnect |
 
 The server's pages show only for those whose requests the server accepts there: Storage Locations,
-Library Maintenance and Profiles and Devices for administrators, the others for the owner. AI
+Library Maintenance and Profiles and Devices for administrators (and Security on iPhone & iPad for
+administrators to manage their own Face ID or Touch ID key), the others for the owner. AI
 Subtitles shows when the server can do AI work (`ai-tasks-v1`, `server-speech-v1` or
 `subtitle-translation-v1`).
 

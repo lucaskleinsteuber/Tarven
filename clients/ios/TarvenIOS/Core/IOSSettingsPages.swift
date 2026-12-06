@@ -119,8 +119,9 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   }
 
   /// What a profile may see. The server's own pages are the owner's, as its requests alone the
-  /// server accepts there; administrators manage the library and the profiles. Power and Server
-  /// Updates always show for the owner: when the server can't use them, the page says why.
+  /// server accepts there; administrators manage the library and the profiles, and can open
+  /// Security to manage Face ID or Touch ID for their own profile. Power and Server Updates
+  /// always show for the owner: when the server can't use them, the page says why.
   struct Visibility: Equatable, Sendable {
     var permissions: IOSAdminPermissions
     var supportsSecurity = false
@@ -131,7 +132,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
       case .storageLocations: permissions.storage
       case .maintenance, .profilesAndDevices: permissions.administrator
       case .aiSubtitles: permissions.owner && supportsAI
-      case .security: permissions.owner && supportsSecurity
+      case .security: permissions.administrator && supportsSecurity
       case .server, .backups, .move, .network, .power, .serverUpdates, .performance, .diagnostics:
         permissions.owner
       default: true

@@ -40,6 +40,8 @@ protocol IOSPlaybackEngine: AnyObject {
   func addSubtitleSlave(url: URL)
   /// Shows the subtitles this much later (negative: earlier), for Subtitles › Earlier or Later.
   func setSubtitleDelay(milliseconds: Int64)
+  /// Temporarily scales audio output (0...1), used by Soft Skip to fade sound around an intro jump.
+  func setAudioLevel(_ level: Double)
 }
 
 extension IOSPlaybackEngine {
@@ -52,6 +54,7 @@ extension IOSPlaybackEngine {
   func applyDialogueBoost(_ mode: DialogueBoost) -> AudioChangeResult { .applied }
   func addSubtitleSlave(url: URL) {}
   func setSubtitleDelay(milliseconds: Int64) {}
+  func setAudioLevel(_ level: Double) {}
 }
 
 protocol IOSPlaybackRelay: AnyObject, Sendable {
