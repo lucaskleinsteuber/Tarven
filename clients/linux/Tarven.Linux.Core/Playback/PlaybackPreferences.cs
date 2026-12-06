@@ -44,7 +44,10 @@ public sealed record PlaybackPreferences(
     // A title started in these hours plays with Sleep leveling; the setting itself stays.
     bool NightSoundAtHours = false,
     int NightSoundFrom = 22,
-    int NightSoundUntil = 7)
+    int NightSoundUntil = 7,
+    double IntroLandingLeadSeconds = 1.0,
+    int IntroSkipDelaySeconds = 0,
+    bool SoftIntroSkip = true)
 {
     [JsonIgnore]
     public VolumeLeveling EffectiveLeveling => VolumeLeveling ?? (NightMode ? Playback.VolumeLeveling.Standard : Playback.VolumeLeveling.Off);
@@ -63,6 +66,22 @@ public sealed record PlaybackPreferences(
     public static readonly int[] Countdowns = [5, 10, 15, 20, 30];
     public static readonly int[] ResumeThresholds = [0, 30, 60, 120];
     public static readonly int[] HideDelays = [2, 3, 5, 8];
+    public static readonly (double Seconds, string Label)[] IntroLandingChoices =
+    [
+        (0.0, "Right at the End"),
+        (0.5, "½ Second Before"),
+        (1.0, "1 Second Before"),
+        (2.0, "2 Seconds Before"),
+        (3.0, "3 Seconds Before"),
+    ];
+    public static readonly (int Seconds, string Label)[] IntroDelayChoices =
+    [
+        (0, "The Intro Begins"),
+        (1, "1 Second of It"),
+        (2, "2 Seconds of It"),
+        (3, "3 Seconds of It"),
+        (5, "5 Seconds of It"),
+    ];
     /// <summary>The default audio and subtitle languages, with their English names, as in every Tarven app.</summary>
     public static readonly (string Code, string Label)[] LanguageChoices =
     [
@@ -102,6 +121,8 @@ public sealed record PlaybackPreferences(
             SubtitleColor = Subtitles.Color,
             SubtitleEdge = Subtitles.Edge,
             SubtitlePosition = Subtitles.Position,
+            IntroLandingLeadSeconds = double.IsFinite(IntroLandingLeadSeconds) ? Math.Clamp(IntroLandingLeadSeconds, 0, 5) : 1.0,
+            IntroSkipDelaySeconds = Math.Clamp(IntroSkipDelaySeconds, 0, 10),
         };
     }
 

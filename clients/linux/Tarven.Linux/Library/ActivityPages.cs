@@ -3,6 +3,7 @@ using Tarven.Contracts;
 using Tarven.Linux.Controls;
 using Tarven.Linux.Core.Api;
 using Tarven.Linux.Core.Library;
+using Tarven.Linux.Core.Playback;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -231,8 +232,10 @@ public sealed class StatisticsPage : LibraryPageBase
         });
         if (Context.Store.Client.SupportsMonthlyWrapped)
         {
-            page.Children.Add(MonthlyWrappedButton.Create(Context, Inset()));
-            page.Children.Add(MonthlyWrappedArchive.Create(Context, stats.YearsAvailable, Inset()));
+            if (WrappedStory.ReadyMonthAvailable(DateTime.Now, stats.MonthsAvailable))
+                page.Children.Add(MonthlyWrappedButton.Create(Context, Inset()));
+            if (WrappedStory.WrappedYears(stats.YearsAvailable, DateTime.Now, stats.MonthsAvailable).Count > 0)
+                page.Children.Add(MonthlyWrappedArchive.Create(Context, stats.YearsAvailable, Inset(), stats.MonthsAvailable));
         }
         if (stats.YearsAvailable.Count > 0) page.Children.Add(YearInReview(stats));
         return page;

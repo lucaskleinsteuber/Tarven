@@ -51,4 +51,25 @@ public sealed class WrappedTests
         Assert.True(WrappedStory.HasHistory(empty, [unwatched with { WatchState = CatalogWatchState.Completed }]));
         Assert.True(WrappedStory.HasHistory(empty with { ContinueWatching = [unwatched] }, []));
     }
+
+    [Fact]
+    public void MonthlyWrappedFiltersEmptyMonthsAndHonorsHomeReadiness()
+    {
+        var dec6 = new DateTime(2026, 12, 6);
+        string[] available = ["2026-12", "2026-09", "2025-11"];
+        Assert.Equal([9], WrappedStory.ReadyMonths(2026, dec6, available));
+        Assert.Equal([11], WrappedStory.ReadyMonths(2025, dec6, available));
+        Assert.Equal([2026, 2025], WrappedStory.WrappedYears([2026, 2025], dec6, available));
+        Assert.False(WrappedStory.ReadyMonthAvailable(dec6, available));
+        Assert.True(WrappedStory.ReadyMonthAvailable(dec6, ["2026-11"]));
+        Assert.Empty(WrappedStory.WrappedYears([2026], dec6, ["2026-12"]));
+
+        // Older servers omit MonthsAvailable and MonthlyWrappedReady and keep fallback behavior.
+        Assert.Equal(Enumerable.Range(1, 11), WrappedStory.ReadyMonths(2026, dec6, null));
+        Assert.True(WrappedStory.ReadyMonthAvailable(dec6, null));
+
+        var empty = new HomeResponse(null, [], [], [], [], DateTimeOffset.UtcNow);
+        Assert.False(WrappedStory.HomeMonthlyWrappedReady(empty with { MonthlyWrappedReady = false }, []));
+        Assert.True(WrappedStory.HomeMonthlyWrappedReady(empty with { MonthlyWrappedReady = true }, []));
+    }
 }

@@ -72,7 +72,7 @@ public sealed class SettingsView : UserControl
         [SettingsCategory.Sidebar] = ["sidebar", "order", "pages", "hide", "show", "reset"],
         [SettingsCategory.Activity] = ["history", "statistics", "watch time", "streak", "year"],
         [SettingsCategory.Playback] = ["resume", "next", "episode", "up next", "sleep", "sleep timer", "good night", "night", "rate", "speed", "volume", "seek", "skip", "back", "forward", "time left", "full screen", "controls", "hours", "cinema", "streaming"],
-        [SettingsCategory.SubtitlesAndIntros] = ["audio", "subtitle", "language", "track", "color", "edge", "position", "intro", "credits"],
+        [SettingsCategory.SubtitlesAndIntros] = ["audio", "subtitle", "language", "track", "color", "edge", "position", "intro", "credits", "land", "soft", "fade", "skip"],
         [SettingsCategory.Downloads] = ["download", "offline", "quality", "remove watched"],
         [SettingsCategory.Profile] = ["profile", "pin", "lock", "switch", "name", "picture", "photo"],
         [SettingsCategory.Updates] = ["update", "version", "release", "beta"],
@@ -710,12 +710,33 @@ public sealed class SettingsView : UserControl
         if (part == PlaybackPart.Subtitles)
         {
             Languages(page, current, Save);
-            page.Children.Add(Section("Skipping Intros & Credits",
+            var introControls = new List<Control>
+            {
                 Choice("Intros", "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Enter or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself.",
                     [(IntroSkipping.Off, "Don't Offer"), (IntroSkipping.Button, "Show Skip Intro"), (IntroSkipping.Automatic, "Skip Automatically")],
-                    current.IntroSkipping, value => Save(PlaybackPreferences.Load(Prefs.Store) with { IntroSkipping = value })),
-                Toggle("Offer Next Episode When Credits Begin", "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.",
-                    current.UpNextAtCredits, value => Save(PlaybackPreferences.Load(Prefs.Store) with { UpNextAtCredits = value }))));
+                    current.IntroSkipping, value =>
+                    {
+                        Save(PlaybackPreferences.Load(Prefs.Store) with { IntroSkipping = value });
+                        ShowSelected();
+                    }),
+            };
+            if (current.IntroSkipping != IntroSkipping.Off)
+            {
+                introControls.Add(Choice("Land Before the Intro Ends", "Jumps a moment before the intro's end so the first line isn't clipped.",
+                    PlaybackPreferences.IntroLandingChoices, current.IntroLandingLeadSeconds,
+                    value => Save(PlaybackPreferences.Load(Prefs.Store) with { IntroLandingLeadSeconds = value })));
+                if (current.IntroSkipping == IntroSkipping.Automatic)
+                {
+                    introControls.Add(Choice("Skip Automatically After", "How long the intro plays before Tarven skips it.",
+                        PlaybackPreferences.IntroDelayChoices, current.IntroSkipDelaySeconds,
+                        value => Save(PlaybackPreferences.Load(Prefs.Store) with { IntroSkipDelaySeconds = value })));
+                }
+                introControls.Add(Toggle("Soft Skip", "Fades the sound down before jumping and back up after, instead of a hard cut.",
+                    current.SoftIntroSkip, value => Save(PlaybackPreferences.Load(Prefs.Store) with { SoftIntroSkip = value })));
+            }
+            introControls.Add(Toggle("Offer Next Episode When Credits Begin", "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds.",
+                current.UpNextAtCredits, value => Save(PlaybackPreferences.Load(Prefs.Store) with { UpNextAtCredits = value })));
+            page.Children.Add(Section("Skipping Intros & Credits", [.. introControls]));
             return;
         }
         if (part == PlaybackPart.Downloads)

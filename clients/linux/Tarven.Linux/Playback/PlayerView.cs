@@ -836,7 +836,7 @@ public sealed class PlayerView : UserControl, IDisposable
         var items = new List<Control>
         {
             Choice("Off", !current.IsOn, () => controller.SetSleepTimer(SleepTimer.Off)),
-            Choice("At End of Episode", current.EndOfEpisode, () => controller.SetSleepTimer(SleepTimer.AtEndOfEpisode)),
+            Choice(controller.SleepEndOfTitleLabel, current.EndOfEpisode, () => controller.SetSleepTimer(SleepTimer.AtEndOfEpisode)),
         };
         foreach (var minutes in SleepTimer.Choices)
             items.Add(Choice(minutes < 60 ? $"In {minutes} Minutes" : minutes % 60 == 0 ? $"In {minutes / 60} Hour{(minutes == 60 ? "" : "s")}" : $"In {minutes} Minutes",

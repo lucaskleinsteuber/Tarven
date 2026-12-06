@@ -14,20 +14,57 @@ public static class WrappedStory
         return (first.Year, first.Month, CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(first.Month));
     }
 
+    /// <summary>Formats (year, month) as "yyyy-MM", matching the server's MonthsAvailable.</summary>
+    public static string MonthKey(int year, int month) =>
+        string.Create(CultureInfo.InvariantCulture, $"{year:0000}-{month:00}");
+
     /// <summary>The months of <paramref name="year"/> whose Wrapped is ready: all of a past year, up to the newest ready one.</summary>
-    public static IReadOnlyList<int> ReadyMonths(int year, DateTime today)
+    public static IReadOnlyList<int> ReadyMonths(int year, DateTime today, IEnumerable<string>? availableMonths = null)
     {
         var ready = ReadyMonth(today);
-        if (year < ready.Year) return Enumerable.Range(1, 12).ToList();
-        return year == ready.Year ? Enumerable.Range(1, ready.Month).ToList() : [];
+        IEnumerable<int> range = year < ready.Year
+            ? Enumerable.Range(1, 12)
+            : year == ready.Year ? Enumerable.Range(1, ready.Month) : [];
+        if (availableMonths is null) return range.ToList();
+        var available = new HashSet<string>(availableMonths, StringComparer.Ordinal);
+        return range.Where(month => available.Contains(MonthKey(year, month))).ToList();
     }
 
-    /// <summary>The years that can have a monthly Wrapped: those with activity and the newest ready month's, newest first.</summary>
-    public static IReadOnlyList<int> WrappedYears(IEnumerable<int> activityYears, DateTime today)
+    /// <summary>The years that can have a monthly Wrapped: those with ready watched months, newest first.</summary>
+    public static IReadOnlyList<int> WrappedYears(IEnumerable<int> activityYears, DateTime today, IEnumerable<string>? availableMonths = null)
     {
-        var ready = ReadyMonth(today).Year;
-        return activityYears.Where(year => year <= ready).Append(ready).Distinct().OrderDescending().ToList();
+        var ready = ReadyMonth(today);
+        if (availableMonths is not null)
+        {
+            var years = new HashSet<int>();
+            foreach (var raw in availableMonths)
+            {
+                if (raw.Length == 7 && raw[4] == '-'
+                    && int.TryParse(raw.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+                    && int.TryParse(raw.AsSpan(5, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var month)
+                    && month is >= 1 and <= 12
+                    && (year < ready.Year || (year == ready.Year && month <= ready.Month)))
+                {
+                    years.Add(year);
+                }
+            }
+            return years.OrderDescending().ToList();
+        }
+        return activityYears.Where(year => year <= ready.Year).Append(ready.Year).Distinct().OrderDescending().ToList();
     }
+
+    /// <summary>Whether the newest ready month has watch activity (always true for older servers that omit MonthsAvailable).</summary>
+    public static bool ReadyMonthAvailable(DateTime today, IEnumerable<string>? availableMonths)
+    {
+        if (availableMonths is null) return true;
+        var ready = ReadyMonth(today);
+        var key = MonthKey(ready.Year, ready.Month);
+        return availableMonths.Contains(key, StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether Home should show the newest ready month's Wrapped banner.</summary>
+    public static bool HomeMonthlyWrappedReady(Tarven.Contracts.HomeResponse home, IEnumerable<Tarven.Contracts.CatalogItemSummary> catalog) =>
+        home.MonthlyWrappedReady ?? HasHistory(home, catalog);
 
     /// <summary>The English name of a month, 1 to 12.</summary>
     public static string MonthName(int month) => CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(Math.Clamp(month, 1, 12));

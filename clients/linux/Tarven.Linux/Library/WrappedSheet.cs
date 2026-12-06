@@ -295,9 +295,9 @@ public static class MonthlyWrappedButton
 /// <summary>Every month's Wrapped, not only the newest: a year to choose and its ready months to play.</summary>
 public static class MonthlyWrappedArchive
 {
-    public static Control Create(LibraryContext context, IEnumerable<int> activityYears, Thickness margin)
+    public static Control Create(LibraryContext context, IEnumerable<int> activityYears, Thickness margin, IEnumerable<string>? availableMonths = null)
     {
-        var years = WrappedStory.WrappedYears(activityYears, DateTime.Now);
+        var years = WrappedStory.WrappedYears(activityYears, DateTime.Now, availableMonths);
         var months = new WrapPanel { ItemSpacing = 10, LineSpacing = 10 };
         var picker = new ComboBox { ItemsSource = years, SelectedItem = years.Count > 0 ? years[0] : null, MinWidth = 110, IsVisible = years.Count > 1 };
         AutomationProperties.SetName(picker, "Monthly Wrapped Year");
@@ -305,7 +305,7 @@ public static class MonthlyWrappedArchive
         void Show(int year)
         {
             months.Children.Clear();
-            foreach (var month in WrappedStory.ReadyMonths(year, DateTime.Now).Reverse())
+            foreach (var month in WrappedStory.ReadyMonths(year, DateTime.Now, availableMonths).Reverse())
             {
                 var name = WrappedStory.MonthName(month);
                 var button = new Button

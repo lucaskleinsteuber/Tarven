@@ -66,7 +66,7 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
         }
         if (home.Recommendation is { } hero) page.Children.Add(Hero(hero));
         else page.Children.Add(new Panel { Height = 64 });
-        if (store.Client.SupportsMonthlyWrapped && WrappedStory.MonthIsNew(DateTime.Now) && WrappedStory.HasHistory(home, store.Catalog))
+        if (store.Client.SupportsMonthlyWrapped && WrappedStory.MonthIsNew(DateTime.Now) && WrappedStory.HomeMonthlyWrappedReady(home, store.Catalog))
             page.Children.Add(MonthlyWrappedButton.Create(Context, Inset()));
         var posterWidth = prefs.PosterWidth;
         // Settings › General › Customize Home chooses the rows and their order.

@@ -114,6 +114,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     private long? creditsAnchor;
     private bool introSkipped;
     private bool movedIntoIntro;
+    private CancellationTokenSource? introFadeCts;
     /// <summary>The server's suggestions after a movie or a series' last episode; null until asked for.</summary>
     private IReadOnlyList<MediaSuggestion>? suggestions;
     private bool suggestionsRequested;
@@ -179,8 +180,14 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
             if (!SetProperty(ref item, value)) return;
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Subtitle));
+            OnPropertyChanged(nameof(IsEpisode));
+            OnPropertyChanged(nameof(SleepEndOfTitleLabel));
         }
     }
+
+    public bool IsEpisode => Item?.Kind == MediaKind.Episode;
+
+    public string SleepEndOfTitleLabel => IsEpisode ? "At End of Episode" : "At End of Movie";
 
     public string Title => Item?.Title ?? "";
 
@@ -232,6 +239,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         set
         {
             if (!SetProperty(ref volume, Math.Clamp(value, 0, 1))) return;
+            CancelIntroFade(restoreEngineVolume: false);
             if (engine is not null) engine.Volume = (int)Math.Round(volume * 100);
         }
     }
@@ -242,6 +250,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         set
         {
             if (!SetProperty(ref muted, value)) return;
+            CancelIntroFade(restoreEngineVolume: true);
             if (engine is not null) engine.Muted = value;
         }
     }
@@ -459,13 +468,89 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         private set => SetProperty(ref showsSkipIntro, value);
     }
 
-    /// <summary>Jumps to the end of the intro.</summary>
+    /// <summary>Jumps to the end of the intro, or a moment before it as chosen in Settings.</summary>
     public void SkipIntro()
     {
         if (!ShowsSkipIntro || CurrentIntro is not { } intro) return;
         introSkipped = true;
         ShowsSkipIntro = false;
-        SeekTo(intro.End);
+        JumpPastIntro(intro);
+    }
+
+    private long IntroLanding((long Start, long End) intro) =>
+        PlayerPolicy.IntroLanding(intro.Start, intro.End, Preferences.IntroLandingLeadSeconds);
+
+    private void CancelIntroFade(bool restoreEngineVolume = true)
+    {
+        if (introFadeCts is null) return;
+        introFadeCts.Cancel();
+        introFadeCts.Dispose();
+        introFadeCts = null;
+        if (restoreEngineVolume && engine is not null) engine.Volume = (int)Math.Round(Volume * 100);
+    }
+
+    private void JumpPastIntro((long Start, long End) intro)
+    {
+        var target = IntroLanding(intro);
+        if (!Preferences.SoftIntroSkip || Muted || Volume <= 0 || engine is null)
+        {
+            SeekTo(target);
+            return;
+        }
+        CancelIntroFade(restoreEngineVolume: false);
+        var cts = new CancellationTokenSource();
+        introFadeCts = cts;
+        _ = RunSoftIntroSkipAsync(target, cts);
+    }
+
+    private async Task RunSoftIntroSkipAsync(long target, CancellationTokenSource cts)
+    {
+        var token = cts.Token;
+        var level = Volume;
+        try
+        {
+            foreach (var step in new[] { 0.75, 0.5, 0.25, 0.0 })
+            {
+                if (token.IsCancellationRequested || closed) return;
+                post(() =>
+                {
+                    if (!token.IsCancellationRequested && !closed && engine is not null)
+                        engine.Volume = (int)Math.Round(level * step * 100);
+                });
+                await Task.Delay(40, token);
+            }
+            if (token.IsCancellationRequested || closed) return;
+            post(() =>
+            {
+                if (!token.IsCancellationRequested && !closed) SeekToCore(target, preserveIntroFade: true);
+            });
+            await Task.Delay(120, token);
+            foreach (var step in new[] { 0.25, 0.5, 0.75, 1.0 })
+            {
+                if (token.IsCancellationRequested || closed) return;
+                post(() =>
+                {
+                    if (!token.IsCancellationRequested && !closed && engine is not null)
+                        engine.Volume = (int)Math.Round(Volume * step * 100);
+                });
+                await Task.Delay(60, token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            post(() =>
+            {
+                if (ReferenceEquals(introFadeCts, cts))
+                {
+                    introFadeCts = null;
+                    cts.Dispose();
+                }
+                if (!closed && engine is not null) engine.Volume = (int)Math.Round(Volume * 100);
+            });
+        }
     }
 
     private void UpdateSkipIntro()
@@ -475,12 +560,15 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
             ShowsSkipIntro = false;
             return;
         }
-        var shown = PlayerPolicy.ShowsSkipIntro(Position, intro.Start, intro.End);
-        if (State == PlayerState.Playing && PlayerPolicy.SkipsIntroAutomatically(Preferences.IntroSkipping, introSkipped, movedIntoIntro, shown))
+        var shown = PlayerPolicy.ShowsSkipIntro(Position, intro.Start, intro.End)
+            && PlayerPolicy.ShowsSkipIntroAfterSkip(Position, IntroLanding(intro), introSkipped);
+        if (State == PlayerState.Playing && PlayerPolicy.SkipsIntroAutomatically(
+            Preferences.IntroSkipping, introSkipped, movedIntoIntro, shown,
+            Position, intro.Start, Preferences.IntroSkipDelaySeconds))
         {
             introSkipped = true;
             ShowsSkipIntro = false;
-            SeekTo(intro.End);
+            JumpPastIntro(intro);
             return;
         }
         ShowsSkipIntro = shown && UpNext is null;
@@ -596,9 +684,12 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     /// <summary>Seeks by the seek interval (Settings › Playback), forward or back.</summary>
     public void SeekBy(bool forward) => SeekTo(Position + (forward ? Preferences.SeekIntervalSeconds : -Preferences.SeekBackSeconds) * 1000L);
 
-    public void SeekTo(long milliseconds)
+    public void SeekTo(long milliseconds) => SeekToCore(milliseconds, preserveIntroFade: false);
+
+    private void SeekToCore(long milliseconds, bool preserveIntroFade)
     {
         if (engine is null) return;
+        if (!preserveIntroFade) CancelIntroFade(restoreEngineVolume: true);
         var target = PlayerPolicy.Clamp(milliseconds, Duration);
         // Moving into the intro by hand means it should play; it is not skipped automatically then.
         if (!introSkipped && CurrentIntro is { } intro && target >= intro.Start && target < intro.End) movedIntoIntro = true;
@@ -752,6 +843,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
     {
         if (closed) return;
         closed = true;
+        CancelIntroFade(restoreEngineVolume: false);
         sleepGoodNightCts?.Cancel();
         sleepGoodNightCts?.Dispose();
         sleepGoodNightCts = null;
@@ -783,6 +875,7 @@ public sealed class PlaybackController : ObservableObject, IAsyncDisposable
         suggestionsRequested = false;
         suggestionDismissed = false;
         ShowsEndScreen = false;
+        CancelIntroFade(restoreEngineVolume: false);
         introSkipped = false;
         movedIntoIntro = false;
         ShowsSkipIntro = false;

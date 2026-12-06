@@ -106,9 +106,20 @@ public static class PlayerPolicy
     public static bool ShowsSkipIntro(long position, long introStart, long introEnd) =>
         introEnd > introStart && position >= introStart - 1000 && position < introEnd - 2000;
 
+    /// <summary>Where Skip Intro lands: a moment before the intro's end so the first line is never clipped.</summary>
+    public static long IntroLanding(long introStart, long introEnd, double leadSeconds) =>
+        Math.Max(introStart, introEnd - (long)Math.Round(Math.Max(0, leadSeconds) * 1000));
+
+    /// <summary>Once a skip landed just before the intro's end, do not show the button again for those seconds.</summary>
+    public static bool ShowsSkipIntroAfterSkip(long position, long landing, bool skipped) =>
+        !(skipped && position >= landing - 500);
+
     /// <summary>The intro is skipped on its own once per episode, never after the person moved into it themselves.</summary>
-    public static bool SkipsIntroAutomatically(IntroSkipping setting, bool alreadySkipped, bool movedIntoIntro, bool buttonShown) =>
-        setting == IntroSkipping.Automatic && buttonShown && !alreadySkipped && !movedIntoIntro;
+    public static bool SkipsIntroAutomatically(
+        IntroSkipping setting, bool alreadySkipped, bool movedIntoIntro, bool buttonShown,
+        long position = 0, long introStart = 0, int delaySeconds = 0) =>
+        setting == IntroSkipping.Automatic && buttonShown && !alreadySkipped && !movedIntoIntro
+        && (delaySeconds <= 0 || position >= introStart + delaySeconds * 1000L);
 
     /// <summary>The decoder opened at the resume position when its first clock lands near it.</summary>
     public static bool OpenedAtResume(long clock, long resume) => Math.Abs(clock - resume) <= 5_000;

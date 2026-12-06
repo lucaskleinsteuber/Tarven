@@ -96,7 +96,7 @@ public sealed class PlaybackControllerTests : IAsyncDisposable
     [Fact]
     public async Task SkipIntroShowsWhileTheIntroPlaysAndJumpsToItsEnd()
     {
-        var player = await StartEpisodeWithSegments();
+        var player = await StartEpisodeWithSegments(new PlaybackPreferences(IntroLandingLeadSeconds: 0, SoftIntroSkip: false));
         engines.Last.Advance(58_000);
         Assert.False(player.ShowsSkipIntro);
         engines.Last.Advance(2_000);
@@ -107,15 +107,66 @@ public sealed class PlaybackControllerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SkipIntroLandsBeforeIntroEndsWithSoftFade()
+    {
+        var player = await StartEpisodeWithSegments(new PlaybackPreferences(IntroLandingLeadSeconds: 1.0, SoftIntroSkip: true));
+        player.Volume = 0.8;
+        engines.Last.Advance(60_000);
+        Assert.True(player.ShowsSkipIntro);
+        player.SkipIntro();
+        Assert.False(player.ShowsSkipIntro);
+
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (engines.Last.Time != 89_000 && DateTime.UtcNow < deadline) await Task.Delay(15, TestContext.Current.CancellationToken);
+        Assert.Equal(89_000, engines.Last.Time);
+
+        engines.Last.Advance(0);
+        Assert.False(player.ShowsSkipIntro, "Landing just before the end must not re-show Skip Intro.");
+
+        while (engines.Last.Volume < 80 && DateTime.UtcNow < deadline) await Task.Delay(15, TestContext.Current.CancellationToken);
+        Assert.Equal(80, engines.Last.Volume);
+        Assert.Equal(0.8, player.Volume, 3);
+    }
+
+    [Fact]
+    public async Task AutomaticIntroSkipWaitsForConfiguredDelay()
+    {
+        var player = await StartEpisodeWithSegments(new PlaybackPreferences(
+            IntroSkipping: IntroSkipping.Automatic, IntroLandingLeadSeconds: 1.0, IntroSkipDelaySeconds: 3, SoftIntroSkip: false));
+        engines.Last.Advance(61_000);
+        Assert.Equal(61_000, engines.Last.Time);
+        Assert.True(player.ShowsSkipIntro);
+        engines.Last.Advance(1_500);
+        Assert.Equal(62_500, engines.Last.Time);
+        engines.Last.Advance(500);
+        Assert.Equal(89_000, engines.Last.Time);
+        Assert.False(player.ShowsSkipIntro);
+    }
+
+    [Fact]
     public async Task IntrosAreSkippedAutomaticallyOnceButNotAfterMovingIntoThem()
     {
-        var player = await StartEpisodeWithSegments(new PlaybackPreferences(IntroSkipping: IntroSkipping.Automatic));
+        var player = await StartEpisodeWithSegments(new PlaybackPreferences(IntroSkipping: IntroSkipping.Automatic, IntroLandingLeadSeconds: 0, SoftIntroSkip: false));
         engines.Last.Advance(60_000);
         Assert.Equal(90_000, engines.Last.Time);
         player.SeekTo(70_000);
         engines.Last.Advance(1_000);
         Assert.Equal(71_000, engines.Last.Time);
         Assert.True(player.ShowsSkipIntro, "The button stays offered after going back into the intro.");
+    }
+
+    [Fact]
+    public async Task SleepEndOfTitleLabelMatchesMovieAndEpisode()
+    {
+        var moviePlayer = Controller();
+        await moviePlayer.StartAsync(Item(Movie, MediaKind.Movie), resume: false);
+        Assert.False(moviePlayer.IsEpisode);
+        Assert.Equal("At End of Movie", moviePlayer.SleepEndOfTitleLabel);
+        await moviePlayer.CloseAsync();
+
+        var episodePlayer = await StartEpisodeWithSegments();
+        Assert.True(episodePlayer.IsEpisode);
+        Assert.Equal("At End of Episode", episodePlayer.SleepEndOfTitleLabel);
     }
 
     [Fact]
@@ -543,12 +594,17 @@ public sealed class PlaybackControllerTests : IAsyncDisposable
     [Fact]
     public void PlaybackPreferencesKeepToTheAllowedValues()
     {
-        var odd = new PlaybackPreferences(UpNextCountdownSeconds: 7, DefaultRate: 3, SeekIntervalSeconds: 63, DefaultAudioLanguage: "xx", ControlsHideDelaySeconds: 4).Normalized();
+        var odd = new PlaybackPreferences(UpNextCountdownSeconds: 7, DefaultRate: 3, SeekIntervalSeconds: 63, DefaultAudioLanguage: "xx", ControlsHideDelaySeconds: 4, IntroLandingLeadSeconds: 40, IntroSkipDelaySeconds: -3).Normalized();
         Assert.Equal(20, odd.UpNextCountdownSeconds);
         Assert.Equal(1, odd.DefaultRate);
         Assert.Equal(60, odd.SeekIntervalSeconds);
         Assert.Equal("original", odd.DefaultAudioLanguage);
         Assert.Equal(2, odd.ControlsHideDelaySeconds);
+        Assert.Equal(5.0, odd.IntroLandingLeadSeconds);
+        Assert.Equal(0, odd.IntroSkipDelaySeconds);
+        Assert.True(new PlaybackPreferences().SoftIntroSkip);
+        Assert.Equal(1.0, new PlaybackPreferences().IntroLandingLeadSeconds);
+        Assert.Equal(0, new PlaybackPreferences().IntroSkipDelaySeconds);
     }
 
     [Fact]
