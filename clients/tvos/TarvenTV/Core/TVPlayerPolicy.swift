@@ -188,11 +188,25 @@ enum TVPlayerPolicy {
     return position >= introStart - 1_000 && position < introEnd - 2_000
   }
 
+  /// Where Skip Intro lands: a moment before the intro's end so the first line is not clipped.
+  static func introLanding(introStart: Int64, introEnd: Int64, leadSeconds: Double) -> Int64 {
+    let lead = Int64((max(leadSeconds, 0) * 1_000).rounded())
+    return max(introStart, introEnd - lead)
+  }
+
+  /// Once a skip landed just before the intro's end, do not show the button again for those
+  /// seconds.
+  static func showsSkipIntroAfterSkip(position: Int64, landing: Int64, skipped: Bool) -> Bool {
+    !(skipped && position >= landing - 500)
+  }
+
   /// The intro is skipped on its own once per episode, never after the person moved into it.
   static func skipsIntroAutomatically(
-    setting: TVIntroSkipping, alreadySkipped: Bool, movedIntoIntro: Bool, buttonShown: Bool
+    setting: TVIntroSkipping, alreadySkipped: Bool, movedIntoIntro: Bool, buttonShown: Bool,
+    position: Int64 = 0, introStart: Int64 = 0, delaySeconds: Int = 0
   ) -> Bool {
     setting == .automatic && buttonShown && !alreadySkipped && !movedIntoIntro
+      && (delaySeconds <= 0 || position >= introStart + Int64(delaySeconds) * 1_000)
   }
 
   static func timeLabel(milliseconds: Int64) -> String {

@@ -59,6 +59,15 @@ struct TVLibraryGrid: View {
           Spacer()
           // Beside Filter & Sort in the header's focus section, so Left reaches it; below the
           // header no Up or Down press could land on it.
+          // People ("people-v1") opens from Search so the top tab bar stays within six tabs.
+          if listing.section == .search && model.supportsPeople {
+            NavigationLink {
+              TVPeopleView()
+            } label: {
+              Label("People", systemImage: "person.2")
+            }
+            .buttonStyle(TVButtonStyle()).accessibilityIdentifier("browse-people")
+          }
           if !querySummary.isEmpty {
             Button("Clear Filters") { query = listing.section.defaultQuery }
               .buttonStyle(TVButtonStyle()).accessibilityIdentifier("browse-clear")

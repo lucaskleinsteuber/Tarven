@@ -182,12 +182,42 @@ struct TVPlaybackSettingsView: View {
               value.introSkipping = Self.next(
                 after: value.introSkipping, in: TVIntroSkipping.allCases)
             }
+            if value.introSkipping != .off {
+              row(
+                "Land Before the Intro Ends",
+                value: TVPlaybackPreferences.introLandingLabel(value.introLandingLead),
+                id: "settings-intro-landing"
+              ) {
+                value.introLandingLead = Self.next(
+                  after: value.introLandingLead,
+                  in: TVPlaybackPreferences.introLandingChoices.map(\.seconds))
+              }
+              if value.introSkipping == .automatic {
+                row(
+                  "Skip Automatically After",
+                  value: TVPlaybackPreferences.introDelayLabel(value.introSkipDelay),
+                  id: "settings-intro-delay"
+                ) {
+                  value.introSkipDelay = Self.next(
+                    after: value.introSkipDelay,
+                    in: TVPlaybackPreferences.introDelayChoices.map(\.seconds))
+                }
+              }
+              row(
+                "Soft Skip", value: value.softIntroSkip ? "On" : "Off", id: "settings-intro-soft"
+              ) { value.softIntroSkip.toggle() }
+            }
             row(
               "Offer Next Episode When Credits Begin", value: value.upNextAtCredits ? "On" : "Off",
               id: "settings-up-next-credits"
             ) { value.upNextAtCredits.toggle() }
             .disabled(!value.automaticallyPlayNextEpisode)
             .opacity(value.automaticallyPlayNextEpisode ? 1 : 0.45)
+            Text(
+              "Your server finds where an episode's intro and credits are. Soft Skip fades the sound down before jumping and back up after."
+            )
+            .font(.system(size: 22)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
           }
           Spacer().frame(height: 18)
           if part == .subtitles {

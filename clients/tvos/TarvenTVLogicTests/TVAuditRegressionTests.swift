@@ -97,6 +97,83 @@ struct TVAuditRegressionTests {
       #expect(!text.contains("your Mac"), "Stale Mac-only wording: \(text)")
     }
   }
+
+  @Test func monthlyWrappedHidesEmptyMonthsAndHonorsHomeReadiness() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let dec6 = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 12)))
+
+    let available = ["2026-12", "2026-09", "2025-11"]
+    #expect(
+      TVWrapped.readyMonths(
+        year: 2026, availableMonths: available, today: dec6, calendar: calendar) == [9])
+    #expect(
+      TVWrapped.readyMonths(
+        year: 2025, availableMonths: available, today: dec6, calendar: calendar) == [11])
+    #expect(
+      TVWrapped.wrappedYears(
+        activityYears: [2026, 2025], availableMonths: available, today: dec6, calendar: calendar)
+        == [2026, 2025])
+    #expect(
+      !TVWrapped.readyMonthAvailable(availableMonths: available, today: dec6, calendar: calendar))
+    #expect(
+      TVWrapped.readyMonthAvailable(availableMonths: ["2026-11"], today: dec6, calendar: calendar))
+    #expect(
+      TVWrapped.wrappedYears(
+        activityYears: [2026], availableMonths: ["2026-12"], today: dec6, calendar: calendar
+      ).isEmpty)
+
+    let notReadyHome = TVHome(
+      recommendation: nil, continueWatching: [], recentlyAdded: [], favorites: [], collections: [],
+      recommendationChangesAt: "2026-12-07T00:00:00Z", monthlyWrappedReady: false)
+    let readyHome = TVHome(
+      recommendation: nil, continueWatching: [], recentlyAdded: [], favorites: [], collections: [],
+      recommendationChangesAt: "2026-12-07T00:00:00Z", monthlyWrappedReady: true)
+    #expect(!TVWrapped.homeMonthlyWrappedReady(home: notReadyHome))
+    #expect(TVWrapped.homeMonthlyWrappedReady(home: readyHome))
+  }
+
+  @Test func introSkipSettingsNormalizeDecodeResetAndComputePolicy() throws {
+    let legacyJSON = Data("{\"introSkipping\":\"automatic\"}".utf8)
+    let decoded = try JSONDecoder().decode(TVPlaybackPreferences.self, from: legacyJSON)
+    #expect(decoded.introLandingLead == 1)
+    #expect(decoded.introSkipDelay == 0)
+    #expect(decoded.softIntroSkip == true)
+
+    var wild = decoded
+    wild.introLandingLead = 40
+    wild.introSkipDelay = -3
+    wild.softIntroSkip = false
+    let normalized = wild.normalized
+    #expect(normalized.introLandingLead == 5)
+    #expect(normalized.introSkipDelay == 0)
+
+    let afterPlayback = normalized.resettingPlaybackDefaults()
+    #expect(afterPlayback.introLandingLead == 5)
+    #expect(afterPlayback.softIntroSkip == false)
+
+    let afterSubtitles = normalized.resettingSubtitleDefaults()
+    #expect(afterSubtitles.introLandingLead == 1)
+    #expect(afterSubtitles.introSkipDelay == 0)
+    #expect(afterSubtitles.softIntroSkip == true)
+
+    let landing = TVPlayerPolicy.introLanding(
+      introStart: 60_000, introEnd: 90_000, leadSeconds: 1.0)
+    #expect(landing == 89_000)
+    #expect(
+      !TVPlayerPolicy.showsSkipIntroAfterSkip(position: 89_000, landing: landing, skipped: true))
+    #expect(
+      TVPlayerPolicy.showsSkipIntroAfterSkip(position: 70_000, landing: landing, skipped: true))
+    #expect(
+      !TVPlayerPolicy.skipsIntroAutomatically(
+        setting: .automatic, alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+        position: 62_000, introStart: 60_000, delaySeconds: 3))
+    #expect(
+      TVPlayerPolicy.skipsIntroAutomatically(
+        setting: .automatic, alreadySkipped: false, movedIntoIntro: false, buttonShown: true,
+        position: 63_000, introStart: 60_000, delaySeconds: 3))
+  }
 }
 
 private actor TVAuditFakeTransport: TVHTTPTransport {

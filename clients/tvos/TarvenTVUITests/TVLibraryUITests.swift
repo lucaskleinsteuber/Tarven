@@ -400,7 +400,7 @@ final class TVLibraryUITests: XCTestCase {
       .filter { !$0.isEmpty }
     if titles.isEmpty {
       let profileTab =
-        ["Home", "Movies", "TV Shows", "People", "Search"].contains(title) ? "Test Viewer" : title
+        ["Home", "Movies", "TV Shows", "Search", "Wishes"].contains(title) ? "Test Viewer" : title
       titles = ["Home", "Movies", "TV Shows", "Search", profileTab]
     }
     for _ in 0..<14 {

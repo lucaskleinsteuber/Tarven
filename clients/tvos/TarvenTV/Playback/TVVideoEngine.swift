@@ -345,6 +345,11 @@ final class TVVideoEngine: TVPlaybackEngine {
     return result
   }
 
+  func setAudioLevel(_ level: Double) {
+    let clamped = min(max(level, 0), 1)
+    player.audio?.volume = Int32((clamped * 100).rounded())
+  }
+
   /// Loads VLC's modules once after launch, so the first Play does not pay for it.
   static func warmUp() {
     _ = makePlayer().state

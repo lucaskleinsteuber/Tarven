@@ -76,8 +76,8 @@ file, for a slow network. Original stays the default.
 The player remembers audio and subtitle choices for each series and offers Up Next, a sleep
 timer, Dialogue Boost and Volume Leveling. While an episode's intro plays, **Skip Intro** takes
 the focus: Select skips, Back lets the intro play. When the credits begin, Up Next counts down
-with **Watch Credits**. Settings › Playback › Intros and Offer Next Episode When Credits Begin
-choose how.
+with **Watch Credits**. Settings › Subtitles & Intros › Intros (with Land Before the Intro Ends,
+Skip Automatically After and Soft Skip) and Offer Next Episode When Credits Begin choose how.
 
 **Still watching?** After two episodes that started by themselves without anyone touching the
 remote, the next one waits: **Continue Watching** goes on, **Stop** closes the player, so someone
@@ -107,8 +107,8 @@ Mac. Skip and Start Film take the focus; Back leaves the player.
 The player also has **Chapters** (a menu and marks on the timeline) and shows the profile's
 **Scene Notes** at their moment, with a list to jump to them; the notes are written on the other
 apps. Settings › Playback sets the default audio and subtitle languages and the subtitles' size
-and background. A **People** tab lists everyone in the
-library's credits, and a person's page shows Known For with Wish or Me Too. **Wishes** has Make a
+and background. **People** opens from Search (so the top tab bar keeps at most six tabs) and lists
+everyone in the library's credits, and a person's page shows Known For with Wish or Me Too. **Wishes** has Make a
 Wish (a TMDB search with the keyboard or dictation), Me Too, and for administrators In Library and
 Decline; Home says when a wish arrived. **Collections** show their titles, years, running time
 and how much is watched, and Play or Resume continues through them in order; they are made and

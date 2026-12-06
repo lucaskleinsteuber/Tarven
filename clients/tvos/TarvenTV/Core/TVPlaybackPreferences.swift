@@ -57,6 +57,28 @@ enum TVIntroSkipping: String, Codable, CaseIterable, Identifiable, Sendable {
 
 struct TVPlaybackPreferences: Codable, Equatable, Sendable {
   static let supportedRates: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+  static let introLandingChoices: [(seconds: Double, label: String)] = [
+    (0, "Right at the End"),
+    (0.5, "½ Second Before"),
+    (1, "1 Second Before"),
+    (2, "2 Seconds Before"),
+    (3, "3 Seconds Before"),
+  ]
+  static let introDelayChoices: [(seconds: Int, label: String)] = [
+    (0, "The Intro Begins"),
+    (1, "1 Second of It"),
+    (2, "2 Seconds of It"),
+    (3, "3 Seconds of It"),
+    (5, "5 Seconds of It"),
+  ]
+  static func introLandingLabel(_ seconds: Double) -> String {
+    introLandingChoices.first(where: { $0.seconds == seconds })?.label
+      ?? "\(seconds.formatted()) Seconds Before"
+  }
+  static func introDelayLabel(_ seconds: Int) -> String {
+    introDelayChoices.first(where: { $0.seconds == seconds })?.label
+      ?? "\(seconds) Seconds of It"
+  }
   static let defaultValue = Self()
 
   var automaticResume = true
@@ -94,6 +116,12 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
   var streamingQuality: TVStreamingQuality = .original
   /// What the player does while an episode's intro plays.
   var introSkipping: TVIntroSkipping = .button
+  /// Seconds before the intro's end where Skip Intro lands so the first line is not clipped.
+  var introLandingLead: Double = 1
+  /// Seconds of the intro that play before Skip Automatically jumps.
+  var introSkipDelay = 0
+  /// Fades the sound down before jumping past an intro and back up after.
+  var softIntroSkip = true
   /// Up Next appears when the credits begin, not only in the last seconds.
   var upNextAtCredits = true
   /// After a movie or a series' last episode, the server's suggestion starts on its own.
@@ -120,6 +148,9 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
     value.seekBackInterval = min(max(value.seekBackInterval, 5), 60)
     value.nightSoundFrom = min(max(value.nightSoundFrom, 0), 23)
     value.nightSoundUntil = min(max(value.nightSoundUntil, 0), 23)
+    value.introLandingLead =
+      value.introLandingLead.isFinite ? min(max(value.introLandingLead, 0), 5) : 1
+    value.introSkipDelay = min(max(value.introSkipDelay, 0), 10)
     value.defaultAudioLanguage = TVPlaybackLanguage.normalized(
       value.defaultAudioLanguage, fallback: TVPlaybackLanguage.original)
     value.defaultSubtitleLanguage = TVPlaybackLanguage.normalized(
@@ -143,7 +174,8 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
     case subtitleTrackChosen, defaultAudioLanguage, defaultSubtitleLanguage, subtitleSize,
       subtitleBackground
     case subtitleColor, subtitleEdge, subtitlePosition, seekBackInterval, showRemainingTime,
-      nightSoundAtHours, nightSoundFrom, nightSoundUntil
+      nightSoundAtHours, nightSoundFrom, nightSoundUntil, introLandingLead, introSkipDelay,
+      softIntroSkip
   }
 
   init(from decoder: Decoder) throws {
@@ -202,6 +234,9 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
       (try? values.decodeIfPresent(Bool.self, forKey: .nightSoundAtHours)) ?? false
     nightSoundFrom = (try? values.decodeIfPresent(Int.self, forKey: .nightSoundFrom)) ?? 22
     nightSoundUntil = (try? values.decodeIfPresent(Int.self, forKey: .nightSoundUntil)) ?? 7
+    introLandingLead = (try? values.decodeIfPresent(Double.self, forKey: .introLandingLead)) ?? 1
+    introSkipDelay = (try? values.decodeIfPresent(Int.self, forKey: .introSkipDelay)) ?? 0
+    softIntroSkip = (try? values.decodeIfPresent(Bool.self, forKey: .softIntroSkip)) ?? true
   }
 
   func encode(to encoder: Encoder) throws {
@@ -237,6 +272,9 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
     try values.encode(nightSoundAtHours, forKey: .nightSoundAtHours)
     try values.encode(nightSoundFrom, forKey: .nightSoundFrom)
     try values.encode(nightSoundUntil, forKey: .nightSoundUntil)
+    try values.encode(introLandingLead, forKey: .introLandingLead)
+    try values.encode(introSkipDelay, forKey: .introSkipDelay)
+    try values.encode(softIntroSkip, forKey: .softIntroSkip)
   }
 
   /// Resets only the settings on Settings › Playback, keeping subtitle and intro choices intact.
@@ -276,6 +314,9 @@ struct TVPlaybackPreferences: Codable, Equatable, Sendable {
     value.subtitleEdge = defaults.subtitleEdge
     value.subtitlePosition = defaults.subtitlePosition
     value.introSkipping = defaults.introSkipping
+    value.introLandingLead = defaults.introLandingLead
+    value.introSkipDelay = defaults.introSkipDelay
+    value.softIntroSkip = defaults.softIntroSkip
     value.upNextAtCredits = defaults.upNextAtCredits
     return value
   }

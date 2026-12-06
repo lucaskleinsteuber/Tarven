@@ -258,9 +258,16 @@ struct TVStatisticsView: View {
       VStack(alignment: .leading, spacing: 40) {
         Text("Statistics").font(.system(size: 52, weight: .bold))
         if let stats {
-          let hasInteractiveControls =
+          let showMonthlyBanner =
             model.capabilities?.supportsMonthlyWrapped == true
-            || !(stats.yearsAvailable ?? []).isEmpty
+            && TVWrapped.readyMonthAvailable(availableMonths: stats.monthsAvailable)
+          let monthlyYears =
+            model.capabilities?.supportsMonthlyWrapped == true
+            ? TVWrapped.wrappedYears(
+              activityYears: stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable)
+            : []
+          let hasInteractiveControls =
+            showMonthlyBanner || !monthlyYears.isEmpty || !(stats.yearsAvailable ?? []).isEmpty
           HStack(spacing: 24) {
             tile("Total", TVWatchTime.text(hours: stats.totalHoursWatched), symbol: "clock")
             tile(
@@ -273,9 +280,9 @@ struct TVStatisticsView: View {
           // When there are no Wrapped or Year buttons, keep focus inside the page so Menu returns
           // to Profile instead of leaving the app.
           .focusable(!hasInteractiveControls)
-          if model.capabilities?.supportsMonthlyWrapped == true {
-            monthlyWrapped
-            monthlyArchive(stats.yearsAvailable ?? [])
+          if showMonthlyBanner { monthlyWrapped }
+          if !monthlyYears.isEmpty {
+            monthlyArchive(stats.yearsAvailable ?? [], availableMonths: stats.monthsAvailable)
           }
           weeks(stats.hoursByWeek ?? [])
           HStack(alignment: .top, spacing: 40) {
@@ -316,8 +323,10 @@ struct TVStatisticsView: View {
   }
 
   /// Every month's Wrapped, not only the newest: a year to choose and its ready months.
-  private func monthlyArchive(_ activityYears: [Int]) -> some View {
-    let years = TVWrapped.wrappedYears(activityYears: activityYears)
+  private func monthlyArchive(_ activityYears: [Int], availableMonths: [String]? = nil) -> some View
+  {
+    let years = TVWrapped.wrappedYears(
+      activityYears: activityYears, availableMonths: availableMonths)
     let shown = archiveYear.flatMap { years.contains($0) ? $0 : nil } ?? years.first ?? 0
     return VStack(alignment: .leading, spacing: 18) {
       Text("Monthly Wrapped").font(.system(size: 32, weight: .bold))
@@ -334,7 +343,10 @@ struct TVStatisticsView: View {
       }
       ScrollView(.horizontal) {
         HStack(spacing: 22) {
-          ForEach(TVWrapped.readyMonths(year: shown).reversed(), id: \.self) { month in
+          ForEach(
+            TVWrapped.readyMonths(year: shown, availableMonths: availableMonths).reversed(),
+            id: \.self
+          ) { month in
             Button {
               wrappedYear = TVWrappedLaunch(year: shown, month: month)
             } label: {

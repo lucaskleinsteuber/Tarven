@@ -55,6 +55,7 @@ struct TVUserStatistics: Codable, Equatable, Sendable {
   let busiestWeekday: String?
   let completionRate: Double?
   let yearsAvailable: [Int]?
+  var monthsAvailable: [String]? = nil
 }
 
 struct TVYearInReview: Codable, Equatable, Sendable {
@@ -112,22 +113,73 @@ enum TVWrapped {
     return (calendar.component(.year, from: month), number, monthName(number))
   }
 
-  /// The months of `year` whose Wrapped is ready: every month of a past year, up to the newest
-  /// ready month in its year, none later.
-  static func readyMonths(year: Int, today: Date = Date(), calendar: Calendar = .current) -> [Int] {
-    let ready = readyMonth(today: today, calendar: calendar)
-    if year < ready.year { return Array(1...12) }
-    if year == ready.year { return Array(1...ready.month) }
-    return []
+  /// Formats `(year, month)` as `"yyyy-MM"`, matching the server's `monthsAvailable`.
+  static func monthKey(year: Int, month: Int) -> String {
+    String(format: "%04d-%02d", year, month)
   }
 
-  /// The years that can have a monthly Wrapped: those with viewing activity and the newest ready
-  /// month's year, newest first.
-  static func wrappedYears(
-    activityYears: [Int], today: Date = Date(), calendar: Calendar = .current
+  /// The months of `year` whose Wrapped is ready: every month of a past year, up to the newest
+  /// ready month in its year, none later. When the server lists `availableMonths`, only months
+  /// with watch activity are included.
+  static func readyMonths(
+    year: Int, availableMonths: [String]? = nil, today: Date = Date(),
+    calendar: Calendar = .current
   ) -> [Int] {
-    let ready = readyMonth(today: today, calendar: calendar).year
-    return Array(Set(activityYears.filter { $0 <= ready } + [ready])).sorted(by: >)
+    let ready = readyMonth(today: today, calendar: calendar)
+    let base: [Int]
+    if year < ready.year {
+      base = Array(1...12)
+    } else if year == ready.year {
+      base = Array(1...ready.month)
+    } else {
+      return []
+    }
+    guard let availableMonths else { return base }
+    let available = Set(availableMonths)
+    return base.filter { available.contains(monthKey(year: year, month: $0)) }
+  }
+
+  /// The years that can have a monthly Wrapped: when `availableMonths` is provided, only years
+  /// with at least one ready watched month; on older servers, activity years plus the ready year.
+  static func wrappedYears(
+    activityYears: [Int], availableMonths: [String]? = nil, today: Date = Date(),
+    calendar: Calendar = .current
+  ) -> [Int] {
+    let ready = readyMonth(today: today, calendar: calendar)
+    if let availableMonths {
+      var years: Set<Int> = []
+      for raw in availableMonths {
+        let parts = raw.split(separator: "-")
+        guard parts.count == 2, let year = Int(parts[0]), let month = Int(parts[1]),
+          (1...12).contains(month)
+        else { continue }
+        if year < ready.year || (year == ready.year && month <= ready.month) {
+          years.insert(year)
+        }
+      }
+      return years.sorted(by: >)
+    }
+    return Array(Set(activityYears.filter { $0 <= ready.year } + [ready.year])).sorted(by: >)
+  }
+
+  /// Whether the newest ready month has watch activity (always true for older servers that do not
+  /// send `monthsAvailable`).
+  static func readyMonthAvailable(
+    availableMonths: [String]?, today: Date = Date(), calendar: Calendar = .current
+  ) -> Bool {
+    guard let availableMonths else { return true }
+    let ready = readyMonth(today: today, calendar: calendar)
+    return availableMonths.contains(monthKey(year: ready.year, month: ready.month))
+  }
+
+  /// Whether Home should show the newest ready month's Wrapped banner.
+  static func homeMonthlyWrappedReady(home: TVHome) -> Bool {
+    if let ready = home.monthlyWrappedReady { return ready }
+    if !home.continueWatching.isEmpty || !(home.becauseYouWatched ?? []).isEmpty { return true }
+    let shown = [home.recommendation].compactMap { $0 } + home.recentlyAdded + home.favorites
+    return shown.contains { item in
+      item.progress != nil || (item.watchState.map { $0 != "unplayed" } ?? false)
+    }
   }
 
   /// Home shows the new month in its first week, from the 2nd to the 8th.

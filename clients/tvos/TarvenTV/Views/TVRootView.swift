@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum TVLibraryTab: Hashable { case home, movies, shows, search, people, wishes, profile }
+private enum TVLibraryTab: Hashable { case home, movies, shows, search, wishes, profile }
 
 struct TVRootView: View {
   @EnvironmentObject private var model: TVAppModel
@@ -92,11 +92,6 @@ struct TVRootView: View {
           NavigationStack { TVBrowseDestination(section: .search) }.tabItem {
             Label("Search", systemImage: "magnifyingglass")
           }.tag(TVLibraryTab.search)
-          if model.supportsPeople {
-            NavigationStack { TVPeopleView() }
-              .tabItem { Label("People", systemImage: "person.2") }
-              .tag(TVLibraryTab.people)
-          }
           if model.supportsWishes {
             NavigationStack { TVWishesView() }
               .tabItem { Label("Wishes", systemImage: "sparkles") }
