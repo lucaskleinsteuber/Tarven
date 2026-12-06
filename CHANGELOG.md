@@ -13,6 +13,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Server 3.8.0 (189) and iPhone & iPad 3.5.0 (49)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.8.0-189) - 06.12.2026
+
 ### Added
 
 - Browser (Server) and iPhone & iPad: owners and administrators start AI subtitles from a title, as on the Mac and Linux. A movie's, episode's or series' menu and a season's menu have "Subtitles with AI" with Translate Subtitles… and Write Subtitles from Speech…; the sheet picks the languages and quality and shows what was queued.
