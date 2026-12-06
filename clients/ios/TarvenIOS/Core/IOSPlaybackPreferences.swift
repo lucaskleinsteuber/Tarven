@@ -135,6 +135,47 @@ struct IOSPlaybackPreferences: Codable, Equatable, Sendable {
 
   init() {}
 
+  /// Restores only the settings on Settings › Playback, keeping Subtitles & Intros intact.
+  func resettingPlaybackDefaults() -> Self {
+    var copy = self
+    let defaults = Self.defaultValue
+    copy.automaticResume = defaults.automaticResume
+    copy.automaticallyPlayNextEpisode = defaults.automaticallyPlayNextEpisode
+    copy.showGoodNightOnSleepTimer = defaults.showGoodNightOnSleepTimer
+    copy.dialogueBoost = defaults.dialogueBoost
+    copy.volumeLeveling = defaults.volumeLeveling
+    copy.nightSoundAtHours = defaults.nightSoundAtHours
+    copy.nightSoundFrom = defaults.nightSoundFrom
+    copy.nightSoundUntil = defaults.nightSoundUntil
+    copy.playSuggestionsAutomatically = defaults.playSuggestionsAutomatically
+    copy.cinemaMode = defaults.cinemaMode
+    copy.cinemaAds = defaults.cinemaAds
+    copy.cinemaTrailers = defaults.cinemaTrailers
+    copy.streamingQuality = defaults.streamingQuality
+    copy.defaultPlaybackRate = defaults.defaultPlaybackRate
+    copy.seekBackInterval = defaults.seekBackInterval
+    copy.seekInterval = defaults.seekInterval
+    copy.showRemainingTime = defaults.showRemainingTime
+    copy.controlsDelay = defaults.controlsDelay
+    return copy
+  }
+
+  /// Restores only the settings on Settings › Subtitles & Intros, keeping Playback intact.
+  func resettingSubtitleDefaults() -> Self {
+    var copy = self
+    let defaults = Self.defaultValue
+    copy.defaultAudioLanguage = defaults.defaultAudioLanguage
+    copy.defaultSubtitleLanguage = defaults.defaultSubtitleLanguage
+    copy.subtitleSize = defaults.subtitleSize
+    copy.subtitleBackground = defaults.subtitleBackground
+    copy.subtitleColor = defaults.subtitleColor
+    copy.subtitleEdge = defaults.subtitleEdge
+    copy.subtitlePosition = defaults.subtitlePosition
+    copy.introSkipping = defaults.introSkipping
+    copy.upNextAtCredits = defaults.upNextAtCredits
+    return copy
+  }
+
   private enum CodingKeys: String, CodingKey {
     case automaticResume, automaticallyPlayNextEpisode, defaultPlaybackRate, controlsDelay
     case seekInterval, preferredAudioTrack, preferredSubtitleTrack, nightMode, dialogueBoost,

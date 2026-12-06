@@ -6,6 +6,9 @@ import UIKit
 struct IOSDownloadsView: View {
   @EnvironmentObject private var model: IOSAppModel
   @ObservedObject private var store: IOSOfflineStore
+  @AppStorage(IOSRemoveWatchedDownloads.key) private var removeWatchedDownloads = false
+  @AppStorage(IOSDownloadQualityPreference.key) private var downloadQuality =
+    IOSDownloadQualityPreference.ask
   @State private var playing: IOSOfflineTitle?
 
   init(store: IOSOfflineStore) { self.store = store }
@@ -30,6 +33,25 @@ struct IOSDownloadsView: View {
       } footer: {
         Text(
           "Downloaded titles play when the server is asleep or out of reach, for example on a train. Progress goes back to the server when it answers again."
+        )
+      }
+      if model.supportsConvertedDownloads {
+        Section {
+          Picker("Download Quality", selection: $downloadQuality) {
+            ForEach(IOSDownloadQualityPreference.choices, id: \.id) { Text($0.title).tag($0.id) }
+          }.accessibilityIdentifier("settings-download-quality")
+        } footer: {
+          Text(
+            "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this \(IOSDesign.deviceName); a title that is already small keeps its original."
+          )
+        }
+      }
+      Section {
+        Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+          .accessibilityIdentifier("settings-remove-watched-downloads")
+      } footer: {
+        Text(
+          "A download you watched to the end leaves this \(IOSDesign.deviceName) when the player closes. What you watched reaches the server first, so nothing is lost."
         )
       }
       if let error = store.errorMessage {
@@ -179,15 +201,18 @@ struct IOSOfflineModeView: View {
                   pictureRevision: card.pictureRevision
                 )
                 .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
-                HStack(spacing: 4) {
+                if card.pinProtected {
+                  let lock = Text(Image(systemName: "lock.fill"))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                  Text("\(card.name) \(lock)")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .multilineTextAlignment(.center)
+                } else {
                   Text(card.name).font(.subheadline.weight(.semibold))
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.center)
-                  if card.pinProtected {
-                    Image(systemName: "lock.fill").font(.caption2.weight(.semibold))
-                      .foregroundStyle(.secondary)
-                      .accessibilityHidden(true)
-                  }
                 }
               }
               .frame(maxWidth: .infinity)

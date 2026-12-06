@@ -284,4 +284,43 @@ struct IOSRenderedLayoutTests {
       }
     }
   }
+
+  @Test func tourFitsPhoneSEAX5AndMaintenanceLoadsForNonOwnerAdmin() async throws {
+    let libraryModel = await IOSAppModel.layoutFixture(scenario: .library, phase: .library)
+    let adminModel = await IOSAppModel.layoutFixture(scenario: .admin, phase: .library)
+
+    // F-04: Tarven Tour scrolls cleanly at AX5 on iPhone SE and in iPad Slide Over.
+    for viewport in [Viewport.phoneMatrix[3], Viewport.padMatrix[0]] {
+      try await assertScreenFits(
+        screenName: "TarvenTour", viewport: viewport, model: libraryModel
+      ) {
+        NavigationStack { IOSGuideView() }
+      }
+    }
+
+    // F-03: Attaching or changing profiles increments IOSAdministrationModel.revision so
+    // mounted loaders always re-run with the active role and permissions.
+    let adminState = IOSAdministrationModel()
+    let beforeAttach = adminState.revision
+    adminState.attach(adminModel)
+    #expect(adminState.revision > beforeAttach)
+    let afterFirstAttach = adminState.revision
+    adminState.attach(adminModel)
+    #expect(adminState.revision == afterFirstAttach)
+    adminState.attach(libraryModel)
+    #expect(adminState.revision > afterFirstAttach)
+
+    // F-01 & F-32: Library Maintenance and Server admin pages render without errors in fixture.
+    for page in [
+      IOSSettingsPage.maintenance, .backups, .performance, .diagnostics, .network, .move,
+    ] {
+      let state = IOSAdministrationModel()
+      state.attach(adminModel)
+      try await assertScreenFits(
+        screenName: "Admin-\(page.rawValue)", viewport: Viewport.phoneMatrix[2], model: adminModel
+      ) {
+        NavigationStack { IOSSettingsDestination(page: page) }.environmentObject(state)
+      }
+    }
+  }
 }

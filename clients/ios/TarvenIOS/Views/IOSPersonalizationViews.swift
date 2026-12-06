@@ -85,6 +85,7 @@ struct IOSRocketShape: Shape {
 /// Settings › Name and Picture: the name everyone sees and the profile's picture, a built-in one
 /// or a photo. An owner keeps signing in with the original name.
 struct IOSNameAndPictureView: View {
+  var showNavigationTitle = true
   @EnvironmentObject private var model: IOSAppModel
   @State private var name = ""
   @State private var pictureKey: String?
@@ -232,7 +233,8 @@ struct IOSNameAndPictureView: View {
     .scrollDismissesKeyboard(.interactively)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Name and Picture")
+    .navigationTitle(showNavigationTitle ? "Name and Picture" : "Profile")
+    .navigationBarTitleDisplayMode(.inline)
     .onAppear {
       guard let user else { return }
       name = user.shownName

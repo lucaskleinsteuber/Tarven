@@ -100,7 +100,7 @@ import Testing
     #expect(tasks.refreshSeconds == 2)
     let working = tasks.items[0]
     #expect(IOSAITaskText.what(working) == "Translate → German")
-    #expect(IOSAITaskText.state(working) == "43 %")
+    #expect(IOSAITaskText.state(working) == "43%")
     #expect(IOSAITaskText.symbol(working) == "character.book.closed")
     let waiting = tasks.items[1]
     #expect(IOSAITaskText.state(waiting) == "Paused")

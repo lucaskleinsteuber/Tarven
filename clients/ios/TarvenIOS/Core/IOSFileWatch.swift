@@ -120,7 +120,7 @@ enum IOSFileWatchText {
   static func current(_ settings: IOSFileCheckSettings) -> String? {
     guard settings.running, let title = settings.currentTitle else { return nil }
     guard let step = settings.currentStep else { return "Now: \(title)" }
-    let share = settings.currentFraction.map { " (\(Int(($0 * 100).rounded())) %)" } ?? ""
+    let share = settings.currentFraction.map { " (\(Int(($0 * 100).rounded()))%)" } ?? ""
     return "Now: \(title) · \(step)\(share)"
   }
 

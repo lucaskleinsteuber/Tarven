@@ -59,7 +59,7 @@ final class IOSConvertedBackground {
     guard activeRuns[id] == run, let task = tasks[run] else { return }
     task.progress.completedUnitCount = Int64(share * 1000)
     task.updateTitle(
-      task.title, subtitle: "\(Int(share * 100)) % · A smaller copy from your server")
+      task.title, subtitle: "\(Int(share * 100))% · A smaller copy from your server")
   }
 
   private func end(_ id: UUID, run: UUID, success: Bool) {

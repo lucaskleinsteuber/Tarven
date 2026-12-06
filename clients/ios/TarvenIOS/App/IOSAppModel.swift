@@ -817,7 +817,7 @@ final class IOSAppModel: ObservableObject {
     } catch {
       if self.error == nil {
         self.error =
-          "This device is disconnected, but the server could not be told. Remove it in Tarven on your Mac."
+          "This \(IOSDesign.deviceName) is disconnected, but the server could not be told. Remove it under Settings › Profiles and Devices in another Tarven app or a browser."
       }
     }
   }

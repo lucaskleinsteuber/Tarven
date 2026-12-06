@@ -3,6 +3,7 @@ import SwiftUI
 
 /// What this profile watched, grouped by day, newest first. Swipe to remove one entry.
 struct IOSWatchHistoryView: View {
+  var showNavigationTitle = true
   @EnvironmentObject private var model: IOSAppModel
   @State private var items: [IOSWatchHistoryItem] = []
   @State private var total = 0
@@ -62,7 +63,7 @@ struct IOSWatchHistoryView: View {
           description: Text("Titles you watch on any device appear here."))
       }
     }
-    .navigationTitle("Watch History")
+    .navigationTitle(showNavigationTitle ? "Watch History" : "Activity")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if !items.isEmpty {
@@ -223,6 +224,7 @@ private struct IOSHistoryRow: View {
 /// Watch time, streaks, the last weeks as a chart, favorite titles and genres and a year in
 /// review, for this profile.
 struct IOSStatisticsView: View {
+  var showNavigationTitle = true
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -286,7 +288,7 @@ struct IOSStatisticsView: View {
       }
     }
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Statistics")
+    .navigationTitle(showNavigationTitle ? "Statistics" : "Activity")
     .navigationBarTitleDisplayMode(.inline)
     .refreshable { await load() }
     .task { await load() }
@@ -326,6 +328,7 @@ struct IOSStatisticsView: View {
       return (week: week, hours: period.hours)
     }
     if !points.isEmpty {
+      let yTicks = IOSWatchTime.chartYAxisValues(maxHours: points.map(\.hours).max() ?? 0)
       VStack(alignment: .leading, spacing: 10) {
         IOSSectionHeader(title: "Past 12 Weeks")
         Chart(points, id: \.week) { point in
@@ -336,8 +339,9 @@ struct IOSStatisticsView: View {
           .foregroundStyle(.white.opacity(0.85))
           .cornerRadius(3)
         }
+        .chartYScale(domain: 0...(yTicks.last ?? (1.0 / 60.0)))
         .chartYAxis {
-          AxisMarks { value in
+          AxisMarks(values: yTicks) { value in
             AxisGridLine().foregroundStyle(.white.opacity(0.1))
             AxisValueLabel {
               if let hours = value.as(Double.self) { Text(IOSWatchTime.text(hours: hours)) }
@@ -508,6 +512,7 @@ struct IOSStatisticsView: View {
 
 /// Sets, changes or turns off this profile's PIN.
 struct IOSProfilePINView: View {
+  var showNavigationTitle = true
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dismiss) private var dismiss
   @State private var hasPIN: Bool?
@@ -531,7 +536,7 @@ struct IOSProfilePINView: View {
       .iosNumberPadDone { pinFocused = false }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Profile PIN")
+      .navigationTitle(showNavigationTitle ? "Profile PIN" : "Profile")
       .navigationBarTitleDisplayMode(.inline)
       .overlay { if hasPIN == nil { ProgressView() } }
       .onChange(of: new) { _, value in new = Self.digits(value) }

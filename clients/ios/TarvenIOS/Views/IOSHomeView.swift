@@ -258,7 +258,10 @@ struct IOSHomeView: View {
   }
 
   private func hero(_ home: IOSHome) -> IOSCatalogItem? {
-    home.recommendation ?? home.continueWatching.first ?? home.recentlyAdded.first
+    let candidates =
+      [home.recommendation].compactMap { $0 } + home.continueWatching
+      + home.recentlyAdded
+    return candidates.first(where: \.isPlayable) ?? candidates.first
   }
 
   private var featuredArtwork: IOSArtwork? {
@@ -462,6 +465,11 @@ private struct IOSHomeHero: View {
         Text(item.genres.prefix(3).joined(separator: " · ")).font(.subheadline)
           .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
+      if let unavailable = item.availabilityMessage {
+        Label(unavailable, systemImage: "exclamationmark.triangle.fill")
+          .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+          .accessibilityIdentifier("home-hero-offline")
+      }
       mainAction.padding(.top, 6)
     }
     .frame(maxWidth: 640, alignment: .leading)
@@ -480,6 +488,12 @@ private struct IOSHomeHero: View {
         Text(item.genres.prefix(3).joined(separator: " · ")).font(.subheadline)
           .foregroundStyle(.white.opacity(0.85))
           .multilineTextAlignment(.center)
+      }
+      if let unavailable = item.availabilityMessage {
+        Label(unavailable, systemImage: "exclamationmark.triangle.fill")
+          .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+          .multilineTextAlignment(.center)
+          .accessibilityIdentifier("home-hero-offline")
       }
       mainAction.padding(.top, 6)
     }

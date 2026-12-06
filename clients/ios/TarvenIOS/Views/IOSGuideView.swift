@@ -10,26 +10,32 @@ struct IOSGuideView: View {
   var body: some View {
     TabView(selection: $index) {
       ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
-        VStack(spacing: 18) {
-          Image(systemName: page.symbol)
-            .font(.system(size: 52, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 108, height: 108)
-            .background(
-              LinearGradient(
-                colors: [
-                  Color(red: 0.2, green: 0.26, blue: 0.62),
-                  Color(red: 0.05, green: 0.38, blue: 0.44),
-                ],
-                startPoint: .topLeading, endPoint: .bottomTrailing),
-              in: RoundedRectangle(cornerRadius: 28, style: .continuous)
-            )
-            .accessibilityHidden(true)
-          Text(page.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
-          Text(page.text).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            .frame(maxWidth: 420)
+        IOSCenteredScrollView {
+          VStack(spacing: 18) {
+            Image(systemName: page.symbol)
+              .font(.system(size: 52, weight: .semibold))
+              .foregroundStyle(.white)
+              .frame(width: 108, height: 108)
+              .background(
+                LinearGradient(
+                  colors: [
+                    Color(red: 0.2, green: 0.26, blue: 0.62),
+                    Color(red: 0.05, green: 0.38, blue: 0.44),
+                  ],
+                  startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+              )
+              .accessibilityHidden(true)
+            Text(page.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+            Text(page.text).foregroundStyle(.secondary).multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: 420)
+          }
+          .padding(.horizontal, 28)
+          .padding(.top, 28)
+          .padding(.bottom, 56)
         }
-        .padding(28)
         .tag(offset)
       }
     }

@@ -53,12 +53,12 @@ struct IOSSettingsTab: View {
           let raw = ProcessInfo.processInfo.environment["TARVEN_IOS_SETTINGS_PAGE"]
         {
           let path = raw.split(separator: "/").compactMap { IOSSettingsPage(rawValue: String($0)) }
-          if sizeClass == .regular { selection = path.first } else { phonePath = path }
+          if sizeClass == .regular { selection = path.first ?? .general } else { phonePath = path }
           return
         }
       #endif
       if sizeClass == .regular, selection == nil {
-        selection = admin.permissions.storage ? .storageLocations : .general
+        selection = .general
       }
     }
     .onChange(of: sizeClass) { _, updated in
@@ -66,7 +66,7 @@ struct IOSSettingsTab: View {
         if let active = phonePath.last {
           selection = active
         } else if selection == nil {
-          selection = admin.permissions.storage ? .storageLocations : .general
+          selection = .general
         }
       } else if updated == .compact {
         if let active = selection, phonePath.last != active {
@@ -77,10 +77,11 @@ struct IOSSettingsTab: View {
     .onChange(of: model.session?.sessionId) { _, _ in
       admin.attach(model)
       phonePath = []
-      selection = admin.permissions.storage ? .storageLocations : .general
+      selection = .general
     }
     // A page asked for elsewhere, such as AI Subtitles from a title's Subtitles with AI.
     .onChange(of: model.requestedSettingsPage, initial: true) { _, requested in
+      admin.attach(model)
       guard let requested else { return }
       if sizeClass == .regular { selection = requested } else { phonePath = [requested] }
       // Cleared afterwards, so the tab bar has switched to Settings first.
@@ -123,7 +124,6 @@ struct IOSSettingsTab: View {
 struct IOSSettingsRoot: View {
   @EnvironmentObject private var model: IOSAppModel
   @EnvironmentObject private var admin: IOSAdministrationModel
-  @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   /// Bound on iPad, where rows choose the page beside the list.
   var selection: Binding<IOSSettingsPage?>?
@@ -164,6 +164,9 @@ struct IOSSettingsRoot: View {
         }
         .accessibilityIdentifier("settings-switch-profile")
       }
+      Section("You") {
+        ForEach(visibility.pages(in: .you)) { row($0) }
+      }
       if visibility.permissions.administrator {
         Section {
           ForEach(visibility.pages(in: .server)) { row($0) }
@@ -185,9 +188,6 @@ struct IOSSettingsRoot: View {
           )
         }
       }
-      Section("You") {
-        ForEach(visibility.pages(in: .you)) { row($0) }
-      }
       if IOSTestEdition.isActive { IOSTestToolsSection() }
       Section {
         row(.connection)
@@ -206,6 +206,7 @@ struct IOSSettingsRoot: View {
   private func list<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
     if let selection {
       List(selection: selection) { content() }
+        .listStyle(.sidebar)
     } else {
       List { content() }
     }
@@ -215,18 +216,6 @@ struct IOSSettingsRoot: View {
     NavigationLink(value: page) {
       IOSSettingsRowLabel(page: page)
     }
-    // On iPad the chosen page stays marked in the sidebar, as on the Mac.
-    .listRowBackground(
-      selection?.wrappedValue == page
-        ? RoundedRectangle(cornerRadius: 10, style: .continuous)
-          .fill(Color.white.opacity(contrast == .increased ? 0.24 : 0.14))
-          .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-              .stroke(Color.white.opacity(contrast == .increased ? 0.5 : 0), lineWidth: 1)
-          )
-          .padding(.horizontal, 8)
-        : nil
-    )
     .accessibilityIdentifier("settings-\(page.rawValue)")
   }
 
@@ -243,6 +232,7 @@ struct IOSSettingsRoot: View {
 /// A row with a colored icon, the page's name and one line about what it does.
 struct IOSSettingsRowLabel: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.colorSchemeContrast) private var contrast
   let page: IOSSettingsPage
 
   private var subtitleText: String {
@@ -263,7 +253,8 @@ struct IOSSettingsRowLabel: View {
         .foregroundStyle(.white)
         .frame(width: 30, height: 30)
         .background(
-          Self.tint(page.group), in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+          Self.tint(page.group, highContrast: contrast == .increased),
+          in: RoundedRectangle(cornerRadius: 7, style: .continuous)
         )
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
@@ -275,11 +266,14 @@ struct IOSSettingsRowLabel: View {
     .padding(.vertical, 2)
   }
 
-  static func tint(_ group: IOSSettingsPage.Group) -> Color {
+  static func tint(_ group: IOSSettingsPage.Group, highContrast: Bool = false) -> Color {
     switch group {
-    case .you: .blue
-    case .server: .indigo
-    case .connection: .teal
+    case .you: highContrast ? Color(red: 0.08, green: 0.42, blue: 0.88) : .blue
+    case .server:
+      highContrast
+        ? Color(red: 0.24, green: 0.23, blue: 0.68)
+        : Color(red: 0.34, green: 0.33, blue: 0.80)
+    case .connection: highContrast ? Color(red: 0.08, green: 0.48, blue: 0.54) : .teal
     }
   }
 }

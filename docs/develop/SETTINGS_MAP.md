@@ -33,7 +33,7 @@ Two rules hold on every client:
 | Server | ✓ | ✓ | ✓ | ✓ | — |
 | Storage Locations | ✓ | ✓ | ✓ | ✓ | — |
 | Library Maintenance | ✓ | ✓ | ✓ | ✓ | — |
-| AI Subtitles | ✓ | ✓ | ✓ | ✓ (no Tasks yet) | — |
+| AI Subtitles | ✓ | ✓ | ✓ | ✓ | — |
 | Backups | ✓ | ✓ | ✓ | ✓ | — |
 | Move to a New Server | ✓ | ✓ | ✓ | ✓ | — |
 | Network & Remote Access | ✓ | ✓ | ✓ (no Linux network trial yet) | ✓ (addresses and certificate) | — |
@@ -71,6 +71,5 @@ another client.
 These are the places where a client still lacks a setting that makes sense there; close them
 before adding new settings to the others:
 
-- iPhone & iPad: AI Subtitles › Tasks.
 - Browser and iPhone & iPad: the network trial of a Linux server (name, port, home network access,
   `tarven.local`) under Network & Remote Access.

@@ -120,7 +120,7 @@ import Testing
           .utf8))
     #expect(info.canListen)
     #expect(info.job?.isRunning == true)
-    #expect(info.job?.statusText == "Listening… 40 %")
+    #expect(info.job?.statusText == "Listening… 40%")
     let request = IOSStartSpeechRequest(
       kind: "sync", language: "en", audioIndex: 1, subtitleIndex: 3)
     let json =

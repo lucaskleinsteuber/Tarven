@@ -84,8 +84,10 @@ struct IOSProfileRows: Layout {
   private func dimensions(_ proposal: ProposedViewSize, count: Int) -> (
     width: CGFloat, columns: Int
   ) {
-    let width = min(560, max(0, proposal.width ?? 560))
-    let columns = max(1, min(count, Int((width + 20) / max(100, minimumColumnWidth))))
+    let raw = proposal.width ?? 560
+    let finiteWidth = raw.isFinite ? max(0, raw) : 560
+    let width = min(560, finiteWidth)
+    let columns = max(1, min(max(1, count), Int((width + 20) / max(100, minimumColumnWidth))))
     let maxCellWidth: CGFloat = columns == 1 ? width : max(160, minimumColumnWidth)
     return (
       min(maxCellWidth, max(0, (width - CGFloat(columns - 1) * 20) / CGFloat(columns))), columns
@@ -98,9 +100,11 @@ struct IOSProfileRows: Layout {
     let rows = stride(from: 0, to: subviews.count, by: columns).map { start in
       heights[start..<min(start + columns, heights.count)].max() ?? 0
     }
+    let fallbackWidth = max(0, CGFloat(columns) * (width + 20) - 20)
+    let proposed = proposal.width.flatMap { $0.isFinite ? max(0, $0) : nil }
     return CGSize(
-      width: min(560, proposal.width ?? CGFloat(columns) * (width + 20) - 20),
-      height: rows.reduce(0, +) + CGFloat(max(0, rows.count - 1)) * 28)
+      width: min(560, proposed ?? fallbackWidth),
+      height: max(0, rows.reduce(0, +) + CGFloat(max(0, rows.count - 1)) * 28))
   }
 
   func placeSubviews(
@@ -137,15 +141,18 @@ private struct IOSProfileEntry: View {
         pictureRevision: profile.pictureRevision
       )
       .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
-      HStack(spacing: 4) {
+      if profile.pinProtectionEnabled || profile.needsPinSetup {
+        let lock = Text(Image(systemName: "lock.fill"))
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(.secondary)
+        Text("\(profile.name) \(lock)")
+          .font(.subheadline.weight(.semibold))
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+          .multilineTextAlignment(.center)
+      } else {
         Text(profile.name).font(.subheadline.weight(.semibold))
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           .multilineTextAlignment(.center)
-        if profile.pinProtectionEnabled || profile.needsPinSetup {
-          Image(systemName: "lock.fill").font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
-        }
       }
       if let asleep = IOSScreenTimeText.closedLabel(profile.closedUntil) {
         Label(asleep, systemImage: "moon.fill").font(.caption).foregroundStyle(.secondary)
@@ -238,28 +245,30 @@ struct IOSAmbientBackground: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let size = max(geometry.size.width, geometry.size.height)
+      let w = max(0, geometry.size.width)
+      let h = max(0, geometry.size.height)
+      let size = max(w, h)
       ZStack {
         IOSDesign.canvas
-        if !reduceTransparency {
+        if !reduceTransparency, size > 0 {
           glow(Color(red: 0.2, green: 0.26, blue: 0.62), diameter: size * 0.62)
             .offset(
-              x: geometry.size.width * (drift ? -0.22 : -0.3),
-              y: geometry.size.height * (drift ? -0.24 : -0.16))
+              x: w * (drift ? -0.22 : -0.3),
+              y: h * (drift ? -0.24 : -0.16))
           glow(Color(red: 0.05, green: 0.38, blue: 0.44), diameter: size * 0.55)
             .offset(
-              x: geometry.size.width * (drift ? 0.3 : 0.22),
-              y: geometry.size.height * (drift ? 0.2 : 0.3))
+              x: w * (drift ? 0.3 : 0.22),
+              y: h * (drift ? 0.2 : 0.3))
           glow(Color(red: 0.4, green: 0.16, blue: 0.44), diameter: size * 0.48)
             .offset(
-              x: geometry.size.width * (drift ? 0.18 : 0.28),
-              y: geometry.size.height * (drift ? -0.3 : -0.2))
+              x: w * (drift ? 0.18 : 0.28),
+              y: h * (drift ? -0.3 : -0.2))
           RadialGradient(
             colors: [.clear, .black.opacity(0.35)], center: .center,
             startRadius: size * 0.2, endRadius: size * 0.75)
         }
       }
-      .frame(width: geometry.size.width, height: geometry.size.height)
+      .frame(width: w, height: h)
     }
     .ignoresSafeArea()
     .allowsHitTesting(false)
@@ -329,7 +338,7 @@ struct IOSPINView: View {
           }
         }
         .padding(IOSDesign.margin(for: horizontalSizeClass))
-        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+        .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height))
       }
       .scrollBounceBehavior(.basedOnSize)
     }
@@ -391,7 +400,7 @@ struct IOSPINView: View {
         .contentShape(Rectangle())
         .accessibilityIdentifier("profile-forgot-pin")
       Toggle(
-        "Start with this profile",
+        "Start with This Profile",
         isOn: Binding(
           get: { model.defaultProfileIDs.contains(profile.id) },
           set: { model.setDefaultProfile(profile, $0) })

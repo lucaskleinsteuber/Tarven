@@ -23,7 +23,7 @@ struct IOSAdminLibraryView: View {
     } content: { overview, reload in
       IOSAdminLibraryContent(overview: overview, reload: reload)
     }
-    .navigationTitle("Library")
+    .navigationTitle(IOSSettingsPage.storageLocations.title)
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -333,7 +333,10 @@ private struct IOSScanRow: View {
       Text(IOSLibraryAdminText.summary(scan)).font(.caption).foregroundStyle(.secondary)
       if let error = scan.error { Text(error).font(.caption).foregroundStyle(.orange) }
       if !scan.issues.isEmpty {
-        DisclosureGroup("\(scan.issues.count) \(scan.issues.count == 1 ? "Problem" : "Problems")") {
+        VStack(alignment: .leading, spacing: 6) {
+          Text("\(scan.issues.count) \(scan.issues.count == 1 ? "Problem" : "Problems")")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.orange)
           ForEach(Array(scan.issues.prefix(10).enumerated()), id: \.offset) { _, issue in
             VStack(alignment: .leading, spacing: 2) {
               Text(issue.message).font(.caption)
@@ -344,7 +347,7 @@ private struct IOSScanRow: View {
             }
           }
         }
-        .font(.caption)
+        .padding(.top, 2)
       }
     }
   }

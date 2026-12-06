@@ -140,7 +140,7 @@ struct IOSSettingsRoundTests {
     let job = IOSTranslationJob(
       mediaId: UUID(), title: "Synthetic", subtitleIndex: 1000, targetLanguage: "de",
       state: "translating", progress: 0.42, pausedForPlayback: false, message: nil)
-    #expect(job.isRunning && job.statusText == "Translating… 42 %")
+    #expect(job.isRunning && job.statusText == "Translating… 42%")
   }
 
   private func item(lastPlayed: String?, state: String = "inProgress") -> IOSCatalogItem {

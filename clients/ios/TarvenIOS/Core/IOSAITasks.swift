@@ -238,7 +238,7 @@ enum IOSAITaskText {
     case "waiting": item.pausedBecause != nil ? "Paused" : "Waiting"
     case "working":
       item.pausedBecause != nil
-        ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded())) %"
+        ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded()))%"
     case "saving": "Saving"
     case "done": "Done"
     case "inSync": "Already Fits"

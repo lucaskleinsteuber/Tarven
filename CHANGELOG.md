@@ -13,6 +13,13 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+### Fixed
+
+- iPhone & iPad: Settings › Library Maintenance no longer fails with a 403 error for non-owner administrators (owner-only server actions stay hidden for administrators), and the Library Maintenance, Storage Locations, Movie & TV Info, Network & Remote Access, Activity and Profile pages show their own Mac-matching titles, headers and order (with You before Server, General selected first on iPad, and clean sidebar highlights).
+- iPhone & iPad: the Family Wishes badge moves from the Settings tab to Home, switching profiles reloads admin permissions cleanly, Settings › Playback no longer duplicates the server audio block, Download Quality and Remove Watched Downloads move to Settings › Downloads, and Restore Defaults stays scoped to Playback or Subtitles & Intros with confirmation.
+- iPhone & iPad: the Tarven Tour scrolls cleanly at large Accessibility text sizes on iPhone SE, Settings › Home's Continue Watching duration picker stays readable at large text sizes, Settings › Storage Locations shows scan issues directly without a disclosure group, Settings › Network & Remote Access wraps IPv6 addresses without clipping, Settings › Power hides the immediate-action footnote when no actions are available, Increase Contrast keeps settings icons readable, and the Statistics weekly chart avoids duplicate rounded Y-axis labels.
+- iPhone & iPad: Home prefers a playable hero title and labels offline heroes, the Detail overview reveals More only when truncated or extra details exist, Sleep Timer says "At End of Movie" for movies, profile PIN locks sit inline with names, closed-LAN servers report LAN access disabled rather than an identity mismatch, percentages drop the extra space, Mac-only wording is replaced with server-computer wording, and invalid-frame warnings in profile screens are eliminated.
+
 ## [Server 3.8.0 (189) and iPhone & iPad 3.5.0 (49)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.8.0-189) - 06.12.2026
 
 ### Added

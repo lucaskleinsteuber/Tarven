@@ -236,7 +236,7 @@ struct IOSPlayerView: View {
             .disabled(controller.audioTracks.isEmpty && controller.subtitleTracks.isEmpty)
             glassButton(
               "Sleep Timer", symbol: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill",
-              id: "sleep", value: controller.sleepTimer.title
+              id: "sleep", value: controller.sleepTimer.title(isEpisode: controller.isEpisode)
             ) { open(.sleep) }
             if !controller.chapters.isEmpty {
               glassButton("Chapters", symbol: "list.bullet", id: "chapters") { open(.chapters) }
@@ -290,7 +290,8 @@ struct IOSPlayerView: View {
       } label: {
         Label(
           controller.sleepTimer == .off
-            ? "Sleep Timer" : "Sleep Timer (\(controller.sleepTimer.title))",
+            ? "Sleep Timer"
+            : "Sleep Timer (\(controller.sleepTimer.title(isEpisode: controller.isEpisode)))",
           systemImage: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill")
       }
       if !controller.chapters.isEmpty {
@@ -971,7 +972,8 @@ struct IOSPlayerView: View {
             let timer: IOSSleepTimer =
               value == 0 ? .off : value == -1 ? .endOfEpisode : .minutes(value)
             return MenuRow(
-              id: "sleep-\(value)", title: timer.title, selected: controller.sleepTimer == timer
+              id: "sleep-\(value)", title: timer.title(isEpisode: controller.isEpisode),
+              selected: controller.sleepTimer == timer
             ) { controller.setSleepTimer(timer) }
           })
       ]

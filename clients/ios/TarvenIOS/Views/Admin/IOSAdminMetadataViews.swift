@@ -25,7 +25,7 @@ struct IOSAdminMetadataView: View {
     } content: { overview, reload in
       IOSAdminMetadataContent(overview: overview, owner: admin.permissions.owner, reload: reload)
     }
-    .navigationTitle("Metadata")
+    .navigationTitle("Movie & TV Info")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -156,7 +156,9 @@ private struct IOSAdminMetadataContent: View {
       } header: {
         Text("Library Information")
       } footer: {
-        Text("Titles without any match are under Library › Library Health › Without Information.")
+        Text(
+          "Titles without any match are under Storage Locations › Library Health › Without Information."
+        )
       }
       if let subtitles = overview.subtitles, owner {
         Section {

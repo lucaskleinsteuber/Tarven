@@ -219,18 +219,14 @@ struct IOSDetailView: View {
           .accessibilityElement(children: .combine)
         }
         if let overview = detail?.metadata.overview ?? item.overview {
-          Button {
+          IOSOverviewSnippet(
+            overview: overview,
+            canOpenAbout: detail != nil,
+            hasExtraDetails: detail?.metadata.originalTitle != nil
+              && detail?.metadata.originalTitle != detail?.metadata.title
+          ) {
             showingAbout = true
-          } label: {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(overview).font(.subheadline).foregroundStyle(.white.opacity(0.85))
-                .lineLimit(3).multilineTextAlignment(.leading)
-              Text("More").font(.subheadline.weight(.semibold))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
           }
-          .buttonStyle(IOSContentButtonStyle()).disabled(detail == nil)
-          .accessibilityHint("Shows the full description")
         }
       }
       .frame(
@@ -755,6 +751,62 @@ private struct IOSPersonLabel: View {
     }
     .frame(width: dynamicTypeSize.isAccessibilitySize ? 148 : 88)
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// Shows up to three lines of the overview and reveals "More" only when the text is actually
+/// truncated (or has an original title to show in the About sheet).
+private struct IOSOverviewSnippet: View {
+  let overview: String
+  let canOpenAbout: Bool
+  let hasExtraDetails: Bool
+  let open: () -> Void
+  @State private var clampedSize: CGSize = .zero
+  @State private var fullHeight: CGFloat = 0
+
+  var body: some View {
+    let isTruncated = clampedSize.height > 0 && fullHeight > clampedSize.height + 1
+    let expandable = isTruncated || hasExtraDetails
+    let clamped = Text(overview)
+      .font(.subheadline)
+      .foregroundStyle(.white.opacity(0.85))
+      .lineLimit(3)
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .onGeometryChange(for: CGSize.self) { proxy in
+        proxy.size
+      } action: { newSize in
+        clampedSize = newSize
+      }
+      .background {
+        if clampedSize.width.isFinite && clampedSize.width > 0 {
+          Text(overview)
+            .font(.subheadline)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: clampedSize.width, alignment: .leading)
+            .hidden()
+            .onGeometryChange(for: CGFloat.self) { proxy in
+              proxy.size.height
+            } action: { newHeight in
+              fullHeight = newHeight
+            }
+        }
+      }
+    if expandable {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: 4) {
+          clamped
+          Text("More").font(.subheadline.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .buttonStyle(IOSContentButtonStyle())
+      .disabled(!canOpenAbout)
+      .accessibilityHint("Shows the full description")
+    } else {
+      clamped
+    }
   }
 }
 

@@ -21,6 +21,7 @@ final class IOSAdministrationModel: ObservableObject {
   private var expiryTask: Task<Void, Never>?
 
   func attach(_ app: IOSAppModel) {
+    let wasUnattached = self.app !== app
     self.app = app
     let current = app.session?.user.id
     if current != profileID {
@@ -31,6 +32,9 @@ final class IOSAdministrationModel: ObservableObject {
       unlockError = nil
       alert = nil
       activity = nil
+      revision += 1
+    } else if wasUnattached {
+      revision += 1
     }
   }
 
@@ -450,22 +454,35 @@ enum IOSAdminFormat {
 /// as on the Mac. Placed as the form's first section.
 struct IOSAdminPageHeader: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.colorSchemeContrast) private var contrast
   let systemImage: String
   let title: String
   let text: String
-  var tint: Color = .indigo
+  var group: IOSSettingsPage.Group?
+  var tint: Color
 
-  init(systemImage: String, title: String, text: String, tint: Color = .indigo) {
+  init(
+    systemImage: String, title: String, text: String,
+    tint: Color = IOSSettingsRowLabel.tint(.server)
+  ) {
     self.systemImage = systemImage
     self.title = title
     self.text = text
+    self.group = nil
     self.tint = tint
   }
 
   init(page: IOSSettingsPage, text: String) {
-    self.init(
-      systemImage: page.systemImage, title: page.title, text: text,
-      tint: IOSSettingsRowLabel.tint(page.group))
+    self.systemImage = page.systemImage
+    self.title = page.title
+    self.text = text
+    self.group = page.group
+    self.tint = IOSSettingsRowLabel.tint(page.group)
+  }
+
+  private var resolvedTint: Color {
+    if let group { return IOSSettingsRowLabel.tint(group, highContrast: contrast == .increased) }
+    return tint
   }
 
   private var iconBadge: some View {
@@ -473,7 +490,7 @@ struct IOSAdminPageHeader: View {
       .font(.system(size: 22, weight: .semibold))
       .foregroundStyle(.white)
       .frame(width: 44, height: 44)
-      .background(tint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .background(resolvedTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
       .accessibilityHidden(true)
   }
 

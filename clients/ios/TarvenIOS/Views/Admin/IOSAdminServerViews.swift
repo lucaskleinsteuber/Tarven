@@ -15,33 +15,88 @@ struct IOSAdminServerView: View {
   }
 
   var body: some View {
-    IOSAdminLoader { client in
-      async let status = client.serverStatus()
-      async let health = client.serverHealth()
-      async let capabilities = client.serverCapabilities()
-      async let configuration = client.serverSettings()
-      return Overview(
-        status: try await status, health: try await health,
-        capabilities: try await capabilities, configuration: try await configuration)
-    } content: { overview, reload in
-      switch page {
-      case .backups:
-        IOSAdminBackupsView(
-          configuration: overview.configuration,
-          canRestore: overview.capabilities?.nativeHostOperations == true
-            || overview.capabilities?.linuxPackage == true,
-          encrypted: overview.capabilities?.encryptedBackups != false)
-      case .network:
-        IOSAdminDetailsView(status: overview.status, configuration: overview.configuration)
-      case .performance:
-        IOSAdminPerformanceView()
-      case .diagnostics:
-        IOSAdminDiagnosticsView(configuration: overview.configuration)
-      default:
-        IOSAdminServerContent(page: page, overview: overview, reload: reload)
+    if page == .maintenance {
+      IOSAdminMaintenanceView()
+    } else {
+      IOSAdminLoader { client in
+        async let status = client.serverStatus()
+        async let health = client.serverHealth()
+        async let capabilities = client.serverCapabilities()
+        async let configuration = client.serverSettings()
+        return Overview(
+          status: try await status, health: try await health,
+          capabilities: try await capabilities, configuration: try await configuration)
+      } content: { overview, reload in
+        switch page {
+        case .backups:
+          IOSAdminBackupsView(
+            configuration: overview.configuration,
+            canRestore: overview.capabilities?.nativeHostOperations == true
+              || overview.capabilities?.linuxPackage == true,
+            encrypted: overview.capabilities?.encryptedBackups != false)
+        case .network:
+          IOSAdminDetailsView(status: overview.status, configuration: overview.configuration)
+        case .performance:
+          IOSAdminPerformanceView()
+        case .diagnostics:
+          IOSAdminDiagnosticsView(configuration: overview.configuration)
+        default:
+          IOSAdminServerContent(page: page, overview: overview, reload: reload)
+        }
+      }
+      .navigationTitle(page.title)
+      .navigationBarTitleDisplayMode(.inline)
+    }
+  }
+}
+
+/// Settings › Library Maintenance: movie and TV info for every administrator; background jobs,
+/// scrub previews and file watch for the owner. Does not load owner-only server status endpoints
+/// so non-owner administrators can open Movie & TV Info without a 403 error.
+private struct IOSAdminMaintenanceView: View {
+  @EnvironmentObject private var admin: IOSAdministrationModel
+  @EnvironmentObject private var model: IOSAppModel
+
+  var body: some View {
+    Form {
+      IOSAdminPageHeader(
+        page: .maintenance,
+        text:
+          "What the server does by itself to keep the library tidy. It runs in the background and pauses while someone watches."
+      )
+      Section {
+        NavigationLink {
+          IOSAdminMetadataView()
+        } label: {
+          IOSAdminToggleLabel(
+            "Movie & TV Info", "Titles, artwork, matches to review and subtitle downloads.")
+        }
+        .accessibilityIdentifier("admin-metadata")
+        if admin.permissions.owner {
+          NavigationLink {
+            IOSAdminJobsView()
+          } label: {
+            IOSAdminToggleLabel(
+              "Background Jobs", "Running and recent scans and information lookups.")
+          }
+          NavigationLink {
+            IOSAdminScrubPreviewsView()
+          } label: {
+            IOSAdminToggleLabel("Scrub Previews", "Small pictures while you scrub through a video.")
+          }
+          if model.supportsFileChecks {
+            NavigationLink {
+              IOSAdminFileWatchView()
+            } label: {
+              IOSAdminToggleLabel("File Watch", "Reads every file and finds damaged ones.")
+            }
+          }
+        }
       }
     }
-    .navigationTitle(page.title)
+    .scrollContentBackground(.hidden)
+    .background(IOSDesign.canvas.ignoresSafeArea())
+    .navigationTitle(IOSSettingsPage.maintenance.title)
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -62,7 +117,6 @@ private struct IOSAdminServerContent: View {
   var body: some View {
     Form {
       switch page {
-      case .maintenance: maintenance
       case .aiSubtitles: aiSubtitles
       default: server
       }
@@ -159,42 +213,6 @@ private struct IOSAdminServerContent: View {
       Text("Conversion and Limits")
     } footer: {
       Text("Change the limits only if you know you need to; the defaults suit most homes.")
-    }
-  }
-
-  /// Settings › Library Maintenance: movie and TV info, background jobs, previews and the file watch.
-  @ViewBuilder private var maintenance: some View {
-    IOSAdminPageHeader(
-      page: .maintenance,
-      text:
-        "What the server does by itself to keep the library tidy. It runs in the background and pauses while someone watches."
-    )
-    Section {
-      NavigationLink {
-        IOSAdminMetadataView()
-      } label: {
-        IOSAdminToggleLabel(
-          "Movie & TV Info", "Titles, artwork, matches to review and subtitle downloads.")
-      }
-      .accessibilityIdentifier("admin-metadata")
-      NavigationLink {
-        IOSAdminJobsView()
-      } label: {
-        IOSAdminToggleLabel(
-          "Background Jobs", "Running and recent scans and information lookups.")
-      }
-      NavigationLink {
-        IOSAdminScrubPreviewsView()
-      } label: {
-        IOSAdminToggleLabel("Scrub Previews", "Small pictures while you scrub through a video.")
-      }
-      if model.supportsFileChecks {
-        NavigationLink {
-          IOSAdminFileWatchView()
-        } label: {
-          IOSAdminToggleLabel("File Watch", "Reads every file and finds damaged ones.")
-        }
-      }
     }
   }
 
@@ -333,7 +351,10 @@ private struct IOSAdminDetailsView: View {
   let configuration: IOSServerConfiguration?
 
   var body: some View {
-    IOSAdminForm(title: "Details and Network") {
+    IOSAdminForm(title: IOSSettingsPage.network.title) {
+      IOSAdminPageHeader(
+        page: .network,
+        text: "Where the server can be reached on your home network and its certificate.")
       Section("Server") {
         LabeledContent("Version", value: status.version)
         LabeledContent("Database", value: IOSAdminText.bytes(status.databaseBytes))
@@ -350,7 +371,10 @@ private struct IOSAdminDetailsView: View {
           LabeledContent("Found Automatically (Bonjour)", value: bonjour ? "On" : "Off")
         }
         ForEach(status.networkAddresses, id: \.self) { address in
-          Text(address).font(.callout.monospaced()).textSelection(.enabled)
+          Text(address)
+            .font(.footnote.monospaced())
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
         }
         if configuration?.restartRequired == true {
           Label("A restart applies the saved network settings.", systemImage: "arrow.clockwise")
@@ -982,6 +1006,9 @@ private struct IOSAdminBackupsForm: View {
 
   var body: some View {
     Form {
+      IOSAdminPageHeader(
+        page: .backups,
+        text: "Automatic database backups on the server, and encrypted backups to save or restore.")
       Section("On the Server") {
         if backups.isEmpty { Text("No backups yet").foregroundStyle(.secondary) }
         ForEach(backups) { backup in
@@ -1147,6 +1174,9 @@ private struct IOSAdminDiagnosticsView: View {
       try await $0.serverDiagnostics()
     } content: { events, reload in
       Form {
+        IOSAdminPageHeader(
+          page: .diagnostics,
+          text: "Recent server events and a cleaned diagnostics report without personal data.")
         Section {
           Button("Prepare Diagnostics Report") {
             let destination = FileManager.default.temporaryDirectory
@@ -1211,6 +1241,9 @@ private struct IOSAdminPerformanceView: View {
       try await $0.serverPerformance()
     } content: { performance, reload in
       Form {
+        IOSAdminPageHeader(
+          page: .performance,
+          text: "How quickly the server answers requests, and any slow database queries.")
         Section {
           LabeledContent("Requests", value: performance.requests.formatted())
           LabeledContent(

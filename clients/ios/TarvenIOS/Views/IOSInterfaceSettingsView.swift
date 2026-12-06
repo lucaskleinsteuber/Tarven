@@ -7,6 +7,7 @@ struct IOSInterfaceSettingsView: View {
   var part: Part
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var value = IOSInterfacePreferences()
   @State private var loaded = false
 
@@ -56,19 +57,26 @@ struct IOSInterfaceSettingsView: View {
   @ViewBuilder private var home: some View {
     Section {
       ForEach(value.normalized.homeRowOrder, id: \.self) { row in
-        Toggle(
-          row.title,
-          isOn: Binding(
-            get: { !value.hiddenHomeRows.contains(row) },
-            set: { shown in
-              if shown {
-                value.hiddenHomeRows.remove(row)
-              } else {
-                value.hiddenHomeRows.insert(row)
-              }
-            })
-        )
-        .accessibilityIdentifier("interface-home-row-\(row.rawValue)")
+        let binding = Binding(
+          get: { !value.hiddenHomeRows.contains(row) },
+          set: { shown in
+            if shown {
+              value.hiddenHomeRows.remove(row)
+            } else {
+              value.hiddenHomeRows.insert(row)
+            }
+          })
+        if dynamicTypeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 8) {
+            Text(row.title).fixedSize(horizontal: false, vertical: true)
+            Toggle(row.title, isOn: binding).labelsHidden()
+          }
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("interface-home-row-\(row.rawValue)")
+        } else {
+          Toggle(row.title, isOn: binding)
+            .accessibilityIdentifier("interface-home-row-\(row.rawValue)")
+        }
       }
       .onMove { value.moveRows(fromOffsets: $0, toOffset: $1) }
     } header: {
@@ -77,11 +85,21 @@ struct IOSInterfaceSettingsView: View {
       Text("Drag a row by its handle to move it. Switch a row off to hide it.")
     }
     Section {
-      Picker("Remove from Continue Watching After", selection: $value.continueWatchingMonths) {
-        ForEach(IOSInterfacePreferences.continueWatchingMonthChoices, id: \.self) { months in
-          Text(months == 0 ? "Never" : months == 1 ? "1 Month" : "\(months) Months").tag(months)
+      if dynamicTypeSize.isAccessibilitySize {
+        Picker("Remove from Continue Watching After", selection: $value.continueWatchingMonths) {
+          ForEach(IOSInterfacePreferences.continueWatchingMonthChoices, id: \.self) { months in
+            Text(months == 0 ? "Never" : months == 1 ? "1 Month" : "\(months) Months").tag(months)
+          }
         }
-      }.accessibilityIdentifier("interface-continue-watching-months")
+        .pickerStyle(.navigationLink)
+        .accessibilityIdentifier("interface-continue-watching-months")
+      } else {
+        Picker("Remove from Continue Watching After", selection: $value.continueWatchingMonths) {
+          ForEach(IOSInterfacePreferences.continueWatchingMonthChoices, id: \.self) { months in
+            Text(months == 0 ? "Never" : months == 1 ? "1 Month" : "\(months) Months").tag(months)
+          }
+        }.accessibilityIdentifier("interface-continue-watching-months")
+      }
       Button("Reset Home to Defaults") {
         value.homeRowOrder = IOSHomeRow.allCases
         value.hiddenHomeRows = []

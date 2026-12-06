@@ -57,6 +57,9 @@ struct IOSAPIClient: Sendable {
     try Task.checkCancellation()
     try requireSuccess(response)
     let info = try decode(IOSServerInfo.self, data: response.body)
+    if !info.lanAccessEnabled, info.publicKeyFingerprint == nil {
+      throw IOSCoreError.lanAccessDisabled
+    }
     guard let captured = response.fingerprint, IOSServerIdentity.isValidFingerprint(captured),
       captured.caseInsensitiveCompare(info.publicKeyFingerprint ?? "") == .orderedSame
     else { throw IOSCoreError.identityMismatch }

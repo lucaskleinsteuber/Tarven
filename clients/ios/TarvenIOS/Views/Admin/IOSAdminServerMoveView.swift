@@ -19,6 +19,11 @@ struct IOSAdminServerMoveView: View {
 
   var body: some View {
     Form {
+      IOSAdminPageHeader(
+        page: .move,
+        text:
+          "Takes your titles, progress, profiles, settings and devices to another computer. Media files stay where they are."
+      )
       if let status, status.state == "moved" {
         Section {
           Label(

@@ -94,6 +94,7 @@ struct IOSRootView: View {
           IOSDeviceRequestBanner(requests: model.waitingDevices)
           TabView(selection: $tab) {
             NavigationStack { IOSHomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
+              .badge(model.supportsWishes ? model.wishBadgeCount : 0)
               .tag(
                 IOSLibraryTab.home)
             NavigationStack { IOSLibraryGrid(listing: model.movies, title: "Movies") }
@@ -105,7 +106,6 @@ struct IOSRootView: View {
             }.tag(IOSLibraryTab.search)
             IOSSettingsTab()
               .tabItem { Label("Settings", systemImage: "gearshape") }
-              .badge(model.supportsWishes ? model.wishBadgeCount : 0)
               .tag(IOSLibraryTab.profile)
           }
           .tint(.white)
@@ -278,6 +278,8 @@ struct IOSConnectionView: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .scrollContentBackground(.hidden)
+      .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth)
+      .frame(maxWidth: .infinity)
       .background(IOSDesign.canvas.ignoresSafeArea())
     }
   }

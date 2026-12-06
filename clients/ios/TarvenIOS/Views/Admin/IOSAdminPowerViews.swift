@@ -244,7 +244,9 @@ private struct IOSAdminPowerNowSection: View {
       } header: {
         Text("Right Now")
       } footer: {
-        Text("Without waiting for the unused minutes.")
+        if actions?.isEmpty != true {
+          Text("Without waiting for the unused minutes.")
+        }
       }
       .task { await load() }
       .adminConfirmation($confirmation)

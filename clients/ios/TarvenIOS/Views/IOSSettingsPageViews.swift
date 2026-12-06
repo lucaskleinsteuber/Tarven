@@ -20,12 +20,13 @@ struct IOSActivitySettingsView: View {
       .padding(.vertical, 8)
       .accessibilityIdentifier("activity-page")
       switch page {
-      case .statistics: IOSStatisticsView()
-      case .history: IOSWatchHistoryView()
+      case .statistics: IOSStatisticsView(showNavigationTitle: false)
+      case .history: IOSWatchHistoryView(showNavigationTitle: false)
       }
     }
     .background(IOSDesign.canvas.ignoresSafeArea())
     .navigationTitle("Activity")
+    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -52,14 +53,15 @@ struct IOSProfileSettingsView: View {
         .padding(.vertical, 8)
         .accessibilityIdentifier("profile-page")
         switch page {
-        case .nameAndPicture: IOSNameAndPictureView()
-        case .pin: IOSProfilePINView()
+        case .nameAndPicture: IOSNameAndPictureView(showNavigationTitle: false)
+        case .pin: IOSProfilePINView(showNavigationTitle: false)
         }
       }
       .background(IOSDesign.canvas.ignoresSafeArea())
       .navigationTitle("Profile")
+      .navigationBarTitleDisplayMode(.inline)
     } else {
-      IOSProfilePINView()
+      IOSProfilePINView(showNavigationTitle: false)
     }
   }
 }

@@ -140,6 +140,41 @@
             "lastSeenAt": "2026-09-30T10:00:00Z", "daysOffline": 44,
           ]
         ]
+      case ("GET", "/api/v1/server/backups"):
+        return [
+          [
+            "name": "tarven-daily-20261113.db", "kind": "daily", "createdAt": stamp,
+            "bytes": 1_240_000,
+          ],
+          [
+            "name": "tarven-weekly-20261112.db", "kind": "weekly", "createdAt": earlier,
+            "bytes": 1_210_000,
+          ],
+        ]
+      case ("GET", "/api/v1/server/health/performance"):
+        return [
+          "since": earlier, "slowRequestMilliseconds": 500, "slowQueryMilliseconds": 100,
+          "requests": 420, "p95Milliseconds": 38.5,
+          "endpoints": [
+            [
+              "method": "GET", "route": "/api/v1/home", "count": 42, "errors": 0, "slowCount": 0,
+              "medianMilliseconds": 14.2, "p95Milliseconds": 36.0, "maxMilliseconds": 64.0,
+              "queriesPerRequest": 5.2,
+            ]
+          ],
+          "slowQueries": [],
+        ]
+      case ("GET", "/api/v1/server/diagnostics"):
+        return [
+          [
+            "at": stamp, "code": "server_started", "severity": "information",
+            "userId": NSNull(), "status": NSNull(),
+          ]
+        ]
+      case ("GET", "/api/v1/server/move"):
+        return [
+          "state": "idle", "method": NSNull(), "expiresAt": NSNull(), "movedTo": NSNull(),
+        ]
       case ("GET", "/api/v1/library/health/unmatched"):
         return [
           [

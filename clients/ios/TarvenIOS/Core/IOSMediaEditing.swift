@@ -311,7 +311,7 @@ struct IOSMediaSpeechJob: Codable, Equatable, Sendable {
     case "listening":
       pausedForPlayback
         ? "Paused while someone watches"
-        : "Listening… \(Int((progress * 100).rounded())) %"
+        : "Listening… \(Int((progress * 100).rounded()))%"
     case "saving": "Saving…"
     case "done": message ?? "Saved."
     case "alreadyInSync": message ?? "These subtitles already fit the speech."

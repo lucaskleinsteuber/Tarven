@@ -8,12 +8,10 @@ struct IOSPlaybackSettingsView: View {
   @EnvironmentObject private var model: IOSAppModel
   @EnvironmentObject private var admin: IOSAdministrationModel
   @State private var value = IOSPlaybackPreferences.defaultValue
-  @AppStorage(IOSRemoveWatchedDownloads.key) private var removeWatchedDownloads = false
-  @AppStorage(IOSDownloadQualityPreference.key) private var downloadQuality =
-    IOSDownloadQualityPreference.ask
   @State private var error: String?
   @State private var loaded = false
   @State private var confirmForget = false
+  @State private var confirmDefaults = false
 
   var body: some View {
     Form {
@@ -83,25 +81,6 @@ struct IOSPlaybackSettingsView: View {
             )
           }
         }
-        if model.supportsConvertedDownloads {
-          Section {
-            Picker("Download Quality", selection: $downloadQuality) {
-              ForEach(IOSDownloadQualityPreference.choices, id: \.id) { Text($0.title).tag($0.id) }
-            }.accessibilityIdentifier("settings-download-quality")
-          } footer: {
-            Text(
-              "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this device; a title that is already small keeps its original."
-            )
-          }
-        }
-        Section {
-          Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
-            .accessibilityIdentifier("settings-remove-watched-downloads")
-        } footer: {
-          Text(
-            "A download you watched to the end leaves this device when the player closes. What you watched reaches the server first, so nothing is lost."
-          )
-        }
         if model.supportsAdaptiveStreaming {
           Section {
             Picker("Streaming Quality", selection: $value.streamingQuality) {
@@ -133,46 +112,6 @@ struct IOSPlaybackSettingsView: View {
         }
       }
       if part == .subtitles {
-        // For the owner, the server's side of subtitles and intros is right here too.
-        if model.session?.user.role == "owner" {
-          Section {
-            if model.capabilities?.capabilities?.contains("server-speech-v1") == true {
-              NavigationLink {
-                IOSAdminSpeechView(platform: nil)
-              } label: {
-                IOSAdminToggleLabel("Speech Recognition", "Writes and syncs subtitles from speech.")
-              }
-            }
-            if model.capabilities?.supportsTranslation == true {
-              NavigationLink {
-                IOSAdminTranslationView()
-              } label: {
-                IOSAdminToggleLabel("Translation", "Translates subtitles into another language.")
-              }
-            }
-            if model.capabilities?.capabilities?.contains("ai-helper-v1") == true {
-              NavigationLink {
-                IOSAdminAIPlaceView()
-              } label: {
-                IOSAdminToggleLabel("Where the Work Runs", "The server or a Mac or Linux PC.")
-              }
-            }
-            if model.capabilities?.capabilities?.contains("media-segments-v2") == true {
-              NavigationLink {
-                IOSAdminSegmentsView()
-              } label: {
-                IOSAdminToggleLabel(
-                  "Intros and Credits", "Finds them so players can offer Skip Intro.")
-              }
-            }
-          } header: {
-            Text("On the Server")
-          } footer: {
-            Text(
-              "Tarven can write subtitles from speech, translate subtitles and find intros and credits. It works in the background and pauses while anyone watches."
-            )
-          }
-        }
         Section {
           Picker("Default Audio Language", selection: $value.defaultAudioLanguage) {
             ForEach([IOSPlaybackLanguage.original] + IOSPlaybackLanguage.choices, id: \.self) {
@@ -219,7 +158,9 @@ struct IOSPlaybackSettingsView: View {
           )
         }
         // How the server finds them, for its owner, on this page as on the Mac.
-        if admin.permissions.owner {
+        if admin.permissions.owner,
+          model.capabilities?.capabilities?.contains("media-segments-v2") == true
+        {
           Section {
             NavigationLink {
               IOSAdminSegmentsView()
@@ -232,10 +173,17 @@ struct IOSPlaybackSettingsView: View {
         }
       }
       Section {
-        Button("Forget Audio and Subtitle Choices") { confirmForget = true }
-          .accessibilityIdentifier("settings-forget-tracks")
-        Button("Restore Defaults", role: .destructive) { value = .defaultValue }
-          .accessibilityIdentifier("settings-defaults")
+        if part == .subtitles {
+          Button("Forget Audio and Subtitle Choices") { confirmForget = true }
+            .accessibilityIdentifier("settings-forget-tracks")
+        }
+        Button(
+          part == .playback ? "Restore Playback Defaults" : "Restore Subtitle Defaults",
+          role: .destructive
+        ) {
+          confirmDefaults = true
+        }
+        .accessibilityIdentifier("settings-defaults")
       } footer: {
         if let error {
           Text(error).foregroundStyle(.orange)
@@ -247,6 +195,19 @@ struct IOSPlaybackSettingsView: View {
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
     .navigationTitle(part == .playback ? "Playback" : "Subtitles & Intros")
+    .confirmationDialog(
+      part == .playback
+        ? "Restore Playback settings to their defaults?"
+        : "Restore Subtitles & Intros settings to their defaults?",
+      isPresented: $confirmDefaults, titleVisibility: .visible
+    ) {
+      Button("Restore Defaults", role: .destructive) {
+        value =
+          part == .playback
+          ? value.resettingPlaybackDefaults()
+          : value.resettingSubtitleDefaults()
+      }
+    }
     .confirmationDialog(
       "Forget the sound and subtitle choices Tarven remembered for each series?",
       isPresented: $confirmForget, titleVisibility: .visible

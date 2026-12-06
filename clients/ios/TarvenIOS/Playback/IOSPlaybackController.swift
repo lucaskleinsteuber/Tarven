@@ -87,6 +87,7 @@ final class IOSPlaybackController: ObservableObject {
   private var mediaID: UUID
   /// The series whose episodes share audio and subtitle choices; nil for a movie.
   private let seriesID: UUID?
+  var isEpisode: Bool { seriesID != nil || !queue.isEmpty }
   private var queue: [IOSCatalogItem]
   private var preferences: IOSPlaybackPreferences
   /// Whether the server streams in several qualities, so the streaming quality setting applies.
