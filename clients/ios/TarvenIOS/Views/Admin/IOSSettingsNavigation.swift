@@ -79,6 +79,13 @@ struct IOSSettingsTab: View {
       phonePath = []
       selection = admin.permissions.storage ? .storageLocations : .general
     }
+    // A page asked for elsewhere, such as AI Subtitles from a title's Subtitles with AI.
+    .onChange(of: model.requestedSettingsPage, initial: true) { _, requested in
+      guard let requested else { return }
+      if sizeClass == .regular { selection = requested } else { phonePath = [requested] }
+      // Cleared afterwards, so the tab bar has switched to Settings first.
+      Task { @MainActor in model.requestedSettingsPage = nil }
+    }
     .sheet(isPresented: $admin.unlockRequested, onDismiss: { admin.cancelUnlock() }) {
       IOSManagementUnlockSheet(admin: admin, serverName: model.connection?.name ?? "Tarven")
     }
@@ -126,7 +133,8 @@ struct IOSSettingsRoot: View {
       permissions: admin.permissions,
       supportsSecurity: model.capabilities?.capabilities?.contains("security-v1") == true,
       supportsAI: model.capabilities?.supportsTranslation == true
-        || model.capabilities?.capabilities?.contains("server-speech-v1") == true)
+        || model.capabilities?.supportsServerSpeech == true
+        || model.capabilities?.supportsAITasks == true)
   }
 
   var body: some View {

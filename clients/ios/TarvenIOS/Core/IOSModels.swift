@@ -261,6 +261,8 @@ struct IOSCapabilities: Codable, Equatable, Sendable {
   var supportsServerHardware: Bool { capabilities?.contains(IOSFeature.serverHardware) == true }
   /// Speech recognition and translation can run on a Mac or Linux PC with Tarven.
   var supportsAIHelper: Bool { capabilities?.contains(IOSFeature.aiHelper) == true }
+  /// Subtitles with AI for a movie, an episode, a season or a whole series, followed as tasks.
+  var supportsAITasks: Bool { capabilities?.contains(IOSFeature.aiTasks) == true }
 }
 
 /// Server feature names this app reads (`ServerFeatures` in Tarven.Contracts).
@@ -269,6 +271,7 @@ enum IOSFeature {
   static let householdLanguages = "household-languages-v1"
   static let serverHardware = "server-hardware-v1"
   static let aiHelper = "ai-helper-v1"
+  static let aiTasks = "ai-tasks-v1"
 }
 
 struct IOSUser: Codable, Equatable, Sendable {

@@ -24,6 +24,7 @@ import { applyAppearance, loadGeneral, motionAllowed, onGeneralSaved, saveGenera
 import { confirmSheet, openSheet } from "./sheet.js";
 import { createDeviceRequests } from "./device-requests.js";
 import { openGuide } from "./guide.js";
+import { openAiTaskStart } from "./ai-task-start.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -200,6 +201,9 @@ const settings = createSettings({ api, state, navigate, toast, handleError, prof
 const catalog = createCatalogView({ api, navigate, artwork: (...args) => artwork(...args), progressBar: (progress) => progressBar(progress), posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
   play: playTitle, canManage: () => logic.managementPermissions(state.profile).administrator, profileId: () => state.profile?.id,
   editMetadata: (item) => settings.editMetadata(item),
+  canGiveAiTasks: () => logic.canGiveAiTasks(state.profile, state.server?.capabilities),
+  startAiTask: (item, seasonNumber, kind) => openAiTaskStart({ api, item, seasonNumber, kind,
+    openSettings: () => navigate({ name: "settings", page: "ai-subtitles" }) }),
   isWatchlisted: (mediaId) => state.watchlistIds.has(mediaId),
   toggleWatchlist: async (mediaId, isWatchlisted, options) => {
     await api.setWatchlist(mediaId, isWatchlisted, options);
@@ -1884,6 +1888,10 @@ function seasonsSection(item, seasons, target) {
   const count = h("span", { class: "muted" });
   const watched = h("span", { class: "watched-label small" });
   const holder = h("div", { class: "season-body" });
+  const seasonAiTasks = () => {
+    const entries = catalog.aiTaskMenu(item, current.number);
+    return entries.length ? [h("div", { class: "menu-divider" }), ...entries] : [];
+  };
   const show = (season, animate) => {
     current = season;
     seasonChoice.set(item.id, season.number);
@@ -1903,6 +1911,7 @@ function seasonsSection(item, seasons, target) {
       ...watchMenu(item, "season", current.number),
       h("div", { class: "menu-divider" }),
       h("button", { class: "menu-item", onclick: () => catalog.openAddToCollectionDialog(item, current.number) }, icon("plus", { size: 16 }), "Add Season to Collection…"),
+      ...seasonAiTasks(),
     ]);
   });
   titleButton.addEventListener("contextmenu", (event) => {
@@ -1912,6 +1921,7 @@ function seasonsSection(item, seasons, target) {
       ...watchMenu(item, "season", current.number),
       h("div", { class: "menu-divider" }),
       h("button", { class: "menu-item", onclick: () => catalog.openAddToCollectionDialog(item, current.number) }, icon("plus", { size: 16 }), "Add Season to Collection…"),
+      ...seasonAiTasks(),
     ]);
   });
   show(current, false);

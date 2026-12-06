@@ -25,6 +25,13 @@ final class IOSLibraryActions: ObservableObject {
   @Published var error: String?
   @Published private(set) var busy = false
   @Published var addToCollectionTarget: AddCollectionTarget?
+  /// The title, season or series Subtitles with AI was chosen for ("ai-tasks-v1").
+  @Published var aiTaskTarget: IOSAITaskTarget?
+
+  func requestAITask(item: IOSCatalogItem, seasonNumber: Int? = nil, kind: IOSAITaskKind) {
+    aiTaskTarget = IOSAITaskTarget(
+      mediaId: item.id, title: item.title, kind: item.kind, seasonNumber: seasonNumber, task: kind)
+  }
 
   func requestAddToCollection(item: IOSCatalogItem, seasonNumber: Int? = nil, title: String? = nil)
   {
@@ -164,10 +171,20 @@ struct IOSLibraryActionPresentation: ViewModifier {
       actions.pending = nil
       actions.error = nil
       actions.addToCollectionTarget = nil
+      actions.aiTaskTarget = nil
     }
     .sheet(item: $actions.addToCollectionTarget) { target in
       IOSAddToCollectionSheet(target: target)
         .environmentObject(model)
+    }
+    .sheet(item: $actions.aiTaskTarget) { target in
+      IOSAITaskStartSheet(
+        target: target,
+        canOpenSettings: IOSAdminPermissions(
+          role: model.session?.user.role, accessMode: model.session?.user.accessMode
+        ).owner
+      )
+      .environmentObject(model)
     }
   }
 }
@@ -213,6 +230,9 @@ struct IOSMediaContextActions: View {
         actions.requestAddToCollection(item: item)
       }
     }
+    if model.canGiveAITasks, IOSAITaskTarget.offers(item.kind) {
+      IOSAITaskMenu(item: item, actions: actions)
+    }
     if continuation || item.kind == .movie || item.kind == .series {
       let hidden = item.continueWatchingHidden == true
       Button(
@@ -223,5 +243,28 @@ struct IOSMediaContextActions: View {
       }.disabled(actions.busy)
     }
     IOSDownloadMenuItems(item: item, store: model.offline)
+  }
+}
+
+/// Subtitles with AI for a title, or a series' season, as on the Mac (owner, 30.11.2026).
+struct IOSAITaskMenu: View {
+  let item: IOSCatalogItem
+  @ObservedObject var actions: IOSLibraryActions
+  var seasonNumber: Int?
+
+  var body: some View {
+    Menu {
+      Button("Translate Subtitles…", systemImage: "character.book.closed") {
+        actions.requestAITask(item: item, seasonNumber: seasonNumber, kind: .translate)
+      }
+      Button("Write Subtitles from Speech…", systemImage: "waveform") {
+        actions.requestAITask(item: item, seasonNumber: seasonNumber, kind: .speech)
+      }
+    } label: {
+      Label(
+        item.kind == .series && seasonNumber != nil
+          ? "Subtitles with AI for Season" : "Subtitles with AI",
+        systemImage: "text.bubble")
+    }
   }
 }

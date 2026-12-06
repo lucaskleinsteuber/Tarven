@@ -309,7 +309,8 @@ export function createApi(fetchImpl = (...args) => globalThis.fetch(...args), { 
 
     // AI subtitles as tasks ("ai-tasks-v1")
     aiTasks: (options = {}) => request("/api/v1/server/ai/tasks", options),
-    setAiTasksPaused: (paused) => request(`/api/v1/server/ai/tasks/${paused ? "pause" : "resume"}`, { method: "POST" }),
+    startAiTask: (body) => request("/api/v1/server/ai/tasks", { method: "POST", body }),
+    setAiTasksPaused:(paused) => request(`/api/v1/server/ai/tasks/${paused ? "pause" : "resume"}`, { method: "POST" }),
     cancelAiTask: (mediaId, kind) => request(`/api/v1/server/ai/tasks/${id(mediaId)}?kind=${encodeURIComponent(kind)}`, { method: "DELETE" }),
     aiTaskRules: (options = {}) => request("/api/v1/server/ai/rules", options),
     saveAiTaskRules: (rules) => request("/api/v1/server/ai/rules", { method: "PUT", body: { rules } }),

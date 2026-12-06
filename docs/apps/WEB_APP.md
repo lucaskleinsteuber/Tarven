@@ -272,7 +272,9 @@ Settings has the Mac's pages with the Mac's names and order (see
 History), Playback, Subtitles & Intros, Profile, Updates and About, and for the owner and
 administrators the server's pages, among them **AI Subtitles** with Tasks (the titles waiting for
 subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new
-titles), Where AI Runs, Speech Recognition and Translation. Home's rows, the sidebar and a
+titles), Where AI Runs, Speech Recognition and Translation. A title's menu (right-click or **More**)
+and a season's menu have **Subtitles with AI** with Translate Subtitles… and Write Subtitles from
+Speech… for owners and administrators, as on the Mac. Home's rows, the sidebar and a
 collection's titles are sorted by dragging their two-line handle; the focused handle also moves
 with the up and down arrow keys. When the server has a new version, the owner sees it at the foot
 of the sidebar, and Settings › Server Updates installs it.

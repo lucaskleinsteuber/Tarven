@@ -205,6 +205,9 @@ private struct IOSAdminServerContent: View {
       text:
         "Subtitles written from speech and translated, and where that work runs. Sound and text stay in memory."
     )
+    if model.capabilities?.supportsAITasks == true {
+      IOSAITasksSection()
+    }
     Section {
       if model.capabilities?.supportsAIHelper == true {
         NavigationLink {

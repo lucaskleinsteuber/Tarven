@@ -19,7 +19,7 @@ const COLLECTION_PICTURES = [
 export function createCatalogView({
   api, navigate, replaceRoute, posterCard, collectionCard, emptyState, openMenu, menuOption, handleError, toast,
   onChanged, play, canManage = () => false, editMetadata, isWatchlisted, toggleWatchlist, showsTitle = () => true,
-  profileId = () => null,
+  profileId = () => null, canGiveAiTasks = () => false, startAiTask,
   artwork = (art, width, className = "poster-art") => art?.path
     ? h("img", { class: className, src: artworkUrl(art, width), alt: "" })
     : h("div", { class: `${className} artwork-missing` }),
@@ -1057,6 +1057,21 @@ export function createCatalogView({
     } }, icon(intendedHidden ? "hide" : "eye", { size: 16 }), intendedHidden ? "Remove from Continue Watching" : "Show in Continue Watching")];
   }
 
+  /** Subtitles with AI for a title, or a series' season, as on the Mac: owners and administrators only. */
+  function aiTaskMenu(item, seasonNumber = null) {
+    if (!canGiveAiTasks() || typeof startAiTask !== "function" || !["movie", "series", "episode"].includes(item.kind)) return [];
+    const signal = current();
+    const season = item.kind === "series" ? seasonNumber : null;
+    const option = (label, symbol, kind) => h("button", {
+      class: "menu-item", onclick: () => { if (!signal.aborted && canGiveAiTasks()) startAiTask(item, season, kind); },
+    }, icon(symbol, { size: 16 }), label);
+    return [
+      h("div", { class: "menu-heading", role: "presentation" }, season != null ? "Subtitles with AI for Season" : "Subtitles with AI"),
+      option("Translate Subtitles…", "sparkle", "translate"),
+      option("Write Subtitles from Speech…", "sparkle", "speech"),
+    ];
+  }
+
   function mediaMenu(item, { seasons, onGoToSeries } = {}) {
     const signal = current();
     const option = (label, symbol, action, disabled = false) => h("button", {
@@ -1081,6 +1096,8 @@ export function createCatalogView({
       actions.push(h("div", { class: "menu-divider" }));
       actions.push(option("Add to Collection…", "plus", () => openAddToCollectionDialog(item)));
     }
+    const aiTasks = aiTaskMenu(item);
+    if (aiTasks.length) actions.push(h("div", { class: "menu-divider" }), ...aiTasks, h("div", { class: "menu-divider" }));
     // The server supports favorites for movies and series. Episode identity is never sent to that endpoint.
     if (["movie", "series"].includes(item.kind)) {
       actions.push(option(item.isFavorite ? "Remove from Favorites" : "Add to Favorites", item.isFavorite ? "starSlash" : "star", async () => {
@@ -1105,8 +1122,12 @@ export function createCatalogView({
     if (canManage() && editMetadata) actions.push(h("div", { class: "menu-divider" }), option("Edit Metadata…", "pencil", () => {
       if (canManage()) editMetadata(item);
     }));
-    return actions;
+    // One line between groups, never two in a row or one at the end.
+    const divider = (entry) => entry?.className === "menu-divider";
+    const shown = actions.filter((entry, index) => !divider(entry) || !divider(actions[index - 1]));
+    while (divider(shown.at(-1))) shown.pop();
+    return shown;
   }
-  return { close, browse, search, collections, collection, watchMenu, mediaMenu, openAddToCollectionDialog };
+  return { close, browse, search, collections, collection, watchMenu, mediaMenu, aiTaskMenu, openAddToCollectionDialog };
 
 }

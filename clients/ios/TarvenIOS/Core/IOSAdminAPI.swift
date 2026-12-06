@@ -266,6 +266,25 @@ extension IOSAPIClient {
     try await admin("/api/v1/server/translation/service", method: "PUT", json: request)
   }
 
+  // MARK: AI subtitles as tasks ("ai-tasks-v1"): administrators give tasks, the owner sets rules
+
+  func aiTasks() async throws -> IOSAITasksResponse { try await admin("/api/v1/server/ai/tasks") }
+  func startAITask(_ request: IOSStartAITaskRequest) async throws -> IOSStartAITaskResponse {
+    try await admin("/api/v1/server/ai/tasks", method: "POST", json: request)
+  }
+  func setAITasksPaused(_ paused: Bool) async throws -> IOSAITasksResponse {
+    try await admin("/api/v1/server/ai/tasks/\(paused ? "pause" : "resume")", method: "POST")
+  }
+  func cancelAITask(mediaId: UUID, kind: IOSAITaskKind) async throws {
+    _ = try await adminData(
+      "/api/v1/server/ai/tasks/\(Self.id(mediaId))", method: "DELETE",
+      query: [URLQueryItem(name: "kind", value: kind.rawValue)])
+  }
+  func aiTaskRules() async throws -> IOSAITaskRules { try await admin("/api/v1/server/ai/rules") }
+  func saveAITaskRules(_ rules: IOSAITaskRules) async throws -> IOSAITaskRules {
+    try await admin("/api/v1/server/ai/rules", method: "PUT", json: rules)
+  }
+
   // MARK: Where AI runs ("ai-helper-v1")
 
   func aiPlaces() async throws -> IOSAIPlaceSettings { try await admin("/api/v1/server/ai") }

@@ -54,15 +54,17 @@ Subtitles shows when the server can do AI work (`ai-tasks-v1`, `server-speech-v1
 
 | Section | Mac | Linux | Browser | iPhone & iPad |
 |---|---|---|---|---|
-| Tasks (queue, Pause All, Clear Finished, rules for new titles) | ✓ | ✓ | ✓ | — |
+| Tasks (queue, Pause All, Clear Finished, rules for new titles) | ✓ | ✓ | ✓ | ✓ |
 | Where AI Runs | ✓ | ✓ | ✓ | ✓ |
 | Speech Recognition, own model file, own service | ✓ | ✓ | ✓ | ✓ |
 | Translation, own model file, own service | ✓ | ✓ | ✓ | ✓ |
 | This computer as AI Helper | ✓ | ✓ | — | — |
 
 Tasks are started from a title's menu ("Subtitles with AI": Translate Subtitles… or Write Subtitles
-from Speech…, for a movie, an episode, a whole series or one season) on the Mac and Linux; the browser
-and iPhone & iPad don't offer it yet.
+from Speech…, for a movie, an episode, a whole series or one season) by owners and administrators on
+every client but the Apple TV. On iPhone and iPad the AI Subtitles page is the owner's, like the
+server's other pages there, so an administrator who isn't the owner starts tasks but follows them on
+another client.
 
 ## Known gaps
 

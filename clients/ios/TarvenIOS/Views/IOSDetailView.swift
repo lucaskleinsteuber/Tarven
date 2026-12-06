@@ -298,6 +298,9 @@ struct IOSDetailView: View {
               item: item, seasonNumber: selectedSeason, title: "\(item.title) · \(name)")
           }
         }
+        if model.canGiveAITasks {
+          IOSAITaskMenu(item: item, actions: actions, seasonNumber: selectedSeason)
+        }
         Button("Mark \(name) as Watched", systemImage: "checkmark.circle") {
           seasonWatch(true)
         }
@@ -376,6 +379,9 @@ struct IOSDetailView: View {
               actions.requestAddToCollection(
                 item: item, seasonNumber: selectedSeason, title: "\(item.title) · \(name)")
             }
+          }
+          if let selectedSeason, model.canGiveAITasks {
+            IOSAITaskMenu(item: item, actions: actions, seasonNumber: selectedSeason)
           }
         }
         if !dynamicTypeSize.isAccessibilitySize { Spacer() }

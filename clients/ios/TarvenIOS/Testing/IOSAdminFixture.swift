@@ -11,6 +11,31 @@
     static let stamp = "2026-11-13T18:00:00Z"
     static let earlier = "2026-11-12T20:15:00Z"
 
+    /// Settings › AI Subtitles › Tasks: invented titles, one translating, one waiting, one done.
+    static var aiTasks: [String: Any] {
+      [
+        "speechWorker": "Studio Mac", "translationWorker": "server", "preparing": 0,
+        "paused": false,
+        "items": [
+          [
+            "mediaId": "00000000-0000-4000-8000-0000000000b1", "title": "Harbor Lights",
+            "kind": "translate", "language": "de", "state": "working", "progress": 0.42,
+            "pausedForPlayback": false,
+          ],
+          [
+            "mediaId": "00000000-0000-4000-8000-0000000000b2", "title": "Quiet Orbit · Episode 3",
+            "kind": "speech", "language": "en", "state": "waiting", "progress": 0,
+            "pausedForPlayback": false,
+          ],
+          [
+            "mediaId": "00000000-0000-4000-8000-0000000000b3", "title": "The Long Valley",
+            "kind": "translate", "language": "de", "state": "done", "progress": 1,
+            "pausedForPlayback": false, "message": "German subtitles saved.",
+          ],
+        ],
+      ]
+    }
+
     static func answer(path: String, method: String, query: [String: String]) -> Any? {
       switch (method, path) {
       case ("GET", "/api/v1/libraries"): return libraries
@@ -69,6 +94,17 @@
         ]
       case ("GET", "/api/v1/metadata/jobs"): return [metadataJob]
       case ("GET", "/api/v1/metadata/reviews"): return []
+      case ("GET", "/api/v1/server/ai/tasks"): return aiTasks
+      case ("POST", "/api/v1/server/ai/tasks"): return ["queued": 3, "skipped": []]
+      case ("GET", "/api/v1/server/ai/rules"):
+        return [
+          "rules": [
+            [
+              "kind": "translate", "language": "de", "sourceLanguage": "en", "movies": true,
+              "episodes": true, "quality": "fast",
+            ]
+          ]
+        ]
       case ("GET", "/api/v1/server/power/now"): return ["actions": ["sleep", "shutdown", "stop"]]
       case ("GET", "/api/v1/metadata/subtitles"):
         return [

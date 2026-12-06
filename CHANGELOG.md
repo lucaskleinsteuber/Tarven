@@ -13,6 +13,11 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+### Added
+
+- Browser (Server) and iPhone & iPad: owners and administrators start AI subtitles from a title, as on the Mac and Linux. A movie's, episode's or series' menu and a season's menu have "Subtitles with AI" with Translate Subtitles… and Write Subtitles from Speech…; the sheet picks the languages and quality and shows what was queued.
+- iPhone & iPad: Settings › AI Subtitles has the task list: each title with its progress and who does the work, Stop, Clear Finished, Pause All, and for the owner the rules for new titles. Open AI Subtitles in the start sheet goes straight there.
+
 ## [Server 3.7.0 (188), Mac 3.5.0 (197), Linux app 2.21.0 (50) and iPhone & iPad 3.4.0 (48)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.7.0-188) - 06.12.2026
 
 ### Added

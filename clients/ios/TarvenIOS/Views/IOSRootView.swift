@@ -147,6 +147,9 @@ struct IOSRootView: View {
             }
           }
           .onDisappear { securityAlerts.stop() }
+          .onChange(of: model.requestedSettingsPage) { _, requested in
+            if requested != nil { tab = .profile }
+          }
           #if DEBUG
             .onAppear {
               switch IOSShowcasePage.current {

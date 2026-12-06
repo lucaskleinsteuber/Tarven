@@ -133,6 +133,14 @@ final class IOSAppModel: ObservableObject {
   var supportsMonthlyWrapped: Bool { capabilities?.supportsMonthlyWrapped ?? false }
   var supportsAdaptiveStreaming: Bool { capabilities?.supportsAdaptiveStreaming ?? false }
   var supportsWishes: Bool { capabilities?.supportsWishes ?? false }
+  /// A title's Subtitles with AI: owners and administrators of a server that has tasks, as on the Mac.
+  var canGiveAITasks: Bool {
+    capabilities?.supportsAITasks == true
+      && IOSAdminPermissions(role: session?.user.role, accessMode: session?.user.accessMode)
+        .administrator
+  }
+  /// A page Settings opens next, such as AI Subtitles from a title's Subtitles with AI.
+  @Published var requestedSettingsPage: IOSSettingsPage?
   var supportsPeople: Bool { capabilities?.supportsPeople ?? false }
   var isWishAdmin: Bool { IOSWishPresentation.isAdministrator(session?.user) }
   @Published private(set) var wishSummary: IOSWishSummaryResponse?
@@ -318,7 +326,9 @@ final class IOSAppModel: ObservableObject {
           capabilities: [
             "device-authorization-v1", "library-state-v1", "watchlist-people-v1",
             "scrub-previews-v1",
-          ] + (scenario == .admin ? ["security-v1", "power-now-v1"] : []))
+          ]
+            + (scenario == .admin
+              ? ["security-v1", "power-now-v1", "ai-tasks-v1", "server-speech-v1"] : []))
         if scenario == .profiles {
           phase = .profiles
           await refreshProfiles()

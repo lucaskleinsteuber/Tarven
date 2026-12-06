@@ -129,7 +129,11 @@ its screens are its own:
   and crew, a poster and backdrop chosen from Photos and cropped, another video file of its
   storage location, its subtitles (downloaded, from OpenSubtitles, or written by the server from
   speech or synced to it, or translated into another language by the server) and its intro and
-  credits times over a strip of pictures. Settings › AI Subtitles › Speech Recognition and
+  credits times over a strip of pictures. A title's menu, the More menu on its page and the season
+  picker have **Subtitles with AI** (Translate Subtitles… or Write Subtitles from Speech…) for
+  owners and administrators, for a movie, an episode, a season or a whole series, as on the Mac;
+  each title then waits its turn in Settings › AI Subtitles › **Tasks** with its progress, Pause
+  All, Clear Finished and the owner's rules for new titles. Settings › AI Subtitles › Speech Recognition and
   **Translation** let the owner download the server's models, use an own model file, or use an
   own OpenAI-compatible service in the home network (such as Ollama or LM Studio on a Mac); the
   models always run on the server, never on the iPhone or iPad. The owner

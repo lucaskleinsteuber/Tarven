@@ -2704,6 +2704,47 @@ export function aiTaskRuleText(rule) {
   return `Translate ${source} subtitles into ${language} for ${titles}${rule.quality === "accurate" ? ", accurately" : ""}`;
 }
 
+/** Whether this profile may give a title subtitles with AI: owners and administrators of a server that has tasks. */
+export function canGiveAiTasks(profile, capabilities) {
+  return managementPermissions(profile).administrator && Array.isArray(capabilities) && capabilities.includes(AI_TASKS_FEATURE);
+}
+
+/** The browser's language when it is one of the playback languages, else English. */
+export function aiTaskPreferredLanguage(browserLanguage = globalThis.navigator?.language) {
+  const code = String(browserLanguage ?? "").slice(0, 2).toLowerCase();
+  return PLAYBACK_LANGUAGES.some(([known]) => known === code) ? code : "en";
+}
+
+/** English into English would refuse to start: "Into" moves to the first other language, as on the Mac. */
+export function aiTaskTranslationTarget(language, from) {
+  return language !== from ? language : PLAYBACK_LANGUAGES.find(([code]) => code !== from)[0];
+}
+
+/** Whether the start sheet's Start can be chosen: a translation needs two languages unless any language may be translated. */
+export function aiTaskCanStart({ kind, anySource, source, language }) {
+  return kind !== "translate" || anySource || source !== language;
+}
+
+/** What a title menu's sheet sends to POST /api/v1/server/ai/tasks. */
+export function aiTaskStartRequest({ mediaId, kind, language, seasonNumber = null, anySource, source, again, quality }) {
+  const translate = kind === "translate";
+  return {
+    mediaId, kind, language, seasonNumber: seasonNumber ?? null,
+    sourceLanguage: translate && !anySource ? source : null,
+    includeTitlesWithSubtitles: Boolean(again),
+    quality: translate ? quality : "fast",
+  };
+}
+
+/** What the sheet says once the server answered. */
+export function aiTaskQueued(response) {
+  const queued = Number(response?.queued) || 0;
+  if (queued === 1) return "Queued. Follow it in Settings › AI Subtitles.";
+  if (queued > 1) return `${queued} titles queued. Follow them in Settings › AI Subtitles.`;
+  const reasons = [...new Set((response?.skipped ?? []).map((skip) => skip?.reason).filter((reason) => typeof reason === "string" && reason.trim()))].slice(0, 2);
+  return reasons.length ? `Nothing was queued: ${reasons.join(" ")}` : "Nothing was queued.";
+}
+
 // MARK: A new server version, shown in the sidebar (owner feedback 30.11.2026: "not found")
 
 /** How often the sidebar asks whether the server has a new version: hourly. */

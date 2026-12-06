@@ -14,7 +14,7 @@ export function aiTasksSection({ api, section, owner }) {
   const rulesBody = h("div", { class: "settings-rows" });
   const message = h("p", { class: "muted small", role: "status", "aria-live": "polite" });
   const element = section("Tasks", "sparkle",
-    "Give a movie, a season or a whole series subtitles from its speech or a translation. Each title waits its turn here and pauses while anyone watches.",
+    "Give a movie, a season or a whole series subtitles from its speech or a translation: open its menu and choose Subtitles with AI. Each title waits its turn here and pauses while anyone watches.",
     body, owner ? rulesBody : null, message);
   let tasks = null;
   let rules = null;
