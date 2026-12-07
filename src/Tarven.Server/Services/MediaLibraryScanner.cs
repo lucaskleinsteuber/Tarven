@@ -102,7 +102,7 @@ public sealed class MediaLibraryScanner : IMediaLibraryScanner
         Comparer<string>.Create(FilenameMetadataParser.CompareNaturally);
 
     private static readonly HashSet<string> SupportedExtensions = new(
-        [".mkv", ".mp4", ".mov", ".m4v", ".avi", ".webm"],
+        [".mkv", ".mp4", ".mov", ".m4v", ".avi", ".webm", ".ts", ".m2ts"],
         StringComparer.OrdinalIgnoreCase);
 
     public static bool IsSupportedMediaPath(string path) =>

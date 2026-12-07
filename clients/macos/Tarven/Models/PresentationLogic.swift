@@ -135,12 +135,7 @@ enum HomeRefreshPolicy {
     until recommendationChangesAt: String,
     now: Date = Date()
   ) -> TimeInterval? {
-    let fractional = ISO8601DateFormatter()
-    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    guard
-      let date = fractional.date(from: recommendationChangesAt)
-        ?? ISO8601DateFormatter().date(from: recommendationChangesAt)
-    else { return nil }
+    guard let date = ISO8601DateFormatter.flexibleDate(recommendationChangesAt) else { return nil }
     return max(date.timeIntervalSince(now), 0.25)
   }
 }
@@ -194,6 +189,16 @@ enum NightSound {
         until: preferences.nightSoundUntil)
     else { return preferences.volumeLeveling }
     return .sleep
+  }
+
+  static func isActive(
+    for preferences: PlaybackPreferences, chosenInPlayer: VolumeLeveling? = nil,
+    now: Date = Date(), calendar: Calendar = .current
+  ) -> Bool {
+    guard chosenInPlayer == nil, preferences.nightSoundAtHours else { return false }
+    return within(
+      hour: calendar.component(.hour, from: now), from: preferences.nightSoundFrom,
+      until: preferences.nightSoundUntil)
   }
 }
 

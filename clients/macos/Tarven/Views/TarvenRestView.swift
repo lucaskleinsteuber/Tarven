@@ -18,6 +18,13 @@ struct TarvenRestView: View {
             .foregroundStyle(.white.opacity(0.86))
           ServerConnectionStatusText(status: model.connectionStatus, serverName: serverName)
           ProgressView().controlSize(.small)
+          HStack(spacing: 12) {
+            if case .waking = model.connectionStatus {
+              Button("Stop Waiting") { model.stopWaitingForServer() }
+                .accessibilityIdentifier("rest-stop-waiting")
+            }
+            WatchOfflineButton()
+          }
         } else {
           Image(systemName: "moon.zzz.fill")
             .font(.system(size: 46, weight: .medium))
@@ -52,6 +59,7 @@ struct TarvenRestView: View {
       resume()
     }
     .onAppear {
+      guard monitor == nil else { return }
       monitor = NSEvent.addLocalMonitorForEvents(
         matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
       ) { event in

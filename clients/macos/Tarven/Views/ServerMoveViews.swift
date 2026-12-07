@@ -117,6 +117,7 @@ struct ServerMoveSheet: View {
   @State private var step: Step = .choose
   @State private var code: String?
   @State private var expiry: Date?
+  @State private var expiryTick = Date()
   @State private var status: ServerMoveStatusResponse?
   @State private var passphrase = ""
   @State private var repeated = ""
@@ -147,8 +148,17 @@ struct ServerMoveSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .frame(width: 580, height: 520)
+    .tarvenSheetFrame(minWidth: 520, idealWidth: 580, minHeight: 420, idealHeight: 520)
     .task(id: step) { await pollWhileWaiting() }
+    .task(id: expiry) {
+      guard let expiry else { return }
+      let remaining = expiry.timeIntervalSinceNow
+      if remaining > 0 {
+        try? await Task.sleep(for: .seconds(remaining + 0.1))
+      }
+      guard !Task.isCancelled else { return }
+      expiryTick = Date()
+    }
     .task {
       // Reopened while a code waits: show it again instead of starting over.
       if resuming, let current = try? await client.serverMoveStatus(), current.isWaiting {
@@ -187,8 +197,9 @@ struct ServerMoveSheet: View {
     if step != .choose, status?.isMoved != true {
       Button("Cancel Move", role: .destructive) {
         Task {
-          await run { try await $0.cancelServerMove() }
-          dismiss()
+          if await run({ try await $0.cancelServerMove() }) != nil {
+            dismiss()
+          }
         }
       }
       .disabled(working || (code == nil && savedFile == nil && status?.isWaiting != true))
@@ -244,10 +255,14 @@ struct ServerMoveSheet: View {
       movedNotice(status)
     } else if let code, !isExpired {
       Text("Move code").font(.callout).foregroundStyle(.secondary)
-      Text(ServerMoveText.grouped(code))
-        .font(.system(size: 40, weight: .semibold, design: .monospaced))
-        .textSelection(.enabled)
-        .accessibilityLabel("Move code \(code.map { String($0) }.joined(separator: " "))")
+      HStack(spacing: 12) {
+        Text(ServerMoveText.grouped(code))
+          .font(.system(size: 40, weight: .semibold, design: .monospaced))
+          .textSelection(.enabled)
+          .accessibilityLabel("Move code \(code.map { String($0) }.joined(separator: " "))")
+        Spacer()
+        TarvenCopyButton(value: code)
+      }
       if let expiry {
         TimelineView(.periodic(from: .now, by: 1)) { context in
           Text(ServerMoveText.remaining(until: expiry, now: context.date) ?? "The code ran out")
@@ -304,12 +319,10 @@ struct ServerMoveSheet: View {
 
   private var isExpired: Bool {
     guard let expiry else { return false }
-    return expiry <= Date()
+    return expiry <= max(Date(), expiryTick)
   }
 
   private func startNetwork() async {
-    working = true
-    defer { working = false }
     guard let started = await run({ try await $0.startNetworkServerMove() }) else { return }
     code = started.code
     expiry = started.expiresAt.flatMap(ISO8601DateFormatter.flexibleDate)
@@ -320,8 +333,6 @@ struct ServerMoveSheet: View {
     panel.nameFieldStringValue = "Tarven-Server.tarvenmove"
     panel.canCreateDirectories = true
     guard panel.runModal() == .OK, let file = panel.url else { return }
-    working = true
-    defer { working = false }
     let phrase = passphrase
     guard
       await run({ try await $0.exportServerMovingFile(passphrase: phrase, to: file) }) != nil
@@ -362,13 +373,22 @@ struct ServerMoveSheet: View {
   private func run<T: Sendable>(_ work: @escaping @Sendable (APIClient) async throws -> T) async
     -> T?
   {
+    working = true
+    defer { working = false }
     do {
       let value = try await work(client)
       problem = nil
       return value
     } catch let failure as APIClientError where failure.isManagementLocked {
       guard await model.unlockManagementInteractively() else { return nil }
-      return await run(work)
+      do {
+        let value = try await work(client)
+        problem = nil
+        return value
+      } catch {
+        problem = error.localizedDescription
+        return nil
+      }
     } catch {
       problem = error.localizedDescription
       return nil
@@ -440,7 +460,7 @@ struct StorageLocationMovedSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .frame(width: 600, height: 540)
+    .tarvenSheetFrame(minWidth: 540, idealWidth: 600, minHeight: 440, idealHeight: 540)
     .task { await loadSuggestions() }
     .sheet(isPresented: $choosesServerFolder) {
       ServerFolderPicker(startPath: trimmedPath.isEmpty ? library.path : trimmedPath) { chosen in
@@ -529,10 +549,10 @@ struct StorageLocationMovedSheet: View {
     }
   }
 
-  private func relocate() async {
+  private func relocate(confirmed: Bool = false) async {
     guard let client = model.profileClient(), let preview else { return }
-    var force = false
-    if preview.matched == 0 {
+    var force = confirmed
+    if preview.matched == 0 && !confirmed {
       guard
         TarvenConfirm.ask(
           "None of the Files Are There",
@@ -549,7 +569,7 @@ struct StorageLocationMovedSheet: View {
       dismiss()
     } catch let failure as APIClientError where failure.isManagementLocked {
       guard await model.unlockManagementInteractively() else { return }
-      await relocate()
+      await relocate(confirmed: force)
     } catch {
       problem = error.localizedDescription
     }

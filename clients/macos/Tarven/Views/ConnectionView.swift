@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ConnectionView: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenContrast) private var contrast
   @StateObject private var browser = BonjourBrowser()
   @State private var manualAddress = ""
   @State private var fingerprintMatches = false
@@ -135,6 +136,7 @@ struct ConnectionView: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(TarvenPressableButtonStyle())
+          .disabled(model.isWorking)
           .accessibilityIdentifier("discovered-server-\(server.id)")
         }
       }
@@ -162,6 +164,7 @@ struct ConnectionView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(TarvenPressableButtonStyle())
+      .disabled(model.isWorking)
       .frame(minHeight: TarvenDesign.minimumControlSize)
       .accessibilityIdentifier("connection-set-up-this-mac")
 
@@ -190,8 +193,10 @@ struct ConnectionView: View {
       in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-        .stroke(.white.opacity(0.08), lineWidth: 1)
+      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
   }
 
@@ -230,7 +235,7 @@ struct ConnectionView: View {
           .padding(.horizontal, 14)
           .background(
             .white.opacity(0.06),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
           )
           .accessibilityIdentifier("server-fingerprint")
         Text(FingerprintHint.text)
@@ -276,7 +281,9 @@ struct ConnectionView: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-        .stroke(TarvenDesign.hairline, lineWidth: 1)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
   }
 

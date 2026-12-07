@@ -69,10 +69,12 @@ struct MediaSegmentsPanel: View {
         .disabled(working || model.profile == nil)
         .sheet(item: $editing) { part in
           if let profile = model.profile {
-            SegmentTrimEditor(profile: profile, mediaId: mediaId, part: part, times: times) {
-              saved in
+            SegmentTrimEditor(
+              profile: profile, mediaId: mediaId, part: part, times: times, isMovie: isMovie
+            ) { saved in
               apply(saved)
-              message = "Saved. These times are used the next time the episode starts."
+              message =
+                "Saved. These times are used the next time the \(isMovie ? "movie" : "episode") starts."
             }
             .environmentObject(model)
           }
@@ -137,7 +139,7 @@ struct MediaSegmentsPanel: View {
           Button("Reset to Detected") { Task { await reset() } }
             .disabled(times?.hasManualPart != true)
             .help(
-              "Removes the times set by hand; the server examines the episode again and fills in what it finds."
+              "Removes the times set by hand; the server examines the \(isMovie ? "movie" : "episode") again and fills in what it finds."
             )
             .accessibilityIdentifier("segments-reset")
         }
@@ -217,7 +219,8 @@ struct MediaSegmentsPanel: View {
     }
     await perform {
       apply(try await client.saveMediaSegments(mediaId: mediaId, request))
-      message = "Saved. These times are used the next time the episode starts."
+      message =
+        "Saved. These times are used the next time the \(isMovie ? "movie" : "episode") starts."
     }
   }
 
@@ -225,7 +228,8 @@ struct MediaSegmentsPanel: View {
     guard let client else { return }
     await perform {
       apply(try await client.resetMediaSegments(mediaId: mediaId))
-      message = "The server examines the episode again; its times appear here shortly."
+      message =
+        "The server examines the \(isMovie ? "movie" : "episode") again; its times appear here shortly."
     }
   }
 
@@ -233,7 +237,10 @@ struct MediaSegmentsPanel: View {
     guard let client else { return }
     await perform {
       try await client.reanalyzeMediaSegments(mediaId: mediaId)
-      message = "The server examines the episodes again in the background."
+      message =
+        isMovie
+        ? "The server examines the movie again in the background."
+        : "The server examines the episodes again in the background."
     }
   }
 
@@ -256,7 +263,6 @@ struct ServerMediaSegmentsEditor: View {
   let client: APIClient
   @State private var stored: MediaSegmentSettings?
   @State private var series: [MediaSegmentSeriesStatus] = []
-  @State private var showsSeries = false
   @State private var working = false
   /// Restarts the view's refresh after an action, so it ends when the page closes.
   @State private var refreshRound = 0
@@ -316,10 +322,12 @@ struct ServerMediaSegmentsEditor: View {
               if working { ProgressView().controlSize(.small) }
             }
             if !series.isEmpty {
-              DisclosureGroup("Series (\(series.count))", isExpanded: $showsSeries) {
-                seriesList
-              }
-              .accessibilityIdentifier("server-media-segments-series")
+              Divider()
+              Text("Series (\(series.count))")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+              seriesList
+                .accessibilityIdentifier("server-media-segments-series")
             }
             if let message = message ?? loadError { ErrorBanner(message: message, inline: true) }
           }

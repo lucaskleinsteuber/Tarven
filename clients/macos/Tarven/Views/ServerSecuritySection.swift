@@ -65,13 +65,19 @@ struct ServerSecuritySection: View {
           if owner {
             if let settings {
               settingsRows(settings)
-            } else if let settingsError {
+            } else if let settingsError, settingsError != passkeysError {
               Divider()
               ErrorBanner(message: settingsError, retry: { Task { await reload() } }, inline: true)
             }
           }
           if owner { devicesRows }
-          if owner && (!blocked.isEmpty || blockedError != nil) { blockedRows }
+          if owner
+            && (!blocked.isEmpty
+              || (blockedError != nil && blockedError != passkeysError
+                && blockedError != settingsError))
+          {
+            blockedRows
+          }
           if owner {
             Button("Show Security Log…") { showsLog = true }
           }
@@ -116,6 +122,8 @@ struct ServerSecuritySection: View {
           Button("Sign Out", role: .destructive) {
             sessionToSignOut = nil
             Task {
+              working = true
+              defer { working = false }
               await model.revokeSession(id: target.id)
               await reload()
             }
@@ -146,7 +154,12 @@ struct ServerSecuritySection: View {
   }
 
   @ViewBuilder private var touchID: some View {
-    Text("Touch ID").font(.headline)
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Touch ID").font(.headline)
+      Text("Confirm server changes with Touch ID instead of typing the Server Password.")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
     switch ServerSecurityTouchIDState.resolve(
       hardwareAvailable: SecureEnclavePasskeySigner.isAvailable,
       loaded: passkeysLoaded,
@@ -233,7 +246,7 @@ struct ServerSecuritySection: View {
       "Sign Out ends a device's access; it can connect again with a new code. Block also keeps it from signing in or pairing again until you unblock it."
     )
     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-    if let devicesError {
+    if let devicesError, devicesError != passkeysError, devicesError != settingsError {
       ErrorBanner(message: devicesError, retry: { Task { await reload() } }, inline: true)
     }
     ForEach(sessions) { session in
@@ -256,8 +269,12 @@ struct ServerSecuritySection: View {
         HStack(spacing: 6) {
           Text(name + (isCurrent ? " (This Mac)" : ""))
           if security?.isNew == true {
-            Text("New").font(.caption2.weight(.bold)).padding(.horizontal, 6).padding(.vertical, 1)
-              .background(Capsule().fill(Color.orange.opacity(0.85)))
+            Text("New")
+              .font(.caption2.weight(.bold))
+              .foregroundStyle(.black.opacity(0.92))
+              .padding(.horizontal, 6)
+              .padding(.vertical, 1)
+              .background(Capsule().fill(Color.orange))
           }
         }
         if let security {
@@ -489,7 +506,7 @@ struct SecurityLogSheet: View {
       }
       .padding(20)
     }
-    .frame(minWidth: 720, minHeight: 560)
+    .tarvenSheetFrame(minWidth: 640, idealWidth: 740, minHeight: 460, idealHeight: 560)
     .task(id: filter) { await load(more: false) }
   }
 
@@ -527,17 +544,24 @@ final class SecurityAlertCenter: ObservableObject {
     version = 0
     newDevices = []
     unlockRequests = []
-    guard model.libraryCapabilities.contains("security-v1"), let profile = model.profile,
+    guard !model.isResting, !model.isSystemAsleep, model.offlineMode == nil,
+      model.libraryCapabilities.contains("security-v1"), let profile = model.profile,
       profile.isViewingSession,
       profile.user?.role.canManageLibraries == true
     else { return }
     task = Task { [weak self] in
       var failures = 0
       while !Task.isCancelled {
-        guard let self, let profile = self.model?.profile else { return }
+        guard let self, let currentModel = self.model,
+          !currentModel.isResting, !currentModel.isSystemAsleep, currentModel.offlineMode == nil,
+          let profile = currentModel.profile
+        else { return }
         do {
           let alerts = try await APIClient(profile: profile).securityAlerts(
             version: self.version, waitSeconds: self.version == 0 ? 0 : 25)
+          guard !Task.isCancelled, let activeModel = self.model,
+            !activeModel.isResting, !activeModel.isSystemAsleep, activeModel.offlineMode == nil
+          else { return }
           self.version = alerts.version
           self.newDevices = alerts.newDevices.filter { !self.dismissed.contains($0.id) }
           self.unlockRequests = alerts.unlockRequests
@@ -546,6 +570,12 @@ final class SecurityAlertCenter: ObservableObject {
         } catch is CancellationError {
           return
         } catch {
+          if let failure = error as? APIClientError,
+            failure.isAuthenticationFailure || failure.httpStatus == 403
+              || failure == .serverIdentityMismatch
+          {
+            return
+          }
           failures += 1
           try? await Task.sleep(for: .seconds(min(60, 5 * failures)))
         }
@@ -591,11 +621,11 @@ final class SecurityAlertCenter: ObservableObject {
   }
 
   func block(_ device: ServerSecurityDevice) async {
-    dismissed.insert(device.id)
-    newDevices.removeAll { $0.id == device.id }
     guard let profile = model?.profile else { return }
     do {
       _ = try await APIClient(profile: profile).blockDevice(id: device.id)
+      dismissed.insert(device.id)
+      newDevices.removeAll { $0.id == device.id }
       message = "“\(device.deviceName)” is blocked and signed out."
     } catch {
       message = error.localizedDescription
@@ -620,24 +650,41 @@ final class SecurityAlertCenter: ObservableObject {
 struct SecurityAlertBanner: View {
   @ObservedObject var center: SecurityAlertCenter
   @State private var deviceToBlock: ServerSecurityDevice?
+  @State private var busyIDs: Set<UUID> = []
 
   var body: some View {
     VStack(spacing: 8) {
       ForEach(center.unlockRequests) { request in
+        let isBusy = busyIDs.contains(request.id)
         card {
           Label(
             "\(request.deviceName) asks to manage the server as \(request.profileName). It shows the code \(request.code).",
             systemImage: "lock.open")
           HStack {
             Spacer()
-            Button("Deny") { Task { await center.decide(request, approve: false) } }
+            Button("Deny") {
+              guard busyIDs.insert(request.id).inserted else { return }
+              Task {
+                defer { busyIDs.remove(request.id) }
+                await center.decide(request, approve: false)
+              }
+            }
+            .disabled(isBusy)
             // No Return shortcut: this banner sits over the window, and a stray Return must never
             // start approving another device's management unlock.
-            Button("Confirm with Touch ID") { Task { await center.decide(request, approve: true) } }
+            Button("Confirm with Touch ID") {
+              guard busyIDs.insert(request.id).inserted else { return }
+              Task {
+                defer { busyIDs.remove(request.id) }
+                await center.decide(request, approve: true)
+              }
+            }
+            .disabled(isBusy)
           }
         }
       }
       ForEach(center.newDevices.prefix(2)) { device in
+        let isBusy = busyIDs.contains(device.id)
         card {
           Label(
             "New device signed in: \(device.deviceName)\(SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress).isEmpty ? "" : " · " + SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress)) · \(ServerDateText.display(device.createdAt))",
@@ -647,7 +694,15 @@ struct SecurityAlertBanner: View {
             Button("Block…", role: .destructive) {
               deviceToBlock = device
             }
-            Button("That Was Me") { Task { await center.acknowledge(device) } }
+            .disabled(isBusy)
+            Button("That Was Me") {
+              guard busyIDs.insert(device.id).inserted else { return }
+              Task {
+                defer { busyIDs.remove(device.id) }
+                await center.acknowledge(device)
+              }
+            }
+            .disabled(isBusy)
           }
         }
       }

@@ -25,10 +25,12 @@ struct ServerProfileEditor: View {
   @State private var allowedTitles: Set<UUID> = []
   @State private var hiddenTitles: Set<UUID> = []
   @State private var exceptionQuery = ""
+  @State private var sortedCatalogTitles: [CatalogItemSummary] = []
   @State private var screenTime = ScreenTimeRules.default
   @State private var screenTimeSnapshot: ProfileScreenTime?
   @State private var working = false
   @State private var saveTask: Task<Void, Never>?
+  @State private var saveRun = UUID()
   @State private var error: String?
   /// The profile being edited. A created profile switches the editor to editing it, so saving
   /// again after a later step failed never creates it twice.
@@ -68,18 +70,27 @@ struct ServerProfileEditor: View {
   /// A children's profile: only for viewing profiles on servers that know age limits.
   private var childActive: Bool { model.supportsAgeLimits && isChild && role == .user }
   private var exceptionTitles: [CatalogItemSummary] {
-    model.catalogItems.filter {
-      ($0.kind == .movie || $0.kind == .series)
-        && (exceptionQuery.isEmpty
-          ? allowedTitles.contains($0.id) || hiddenTitles.contains($0.id)
-          : $0.title.localizedCaseInsensitiveContains(exceptionQuery))
-    }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    let source =
+      sortedCatalogTitles.isEmpty && !model.catalogItems.isEmpty
+      ? Self.sortedTitles(from: model.catalogItems) : sortedCatalogTitles
+    return source.filter {
+      exceptionQuery.isEmpty
+        ? allowedTitles.contains($0.id) || hiddenTitles.contains($0.id)
+        : $0.title.localizedCaseInsensitiveContains(exceptionQuery)
+    }
   }
   private var titles: [CatalogItemSummary] {
-    model.catalogItems.filter {
-      ($0.kind == .movie || $0.kind == .series)
-        && (query.isEmpty || $0.title.localizedCaseInsensitiveContains(query))
-    }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    let source =
+      sortedCatalogTitles.isEmpty && !model.catalogItems.isEmpty
+      ? Self.sortedTitles(from: model.catalogItems) : sortedCatalogTitles
+    return source.filter {
+      query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
+    }
+  }
+
+  private static func sortedTitles(from items: [CatalogItemSummary]) -> [CatalogItemSummary] {
+    items.filter { $0.kind == .movie || $0.kind == .series }
+      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
   }
 
   var body: some View {
@@ -134,8 +145,10 @@ struct ServerProfileEditor: View {
         Button("Cancel") {
           clearPIN()
           dismiss()
-        }.keyboardShortcut(.cancelAction).disabled(working)
-          .accessibilityIdentifier("profile-editor-cancel")
+        }
+        .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+        .keyboardShortcut(.cancelAction).disabled(working)
+        .accessibilityIdentifier("profile-editor-cancel")
         Button(working ? "Saving…" : (creating ? "Create Profile" : "Save")) { save() }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
@@ -146,6 +159,10 @@ struct ServerProfileEditor: View {
     .tarvenSettingRows()
     .background(TarvenBackdrop())
     .interactiveDismissDisabled(working)
+    .onAppear { sortedCatalogTitles = Self.sortedTitles(from: model.catalogItems) }
+    .onChange(of: model.catalogItems) {
+      sortedCatalogTitles = Self.sortedTitles(from: model.catalogItems)
+    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("profile-editor")
     .task(id: model.administrationGeneration) {
@@ -163,6 +180,7 @@ struct ServerProfileEditor: View {
       dismiss()
     }
     .onDisappear {
+      saveRun = UUID()
       saveTask?.cancel()
       saveTask = nil
       clearPIN()
@@ -191,7 +209,7 @@ struct ServerProfileEditor: View {
           .accessibilityIdentifier("profile-editor-enabled")
         Text("Administrators manage their allowed content. Owners manage the whole server.")
           .font(.caption).foregroundStyle(.secondary)
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -201,7 +219,7 @@ struct ServerProfileEditor: View {
         id: editingID, name: name, pictureRevision: snapshot?.user.pictureRevision ?? 0,
         key: $pictureKey, photo: $photo
       )
-      .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -273,7 +291,7 @@ struct ServerProfileEditor: View {
           )
           .font(.caption).foregroundStyle(.secondary)
         }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -321,7 +339,7 @@ struct ServerProfileEditor: View {
           Text("Owner and administrator profiles always require a PIN.")
             .font(.caption).foregroundStyle(.secondary)
         }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -396,7 +414,7 @@ struct ServerProfileEditor: View {
           Text("A series includes all current and future seasons, episodes, extras and trailers.")
             .font(.caption).foregroundStyle(.secondary)
         }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -476,7 +494,7 @@ struct ServerProfileEditor: View {
     }
   }
 
-  private func save() {
+  private func save(allowUnlockRetry: Bool = true) {
     guard canSave else { return }
     let generation = model.administrationGeneration
     let newPIN = pinProtected && !pin.isEmpty ? pin : nil
@@ -514,11 +532,15 @@ struct ServerProfileEditor: View {
       error = problem
       return
     }
+    let run = UUID()
+    saveRun = run
     working = true
     saveTask = Task {
       defer {
-        working = false
-        saveTask = nil
+        if saveRun == run {
+          working = false
+          saveTask = nil
+        }
       }
       do {
         try await model.currentAdministration {
@@ -588,11 +610,18 @@ struct ServerProfileEditor: View {
         dismiss()
       } catch is CancellationError {
       } catch {
-        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
-        if let failure = error as? APIClientError, failure.isManagementLocked {
+        guard saveRun == run, model.isCurrentAdministration(generation), !Task.isCancelled
+        else { return }
+        if allowUnlockRetry, let failure = error as? APIClientError, failure.isManagementLocked {
           guard await model.unlockManagementInteractively() else { return }
+          guard saveRun == run, model.isCurrentAdministration(generation), !Task.isCancelled
+          else { return }
           await refreshSnapshots(model.administrationGeneration)
-          save()
+          guard saveRun == run, model.isCurrentAdministration(generation), !Task.isCancelled
+          else { return }
+          working = false
+          saveTask = nil
+          save(allowUnlockRetry: false)
           return
         }
         if reportManagementFailure(error, generation: generation) { return }

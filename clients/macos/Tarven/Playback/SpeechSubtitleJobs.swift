@@ -49,6 +49,7 @@ final class SpeechSubtitleJobs: ObservableObject {
 
   @Published private(set) var jobs: [UUID: Job] = [:]
   private var tasks: [UUID: Task<Void, Never>] = [:]
+  private var runIDs: [UUID: UUID] = [:]
   /// What was heard in a sound track, so syncing a second track or creating subtitles after
   /// syncing doesn't listen again. Kept in memory for a few titles only.
   private var heard: [String: [SpeechWord]] = [:]
@@ -64,12 +65,16 @@ final class SpeechSubtitleJobs: ObservableObject {
       Job(mediaId: mediaId, kind: .create, language: language, phase: .preparing),
       profile: profile, save: save
     ) {
-      api, ticket in
+      api, ticket, runID in
       let words = try await self.listen(
-        mediaId: mediaId, track: track, language: language, api: api, ticket: ticket)
-      let cues = SubtitleCueBuilder.cues(from: words)
-      guard !cues.isEmpty else { throw SpeechSubtitleError.nothingHeard }
-      return SubtitleCueBuilder.subRip(cues)
+        mediaId: mediaId, runID: runID, track: track, language: language, api: api, ticket: ticket)
+      return try await Task.detached(priority: .utility) {
+        try Task.checkCancellation()
+        let cues = SubtitleCueBuilder.cues(from: words)
+        guard !cues.isEmpty else { throw SpeechSubtitleError.nothingHeard }
+        try Task.checkCancellation()
+        return SubtitleCueBuilder.subRip(cues)
+      }.value
     }
   }
 
@@ -82,34 +87,50 @@ final class SpeechSubtitleJobs: ObservableObject {
     let job = Job(
       mediaId: mediaId, kind: .sync(subtitles.title.isEmpty ? "Subtitles" : subtitles.title),
       language: language, phase: .preparing)
-    run(job, profile: profile, save: save) { api, ticket in
+    run(job, profile: profile, save: save) { api, ticket, runID in
       let text = try await api.streamSubtitleText(
         streamPath: ticket.streamPath, index: subtitles.index)
-      let cues = SubtitleText.cues(webVTT: text)
+      let cues = await Task.detached(priority: .utility) { SubtitleText.cues(webVTT: text) }.value
+      try Task.checkCancellation()
       guard cues.count >= 10 else { throw SpeechSubtitleError.tooFewSubtitles }
       let words = try await self.listen(
-        mediaId: mediaId, track: track, language: spoken, api: api, ticket: ticket)
-      let speech = SubtitleSync.speech(from: words)
-      guard speech.count >= 10 else { throw SpeechSubtitleError.nothingHeard }
-      let result = SubtitleSync.find(
-        speech: speech, cues: cues.map { TimeSpan(start: $0.start, end: $0.end) })
-      switch result.verdict {
-      case .noMatch: throw SpeechSubtitleError.noMatch
-      case .alreadyInSync: return nil
-      case .shifted:
-        self.jobs[mediaId]?.summary = Self.summary(result)
-        return SubtitleCueBuilder.subRip(result.timing.apply(cues))
-      }
+        mediaId: mediaId, runID: runID, track: track, language: spoken, api: api, ticket: ticket)
+      let computed = try await Task.detached(priority: .utility) { () -> (String, String)? in
+        try Task.checkCancellation()
+        let speech = SubtitleSync.speech(from: words)
+        guard speech.count >= 10 else { throw SpeechSubtitleError.nothingHeard }
+        try Task.checkCancellation()
+        let result = SubtitleSync.find(
+          speech: speech, cues: cues.map { TimeSpan(start: $0.start, end: $0.end) })
+        try Task.checkCancellation()
+        switch result.verdict {
+        case .noMatch: throw SpeechSubtitleError.noMatch
+        case .alreadyInSync: return nil
+        case .shifted:
+          return (Self.summary(result), SubtitleCueBuilder.subRip(result.timing.apply(cues)))
+        }
+      }.value
+      guard let computed else { return nil }
+      if self.runIDs[mediaId] == runID { self.jobs[mediaId]?.summary = computed.0 }
+      return computed.1
     }
   }
 
   /// Hands finished subtitles to the server again, after it refused them.
   func saveAgain(_ mediaId: UUID, save: @escaping Saver) {
     guard case .unsaved = jobs[mediaId]?.phase else { return }
-    Task { await store(mediaId, save: save) }
+    let runID = UUID()
+    runIDs[mediaId] = runID
+    tasks[mediaId]?.cancel()
+    tasks[mediaId] = Task { [weak self] in
+      guard let self else { return }
+      await self.store(mediaId, runID: runID, save: save)
+      if self.runIDs[mediaId] == runID { self.tasks[mediaId] = nil }
+    }
   }
 
   func cancel(_ mediaId: UUID) {
+    runIDs[mediaId] = UUID()
     tasks[mediaId]?.cancel()
     tasks[mediaId] = nil
     jobs[mediaId] = nil
@@ -148,10 +169,12 @@ final class SpeechSubtitleJobs: ObservableObject {
   /// returns nil saved nothing because nothing had to change.
   private func run(
     _ job: Job, profile: StoredServerProfile, save: @escaping Saver,
-    work: @escaping @MainActor (APIClient, PlaybackSourceResponse) async throws -> String?
+    work: @escaping @MainActor (APIClient, PlaybackSourceResponse, UUID) async throws -> String?
   ) {
     let mediaId = job.mediaId
     guard jobs[mediaId]?.phase.isRunning != true else { return }
+    let runID = UUID()
+    runIDs[mediaId] = runID
     jobs[mediaId] = job
     tasks[mediaId] = Task { [weak self] in
       guard let self else { return }
@@ -159,35 +182,43 @@ final class SpeechSubtitleJobs: ObservableObject {
         let api = APIClient(profile: profile)
         let ticket = try await api.createPlayback(mediaId: mediaId)
         defer { Task { try? await api.revokePlayback(id: ticket.id) } }
-        if let subRip = try await work(api, ticket) {
+        if let subRip = try await work(api, ticket, runID) {
           try Task.checkCancellation()
+          guard self.runIDs[mediaId] == runID else { return }
           self.jobs[mediaId]?.subRip = subRip
-          await self.store(mediaId, save: save)
+          await self.store(mediaId, runID: runID, save: save)
         } else {
+          guard self.runIDs[mediaId] == runID else { return }
           self.jobs[mediaId]?.phase = .alreadyInSync
         }
       } catch is CancellationError {
-        self.jobs[mediaId] = nil
+        if self.runIDs[mediaId] == runID { self.jobs[mediaId] = nil }
       } catch {
-        self.jobs[mediaId]?.phase = .failed(error.localizedDescription)
+        if self.runIDs[mediaId] == runID {
+          self.jobs[mediaId]?.phase = .failed(error.localizedDescription)
+        }
       }
-      self.tasks[mediaId] = nil
+      if self.runIDs[mediaId] == runID { self.tasks[mediaId] = nil }
     }
   }
 
-  private func store(_ mediaId: UUID, save: Saver) async {
+  private func store(_ mediaId: UUID, runID: UUID? = nil, save: Saver) async {
     guard let subRip = jobs[mediaId]?.subRip else { return }
     jobs[mediaId]?.phase = .saving
     do {
-      jobs[mediaId]?.phase = .saved(try await save(subRip))
+      let saved = try await save(subRip)
+      guard runID == nil || runIDs[mediaId] == runID else { return }
+      jobs[mediaId]?.phase = .saved(saved)
     } catch {
+      guard runID == nil || runIDs[mediaId] == runID else { return }
       jobs[mediaId]?.phase = .unsaved(error.localizedDescription)
     }
   }
 
   /// The words spoken in a sound track; from memory when this track was heard before.
   private func listen(
-    mediaId: UUID, track: Int, language: String, api: APIClient, ticket: PlaybackSourceResponse
+    mediaId: UUID, runID: UUID, track: Int, language: String, api: APIClient,
+    ticket: PlaybackSourceResponse
   ) async throws -> [SpeechWord] {
     let key = "\(mediaId.uuidString)/\(track)/\(language)"
     if let known = heard[key] { return known }
@@ -204,11 +235,14 @@ final class SpeechSubtitleJobs: ObservableObject {
       listened: { [weak self] seconds in
         // Without a known length the share stays at zero and the bar just runs.
         let share = duration.map { $0 > 0 ? min(0.99, seconds / $0) : 0 } ?? 0
-        Task { @MainActor in self?.listened(mediaId, share: share) }
+        Task { @MainActor in self?.listened(mediaId, runID: runID, share: share) }
       },
       consumed: { count in reader.consumed(count) },
       preparing: { [weak self] in
-        Task { @MainActor in self?.jobs[mediaId]?.phase = .loadingModel }
+        Task { @MainActor in
+          guard let self, self.runIDs[mediaId] == runID else { return }
+          self.jobs[mediaId]?.phase = .loadingModel
+        }
       })
     try Task.checkCancellation()
     heard[key] = words
@@ -218,8 +252,8 @@ final class SpeechSubtitleJobs: ObservableObject {
   }
 
   /// Shown in whole percents, not for every chunk of sound.
-  private func listened(_ mediaId: UUID, share: Double) {
-    guard let phase = jobs[mediaId]?.phase else { return }
+  private func listened(_ mediaId: UUID, runID: UUID, share: Double) {
+    guard runIDs[mediaId] == runID, let phase = jobs[mediaId]?.phase else { return }
     switch phase {
     case .listening(let shown) where Int(shown * 100) == Int(share * 100): return
     case .listening, .preparing, .loadingModel: jobs[mediaId]?.phase = .listening(share)

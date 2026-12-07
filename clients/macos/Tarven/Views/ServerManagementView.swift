@@ -30,8 +30,20 @@ struct ServerManagementView: View {
   }
 
   private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
+  private var isOwner: Bool { model.profile?.user?.role == .owner }
   private var hosting: ServerHostingKind {
     ServerHostingKind(capabilities: capabilities, isLocalHost: model.isLocalHost)
+  }
+
+  private var needsConfiguration: Bool {
+    switch part {
+    case .maintenance, .backups, .network, .diagnostics:
+      return isOwner
+    case .security:
+      return isOwner
+    case .server, .people, .power, .subtitles, .aiSubtitles, .move, .performance:
+      return false
+    }
   }
 
   var body: some View {
@@ -143,74 +155,108 @@ struct ServerManagementView: View {
 
   /// The pages that edit one part of the server's settings.
   @ViewBuilder private var configurationParts: some View {
-    if configuration == nil && status == nil && error == nil {
+    if needsConfiguration && configuration == nil && error == nil {
       TarvenDelayedProgress().frame(maxWidth: .infinity)
         .accessibilityLabel("Loading server settings")
     }
-    if let configuration, let client {
+    if let client {
       switch part {
       case .maintenance:
-        ServerLibraryJobsEditor(configuration: configuration, client: client) {
-          self.configuration = $0
-        }
-        ServerScrubPreviewsEditor(client: client)
-        if model.libraryCapabilities.contains(ServerFeatureNames.fileChecks) {
-          ServerFileWatchEditor(client: client)
+        if isOwner, let configuration {
+          ServerLibraryJobsEditor(configuration: configuration, client: client) {
+            self.configuration = $0
+          }
+          ServerScrubPreviewsEditor(client: client)
+          if model.libraryCapabilities.contains(ServerFeatureNames.fileChecks) {
+            ServerFileWatchEditor(client: client)
+          }
         }
       case .subtitles:
-        ServerMediaSegmentsEditor(client: client)
+        if isOwner {
+          ServerMediaSegmentsEditor(client: client)
+        }
       case .aiSubtitles:
         // Settings › AI Subtitles (owner, 30.11.2026): the work first, then where it runs and
         // the models.
-        if model.libraryCapabilities.contains(ServerFeatureNames.aiTasks) {
+        let hasTasks = model.libraryCapabilities.contains(ServerFeatureNames.aiTasks)
+        let hasPlace = isOwner && model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
+        let hasSpeech =
+          isOwner && model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech)
+        let hasTranslation =
+          isOwner && model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation)
+        if hasTasks {
           AITasksSection(client: client)
         }
-        if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
-          model.profile?.user?.role == .owner
-        {
+        if hasPlace {
           ServerAIPlaceEditor(client: client)
         }
-        if model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech) {
+        if hasSpeech {
           ServerSpeechEditor(client: client)
         }
-        if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
+        if hasTranslation {
           ServerTranslationEditor(client: client)
         }
-      case .backups:
-        ServerBackupsEditor(
-          configuration: configuration, client: client,
-          nativeHostAvailable: capabilities?.nativeHostOperations == true
-        ) { self.configuration = $0 }
-      case .move:
-        ServerMoveSection(client: client)
-      case .network:
-        if hosting == .linuxPackage,
-          model.libraryCapabilities.contains(ServerFeatureNames.linuxNetwork)
+        if !hasTasks && !hasPlace && !hasSpeech && !hasTranslation
+          && !model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
         {
-          // A Linux server tries changes like a Mac host does (owner, 30.11.2026: "at least the port").
-          ServerAddressesBox(client: client)
-          ServerNetworkEditor(
-            configuration: configuration, client: client, nativeHostAvailable: true
-          ) { Task { await reload() } }
-        } else if hosting == .linuxPackage {
-          ServerLinuxNetworkBox(configuration: configuration)
-        } else {
-          ServerNetworkEditor(
+          TarvenSettingsSection(
+            "AI Subtitles",
+            symbol: "waveform.badge.mic",
+            description: "This server doesn't support AI subtitle tasks yet."
+          ) {
+            Text("Update the server to turn on speech recognition and subtitle translation.")
+              .font(.callout).foregroundStyle(.secondary)
+          }
+        }
+      case .backups:
+        if isOwner, let configuration {
+          ServerBackupsEditor(
             configuration: configuration, client: client,
             nativeHostAvailable: capabilities?.nativeHostOperations == true
-          ) { Task { await reload() } }
+          ) { self.configuration = $0 }
+        }
+      case .move:
+        if isOwner {
+          ServerMoveSection(client: client)
+        }
+      case .network:
+        if isOwner, let configuration {
+          if hosting == .linuxPackage,
+            model.libraryCapabilities.contains(ServerFeatureNames.linuxNetwork)
+          {
+            // A Linux server tries changes like a Mac host does (owner, 30.11.2026: "at least the port").
+            ServerAddressesBox(client: client)
+            ServerNetworkEditor(
+              configuration: configuration, client: client, nativeHostAvailable: true
+            ) { Task { await reload() } }
+          } else if hosting == .linuxPackage {
+            ServerLinuxNetworkBox(configuration: configuration)
+          } else {
+            ServerNetworkEditor(
+              configuration: configuration, client: client,
+              nativeHostAvailable: capabilities?.nativeHostOperations == true
+            ) { Task { await reload() } }
+          }
         }
       case .security:
-        ServerSecurityEditor(configuration: configuration, client: client) { configuration in
-          self.configuration = configuration
+        if isOwner, let configuration {
+          ServerSecurityEditor(configuration: configuration, client: client) { configuration in
+            self.configuration = configuration
+          }
         }
         ServerSecuritySection()
       case .performance:
-        ServerPerformanceCard(client: client)
+        if isOwner {
+          ServerPerformanceCard(client: client)
+        }
       case .diagnostics:
-        if let status { ServerDetailsBox(status: status) }
-        ServerDiagnosticsEditor(configuration: configuration, client: client) {
-          self.configuration = $0
+        if isOwner {
+          if let status { ServerDetailsBox(status: status) }
+          if let configuration {
+            ServerDiagnosticsEditor(configuration: configuration, client: client) {
+              self.configuration = $0
+            }
+          }
         }
       default:
         EmptyView()
@@ -293,7 +339,7 @@ struct ServerManagementView: View {
     profileToDelete = nil
   }
 
-  private func delete(_ access: UserAccessSummary) {
+  private func delete(_ access: UserAccessSummary, allowUnlockRetry: Bool = true) {
     guard deletingProfile == nil, canDelete(access), let client else { return }
     let generation = model.administrationGeneration
     let run = UUID()
@@ -317,9 +363,13 @@ struct ServerManagementView: View {
       } catch {
         guard deletionRun == run, model.isCurrentAdministration(generation), !Task.isCancelled
         else { return }
-        if let failure = error as? APIClientError, failure.isManagementLocked {
+        if allowUnlockRetry, let failure = error as? APIClientError, failure.isManagementLocked {
           guard await model.unlockManagementInteractively() else { return }
-          delete(access)
+          guard deletionRun == run, model.isCurrentAdministration(generation), !Task.isCancelled
+          else { return }
+          deletingProfile = nil
+          deletionTask = nil
+          delete(access, allowUnlockRetry: false)
           return
         }
         if let failure = error as? APIClientError, failure == .serverIdentityMismatch {
@@ -337,35 +387,76 @@ struct ServerManagementView: View {
     loading = true
     defer { loading = false }
     do {
-      if part == .people {
+      switch part {
+      case .people:
+        guard isOwner else { return }
         let accounts = try await model.currentAdministration { try await client.serverUsers() }
         guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
         users = accounts
         error = nil
-        return
-      }
-      // Power needs only to know where the server runs; the rest of the server page is not loaded.
-      if part == .power {
+      case .power:
+        guard isOwner else { return }
         let abilities = try await model.currentAdministration {
           try await client.serverCapabilities()
         }
         guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
         capabilities = abilities
         error = nil
-        return
+      case .subtitles, .aiSubtitles, .move, .performance:
+        // Each card on these pages loads its own endpoint with its own role checks.
+        error = nil
+      case .security:
+        // Non-owner administrators manage only their own Touch ID passkey in ServerSecuritySection.
+        guard isOwner else {
+          error = nil
+          return
+        }
+        let config = try await model.currentAdministration { try await client.serverSettings() }
+        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
+        configuration = config
+        error = nil
+      case .maintenance:
+        guard isOwner else { return }
+        let config = try await model.currentAdministration { try await client.serverSettings() }
+        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
+        configuration = config
+        error = nil
+      case .backups, .network:
+        guard isOwner else { return }
+        let loaded = try await model.currentAdministration {
+          guard model.isCurrentAdministration(generation) else { throw CancellationError() }
+          async let config = client.serverSettings()
+          async let abilities = client.serverCapabilities()
+          return try await (config, abilities)
+        }
+        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
+        (configuration, capabilities) = loaded
+        error = nil
+      case .diagnostics:
+        guard isOwner else { return }
+        let loaded = try await model.currentAdministration {
+          guard model.isCurrentAdministration(generation) else { throw CancellationError() }
+          async let config = client.serverSettings()
+          async let overview = client.serverStatus()
+          return try await (config, overview)
+        }
+        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
+        (configuration, status) = loaded
+        error = nil
+      case .server:
+        guard isOwner else { return }
+        let loaded = try await model.currentAdministration {
+          guard model.isCurrentAdministration(generation) else { throw CancellationError() }
+          async let config = client.serverSettings()
+          async let overview = client.serverStatus()
+          async let abilities = client.serverCapabilities()
+          async let healthOverview = client.serverHealth()
+          return try await (config, overview, abilities, healthOverview)
+        }
+        guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
+        (configuration, status, capabilities, health) = loaded
+        error = nil
       }
-      let loaded = try await model.currentAdministration {
-        guard model.isCurrentAdministration(generation) else { throw CancellationError() }
-        async let config = client.serverSettings()
-        async let overview = client.serverStatus()
-        async let accounts = client.serverUsers()
-        async let abilities = client.serverCapabilities()
-        async let healthOverview = client.serverHealth()
-        return try await (config, overview, accounts, abilities, healthOverview)
-      }
-      guard model.isCurrentAdministration(generation), !Task.isCancelled else { return }
-      (configuration, status, users, capabilities, health) = loaded
-      error = nil
     } catch is CancellationError {
       // Without a newer load on its way, Power says so instead of waiting forever.
       if part == .power, !Task.isCancelled, capabilities == nil, !model.isLocalHost {
@@ -453,7 +544,7 @@ private struct ServerSecurityEditor: View {
             }
           }
         }.disabled(saving || !draft.isDirty)
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
     .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
     .onDisappear { saveTask?.cancel() }
@@ -472,13 +563,13 @@ private struct ServerLinuxNetworkBox: View {
       VStack(alignment: .leading, spacing: 10) {
         LabeledContent(
           "Home Network Access", value: configuration.active.lanAccessEnabled ? "On" : "Off")
-        LabeledContent("Port", value: "\(configuration.active.lanHttpsPort)")
+        LabeledContent("Port", value: String(configuration.active.lanHttpsPort))
         Text(
           "A Linux server's network access is set up on the server itself with `sudo tarven setup`."
         )
         .font(.caption).foregroundStyle(.secondary)
       }
-      .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }

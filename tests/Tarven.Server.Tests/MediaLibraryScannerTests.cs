@@ -78,6 +78,30 @@ public sealed class MediaLibraryScannerTests
         Assert.Equal(title, result.Title);
     }
 
+    [Theory]
+    [InlineData("Broadcast Clip (2024).ts", "Broadcast Clip", 2024)]
+    [InlineData("Archive Master (2022).m2ts", "Archive Master", 2022)]
+    public void MovieScannerDiscoversTransportStreamFiles(
+        string fileName,
+        string expectedTitle,
+        int expectedYear)
+    {
+        var root = CreateDirectory();
+        try
+        {
+            Touch(root, fileName);
+            var result = scanner.Scan(root, LibraryKind.Movies, [], null, CancellationToken.None);
+            Assert.Equal(1, result.FilesDiscovered);
+            var movie = Assert.Single(result.Items, item => item.Kind == MediaKind.Movie);
+            Assert.Equal(expectedTitle, movie.DetectedTitle);
+            Assert.Equal(expectedYear, movie.Year);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void MovieScannerAssociatesExtrasAndIgnoresAppleDoubleFiles()
     {

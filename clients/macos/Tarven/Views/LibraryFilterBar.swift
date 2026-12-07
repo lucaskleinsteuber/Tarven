@@ -9,6 +9,7 @@ struct LibraryFilterBar: View {
   let years: [Int]
   let isSearching: Bool
   let supportsWatchState: Bool
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   @State private var showingGenres = false
   @State private var showingYears = false
 
@@ -56,18 +57,20 @@ struct LibraryFilterBar: View {
         .disabled(years.isEmpty)
         .accessibilityIdentifier("library-filter-year")
         if hasFilters {
-          Button("Clear") { query.clearFilters(preserving: section.fixedKind) }
-            .buttonStyle(.plain)
-            .font(.callout.weight(.medium))
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 6)
-            .transition(.opacity)
-            .accessibilityLabel("Clear Filters")
-            .accessibilityIdentifier("library-clear-filters")
+          Button {
+            query.clearFilters(preserving: section.fixedKind)
+          } label: {
+            Label("Reset Filters", systemImage: "xmark.circle.fill")
+              .font(.callout.weight(.medium))
+          }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .transition(.opacity)
+          .accessibilityLabel("Reset Filters")
+          .accessibilityIdentifier("library-clear-filters")
         }
       }
       .padding(.vertical, 2)
-      .animation(.smooth(duration: 0.2), value: hasFilters)
+      .tarvenAnimation(.smooth(duration: 0.2), value: hasFilters)
     }
     .scrollIndicators(.never)
     .scrollClipDisabled()
@@ -241,6 +244,8 @@ struct FilterChip: View {
   let action: () -> Void
   @State private var hovering = false
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
 
   var body: some View {
     Button(action: action) {
@@ -263,14 +268,16 @@ struct FilterChip: View {
             : AnyShapeStyle(Color.white.opacity(hovering ? 0.14 : 0.08)))
       }
       .overlay {
-        Capsule().strokeBorder(selected ? .clear : TarvenDesign.hairline, lineWidth: 1)
+        Capsule().strokeBorder(
+          selected ? .clear : TarvenDesign.controlBorder(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       .contentShape(Capsule())
-      .opacity(isEnabled ? 1 : 0.45)
+      .opacity(isEnabled ? 1 : TarvenDesign.disabledOpacity(for: contrast))
     }
     .buttonStyle(.plain)
     .onHover { hovering = $0 }
-    .animation(.smooth(duration: 0.18), value: selected)
+    .tarvenAnimation(.smooth(duration: 0.18), value: selected)
     .accessibilityLabel(title)
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
@@ -284,7 +291,7 @@ private struct PopoverRowButtonStyle: ButtonStyle {
     configuration.label
       .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
       .background(
-        RoundedRectangle(cornerRadius: 7)
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
           .fill(
             Color.accentColor.opacity(
               configuration.isPressed ? 0.5 : (hovering && isEnabled ? 0.3 : 0)))

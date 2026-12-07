@@ -66,11 +66,24 @@ enum PlaybackLanguage {
     "zh", "ar",
   ]
   private static let aliases: [String: Set<String>] = [
-    "en": ["en", "eng"], "de": ["de", "deu", "ger"], "fr": ["fr", "fra", "fre"],
-    "es": ["es", "spa"], "it": ["it", "ita"], "ja": ["ja", "jpn"], "nl": ["nl", "nld", "dut"],
-    "pt": ["pt", "por"], "pl": ["pl", "pol"], "sv": ["sv", "swe"], "da": ["da", "dan"],
-    "no": ["no", "nor", "nb", "nob", "nn", "nno"], "fi": ["fi", "fin"], "tr": ["tr", "tur"],
-    "ru": ["ru", "rus"], "ko": ["ko", "kor"], "zh": ["zh", "zho", "chi"], "ar": ["ar", "ara"],
+    "en": ["en", "eng", "english"],
+    "de": ["de", "deu", "ger", "german", "deutsch"],
+    "fr": ["fr", "fra", "fre", "french", "français", "francais"],
+    "es": ["es", "spa", "spanish", "español", "espanol"],
+    "it": ["it", "ita", "italian", "italiano"],
+    "ja": ["ja", "jpn", "japanese", "日本語"],
+    "nl": ["nl", "nld", "dut", "dutch", "nederlands"],
+    "pt": ["pt", "por", "portuguese", "português", "portugues"],
+    "pl": ["pl", "pol", "polish", "polski"],
+    "sv": ["sv", "swe", "swedish", "svenska"],
+    "da": ["da", "dan", "danish", "dansk"],
+    "no": ["no", "nor", "nb", "nob", "nn", "nno", "norwegian", "norsk"],
+    "fi": ["fi", "fin", "finnish", "suomi"],
+    "tr": ["tr", "tur", "turkish", "türkçe", "turkce"],
+    "ru": ["ru", "rus", "russian", "русский"],
+    "ko": ["ko", "kor", "korean", "한국어"],
+    "zh": ["zh", "zho", "chi", "chinese", "mandarin", "cantonese", "中文"],
+    "ar": ["ar", "ara", "arabic", "العربية"],
   ]
 
   /// "German" for "de", in English like the rest of the app.

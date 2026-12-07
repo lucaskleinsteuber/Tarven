@@ -15,24 +15,31 @@ struct BrowserAddress: Equatable, Sendable {
     serverURL: URL, lanAccessEnabled: Bool?, lanPort: Int?,
     localIPv4: () -> String? = BrowserAddress.privateIPv4
   ) -> BrowserAddress? {
-    guard let host = serverURL.host, !host.isEmpty else { return nil }
+    guard let rawHost = serverURL.host(percentEncoded: false), !rawHost.isEmpty else { return nil }
+    let encodedHost = serverURL.host(percentEncoded: true) ?? rawHost
+    let normalized = rawHost.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
     var parts = URLComponents()
-    if !["localhost", "127.0.0.1", "::1", "[::1]"].contains(host.lowercased()) {
+    if !["localhost", "127.0.0.1", "::1"].contains(normalized) {
       parts.scheme = "https"
-      parts.host = host
+      parts.percentEncodedHost = Self.formatHost(encodedHost)
       parts.port = serverURL.port
       return parts.url.map { BrowserAddress(url: $0, thisMacOnly: false) }
     }
     if lanAccessEnabled == true, let address = localIPv4() {
       parts.scheme = "https"
-      parts.host = address
+      parts.percentEncodedHost = Self.formatHost(address)
       parts.port = lanPort ?? 43_111
       return parts.url.map { BrowserAddress(url: $0, thisMacOnly: false) }
     }
     parts.scheme = serverURL.scheme
-    parts.host = host
+    parts.percentEncodedHost = Self.formatHost(encodedHost)
     parts.port = serverURL.port
     return parts.url.map { BrowserAddress(url: $0, thisMacOnly: true) }
+  }
+
+  private static func formatHost(_ host: String) -> String {
+    guard host.contains(":"), !host.hasPrefix("[") else { return host }
+    return "[\(host)]"
   }
 
   /// This Mac's address in the home network (10/8, 172.16/12 or 192.168/16), Wi-Fi or Ethernet

@@ -223,16 +223,29 @@ struct MediaContextMenuItems: View {
     }
     if model.canGiveAITasks, item.kind == .movie || item.kind == .series || item.kind == .episode {
       // Subtitles for a title, a season or a whole series (owner, 30.11.2026).
-      Menu(
-        item.kind == .series && seasonNumber != nil
-          ? "Subtitles with AI for Season" : "Subtitles with AI",
-        systemImage: "text.bubble"
-      ) {
-        Button("Translate Subtitles…") {
-          model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .translate)
-        }
-        Button("Write Subtitles from Speech…") {
-          model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
+      Menu("Subtitles with AI", systemImage: "text.bubble") {
+        if item.kind == .series, let seasonNumber {
+          let seasonTitle = seasonNumber == 0 ? "Specials" : "Season \(seasonNumber)"
+          Button("Translate \(seasonTitle) Subtitles…") {
+            model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .translate)
+          }
+          Button("Write \(seasonTitle) Subtitles from Speech…") {
+            model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
+          }
+          Divider()
+          Button("Translate Whole Series…") {
+            model.presentAITask(for: item, seasonNumber: nil, kind: .translate)
+          }
+          Button("Write Whole Series from Speech…") {
+            model.presentAITask(for: item, seasonNumber: nil, kind: .speech)
+          }
+        } else {
+          Button("Translate Subtitles…") {
+            model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .translate)
+          }
+          Button("Write Subtitles from Speech…") {
+            model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
+          }
         }
       }
     }

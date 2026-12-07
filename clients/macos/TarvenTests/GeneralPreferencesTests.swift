@@ -55,7 +55,9 @@ struct GeneralPreferencesTests {
       PlaybackTrack(id: 3, title: "Forced - [ger]"),
       PlaybackTrack(id: 4, title: "Deutsch - [deu]"),
     ]
-    #expect(PlaybackLanguage.track(in: tracks, for: "en")?.id == 2)
+    // Full language names like "[English]" (used by libVLC on macOS) match "en", so Track 1 wins
+    // over the secondary Commentary track.
+    #expect(PlaybackLanguage.track(in: tracks, for: "en")?.id == 1)
     #expect(PlaybackLanguage.track(in: tracks, for: "de")?.id == 4)
     #expect(PlaybackLanguage.track(in: tracks, for: "ja") == nil)
     #expect(PlaybackLanguage.track(in: tracks, for: "original") == nil)

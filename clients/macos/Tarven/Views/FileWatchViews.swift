@@ -243,7 +243,8 @@ struct FileProblemsPanel: View {
     }
     .padding(12)
     .background(
-      .quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .quaternary.opacity(0.4),
+      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
   }
 
   private func load() async {
@@ -260,8 +261,10 @@ struct FileProblemsPanel: View {
   }
 
   private func act(done: String?, _ work: @escaping @Sendable (APIClient) async throws -> Void) {
-    guard let profile = model.profile else { return }
+    guard let profile = model.profile, !loading else { return }
+    loading = true
     Task {
+      defer { loading = false }
       do {
         try await work(APIClient(profile: profile))
         notice = done
@@ -349,7 +352,8 @@ struct DrivesPanel: View {
     }
     .padding(12)
     .background(
-      .quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .quaternary.opacity(0.4),
+      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
   }
 
   private func load(refresh: Bool) async {

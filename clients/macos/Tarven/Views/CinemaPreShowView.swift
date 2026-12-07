@@ -7,6 +7,8 @@ struct CinemaPreShowView: View {
   let reduceMotion: Bool
   /// Closes the player, as Escape does; the pre-show has no other visible way out.
   var onClose: (() -> Void)? = nil
+  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceTransparency) private var reduceTransparency
 
   var body: some View {
     ZStack {
@@ -21,7 +23,7 @@ struct CinemaPreShowView: View {
         .id(ad.rawValue)
         .transition(.opacity)
       case .trailer(let trailer):
-        CinemaTrailerScene(show: show, trailer: trailer)
+        CinemaTrailerScene(show: show, trailer: trailer, reduceMotion: reduceMotion)
           .id(trailer.trailer.id)
           .transition(.opacity)
       case .feature(let title):
@@ -61,8 +63,13 @@ struct CinemaPreShowView: View {
             .font(.system(size: 11, weight: .semibold)).tracking(1.4)
             .foregroundStyle(.white.opacity(0.85))
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(.black.opacity(0.35), in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.25)))
+            .background(
+              reduceTransparency ? TarvenDesign.canvas : .black.opacity(0.35), in: Capsule()
+            )
+            .overlay(
+              Capsule().strokeBorder(
+                TarvenDesign.controlBorder(for: contrast),
+                lineWidth: TarvenDesign.strokeWidth(for: contrast)))
         }
         Spacer()
         if let onClose {
@@ -92,6 +99,8 @@ private struct CinemaChromeButton: View {
   let key: String
   let action: () -> Void
   @State private var hovering = false
+  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceTransparency) private var reduceTransparency
 
   var body: some View {
     Button(action: action) {
@@ -102,12 +111,18 @@ private struct CinemaChromeButton: View {
       }
       .foregroundStyle(.white)
       .padding(.horizontal, 14).padding(.vertical, 8)
-      .background(.black.opacity(hovering ? 0.6 : 0.4), in: Capsule())
-      .overlay(Capsule().strokeBorder(.white.opacity(hovering ? 0.45 : 0.22)))
+      .background(
+        reduceTransparency ? TarvenDesign.canvas : .black.opacity(hovering ? 0.6 : 0.4),
+        in: Capsule()
+      )
+      .overlay(
+        Capsule().strokeBorder(
+          TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
+      )
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
-    .focusable(false)
     .onHover { hovering = $0 }
     .accessibilityLabel(title)
   }
@@ -161,17 +176,19 @@ private struct CinemaAdScene: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let unit = min(geometry.size.width / 1.6, geometry.size.height) / 100
-      Group {
-        switch ad {
-        case .iceCream: IceCreamAd(time: time, motion: motion, unit: unit)
-        case .popcorn: PopcornAd(time: time, motion: motion, unit: unit)
-        case .phones: PhonesAd(time: time, motion: motion, unit: unit)
+      if geometry.size.width > 0, geometry.size.height > 0 {
+        let unit = min(geometry.size.width / 1.6, geometry.size.height) / 100
+        Group {
+          switch ad {
+          case .iceCream: IceCreamAd(time: time, motion: motion, unit: unit)
+          case .popcorn: PopcornAd(time: time, motion: motion, unit: unit)
+          case .phones: PhonesAd(time: time, motion: motion, unit: unit)
+          }
         }
+        .frame(width: geometry.size.width, height: geometry.size.height)
+        // Every ad ends on black, like the cut to the next reel.
+        .overlay(Color.black.opacity(ease(time, CinemaAd.duration - 0.6, 0.6)))
       }
-      .frame(width: geometry.size.width, height: geometry.size.height)
-      // Every ad ends on black, like the cut to the next reel.
-      .overlay(Color.black.opacity(ease(time, CinemaAd.duration - 0.6, 0.6)))
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("An ad")
@@ -219,7 +236,7 @@ private struct IceCreamAd: View {
   private var cone: some View {
     ZStack(alignment: .bottom) {
       ForEach(0..<5, id: \.self) { index in
-        let angle = Double(index) * 72 + time * 40
+        let angle = Double(index) * 72 + (motion ? time * 40 : 0)
         Image(systemName: "sparkle")
           .font(.system(size: 4 * unit))
           .foregroundStyle(.white)
@@ -278,7 +295,7 @@ private struct IceCreamAd: View {
       VStack(alignment: .leading, spacing: 2 * unit) {
         Text("Feeling warm?")
           .font(.system(size: 8 * unit, weight: .bold, design: .rounded))
-        Text("Ninety minutes is a long t.")
+        Text("Ninety minutes is a long time.")
           .font(.system(size: 4.2 * unit, weight: .medium, design: .rounded))
           .opacity(ease(t, 2.2))
       }
@@ -555,6 +572,7 @@ private struct PhonesAd: View {
 private struct CinemaTrailerScene: View {
   @ObservedObject var show: CinemaPreShow
   let trailer: CinemaTrailer
+  let reduceMotion: Bool
 
   /// The title card stays at least this long, even when the trailer starts at once.
   private static let titleCardSeconds = 2.5
@@ -599,7 +617,7 @@ private struct CinemaTrailerScene: View {
             .transition(.opacity)
         }
       }
-      .animation(.easeInOut(duration: 0.5), value: card)
+      .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: card)
     }
   }
 }
@@ -846,6 +864,7 @@ private enum CinemaStage {
   static func drawBehind(
     _ context: inout GraphicsContext, size: CGSize, time: Double, timing: CinemaCurtainTiming
   ) {
+    guard size.width > 0, size.height > 0 else { return }
     let dark = 1 - timing.revealed(time)
     guard dark > 0 else { return }
     context.opacity = dark
@@ -867,6 +886,7 @@ private enum CinemaStage {
     _ context: inout GraphicsContext, size: CGSize, time: Double, timing: CinemaCurtainTiming,
     motion: Bool
   ) {
+    guard size.width > 0, size.height > 0 else { return }
     let half = size.width / 2
     let floor = floor(size)
     let open = motion ? timing.open(time) : (top: 0, hem: 0)
@@ -945,6 +965,7 @@ private enum CinemaStage {
     _ context: inout GraphicsContext, size: CGSize, time: Double, timing: CinemaCurtainTiming,
     motion: Bool
   ) {
+    guard size.width > 0, size.height > 0 else { return }
     let dimmed = timing.dimmed(time)
     context.fill(
       Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.3 * dimmed)))
@@ -999,8 +1020,9 @@ private enum CinemaStage {
 
   /// The valance across the top: velvet swags with folds, gold trim and tassels.
   static func drawValance(_ context: inout GraphicsContext, size: CGSize) {
+    guard size.width > 0, size.height > 0 else { return }
     let depth = size.height * 0.11
-    let swags = max(3, Int((size.width / size.height * 3).rounded()))
+    let swags = max(3, min(40, Int((size.width / size.height * 3).rounded())))
     let width = size.width / Double(swags)
     // Its shadow on the curtain.
     context.fill(
@@ -1119,6 +1141,7 @@ private struct CinemaWaffle: Shape {
 
   func path(in rect: CGRect) -> Path {
     var path = Path()
+    guard spacing > 0, rect.width > 0, rect.height > 0 else { return path }
     var offset = -rect.height
     while offset < rect.width + rect.height {
       path.move(to: CGPoint(x: rect.minX + offset, y: rect.minY))
@@ -1168,8 +1191,10 @@ private struct CinemaMarquee: View {
 
   var body: some View {
     Canvas { context, size in
+      guard size.width > 0, size.height > 0, bulb > 0 else { return }
       let gap = bulb * 3
       let inset = bulb * 2.5
+      guard gap > 0, size.width >= inset * 2, size.height >= inset * 2 else { return }
       var points: [CGPoint] = []
       var x = inset
       while x <= size.width - inset {

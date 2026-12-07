@@ -114,23 +114,28 @@ enum TarvenKeychain {
         let existingStatus = SecItemCopyMatching(existingQuery as CFDictionary, &existingResult)
         let existingModified =
           (existingResult as? [String: Any])?[kSecAttrModificationDate as String] as? Date
-        if existingStatus == errSecSuccess,
-          shouldOverwriteExisting(
+        if existingStatus == errSecSuccess {
+          if shouldOverwriteExisting(
             legacyModified: legacyModified, existingModified: existingModified)
-        {
-          var target = item(legacy)
-          target[kSecAttrSynchronizable as String] = false
-          let updateAttributes: [String: Any] = [
-            kSecValueData as String: value,
-            kSecAttrAccessible as String: accessible,
-          ]
-          let updated = SecItemUpdate(target as CFDictionary, updateAttributes as CFDictionary)
-          guard updated == errSecSuccess else {
-            _ = lock.withLock { keptInLoginKeychain.insert(service) }
-            return
+          {
+            var target = item(legacy)
+            target[kSecAttrSynchronizable as String] = false
+            let updateAttributes: [String: Any] = [
+              kSecValueData as String: value,
+              kSecAttrAccessible as String: accessible,
+            ]
+            let updated = SecItemUpdate(target as CFDictionary, updateAttributes as CFDictionary)
+            guard updated == errSecSuccess else {
+              _ = lock.withLock { keptInLoginKeychain.insert(service) }
+              return
+            }
           }
+          SecItemDelete(loginKeychain(legacy) as CFDictionary)
+        } else {
+          // Could not inspect the existing Data Protection entry; keep the login copy safe.
+          _ = lock.withLock { keptInLoginKeychain.insert(service) }
+          return
         }
-        SecItemDelete(loginKeychain(legacy) as CFDictionary)
       } else {
         // Not moved: this service keeps using the login keychain for this launch.
         _ = lock.withLock { keptInLoginKeychain.insert(service) }
@@ -139,12 +144,15 @@ enum TarvenKeychain {
     }
   }
 
-  /// Removes matching items from both keychains, so an item not yet moved cannot come back.
+  /// Removes matching items from both keychains, so an item not yet moved cannot come back
+  /// (and Data Protection entries are still removed even if a service fell back to Login).
   @discardableResult
   static func delete(_ base: [String: Any]) -> OSStatus {
-    let current = SecItemDelete(item(base) as CFDictionary)
-    guard usesDataProtection else { return current }
     let legacy = SecItemDelete(loginKeychain(base) as CFDictionary)
+    guard usesDataProtection else { return legacy }
+    var dataProtection = base
+    dataProtection[kSecUseDataProtectionKeychain as String] = true
+    let current = SecItemDelete(dataProtection as CFDictionary)
     if current != errSecSuccess && current != errSecItemNotFound { return current }
     if legacy != errSecSuccess && legacy != errSecItemNotFound { return legacy }
     return current == errSecSuccess || legacy == errSecSuccess ? errSecSuccess : errSecItemNotFound

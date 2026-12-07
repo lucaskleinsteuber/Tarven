@@ -126,7 +126,7 @@ struct ServerUpdateStatus: Decodable, Equatable, Sendable {
 
   /// When the server last looked for a new version.
   var checkedDate: Date? {
-    checkedAt.flatMap { ISO8601DateFormatter().date(from: $0) }
+    checkedAt.flatMap { ISO8601DateFormatter.flexibleDate($0) }
   }
 }
 struct HostOperationStatus: Decodable, Sendable {

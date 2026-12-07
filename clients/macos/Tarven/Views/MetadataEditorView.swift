@@ -91,14 +91,13 @@ import UniformTypeIdentifiers
 struct MetadataEditorSheet: View {
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.tarvenContrast) private var contrast
   @StateObject private var draft = MetadataDraft()
   let metadata: MediaMetadataSummary
   let onSaved: () async -> Void
   @State private var discard = false
   @State private var reloadConfirmation = false
   @State private var filePicker = false
-  @State private var cropTarget: CropTarget?
+  @State private var cropTarget: MetadataCropTarget?
   @State private var matchMetadata: MediaMetadataSummary?
   @State private var matchConfirmation = false
   // A series lists everyone who ever worked on it (Better Call Saul: about 600). The editor shows
@@ -118,14 +117,6 @@ struct MetadataEditorSheet: View {
     if let previewDocument { state.load(previewDocument) }
     _draft = StateObject(wrappedValue: state)
   }
-  private struct CropTarget: Identifiable {
-    let id = UUID()
-    let field: String
-    let person: UUID?
-    let selection: EditorArtwork
-    let image: NSImage
-    var ratio: Double { person != nil ? 1 : field == "poster" ? 2.0 / 3 : 16.0 / 9 }
-  }
   private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
 
   var body: some View {
@@ -133,9 +124,28 @@ struct MetadataEditorSheet: View {
       editorHeader
       if draft.document != nil {
         ScrollView {
-          editorSections
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          MetadataEditorSectionsView(
+            draft: draft,
+            metadata: metadata,
+            client: client,
+            peopleShown: $peopleShown,
+            personQuery: $personQuery,
+            draggedPerson: $draggedPerson,
+            filePicker: $filePicker,
+            matchConfirmation: $matchConfirmation,
+            onOpenMatchEditor: { Task { await openMatchEditor() } },
+            onChooseImage: { field, person in
+              Task { await chooseImage(field: field, person: person) }
+            },
+            onRecrop: { selection, field, person in
+              Task { await recrop(selection, field: field, person: person) }
+            },
+            onSetArtwork: { selection, field, person in
+              setArtwork(selection, field: field, person: person)
+            }
+          )
+          .padding(24)
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.automatic, axes: .vertical)
         .accessibilityIdentifier("metadata-editor-scroll")
@@ -147,23 +157,29 @@ struct MetadataEditorSheet: View {
           .accessibilityLabel("Loading editor")
       }
       if let error = draft.error {
-        HStack(alignment: .top) {
-          Text(error).font(.callout).foregroundStyle(.orange).textSelection(.enabled)
-          Spacer()
-          Button("Reload") {
+        ErrorBanner(
+          message: error,
+          retry: {
             if draft.dirty { reloadConfirmation = true } else { Task { await load() } }
-          }.disabled(draft.busy)
-        }.padding(16)
+          },
+          retryLabel: "Reload",
+          retryDisabled: draft.busy,
+          inline: true
+        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
       }
       Divider()
-      HStack {
+      HStack(spacing: 10) {
         Text("Manual changes survive scans and provider refreshes.").font(.caption).foregroundStyle(
           .secondary)
         Spacer()
         if draft.busy { ProgressView().controlSize(.small) }
-        Button("Cancel", action: cancel).keyboardShortcut(.cancelAction).disabled(draft.busy)
+        Button("Cancel", action: cancel)
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.cancelAction).disabled(draft.busy)
         Button("Save") { Task { await save() } }.keyboardShortcut(.defaultAction)
-          .buttonStyle(TarvenPrimaryActionButtonStyle()).disabled(
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true)).disabled(
             !draft.valid || draft.busy || draft.document == nil)
       }.padding(16)
     }
@@ -181,54 +197,24 @@ struct MetadataEditorSheet: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("metadata-editor")
     .task { if draft.document == nil { await load() } }
-    .alert("Discard unsaved changes?", isPresented: $discard) {
-      Button("Keep Editing", role: .cancel) {}
-      Button("Discard", role: .destructive) {
-        discardUploads()
-        dismiss()
-      }
-    } message: {
-      Text("Your existing metadata and images have not been changed.")
-    }
-    .alert("Reload and discard this draft?", isPresented: $reloadConfirmation) {
-      Button("Keep Editing", role: .cancel) {}
-      Button("Reload", role: .destructive) { Task { await load() } }
-    } message: {
-      Text(
-        "Another device may have changed this title. Copy any changes you want to keep before reloading."
-      )
-    }
-    .alert("Discard this draft to find a match?", isPresented: $matchConfirmation) {
-      Button("Keep Editing", role: .cancel) {}
-      Button("Discard Draft and Find Match", role: .destructive) {
-        if let document = draft.document { draft.load(document) }
-        Task { await openMatchEditor() }
-      }
-    } message: {
-      Text("Saved manual changes stay in place. Unsaved changes in this form will be discarded.")
-    }
-    .sheet(item: $matchMetadata) { current in
-      MetadataMatchSheet(metadata: current) { await load() }.environmentObject(model)
-    }
-    .sheet(isPresented: $filePicker) {
-      if let client {
-        ServerVideoPicker(client: client, mediaId: metadata.mediaId) {
-          draft.source = $0
-          filePicker = false
-        }
-      }
-    }
-    .sheet(item: $cropTarget) { target in
-      ArtworkCropSheet(
-        image: target.image, ratio: target.ratio, roundPreview: target.person != nil,
-        initial: target.selection.crop
-      ) { crop in
-        var selection = target.selection
-        selection.crop = crop
-        setArtwork(selection, field: target.field, person: target.person)
-        cropTarget = nil
-      }
-    }
+    .modifier(
+      MetadataEditorDialogsModifier(
+        draft: draft,
+        metadata: metadata,
+        client: client,
+        discard: $discard,
+        reloadConfirmation: $reloadConfirmation,
+        matchConfirmation: $matchConfirmation,
+        matchMetadata: $matchMetadata,
+        filePicker: $filePicker,
+        cropTarget: $cropTarget,
+        onDiscardUploads: discardUploads,
+        onDismiss: { dismiss() },
+        onReload: { await load() },
+        onOpenMatchEditor: { await openMatchEditor() },
+        onSetArtwork: { selection, field, person in
+          setArtwork(selection, field: field, person: person)
+        }))
   }
 
   private var editorHeader: some View {
@@ -254,332 +240,6 @@ struct MetadataEditorSheet: View {
     .padding(24)
   }
 
-  private var editorSections: some View {
-    LazyVStack(alignment: .leading, spacing: TarvenDesign.sectionSpacing) {
-      TarvenSettingsSection("Title and Year", symbol: "textformat") { titleAndYear }
-      TarvenSettingsSection("Overview", symbol: "text.alignleft") {
-        field("Overview", key: "overview") {
-          EditorDescriptionInput(text: draft.text(\.overview, field: "overview"))
-            .frame(minHeight: 150, idealHeight: 180, maxHeight: 230)
-        }
-      }
-      TarvenSettingsSection("Genres", symbol: "tag") {
-        field("Genres", key: "genres") {
-          EditorTagList(values: draft.binding(\.genres, field: "genres"), placeholder: "Add genre")
-        }
-      }
-      TarvenSettingsSection("Production and Release", symbol: "building.2") { production }
-      TarvenSettingsSection("Cast and Crew", symbol: "person.2") {
-        people
-        if let error = draft.validationErrors["credits"] { validationMessage(error) }
-      }
-      TarvenSettingsSection("Artwork", symbol: "photo.on.rectangle") { artwork }
-      TarvenSettingsSection("Match with TMDB", symbol: "magnifyingglass") {
-        Text("Find the correct movie or series. Saved manual changes stay in place.")
-          .font(.callout).foregroundStyle(.secondary)
-        Button("Find Metadata Match…") {
-          if draft.dirty { matchConfirmation = true } else { Task { await openMatchEditor() } }
-        }
-        .disabled(draft.document?.kind != .movie && draft.document?.kind != .series)
-      }
-      if draft.document?.kind == .movie || draft.document?.kind == .episode {
-        TarvenSettingsSection("Subtitles", symbol: "captions.bubble") {
-          SubtitleDownloadPanel(mediaId: metadata.mediaId)
-          if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
-            Divider()
-            SubtitleTranslationPanel(mediaId: metadata.mediaId)
-          }
-        }
-      }
-      if model.supportsMediaSegments,
-        draft.document?.kind == .episode || draft.document?.kind == .series
-          || draft.document?.kind == .movie
-      {
-        TarvenSettingsSection("Intro and Credits", symbol: "forward.end") {
-          MediaSegmentsPanel(
-            mediaId: metadata.mediaId, isSeries: draft.document?.kind == .series,
-            isMovie: draft.document?.kind == .movie)
-        }
-      }
-      TarvenSettingsSection("Source", symbol: "doc") { source }
-    }
-  }
-
-  private var titleAndYear: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      field("Title", key: "title") {
-        TextField("Title", text: draft.binding(\.title, field: "title")).accessibilityIdentifier(
-          "metadata-title")
-      }
-      HStack(alignment: .top, spacing: 24) {
-        field("Release Year", key: "releaseYear") {
-          TextField(
-            "Not specified",
-            text: Binding(
-              get: { draft.year },
-              set: {
-                draft.year = $0
-                draft.values.releaseYear = Int($0)
-                draft.overrides.insert("releaseYear")
-              }))
-        }
-        field("FSK", key: "fsk") {
-          Picker("FSK", selection: draft.binding(\.fskAge, field: "fsk")) {
-            Text("Not specified").tag(Int?.none)
-            ForEach([0, 6, 12, 16, 18], id: \.self) { Text("FSK \($0)").tag(Optional($0)) }
-          }.labelsHidden()
-        }
-        if draft.document?.kind == .movie {
-          field("Runtime in Minutes", key: "runtimeMinutes") {
-            TextField(
-              "Not specified",
-              text: Binding(
-                get: { draft.runtime },
-                set: {
-                  draft.runtime = $0
-                  draft.values.runtimeMinutes = Int($0)
-                  draft.overrides.insert("runtimeMinutes")
-                }))
-          }
-        }
-      }
-    }.textFieldStyle(.roundedBorder)
-  }
-  private var production: some View {
-    VStack(alignment: .leading, spacing: 24) {
-      field("Studios", key: "studios") {
-        EditorTagList(values: draft.binding(\.studios, field: "studios"), placeholder: "Add studio")
-      }
-      field("Country of Origin", key: "country") {
-        TextField("One country", text: draft.text(\.country, field: "country"))
-      }
-      Text("Choose one country. Foreign content ratings are not automatically converted to FSK.")
-        .font(.callout).foregroundStyle(.secondary)
-    }.textFieldStyle(.roundedBorder)
-  }
-  /// The people the editor lists now: those matching the search, or the first `peopleShown`.
-  private var shownPeople: [(offset: Int, element: EditorCredit)] {
-    let all = Array(draft.values.credits.enumerated())
-    let query = personQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard query.isEmpty else {
-      return all.filter { entry in
-        [entry.element.name, entry.element.character ?? "", entry.element.job ?? ""]
-          .contains { $0.localizedCaseInsensitiveContains(query) }
-      }
-    }
-    return Array(all.prefix(peopleShown))
-  }
-
-  private var people: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack {
-        Text("Changes apply to this title only.").foregroundStyle(.secondary)
-        Spacer()
-        automatic("credits")
-        Button("Add Person", systemImage: "plus") {
-          draft.values.credits.append(EditorCredit(id: UUID(), name: "", department: "Acting"))
-          draft.overrides.insert("credits")
-          personQuery = ""
-          peopleShown = max(peopleShown, draft.values.credits.count)
-        }
-      }
-      if draft.values.credits.count > Self.peoplePage {
-        TextField(
-          "Find a Person", text: $personQuery, prompt: Text("Find a person by name or role")
-        )
-        .textFieldStyle(.roundedBorder)
-        .accessibilityIdentifier("metadata-person-search")
-      }
-      ForEach(shownPeople, id: \.element.id) { index, person in
-        HStack(alignment: .top, spacing: 16) {
-          VStack(spacing: 12) {
-            EditorImagePreview(
-              client: client, mediaId: metadata.mediaId, selection: person.profile,
-              width: 96, height: 96, circular: true
-            )
-            Menu("Photo") {
-              Button("Choose Image…") {
-                Task { await chooseImage(field: "credits", person: person.id) }
-              }
-              Button("Crop…") {
-                Task { await recrop(person.profile, field: "credits", person: person.id) }
-              }.disabled(person.profile == nil)
-              Button("Remove Image", role: .destructive) {
-                setArtwork(nil, field: "credits", person: person.id)
-              }
-            }
-          }
-          VStack(alignment: .leading, spacing: 12) {
-            personField("Name", text: personText(person.id, key: \.name))
-            HStack(alignment: .top, spacing: 16) {
-              personField("Department", text: personText(person.id, key: \.department))
-              personField("Job / Role", text: personOptionalText(person.id, key: \.job))
-            }
-            personField(
-              "Character / Name in Film", text: personOptionalText(person.id, key: \.character))
-          }.textFieldStyle(.roundedBorder)
-          VStack(spacing: 10) {
-            // Sorted by dragging the handle, never with arrow buttons (owner, 30.11.2026).
-            TarvenReorderHandle(payload: person.id.uuidString) { draggedPerson = person.id }
-            Button(role: .destructive) {
-              draft.values.credits.removeAll { $0.id == person.id }
-              draft.overrides.insert("credits")
-            } label: {
-              Image(systemName: "trash")
-            }
-            .accessibilityLabel("Remove \(person.name)")
-          }.buttonStyle(.borderless)
-        }.padding(16)
-          .background(
-            TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
-          )
-          .overlay {
-            RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
-              .stroke(TarvenDesign.hairline, lineWidth: 0.5)
-          }
-          .onDrop(
-            of: [.text],
-            delegate: CreditDropDelegate(
-              target: person.id, credits: $draft.values.credits, dragged: $draggedPerson
-            ) { draft.overrides.insert("credits") }
-          )
-          .accessibilityAction(named: "Move Up") { movePerson(index, by: -1) }
-          .accessibilityAction(named: "Move Down") { movePerson(index, by: 1) }
-      }
-      if draft.values.credits.isEmpty {
-        Text("No cast or crew. Add a person to begin.").foregroundStyle(.secondary).padding(
-          .vertical, 30)
-      } else if !personQuery.isEmpty, shownPeople.isEmpty {
-        Text("Nobody matches “\(personQuery)”.").foregroundStyle(.secondary)
-      } else if personQuery.isEmpty, draft.values.credits.count > peopleShown {
-        let rest = draft.values.credits.count - peopleShown
-        HStack(spacing: 12) {
-          Button("Show \(min(rest, Self.peoplePage)) More") { peopleShown += Self.peoplePage }
-          Button("Show All \(draft.values.credits.count)") {
-            peopleShown = draft.values.credits.count
-          }
-          Text("\(rest) more not shown").font(.callout).foregroundStyle(.secondary)
-        }
-      }
-    }
-  }
-  private var artwork: some View {
-    VStack(alignment: .leading, spacing: 24) {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .top, spacing: 32) { artworkPreviews }
-          .fixedSize(horizontal: true, vertical: false)
-        VStack(alignment: .leading, spacing: 28) { artworkPreviews }
-      }
-    }
-  }
-  private var source: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(draft.document?.kind == .series ? "Series Folder" : "Video File").font(.headline)
-      Text(draft.source ?? draft.document?.sourcePath ?? "").font(.callout.monospaced())
-        .textSelection(.enabled)
-      if draft.document?.kind == .movie || draft.document?.kind == .episode {
-        Button("Choose Server File…") { filePicker = true }
-        Text(
-          "Select an existing video in this title's storage location. No video is uploaded, moved or modified."
-        ).font(.caption).foregroundStyle(.secondary)
-      } else {
-        Text("Edit an individual episode to change its video file.").font(.caption).foregroundStyle(
-          .secondary)
-      }
-    }
-  }
-  @ViewBuilder private var artworkPreviews: some View {
-    artworkControl(
-      "Cover", field: "poster", selection: draft.values.poster, width: 180, height: 270)
-    artworkControl(
-      "Background", field: "backdrop", selection: draft.values.backdrop, width: 420, height: 236.25)
-  }
-
-  private func personField(_ label: String, text: Binding<String>) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
-      Text(label).font(.caption).foregroundStyle(.secondary)
-      TextField(label, text: text).textFieldStyle(.roundedBorder)
-    }
-  }
-  private func field<Content: View>(
-    _ title: String, key: String, @ViewBuilder content: () -> Content
-  ) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Text(title).font(.headline)
-        Spacer()
-        automatic(key)
-      }
-      content()
-      if let error = draft.validationErrors[key] { validationMessage(error) }
-    }.frame(maxWidth: .infinity, alignment: .leading)
-  }
-  private func validationMessage(_ message: String) -> some View {
-    Label(message, systemImage: "exclamationmark.circle")
-      .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-  }
-  private func automatic(_ field: String) -> some View {
-    let isOverridden = draft.overrides.contains(field)
-    return Button("Use Automatic Value") { draft.automatic(field) }
-      .font(.caption)
-      .buttonStyle(.borderless)
-      .foregroundStyle(isOverridden ? Color.accentColor : TarvenDesign.subtleText(for: contrast))
-      .disabled(!isOverridden)
-  }
-  private func artworkControl(
-    _ title: String, field: String, selection: EditorArtwork?, width: CGFloat, height: CGFloat
-  ) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(title).font(.headline)
-      EditorImagePreview(
-        client: client, mediaId: metadata.mediaId, selection: selection, width: width,
-        height: height)
-      HStack(spacing: 8) {
-        Button("Choose…") { Task { await chooseImage(field: field) } }
-        Button("Crop…") { Task { await recrop(selection, field: field) } }.disabled(
-          selection == nil
-        ).accessibilityIdentifier("metadata-crop-\(field)")
-        Menu {
-          Button("Remove Image", role: .destructive) { setArtwork(nil, field: field) }
-            .disabled(selection == nil)
-        } label: {
-          Image(systemName: "ellipsis")
-        }
-        .menuIndicator(.hidden).fixedSize().accessibilityLabel("\(title) Image Actions")
-      }
-      automatic(field)
-    }
-  }
-  private func personText(_ id: UUID, key: WritableKeyPath<EditorCredit, String>) -> Binding<String>
-  {
-    Binding(
-      get: { draft.values.credits.first { $0.id == id }?[keyPath: key] ?? "" },
-      set: { value in
-        if let index = draft.values.credits.firstIndex(where: { $0.id == id }) {
-          draft.values.credits[index][keyPath: key] = value
-          draft.overrides.insert("credits")
-        }
-      })
-  }
-  private func personOptionalText(_ id: UUID, key: WritableKeyPath<EditorCredit, String?>)
-    -> Binding<String>
-  {
-    Binding(
-      get: { draft.values.credits.first { $0.id == id }?[keyPath: key] ?? "" },
-      set: { value in
-        if let index = draft.values.credits.firstIndex(where: { $0.id == id }) {
-          draft.values.credits[index][keyPath: key] = value
-          draft.overrides.insert("credits")
-        }
-      })
-  }
-  private func movePerson(_ index: Int, by offset: Int) {
-    guard draft.values.credits.indices.contains(index),
-      draft.values.credits.indices.contains(index + offset)
-    else { return }
-    draft.values.credits.swapAt(index, index + offset)
-    draft.overrides.insert("credits")
-  }
   private func setArtwork(_ selection: EditorArtwork?, field: String, person: UUID? = nil) {
     if let person, let index = draft.values.credits.firstIndex(where: { $0.id == person }) {
       draft.values.credits[index].profile = selection
@@ -603,7 +263,7 @@ struct MetadataEditorSheet: View {
       let upload = try await client.uploadEditorImage(id: metadata.mediaId, png: bytes)
       draft.uploads.append(upload.id)
       guard let image = NSImage(data: bytes) else { throw APIClientError.invalidResponse }
-      cropTarget = CropTarget(
+      cropTarget = MetadataCropTarget(
         field: field, person: person, selection: EditorArtwork(uploadId: upload.id), image: image)
     } catch { draft.error = error.localizedDescription }
   }
@@ -616,7 +276,8 @@ struct MetadataEditorSheet: View {
         let image = NSImage(
           data: try await client.editorImage(id: metadata.mediaId, selection: selection))
       else { throw APIClientError.invalidResponse }
-      cropTarget = CropTarget(field: field, person: person, selection: selection, image: image)
+      cropTarget = MetadataCropTarget(
+        field: field, person: person, selection: selection, image: image)
     } catch { draft.error = error.localizedDescription }
   }
   private func openMatchEditor() async {
@@ -700,6 +361,7 @@ private struct EditorTagList: View {
               get: { index < values.count ? values[index] : "" },
               set: { if index < values.count { values[index] = $0 } }))
           Button(role: .destructive) {
+            guard values.indices.contains(index) else { return }
             values.remove(at: index)
           } label: {
             Image(systemName: "minus.circle")
@@ -870,10 +532,11 @@ private struct ServerVideoPicker: View {
               maxWidth: .infinity, alignment: .leading)
           }.buttonStyle(.plain)
         }
+        .scrollContentBackground(.hidden)
       }
       .padding(20)
     }
-    .frame(width: 650, height: 550)
+    .tarvenSheetFrame(minWidth: 580, idealWidth: 650, minHeight: 460, idealHeight: 550)
     .task(id: ListingKey(path: path, attempt: attempt)) {
       do {
         listing = try await client.editorFiles(id: mediaId, path: path)
@@ -892,6 +555,7 @@ private struct CreditDropDelegate: DropDelegate {
   let target: UUID
   @Binding var credits: [EditorCredit]
   @Binding var dragged: UUID?
+  var reduceMotion: Bool = false
   let changed: () -> Void
 
   func dropEntered(info: DropInfo) {
@@ -899,7 +563,7 @@ private struct CreditDropDelegate: DropDelegate {
       let from = credits.firstIndex(where: { $0.id == dragged }),
       let to = credits.firstIndex(where: { $0.id == target })
     else { return }
-    withAnimation(.easeInOut(duration: 0.15)) {
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
       credits.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
     }
     changed()
@@ -910,5 +574,514 @@ private struct CreditDropDelegate: DropDelegate {
   func performDrop(info: DropInfo) -> Bool {
     dragged = nil
     return true
+  }
+}
+
+private struct MetadataCropTarget: Identifiable {
+  let id = UUID()
+  let field: String
+  let person: UUID?
+  let selection: EditorArtwork
+  let image: NSImage
+  var ratio: Double { person != nil ? 1 : field == "poster" ? 2.0 / 3 : 16.0 / 9 }
+}
+
+private struct MetadataEditorDialogsModifier: ViewModifier {
+  @EnvironmentObject private var model: AppModel
+  @ObservedObject var draft: MetadataDraft
+  let metadata: MediaMetadataSummary
+  let client: APIClient?
+  @Binding var discard: Bool
+  @Binding var reloadConfirmation: Bool
+  @Binding var matchConfirmation: Bool
+  @Binding var matchMetadata: MediaMetadataSummary?
+  @Binding var filePicker: Bool
+  @Binding var cropTarget: MetadataCropTarget?
+  let onDiscardUploads: () -> Void
+  let onDismiss: () -> Void
+  let onReload: () async -> Void
+  let onOpenMatchEditor: () async -> Void
+  let onSetArtwork: (EditorArtwork?, String, UUID?) -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .alert("Discard unsaved changes?", isPresented: $discard) {
+        Button("Keep Editing", role: .cancel) {}
+        Button("Discard", role: .destructive) {
+          onDiscardUploads()
+          onDismiss()
+        }
+      } message: {
+        Text("Your existing metadata and images have not been changed.")
+      }
+      .alert("Reload and discard this draft?", isPresented: $reloadConfirmation) {
+        Button("Keep Editing", role: .cancel) {}
+        Button("Reload", role: .destructive) { Task { await onReload() } }
+      } message: {
+        Text(
+          "Another device may have changed this title. Copy any changes you want to keep before reloading."
+        )
+      }
+      .alert("Discard this draft to find a match?", isPresented: $matchConfirmation) {
+        Button("Keep Editing", role: .cancel) {}
+        Button("Discard Draft and Find Match", role: .destructive) {
+          if let document = draft.document { draft.load(document) }
+          Task { await onOpenMatchEditor() }
+        }
+      } message: {
+        Text("Saved manual changes stay in place. Unsaved changes in this form will be discarded.")
+      }
+      .sheet(item: $matchMetadata) { current in
+        MetadataMatchSheet(metadata: current) { await onReload() }.environmentObject(model)
+      }
+      .sheet(isPresented: $filePicker) {
+        if let client {
+          ServerVideoPicker(client: client, mediaId: metadata.mediaId) {
+            draft.source = $0
+            filePicker = false
+          }
+        }
+      }
+      .sheet(item: $cropTarget) { target in
+        ArtworkCropSheet(
+          image: target.image, ratio: target.ratio, roundPreview: target.person != nil,
+          initial: target.selection.crop
+        ) { crop in
+          var selection = target.selection
+          selection.crop = crop
+          onSetArtwork(selection, target.field, target.person)
+          cropTarget = nil
+        }
+      }
+  }
+}
+
+private struct MetadataEditorSectionsView: View {
+  @ObservedObject var draft: MetadataDraft
+  let metadata: MediaMetadataSummary
+  let client: APIClient?
+  @Binding var peopleShown: Int
+  @Binding var personQuery: String
+  @Binding var draggedPerson: UUID?
+  @Binding var filePicker: Bool
+  @Binding var matchConfirmation: Bool
+  let onOpenMatchEditor: () -> Void
+  let onChooseImage: (String, UUID?) -> Void
+  let onRecrop: (EditorArtwork?, String, UUID?) -> Void
+  let onSetArtwork: (EditorArtwork?, String, UUID?) -> Void
+
+  var body: some View {
+    LazyVStack(alignment: .leading, spacing: TarvenDesign.sectionSpacing) {
+      MetadataBasicsSectionsView(draft: draft)
+      MetadataPeopleSectionView(
+        draft: draft,
+        metadata: metadata,
+        client: client,
+        peopleShown: $peopleShown,
+        personQuery: $personQuery,
+        draggedPerson: $draggedPerson,
+        onChooseImage: onChooseImage,
+        onRecrop: onRecrop,
+        onSetArtwork: onSetArtwork
+      )
+      MetadataMediaAndSourceSectionsView(
+        draft: draft,
+        metadata: metadata,
+        client: client,
+        filePicker: $filePicker,
+        matchConfirmation: $matchConfirmation,
+        onOpenMatchEditor: onOpenMatchEditor,
+        onChooseImage: onChooseImage,
+        onRecrop: onRecrop,
+        onSetArtwork: onSetArtwork
+      )
+    }
+  }
+}
+
+private struct MetadataAutomaticButton: View {
+  @Environment(\.tarvenContrast) private var contrast
+  @ObservedObject var draft: MetadataDraft
+  let field: String
+
+  var body: some View {
+    let isOverridden = draft.overrides.contains(field)
+    Button("Use Automatic Value") { draft.automatic(field) }
+      .font(.caption)
+      .buttonStyle(.borderless)
+      .foregroundStyle(isOverridden ? Color.accentColor : TarvenDesign.subtleText(for: contrast))
+      .disabled(!isOverridden)
+  }
+}
+
+private struct MetadataFieldBox<Content: View>: View {
+  @ObservedObject var draft: MetadataDraft
+  let title: String
+  let key: String
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Text(title).font(.headline)
+        Spacer()
+        MetadataAutomaticButton(draft: draft, field: key)
+      }
+      content()
+      if let error = draft.validationErrors[key] {
+        Label(error, systemImage: "exclamationmark.circle")
+          .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct MetadataBasicsSectionsView: View {
+  @ObservedObject var draft: MetadataDraft
+
+  var body: some View {
+    Group {
+      TarvenSettingsSection("Title and Year", symbol: "textformat") {
+        VStack(alignment: .leading, spacing: 18) {
+          MetadataFieldBox(draft: draft, title: "Title", key: "title") {
+            TextField("Title", text: draft.binding(\.title, field: "title"))
+              .accessibilityIdentifier("metadata-title")
+          }
+          HStack(alignment: .top, spacing: 24) {
+            MetadataFieldBox(draft: draft, title: "Release Year", key: "releaseYear") {
+              TextField(
+                "Not specified",
+                text: Binding(
+                  get: { draft.year },
+                  set: {
+                    draft.year = $0
+                    draft.values.releaseYear = Int($0)
+                    draft.overrides.insert("releaseYear")
+                  }))
+            }
+            MetadataFieldBox(draft: draft, title: "FSK", key: "fsk") {
+              Picker("FSK", selection: draft.binding(\.fskAge, field: "fsk")) {
+                Text("Not specified").tag(Int?.none)
+                ForEach([0, 6, 12, 16, 18], id: \.self) { Text("FSK \($0)").tag(Optional($0)) }
+              }.labelsHidden()
+            }
+            if draft.document?.kind == .movie {
+              MetadataFieldBox(draft: draft, title: "Runtime in Minutes", key: "runtimeMinutes") {
+                TextField(
+                  "Not specified",
+                  text: Binding(
+                    get: { draft.runtime },
+                    set: {
+                      draft.runtime = $0
+                      draft.values.runtimeMinutes = Int($0)
+                      draft.overrides.insert("runtimeMinutes")
+                    }))
+              }
+            }
+          }
+        }.textFieldStyle(.roundedBorder)
+      }
+      TarvenSettingsSection("Overview", symbol: "text.alignleft") {
+        MetadataFieldBox(draft: draft, title: "Overview", key: "overview") {
+          EditorDescriptionInput(text: draft.text(\.overview, field: "overview"))
+            .frame(minHeight: 150, idealHeight: 180, maxHeight: 230)
+        }
+      }
+      TarvenSettingsSection("Genres", symbol: "tag") {
+        MetadataFieldBox(draft: draft, title: "Genres", key: "genres") {
+          EditorTagList(values: draft.binding(\.genres, field: "genres"), placeholder: "Add genre")
+        }
+      }
+      TarvenSettingsSection("Production and Release", symbol: "building.2") {
+        VStack(alignment: .leading, spacing: 24) {
+          MetadataFieldBox(draft: draft, title: "Studios", key: "studios") {
+            EditorTagList(
+              values: draft.binding(\.studios, field: "studios"), placeholder: "Add studio")
+          }
+          MetadataFieldBox(draft: draft, title: "Country of Origin", key: "country") {
+            TextField("One country", text: draft.text(\.country, field: "country"))
+          }
+          Text(
+            "Choose one country. Foreign content ratings are not automatically converted to FSK."
+          )
+          .font(.callout).foregroundStyle(.secondary)
+        }.textFieldStyle(.roundedBorder)
+      }
+    }
+  }
+}
+
+private struct MetadataPeopleSectionView: View {
+  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @ObservedObject var draft: MetadataDraft
+  let metadata: MediaMetadataSummary
+  let client: APIClient?
+  @Binding var peopleShown: Int
+  @Binding var personQuery: String
+  @Binding var draggedPerson: UUID?
+  let onChooseImage: (String, UUID?) -> Void
+  let onRecrop: (EditorArtwork?, String, UUID?) -> Void
+  let onSetArtwork: (EditorArtwork?, String, UUID?) -> Void
+
+  private var shownPeople: [(offset: Int, element: EditorCredit)] {
+    let all = Array(draft.values.credits.enumerated())
+    let query = personQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard query.isEmpty else {
+      return all.filter { entry in
+        [entry.element.name, entry.element.character ?? "", entry.element.job ?? ""]
+          .contains { $0.localizedCaseInsensitiveContains(query) }
+      }
+    }
+    return Array(all.prefix(peopleShown))
+  }
+
+  var body: some View {
+    TarvenSettingsSection("Cast and Crew", symbol: "person.2") {
+      VStack(alignment: .leading, spacing: 16) {
+        HStack {
+          Text("Changes apply to this title only.").foregroundStyle(.secondary)
+          Spacer()
+          MetadataAutomaticButton(draft: draft, field: "credits")
+          Button("Add Person", systemImage: "plus") {
+            draft.values.credits.append(EditorCredit(id: UUID(), name: "", department: "Acting"))
+            draft.overrides.insert("credits")
+            personQuery = ""
+            peopleShown = max(peopleShown, draft.values.credits.count)
+          }
+        }
+        if draft.values.credits.count > MetadataEditorSheet.peoplePage {
+          TextField(
+            "Find a Person", text: $personQuery, prompt: Text("Find a person by name or role")
+          )
+          .textFieldStyle(.roundedBorder)
+          .accessibilityIdentifier("metadata-person-search")
+        }
+        ForEach(shownPeople, id: \.element.id) { index, person in
+          HStack(alignment: .top, spacing: 16) {
+            VStack(spacing: 12) {
+              EditorImagePreview(
+                client: client, mediaId: metadata.mediaId, selection: person.profile,
+                width: 96, height: 96, circular: true
+              )
+              Menu("Photo") {
+                Button("Choose Image…") { onChooseImage("credits", person.id) }
+                Button("Crop…") { onRecrop(person.profile, "credits", person.id) }
+                  .disabled(person.profile == nil)
+                Button("Remove Image", role: .destructive) {
+                  onSetArtwork(nil, "credits", person.id)
+                }
+              }
+            }
+            VStack(alignment: .leading, spacing: 12) {
+              personField("Name", text: personText(person.id, key: \.name))
+              HStack(alignment: .top, spacing: 16) {
+                personField("Department", text: personText(person.id, key: \.department))
+                personField("Job / Role", text: personOptionalText(person.id, key: \.job))
+              }
+              personField(
+                "Character / Name in Film", text: personOptionalText(person.id, key: \.character))
+            }.textFieldStyle(.roundedBorder)
+            VStack(spacing: 10) {
+              TarvenReorderHandle(payload: person.id.uuidString) { draggedPerson = person.id }
+              Button(role: .destructive) {
+                draft.values.credits.removeAll { $0.id == person.id }
+                draft.overrides.insert("credits")
+              } label: {
+                Image(systemName: "trash")
+              }
+              .accessibilityLabel("Remove \(person.name)")
+            }.buttonStyle(.borderless)
+          }.padding(16)
+            .background(
+              TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+            )
+            .overlay {
+              RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+                .stroke(
+                  TarvenDesign.cardStroke(for: contrast),
+                  lineWidth: TarvenDesign.strokeWidth(for: contrast))
+            }
+            .opacity(draggedPerson == person.id ? 0.55 : 1)
+            .onDrop(
+              of: [.text],
+              delegate: CreditDropDelegate(
+                target: person.id, credits: $draft.values.credits, dragged: $draggedPerson,
+                reduceMotion: reduceMotion
+              ) { draft.overrides.insert("credits") }
+            )
+            .accessibilityAction(named: "Move Up") { movePerson(index, by: -1) }
+            .accessibilityAction(named: "Move Down") { movePerson(index, by: 1) }
+        }
+        if draft.values.credits.isEmpty {
+          Text("No cast or crew. Add a person to begin.").foregroundStyle(.secondary).padding(
+            .vertical, 30)
+        } else if !personQuery.isEmpty, shownPeople.isEmpty {
+          Text("Nobody matches “\(personQuery)”.").foregroundStyle(.secondary)
+        } else if personQuery.isEmpty, draft.values.credits.count > peopleShown {
+          let rest = draft.values.credits.count - peopleShown
+          HStack(spacing: 12) {
+            Button("Show \(min(rest, MetadataEditorSheet.peoplePage)) More") {
+              peopleShown += MetadataEditorSheet.peoplePage
+            }
+            Button("Show All \(draft.values.credits.count)") {
+              peopleShown = draft.values.credits.count
+            }
+            Text("\(rest) more not shown").font(.callout).foregroundStyle(.secondary)
+          }
+        }
+      }
+      .onDrop(of: [.text], isTargeted: nil) { _ in
+        guard draggedPerson != nil else { return false }
+        draggedPerson = nil
+        return true
+      }
+      .onDisappear { draggedPerson = nil }
+      if let error = draft.validationErrors["credits"] {
+        Label(error, systemImage: "exclamationmark.circle")
+          .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private func personField(_ label: String, text: Binding<String>) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+      Text(label).font(.caption).foregroundStyle(.secondary)
+      TextField(label, text: text).textFieldStyle(.roundedBorder)
+    }
+  }
+
+  private func personText(_ id: UUID, key: WritableKeyPath<EditorCredit, String>) -> Binding<String>
+  {
+    Binding(
+      get: { draft.values.credits.first { $0.id == id }?[keyPath: key] ?? "" },
+      set: { value in
+        if let index = draft.values.credits.firstIndex(where: { $0.id == id }) {
+          draft.values.credits[index][keyPath: key] = value
+          draft.overrides.insert("credits")
+        }
+      })
+  }
+
+  private func personOptionalText(_ id: UUID, key: WritableKeyPath<EditorCredit, String?>)
+    -> Binding<String>
+  {
+    Binding(
+      get: { draft.values.credits.first { $0.id == id }?[keyPath: key] ?? "" },
+      set: { value in
+        if let index = draft.values.credits.firstIndex(where: { $0.id == id }) {
+          draft.values.credits[index][keyPath: key] = value
+          draft.overrides.insert("credits")
+        }
+      })
+  }
+
+  private func movePerson(_ index: Int, by offset: Int) {
+    guard draft.values.credits.indices.contains(index),
+      draft.values.credits.indices.contains(index + offset)
+    else { return }
+    draft.values.credits.swapAt(index, index + offset)
+    draft.overrides.insert("credits")
+  }
+}
+
+private struct MetadataMediaAndSourceSectionsView: View {
+  @EnvironmentObject private var model: AppModel
+  @ObservedObject var draft: MetadataDraft
+  let metadata: MediaMetadataSummary
+  let client: APIClient?
+  @Binding var filePicker: Bool
+  @Binding var matchConfirmation: Bool
+  let onOpenMatchEditor: () -> Void
+  let onChooseImage: (String, UUID?) -> Void
+  let onRecrop: (EditorArtwork?, String, UUID?) -> Void
+  let onSetArtwork: (EditorArtwork?, String, UUID?) -> Void
+
+  var body: some View {
+    Group {
+      TarvenSettingsSection("Artwork", symbol: "photo.on.rectangle") {
+        VStack(alignment: .leading, spacing: 24) {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 32) { artworkPreviews }
+              .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 28) { artworkPreviews }
+          }
+        }
+      }
+      TarvenSettingsSection("Match with TMDB", symbol: "magnifyingglass") {
+        Text("Find the correct movie or series. Saved manual changes stay in place.")
+          .font(.callout).foregroundStyle(.secondary)
+        Button("Find Metadata Match…") {
+          if draft.dirty { matchConfirmation = true } else { onOpenMatchEditor() }
+        }
+        .disabled(draft.document?.kind != .movie && draft.document?.kind != .series)
+      }
+      if draft.document?.kind == .movie || draft.document?.kind == .episode {
+        TarvenSettingsSection("Subtitles", symbol: "captions.bubble") {
+          SubtitleDownloadPanel(mediaId: metadata.mediaId)
+          if model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation) {
+            Divider()
+            SubtitleTranslationPanel(mediaId: metadata.mediaId)
+          }
+        }
+      }
+      if model.supportsMediaSegments,
+        draft.document?.kind == .episode || draft.document?.kind == .series
+          || draft.document?.kind == .movie
+      {
+        TarvenSettingsSection("Intro and Credits", symbol: "forward.end") {
+          MediaSegmentsPanel(
+            mediaId: metadata.mediaId, isSeries: draft.document?.kind == .series,
+            isMovie: draft.document?.kind == .movie)
+        }
+      }
+      TarvenSettingsSection("Source", symbol: "doc") {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(draft.document?.kind == .series ? "Series Folder" : "Video File").font(.headline)
+          Text(draft.source ?? draft.document?.sourcePath ?? "").font(.callout.monospaced())
+            .textSelection(.enabled)
+          if draft.document?.kind == .movie || draft.document?.kind == .episode {
+            Button("Choose Server File…") { filePicker = true }
+            Text(
+              "Select an existing video in this title's storage location. No video is uploaded, moved or modified."
+            ).font(.caption).foregroundStyle(.secondary)
+          } else {
+            Text("Edit an individual episode to change its video file.").font(.caption)
+              .foregroundStyle(.secondary)
+          }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var artworkPreviews: some View {
+    artworkControl(
+      "Cover", field: "poster", selection: draft.values.poster, width: 180, height: 270)
+    artworkControl(
+      "Background", field: "backdrop", selection: draft.values.backdrop, width: 420, height: 236.25)
+  }
+
+  private func artworkControl(
+    _ title: String, field: String, selection: EditorArtwork?, width: CGFloat, height: CGFloat
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text(title).font(.headline)
+      EditorImagePreview(
+        client: client, mediaId: metadata.mediaId, selection: selection, width: width,
+        height: height)
+      HStack(spacing: 8) {
+        Button("Choose…") { onChooseImage(field, nil) }
+        Button("Crop…") { onRecrop(selection, field, nil) }.disabled(selection == nil)
+          .accessibilityIdentifier("metadata-crop-\(field)")
+        Menu {
+          Button("Remove Image", role: .destructive) { onSetArtwork(nil, field, nil) }
+            .disabled(selection == nil)
+        } label: {
+          Image(systemName: "ellipsis")
+        }
+        .menuIndicator(.hidden).fixedSize().accessibilityLabel("\(title) Image Actions")
+      }
+      MetadataAutomaticButton(draft: draft, field: field)
+    }
   }
 }

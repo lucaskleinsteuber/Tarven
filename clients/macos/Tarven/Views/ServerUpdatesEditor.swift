@@ -88,7 +88,7 @@ struct ServerUpdatesEditor: View {
                   .accessibilityIdentifier("server-update-install")
               }
             }
-            if let message { Text(message).font(.caption).foregroundStyle(.orange) }
+            if let message { ErrorBanner(message: message, inline: true) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }

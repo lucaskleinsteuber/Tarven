@@ -39,6 +39,9 @@ struct OfflineTitle: Codable, Identifiable, Equatable, Sendable {
   var seriesPosterFile: String? = nil
   /// The quality of a smaller copy the server converted ("720p"); nil for the original file.
   var quality: String? = nil
+  /// Whether this title was actually finished *after* downloading it, so "Remove Watched
+  /// Downloads" never deletes an already-watched title the user explicitly downloaded to rewatch.
+  var watchedSinceDownload: Bool? = nil
 
   var isEpisode: Bool { kind == "episode" }
   var hasArtwork: Bool { posterFile != nil || backdropFile != nil }
@@ -281,7 +284,8 @@ final class OfflineDownloads: ObservableObject {
       {
         outbox.enqueue(
           media: latest.id, profile: profile, position: latest.positionMilliseconds,
-          duration: latest.durationMilliseconds, finished: latest.isCompleted)
+          duration: latest.durationMilliseconds, finished: latest.isCompleted,
+          recordedAt: latest.progressSavedAt)
       }
     }
     remove(id)
@@ -361,19 +365,22 @@ final class OfflineDownloads: ObservableObject {
 
   /// A downloaded title was watched to the end, here or while connected.
   func noteFinished(_ id: UUID) {
-    guard let index = titles.firstIndex(where: { $0.id == id }), !titles[index].isCompleted else {
+    guard let index = titles.firstIndex(where: { $0.id == id }) else { return }
+    guard !titles[index].isCompleted || titles[index].watchedSinceDownload != true else {
       return
     }
     titles[index].isCompleted = true
+    titles[index].watchedSinceDownload = true
     save()
   }
 
   /// Remove Watched Downloads: titles watched to the end leave this Mac. One whose progress
   /// hasn't reached the server stays until this profile is connected, so nothing watched is lost.
+  /// Already-watched titles explicitly downloaded to rewatch stay until finished again.
   func removeWatched(profile: StoredServerProfile?) async {
     guard RemoveWatchedDownloadsPreference.isOn else { return }
     let watched = titles.filter { title in
-      title.isCompleted
+      title.isCompleted && title.watchedSinceDownload != false
         && (!title.progressDirty
           || (title.serverId == profile?.serverId && title.userId == profile?.user?.id))
     }
@@ -386,6 +393,7 @@ final class OfflineDownloads: ObservableObject {
     titles[index].positionMilliseconds = position
     titles[index].durationMilliseconds = max(duration, titles[index].durationMilliseconds)
     titles[index].isCompleted = completed
+    if completed { titles[index].watchedSinceDownload = true }
     titles[index].progressSavedAt = Date()
     titles[index].progressDirty = true
     save()
@@ -511,11 +519,16 @@ final class OfflineDownloads: ObservableObject {
       }
       let temporary: URL
       if let quality {
-        temporary = folder.appendingPathComponent("title.mp4.part")
+        temporary = folder.appendingPathComponent("title-\(attempt.uuidString).mp4.part")
         _ = try await ConvertedFileDownload(
           api: api, mediaId: item.id, quality: quality, audio: audio
         )
-        .run(ticket: ticket, into: temporary, progress: report) { tickets.add($0) }
+        .run(ticket: ticket, into: temporary, progress: report) { renewed in
+          tickets.add(renewed)
+          if let renewedURL = try? api.streamURL(path: renewed.streamPath) {
+            relay.updateSourceURL(renewedURL)
+          }
+        }
       } else {
         temporary = try await OfflineFileDownload.run(from: local, into: folder, progress: report)
       }
@@ -525,8 +538,9 @@ final class OfflineDownloads: ObservableObject {
       }
       try? FileManager.default.removeItem(at: destination)
       try FileManager.default.moveItem(at: temporary, to: destination)
+      let activeTicket = tickets.latest
       var subtitles: [OfflineSubtitle] = []
-      if let tracks = try? await api.streamSubtitles(ticket: ticket.id) {
+      if let tracks = try? await api.streamSubtitles(ticket: activeTicket.id) {
         for track in tracks where track.isSidecar && track.supported {
           guard let url = relay.subtitleURL(index: track.index),
             let (data, response) = try? await Self.uncachedSession.data(from: url),
@@ -554,7 +568,8 @@ final class OfflineDownloads: ObservableObject {
         positionMilliseconds: item.progress?.positionMilliseconds ?? 0,
         durationMilliseconds: item.progress?.durationMilliseconds ?? 0,
         isCompleted: item.progress?.isCompleted ?? false, progressSavedAt: nil,
-        progressDirty: false, subtitles: subtitles, serverRevision: item.progress?.revision)
+        progressDirty: false, subtitles: subtitles, serverRevision: item.progress?.revision,
+        watchedSinceDownload: false)
       details.apply(to: &downloaded)
       downloaded.quality = quality
       return downloaded
@@ -591,6 +606,7 @@ final class OfflineDownloads: ObservableObject {
     case "video/x-m4v": "m4v"
     case "video/x-msvideo": "avi"
     case "video/webm": "webm"
+    case "video/mp2t": "ts"
     default: "mkv"
     }
   }
@@ -677,8 +693,15 @@ final class OfflineDownloads: ObservableObject {
 /// The tickets one download used, so every one is closed at its end.
 @MainActor final class DownloadTickets {
   private(set) var all: [UUID]
-  init(_ first: PlaybackSourceResponse) { all = [first.id] }
-  func add(_ ticket: PlaybackSourceResponse) { all.append(ticket.id) }
+  private(set) var latest: PlaybackSourceResponse
+  init(_ first: PlaybackSourceResponse) {
+    all = [first.id]
+    latest = first
+  }
+  func add(_ ticket: PlaybackSourceResponse) {
+    all.append(ticket.id)
+    latest = ticket
+  }
 }
 
 enum OfflineDownloadError: LocalizedError {
@@ -694,10 +717,15 @@ enum OfflineDownloadError: LocalizedError {
 }
 
 /// One file download with progress, from the local relay to a temporary file.
+/// Supports resuming from partial `resumeData` after transient network interruptions.
 final class OfflineFileDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   private let progress: @Sendable (Double) -> Void
   private let folder: URL
   private var continuation: CheckedContinuation<URL, Error>?
+  private var pendingResult: Result<URL, Error>?
+  private var finished = false
+  private var cancelled = false
+  private var currentTask: URLSessionDownloadTask?
   private let lock = NSLock()
 
   private init(folder: URL, progress: @escaping @Sendable (Double) -> Void) {
@@ -710,27 +738,87 @@ final class OfflineFileDownload: NSObject, URLSessionDownloadDelegate, @unchecke
   static func run(
     from url: URL, into folder: URL, progress: @escaping @Sendable (Double) -> Void
   ) async throws -> URL {
+    var resumeData: Data?
+    for attempt in 0..<4 {
+      try Task.checkCancellation()
+      do {
+        return try await runOnce(
+          from: url, resumeData: resumeData, into: folder, progress: progress)
+      } catch is CancellationError {
+        throw CancellationError()
+      } catch let urlError as URLError where urlError.code != .cancelled && attempt < 3 {
+        if let produced = urlError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
+          resumeData = produced
+        }
+        try await Task.sleep(for: .seconds(min(10, pow(2, Double(attempt)))))
+      }
+    }
+    return try await runOnce(from: url, resumeData: resumeData, into: folder, progress: progress)
+  }
+
+  private static func runOnce(
+    from url: URL, resumeData: Data?, into folder: URL,
+    progress: @escaping @Sendable (Double) -> Void
+  ) async throws -> URL {
     let download = OfflineFileDownload(folder: folder, progress: progress)
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = 120
     configuration.timeoutIntervalForResource = 60 * 60 * 24
     let session = URLSession(configuration: configuration, delegate: download, delegateQueue: nil)
-    defer { session.finishTasksAndInvalidate() }
-    let task = session.downloadTask(with: url)
+    defer { session.invalidateAndCancel() }
+    let task =
+      resumeData.map { session.downloadTask(withResumeData: $0) }
+      ?? session.downloadTask(with: url)
+    download.lock.withLock { download.currentTask = task }
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        download.lock.withLock { download.continuation = continuation }
+        let earlyResult: Result<URL, Error>? = download.lock.withLock {
+          if let pending = download.pendingResult {
+            return pending
+          }
+          if download.cancelled || Task.isCancelled {
+            download.finished = true
+            return .failure(CancellationError())
+          }
+          download.continuation = continuation
+          return nil
+        }
+        if let earlyResult {
+          task.cancel()
+          continuation.resume(with: earlyResult)
+          return
+        }
         task.resume()
       }
     } onCancel: {
-      task.cancel()
+      download.cancel()
+      session.invalidateAndCancel()
     }
   }
 
+  private func cancel() {
+    let (taskToCancel, waiting): (URLSessionDownloadTask?, CheckedContinuation<URL, Error>?) =
+      lock.withLock {
+        cancelled = true
+        let task = currentTask
+        guard !finished else { return (task, nil) }
+        finished = true
+        let cont = continuation
+        continuation = nil
+        if cont == nil { pendingResult = .failure(CancellationError()) }
+        return (task, cont)
+      }
+    taskToCancel?.cancel()
+    waiting?.resume(throwing: CancellationError())
+  }
+
   private func finish(_ result: Result<URL, Error>) {
-    let waiting = lock.withLock {
+    let waiting: CheckedContinuation<URL, Error>? = lock.withLock {
+      guard !finished else { return nil }
+      finished = true
       let value = continuation
       continuation = nil
+      if value == nil { pendingResult = result }
       return value
     }
     waiting?.resume(with: result)
@@ -748,7 +836,9 @@ final class OfflineFileDownload: NSObject, URLSessionDownloadDelegate, @unchecke
     _ session: URLSession, downloadTask: URLSessionDownloadTask,
     didFinishDownloadingTo location: URL
   ) {
-    if let status = (downloadTask.response as? HTTPURLResponse)?.statusCode, status != 200 {
+    if let status = (downloadTask.response as? HTTPURLResponse)?.statusCode,
+      status != 200 && status != 206
+    {
       finish(.failure(OfflineDownloadError.failed(status)))
       return
     }

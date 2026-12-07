@@ -113,14 +113,17 @@ enum SubtitleSync {
 
   static func find(speech: [TimeSpan], cues: [TimeSpan]) -> SubtitleSyncResult {
     let usable = cues.filter { $0.end > $0.start && $0.start >= 0 }
-    guard !speech.isEmpty, !usable.isEmpty else {
+    let mergedSpeech = union(speech)
+    guard !mergedSpeech.isEmpty, !usable.isEmpty else {
       return SubtitleSyncResult(
         verdict: .noMatch, timing: SubtitleTiming(.none), fitBefore: 0, fitAfter: 0, poorParts: 1)
     }
-    let before = score(speech: speech, cues: usable, shift: .none)
+    let before = score(speech: mergedSpeech, cues: usable, shift: .none)
     var best = (shift: SubtitleShift.none, fit: before)
     for scale in scales {
-      guard let found = bestOffset(speech: speech, cues: usable, scale: scale) else { continue }
+      guard let found = bestOffset(speech: mergedSpeech, cues: usable, scale: scale) else {
+        continue
+      }
       // A frame-rate change has to earn its place over keeping the speed.
       let bonus = scale == 1 ? 0.01 : 0
       if found.fit + bonus > best.fit + (best.shift.scale == 1 ? 0.01 : 0) {
@@ -128,22 +131,22 @@ enum SubtitleSync {
       }
     }
     // Refine to the exact best offset around the coarse one.
-    best = refine(speech: speech, cues: usable, around: best.shift)
+    best = refine(speech: mergedSpeech, cues: usable, around: best.shift)
     var timing = SubtitleTiming(best.shift)
     var after = best.fit
     // Subtitles for another cut fit in parts only; each part then gets its own offset.
-    if poorParts(speech: speech, cues: usable, timing: timing) > 0.1,
-      let parted = segments(speech: speech, cues: usable, around: best.shift),
+    if poorParts(speech: mergedSpeech, cues: usable, timing: timing) > 0.1,
+      let parted = segments(speech: mergedSpeech, cues: usable, around: best.shift),
       parted.fit >= after + worthwhile
     {
       timing = parted.timing
       after = parted.fit
     }
-    timing = alignStarts(speech: speech, cues: usable, timing: timing)
-    after = score(speech: speech, cues: usable, timing: timing)
-    let poor = poorParts(speech: speech, cues: usable, timing: timing)
+    timing = alignStarts(speech: mergedSpeech, cues: usable, timing: timing)
+    after = score(speech: mergedSpeech, cues: usable, timing: timing)
+    let poor = poorParts(speech: mergedSpeech, cues: usable, timing: timing)
     // What is shown: the share of subtitle time on speech, before and after.
-    let shareBefore = fit(speech: speech, cues: usable, shift: .none)
+    let shareBefore = fit(speech: mergedSpeech, cues: usable, shift: .none)
     if after < plausible {
       return SubtitleSyncResult(
         verdict: .noMatch, timing: SubtitleTiming(.none), fitBefore: shareBefore,
@@ -156,11 +159,11 @@ enum SubtitleSync {
       return SubtitleSyncResult(
         verdict: .alreadyInSync, timing: SubtitleTiming(.none), fitBefore: shareBefore,
         fitAfter: shareBefore,
-        poorParts: poorParts(speech: speech, cues: usable, timing: SubtitleTiming(.none)))
+        poorParts: poorParts(speech: mergedSpeech, cues: usable, timing: SubtitleTiming(.none)))
     }
     return SubtitleSyncResult(
       verdict: .shifted, timing: timing, fitBefore: shareBefore,
-      fitAfter: fit(speech: speech, cues: usable, timing: timing), poorParts: poor)
+      fitAfter: fit(speech: mergedSpeech, cues: usable, timing: timing), poorParts: poor)
   }
 
   /// Subtitles appear when a sentence starts. The last fine step moves each part so that the
@@ -236,12 +239,19 @@ enum SubtitleSync {
     guard parts.count >= 2 else { return nil }
     var offsets: [Double] = []
     for part in parts {
-      var best = (offset: shift.offset, fit: score(speech: speech, cues: part, shift: shift))
+      let partStart = (part.first?.start ?? 0) * shift.scale
+      let partEnd = (part.last?.end ?? partStart) * shift.scale
+      let windowSpeech = slice(
+        speech,
+        from: max(0, partStart + shift.offset - partReach - 5),
+        to: max(0, partEnd + shift.offset + partReach + 5))
+      var best = (offset: shift.offset, fit: score(speech: windowSpeech, cues: part, shift: shift))
       let global = best.fit
       var candidate = shift.offset - partReach
       while candidate <= shift.offset + partReach {
         let value = score(
-          speech: speech, cues: part, shift: SubtitleShift(offset: candidate, scale: shift.scale))
+          speech: windowSpeech, cues: part,
+          shift: SubtitleShift(offset: candidate, scale: shift.scale))
         if value > best.fit { best = (candidate, value) }
         candidate += 0.05
       }
@@ -308,24 +318,80 @@ enum SubtitleSync {
     guard let first = shown.first?.start, let last = shown.last?.end else { return 0 }
     let from = max(0, first - 2)
     let to = last + 2
-    let spoken = union(
-      speech.compactMap { span in
-        let start = max(from, span.start)
-        let end = min(to, span.end)
-        return end > start ? TimeSpan(start: start, end: end) : nil
-      })
     let length = to - from
-    let speaking = total(spoken) / length
+    guard length > 0 else { return 0 }
+    let mergedSpeech = isSortedDisjoint(speech) ? speech : union(speech)
+    let startIndex = firstEndingAfter(mergedSpeech, time: from)
+    var speakingTotal = 0.0
+    var i = startIndex
+    while i < mergedSpeech.count, mergedSpeech[i].start < to {
+      let s = max(from, mergedSpeech[i].start)
+      let e = min(to, mergedSpeech[i].end)
+      if e > s { speakingTotal += e - s }
+      i += 1
+    }
+    var bothTotal = 0.0
+    var si = startIndex
+    var sj = 0
+    while si < mergedSpeech.count, mergedSpeech[si].start < to, sj < shown.count {
+      let s = max(from, mergedSpeech[si].start)
+      let e = min(to, mergedSpeech[si].end)
+      if e <= s {
+        si += 1
+        continue
+      }
+      bothTotal += max(0, min(e, shown[sj].end) - max(s, shown[sj].start))
+      if e < shown[sj].end { si += 1 } else { sj += 1 }
+    }
+    let speaking = speakingTotal / length
     let showing = total(shown) / length
-    let both = overlap(spoken, shown) / length
+    let both = bothTotal / length
     let spread = (speaking * (1 - speaking) * showing * (1 - showing)).squareRoot()
     return spread > 1e-9 ? (both - speaking * showing) / spread : 0
   }
 
+  private static func isSortedDisjoint(_ spans: [TimeSpan]) -> Bool {
+    var previousEnd = -Double.infinity
+    for span in spans {
+      guard span.end > span.start, span.start > previousEnd else { return false }
+      previousEnd = span.end
+    }
+    return true
+  }
+
+  private static func firstEndingAfter(_ spans: [TimeSpan], time: Double) -> Int {
+    var low = 0
+    var high = spans.count
+    while low < high {
+      let mid = (low + high) / 2
+      if spans[mid].end <= time { low = mid + 1 } else { high = mid }
+    }
+    return low
+  }
+
+  private static func slice(_ speech: [TimeSpan], from: Double, to: Double) -> [TimeSpan] {
+    guard !speech.isEmpty, to > from else { return [] }
+    let start = firstEndingAfter(speech, time: from)
+    var end = start
+    while end < speech.count, speech[end].start < to { end += 1 }
+    return Array(speech[start..<end])
+  }
+
   /// Sorted spans with overlapping ones joined.
   private static func union(_ spans: [TimeSpan]) -> [TimeSpan] {
+    var alreadySorted = true
+    var prevStart = -Double.infinity
+    for span in spans {
+      if span.start < prevStart {
+        alreadySorted = false
+        break
+      }
+      prevStart = span.start
+    }
+    let ordered = alreadySorted ? spans : spans.sorted(by: { $0.start < $1.start })
     var joined: [TimeSpan] = []
-    for span in spans.sorted(by: { $0.start < $1.start }) where span.end > span.start {
+    joined.reserveCapacity(ordered.count)
+    for span in ordered where span.end > span.start {
       if let last = joined.last, span.start <= last.end {
         joined[joined.count - 1] = TimeSpan(start: last.start, end: max(last.end, span.end))
       } else {
@@ -337,18 +403,6 @@ enum SubtitleSync {
 
   private static func total(_ spans: [TimeSpan]) -> Double {
     spans.reduce(0) { $0 + $1.end - $1.start }
-  }
-
-  /// Time covered by both of two joined, sorted span lists.
-  private static func overlap(_ a: [TimeSpan], _ b: [TimeSpan]) -> Double {
-    var i = 0
-    var j = 0
-    var both = 0.0
-    while i < a.count, j < b.count {
-      both += max(0, min(a[i].end, b[j].end) - max(a[i].start, b[j].start))
-      if a[i].end < b[j].end { i += 1 } else { j += 1 }
-    }
-    return both
   }
 
   /// Share of the subtitles' time that lies on speech after `shift`.

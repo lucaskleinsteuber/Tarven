@@ -193,20 +193,55 @@ struct ConvertedFileDownload {
     let playlist = String(decoding: try await fetch("index.m3u8"), as: UTF8.self)
     let count = ConvertedDownloadPlan.segmentCount(playlist: playlist)
     guard count > 0 else { throw APIClientError.invalidResponse }
-    FileManager.default.createFile(atPath: destination.path, contents: nil)
+    let checkpointURL = destination.appendingPathExtension("resume.json")
+    struct Checkpoint: Codable {
+      let quality: String
+      let audio: Int?
+      let totalSegments: Int
+      let completedSegments: Int
+      let bytesWritten: Int64
+    }
+    var startSegment = 0
+    var written: Int64 = 0
+    if let data = try? Data(contentsOf: checkpointURL),
+      let saved = try? JSONDecoder().decode(Checkpoint.self, from: data),
+      saved.quality == quality, saved.audio == audio, saved.totalSegments == count,
+      saved.completedSegments > 0, saved.completedSegments <= count, saved.bytesWritten > 0,
+      let attrs = try? FileManager.default.attributesOfItem(atPath: destination.path),
+      let fileSize = attrs[.size] as? Int64, fileSize >= saved.bytesWritten
+    {
+      startSegment = saved.completedSegments
+      written = saved.bytesWritten
+    } else {
+      FileManager.default.createFile(atPath: destination.path, contents: nil)
+      try? FileManager.default.removeItem(at: checkpointURL)
+    }
     let handle = try FileHandle(forWritingTo: destination)
     defer { try? handle.close() }
-    var written: Int64 = 0
-    let initData = try await fetch("init.mp4")
-    try handle.write(contentsOf: initData)
-    written += Int64(initData.count)
-    for index in 0..<count {
+    if startSegment > 0 {
+      try handle.truncate(atOffset: UInt64(written))
+      try handle.seekToEnd()
+      progress(Double(startSegment) / Double(count))
+    } else {
+      let initData = try await fetch("init.mp4")
+      try handle.write(contentsOf: initData)
+      written += Int64(initData.count)
+    }
+    for index in startSegment..<count {
       let segment = try await fetch("\(index).m4s")
       try handle.write(contentsOf: segment)
       written += Int64(segment.count)
+      if let checkpoint = try? JSONEncoder().encode(
+        Checkpoint(
+          quality: quality, audio: audio, totalSegments: count, completedSegments: index + 1,
+          bytesWritten: written))
+      {
+        try? checkpoint.write(to: checkpointURL, options: .atomic)
+      }
       progress(Double(index + 1) / Double(count))
     }
     try handle.synchronize()
+    try? FileManager.default.removeItem(at: checkpointURL)
     return written
   }
 }

@@ -174,11 +174,12 @@ final class PlaybackProgressOutbox {
 
   @discardableResult
   func enqueue(
-    media: UUID, profile: StoredServerProfile, position: Int64, duration: Int64, finished: Bool
+    media: UUID, profile: StoredServerProfile, position: Int64, duration: Int64, finished: Bool,
+    recordedAt: Date? = nil
   ) -> Bool {
     let snapshot = PendingPlaybackProgress(
       sequence: UUID(), position: position, duration: duration, finished: finished,
-      recordedAt: clock())
+      recordedAt: recordedAt ?? clock())
     guard valid(snapshot) else { return false }
     let target = PlaybackProgressScope(profile)
     if let index = entries.firstIndex(where: { $0.scope == target && $0.media == media }) {
@@ -288,15 +289,21 @@ final class PlaybackProgressOutbox {
               guard operation == generation, !Task.isCancelled,
                 let index = entries.firstIndex(where: { $0.scope == scope && $0.media == media })
               else { return }
-              if let revision = current.revision, revision >= 0, current.mediaId == media,
-                PlaybackProgressConflict.keepsLocal(
+              if let revision = current.revision, revision >= 0, current.mediaId == media {
+                if PlaybackProgressConflict.keepsLocal(
                   recordedAt: entries[index].pending.recordedAt,
                   serverUpdatedAt: PlaybackProgressConflict.date(current.updatedAt))
-              {
-                revisions[media] = revision
-                entries[index].baselineRevision = revision
+                {
+                  revisions[media] = revision
+                  entries[index].baselineRevision = revision
+                } else {
+                  entries.remove(at: index)
+                  _ = persist()
+                  notify()
+                  continue
+                }
               } else {
-                entries.remove(at: index)
+                entries[index].state = .unsupportedServer
                 _ = persist()
                 notify()
                 continue

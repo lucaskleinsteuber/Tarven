@@ -25,6 +25,8 @@ enum TarvenKeyboardShortcuts {
         Entry(label: "Next Episode", keys: ["N", "⇧⌘→"]),
         Entry(label: "Skip Intro", keys: ["S", "Return"]),
         Entry(label: "Mute or Unmute", keys: ["M"]),
+        Entry(label: "Subtitle Timing Earlier / Later", keys: ["[", "]"]),
+        Entry(label: "Reset Subtitle Timing", keys: ["\\"]),
         Entry(label: "Toggle Full Screen", keys: ["F"]),
         Entry(label: "Fill Screen or Show Whole Picture", keys: ["Z"]),
         Entry(label: "Exit Full Screen or Close", keys: ["Esc"]),
@@ -32,7 +34,7 @@ enum TarvenKeyboardShortcuts {
     Section(
       title: "Navigation & Commands",
       entries: [
-        Entry(label: "Search Library", keys: ["⌘F"]),
+        Entry(label: "Search Library or Settings", keys: ["⌘F"]),
         Entry(label: "Go Back", keys: ["⌘["]),
         Entry(label: "Show or Hide Sidebar", keys: ["⌃⌘S"]),
         Entry(label: "Settings…", keys: ["⌘,"]),

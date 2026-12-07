@@ -94,6 +94,7 @@ struct SpotlightTourOverlay: View {
   let finished: () -> Void
   @State private var index = 0
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     GeometryReader { geometry in
@@ -150,13 +151,15 @@ struct SpotlightTourOverlay: View {
     .padding(.horizontal, 18)
     .padding(.vertical, 16)
     .background(
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .fill(Color(red: 0.14, green: 0.15, blue: 0.17).opacity(0.97))
+      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+        .fill(TarvenDesign.canvas.opacity(0.97))
         .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .strokeBorder(.white.opacity(0.2), lineWidth: 1)
+      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+        .strokeBorder(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .accessibilityElement(children: .contain)
   }

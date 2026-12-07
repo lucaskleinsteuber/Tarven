@@ -133,6 +133,7 @@ struct LocalSetupMoveClient: Sendable {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.urlCache = nil
     configuration.httpCookieStorage = nil
+    configuration.connectionProxyDictionary = [:]
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     if let resourceTimeout {
       configuration.timeoutIntervalForResource = resourceTimeout

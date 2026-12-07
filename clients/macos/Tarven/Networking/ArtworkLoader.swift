@@ -48,10 +48,6 @@ final class ArtworkLoader {
         Self.cacheKey(
           ArtworkVariantRequest.artwork(artwork, width: candidate), profile: profile) as NSString
       if let image = images.object(forKey: key) { return image }
-      if let data = cache.object(forKey: key), let image = NSImage(data: data as Data) {
-        images.setObject(image, forKey: key, cost: data.length)
-        return image
-      }
     }
     return nil
   }

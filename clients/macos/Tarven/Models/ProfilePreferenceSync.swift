@@ -154,18 +154,23 @@ final class ProfilePreferenceSyncController {
   private var client: APIClient?
   private var observer: NSObjectProtocol?
   private var pending: Task<Void, Never>?
+  private var run = UUID()
   private var applying = false
 
   /// Starts for a newly opened profile: its choices replace this Mac's, then changes go back.
   func start(client: APIClient) async {
     stop()
+    let currentRun = UUID()
+    run = currentRun
     self.client = client
     if let response = try? await client.profilePreferences() {
+      guard run == currentRun, !Task.isCancelled else { return }
       stored = response.preferences
       applying = true
       ProfilePreferenceSync.apply(stored)
       applying = false
     }
+    guard run == currentRun, !Task.isCancelled else { return }
     lastLocal = ProfilePreferenceSync.local()
     observer = NotificationCenter.default.addObserver(
       forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -175,6 +180,7 @@ final class ProfilePreferenceSyncController {
   }
 
   func stop() {
+    run = UUID()
     if let observer { NotificationCenter.default.removeObserver(observer) }
     observer = nil
     pending?.cancel()
@@ -186,22 +192,24 @@ final class ProfilePreferenceSyncController {
   private func localChanged() {
     guard !applying, client != nil else { return }
     pending?.cancel()
+    let currentRun = run
     // A burst of changes (moving a row twice) is written once.
     pending = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(500))
       guard !Task.isCancelled else { return }
-      await self?.write()
+      await self?.write(expectedRun: currentRun)
     }
   }
 
-  private func write() async {
-    guard let client else { return }
+  private func write(expectedRun: UUID) async {
+    guard run == expectedRun, let client else { return }
     let now = ProfilePreferenceSync.local()
     let change = ProfilePreferenceSync.change(from: lastLocal, to: now, stored: stored)
-    lastLocal = now
     guard !change.isEmpty else { return }
     if let response = try? await client.saveProfilePreferences(change) {
+      guard run == expectedRun else { return }
       stored = response.preferences
+      lastLocal = now
     }
   }
 }

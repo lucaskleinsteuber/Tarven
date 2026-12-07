@@ -47,13 +47,12 @@ final class SpeechAudioReader: NSObject, URLSessionDataDelegate, @unchecked Send
 
   /// The consumer took `count` bytes: the transfer goes on once little is left waiting.
   func consumed(_ count: Int) {
-    let taskToResume: URLSessionDataTask? = lock.withLock {
+    lock.withLock {
       waiting = max(0, waiting - count)
-      guard paused, waiting < Self.resumeBelow else { return nil }
+      guard paused, waiting < Self.resumeBelow else { return }
       paused = false
-      return task
+      task?.resume()
     }
-    taskToResume?.resume()
   }
 
   func stop() {
@@ -96,7 +95,7 @@ final class SpeechAudioReader: NSObject, URLSessionDataDelegate, @unchecked Send
   }
 
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-    let (continuation, status, pause): (AsyncThrowingStream<Data, Error>.Continuation?, Int, Bool) =
+    let (continuation, status): (AsyncThrowingStream<Data, Error>.Continuation?, Int) =
       lock.withLock {
         if self.status != 200 {
           // An error answer is collected up to a fixed cap for its message instead of as sound.
@@ -104,16 +103,18 @@ final class SpeechAudioReader: NSObject, URLSessionDataDelegate, @unchecked Send
           if remaining > 0 {
             errorBody.append(data.prefix(remaining))
           }
-          return (nil, self.status, false)
+          return (nil, self.status)
         }
         waiting += data.count
-        let pause = !paused && waiting > Self.pauseAbove
-        if pause { paused = true }
-        return (self.continuation, self.status, pause)
+        if !paused && waiting > Self.pauseAbove {
+          paused = true
+          // Suspend while holding the lock so a concurrent consumed() cannot resume before suspend.
+          dataTask.suspend()
+        }
+        return (self.continuation, self.status)
       }
     guard status == 200 else { return }
     continuation?.yield(data)
-    if pause { dataTask.suspend() }
   }
 
   private var errorBody = Data()

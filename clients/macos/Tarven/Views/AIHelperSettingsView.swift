@@ -40,10 +40,12 @@ struct AIHelperSettingsSections: View {
         Toggle("Only Between Certain Hours", isOn: $onlyBetweenHours)
           .accessibilityIdentifier("ai-helper-hours")
         if onlyBetweenHours {
-          HStack {
+          HStack(spacing: 12) {
+            Text("From").foregroundStyle(.secondary)
             TarvenSettingPicker("From", selection: $hoursFrom) {
               ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
             }
+            Text("To").foregroundStyle(.secondary)
             TarvenSettingPicker("To", selection: $hoursTo) {
               ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
             }

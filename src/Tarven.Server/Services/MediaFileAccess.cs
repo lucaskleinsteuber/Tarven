@@ -19,6 +19,8 @@ public static class MediaFileAccess
             [".m4v"] = "video/x-m4v",
             [".avi"] = "video/x-msvideo",
             [".webm"] = "video/webm",
+            [".ts"] = "video/mp2t",
+            [".m2ts"] = "video/mp2t",
         };
 
     private static readonly HashSet<string> PackageExtensions = new(

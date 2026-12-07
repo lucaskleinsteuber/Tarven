@@ -34,6 +34,7 @@ struct ImportPreviewView: View {
   @State private var selectedPaths = Set<String>()
   @State private var filter = ImportPreviewFilter.all
   @State private var search = ""
+  @State private var cachedTree: [ImportPreviewNode] = []
   @State private var isWorking = false
   @State private var errorMessage: String?
   @State private var editing: [ImportPreviewItem]?
@@ -49,6 +50,7 @@ struct ImportPreviewView: View {
     self.library = library
     _summary = State(initialValue: previewSummary)
     _items = State(initialValue: previewItems)
+    _cachedTree = State(initialValue: Self.buildTree(previewItems))
     isPreviewFixture = previewSummary != nil
   }
 
@@ -105,11 +107,12 @@ struct ImportPreviewView: View {
         counts(summary.counts)
         controls
         List(selection: $selectedPaths) {
-          OutlineGroup(tree, children: \.children) { node in
+          OutlineGroup(cachedTree, children: \.children) { node in
             previewRow(node).tag(node.id)
           }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
         .accessibilityIdentifier("import-preview-tree")
         if !summary.issues.isEmpty {
           DisclosureGroup("\(summary.issues.count) scan warnings") {
@@ -143,7 +146,12 @@ struct ImportPreviewView: View {
     }
     .tarvenSheetFrame(minWidth: 820, idealWidth: 980, minHeight: 520, idealHeight: 760)
     .background(TarvenBackdrop())
+    .interactiveDismissDisabled(isWorking)
     .task { if !isPreviewFixture { await analyze() } }
+    .onChange(of: items) { rebuildTree() }
+    .onChange(of: search) { rebuildTree() }
+    .onChange(of: filter) { rebuildTree() }
+    .onChange(of: assignments) { rebuildTree() }
     .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
       if let editing, let summary {
         ImportAssignmentEditor(items: editing, targets: summary.targets) { changes in
@@ -276,16 +284,21 @@ struct ImportPreviewView: View {
   }
 
   private var footer: some View {
-    HStack {
+    HStack(spacing: 10) {
       Button("Close") {
         if hasDraftChanges { confirmingClose = true } else { dismiss() }
-      }.keyboardShortcut(.cancelAction)
+      }
+      .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+      .keyboardShortcut(.cancelAction)
+      .disabled(isWorking)
       Text("Unresolved files stay in review. Video files are never changed.")
         .font(.caption).foregroundStyle(.secondary)
       Spacer()
       Button("Analyze Again") {
         if hasDraftChanges { confirmingReanalysis = true } else { Task { await analyze() } }
-      }.disabled(isWorking)
+      }
+      .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+      .disabled(isWorking)
       Button(library.importPreviewRequired == true ? "Import Recognized Items" : "Apply and Rescan")
       {
         Task { await confirm() }
@@ -297,7 +310,7 @@ struct ImportPreviewView: View {
     }.padding(18)
   }
 
-  private var tree: [ImportPreviewNode] {
+  private func rebuildTree() {
     let filtered = items.filter { item in
       let matches =
         search.isEmpty || item.title.localizedCaseInsensitiveContains(search)
@@ -317,7 +330,7 @@ struct ImportPreviewView: View {
         }
       }
     }
-    return Self.buildTree(filtered)
+    cachedTree = Self.buildTree(filtered)
   }
 
   private var selectedItems: [ImportPreviewItem] {
@@ -326,7 +339,7 @@ struct ImportPreviewView: View {
         (selectedPaths.contains(node.id) ? [node.editableItem] : []) + flatten(node.children ?? [])
       }
     }
-    return flatten(tree)
+    return flatten(cachedTree)
   }
 
   static func buildTree(_ items: [ImportPreviewItem]) -> [ImportPreviewNode] {

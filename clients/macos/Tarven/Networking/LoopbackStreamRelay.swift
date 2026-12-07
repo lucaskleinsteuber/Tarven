@@ -66,8 +66,12 @@ final class LoopbackStreamRelay: @unchecked Sendable {
   /// TLS handshake (about 50 ms on macOS). Each session still runs one transfer at a time.
   private var idleSessions: [RelayPooledSession] = []
   static let maximumIdleSessions = 2
+  static let maximumConnections = 32
+  static let headerReadTimeout: TimeInterval = 15
   private var createdSessionCount = 0
   private var connections: [UUID: NWConnection] = [:]
+  private var headerTimers: [UUID: DispatchWorkItem] = [:]
+  private var drainTimers: [UUID: DispatchWorkItem] = [:]
   private var upstreamDelegates: [UUID: RelayUpstreamDelegate] = [:]
   private var failureHandler: (@MainActor @Sendable (PlaybackStreamFailure) -> Void)?
   private var reportedFailure = false
@@ -77,7 +81,9 @@ final class LoopbackStreamRelay: @unchecked Sendable {
     publicKeyFingerprint: String,
     authorizationToken: String? = nil,
     streamPurpose: String? = nil,
-    sessionFactory: @escaping SessionFactory = LoopbackStreamRelay.productionSession
+    sessionFactory: @escaping SessionFactory = {
+      LoopbackStreamRelay.productionSession(delegate: $0)
+    }
   ) throws {
     self.sourceURL = sourceURL
     self.publicKeyFingerprint = publicKeyFingerprint
@@ -156,15 +162,20 @@ final class LoopbackStreamRelay: @unchecked Sendable {
 
   func stop() {
     let resources = lock.withLock {
-      () -> (NWListener?, [URLSession], [NWConnection], [RelayUpstreamDelegate]) in
+      () -> (
+        NWListener?, [URLSession], [NWConnection], [RelayUpstreamDelegate], [DispatchWorkItem]
+      ) in
+      let timers = Array(headerTimers.values) + Array(drainTimers.values)
       let resources = (
         listener, (Array(sessions.values) + idleSessions).map(\.session),
-        Array(connections.values), Array(upstreamDelegates.values)
+        Array(connections.values), Array(upstreamDelegates.values), timers
       )
       listener = nil
       sessions.removeAll()
       idleSessions.removeAll()
       connections.removeAll()
+      headerTimers.removeAll()
+      drainTimers.removeAll()
       upstreamDelegates.removeAll()
       if let continuation = startContinuation {
         startContinuation = nil
@@ -172,6 +183,7 @@ final class LoopbackStreamRelay: @unchecked Sendable {
       }
       return resources
     }
+    for timer in resources.4 { timer.cancel() }
     // A delegate may be waiting for downstream capacity. Wake it directly;
     // invalidation callbacks cannot run until its serial delegate queue returns.
     for delegate in resources.3 { delegate.cancelForwarding() }
@@ -297,15 +309,20 @@ final class LoopbackStreamRelay: @unchecked Sendable {
 
   private func accept(_ connection: NWConnection) {
     let id = UUID()
+    let headerTimer = DispatchWorkItem { [weak self] in
+      self?.finishConnection(id)
+    }
     let accepted = lock.withLock {
-      guard listener != nil else { return false }
+      guard listener != nil, connections.count < Self.maximumConnections else { return false }
       connections[id] = connection
+      headerTimers[id] = headerTimer
       return true
     }
     guard accepted else {
       connection.cancel()
       return
     }
+    queue.asyncAfter(deadline: .now() + Self.headerReadTimeout, execute: headerTimer)
     connection.stateUpdateHandler = { [weak self] state in
       if case .failed = state {
         self?.finishConnection(id)
@@ -331,6 +348,7 @@ final class LoopbackStreamRelay: @unchecked Sendable {
         requestData.append(data)
       }
       if let range = requestData.range(of: Data("\r\n\r\n".utf8)) {
+        self.cancelHeaderTimer(id)
         guard range.upperBound == requestData.endIndex else {
           self.reject(connection, id: id, status: 400, reason: "Bad Request")
           return
@@ -342,11 +360,17 @@ final class LoopbackStreamRelay: @unchecked Sendable {
           self.reject(connection, id: id, status: 400, reason: "Bad Request")
         }
       } else if requestData.count >= 32_768 || isComplete {
+        self.cancelHeaderTimer(id)
         self.reject(connection, id: id, status: 431, reason: "Request Header Fields Too Large")
       } else {
         self.receiveRequest(on: connection, id: id, accumulated: requestData)
       }
     }
+  }
+
+  private func cancelHeaderTimer(_ id: UUID) {
+    let timer = lock.withLock { headerTimers.removeValue(forKey: id) }
+    timer?.cancel()
   }
 
   private func beginUpstream(
@@ -409,6 +433,9 @@ final class LoopbackStreamRelay: @unchecked Sendable {
       failure: { [weak self] failure in
         self?.reportFailure(failure, connectionID: id)
       },
+      gracefulFinish: { [weak self] in
+        self?.releaseUpstreamAfterEOF(id)
+      },
       completion: { [weak self] in
         self?.finishConnection(id)
       }
@@ -468,14 +495,54 @@ final class LoopbackStreamRelay: @unchecked Sendable {
       })
   }
 
+  /// After all bytes and the graceful TCP FIN (`.finalMessage`) have been handed to Network,
+  /// release the upstream HTTP/2 session back to the pool right away, but keep the local socket
+  /// alive until the player finishes draining the kernel buffer and closes its read end (avoids
+  /// macOS `NWConnection.cancel()` sending TCP RST on small files such as video-only MP4s).
+  private func releaseUpstreamAfterEOF(_ id: UUID) {
+    let drainTimer = DispatchWorkItem { [weak self] in
+      self?.finishConnection(id)
+    }
+    let resources = lock.withLock {
+      () -> (RelayPooledSession?, DispatchWorkItem?, Bool) in
+      let pooled = sessions.removeValue(forKey: id)
+      upstreamDelegates.removeValue(forKey: id)
+      let previousDrain = drainTimers.removeValue(forKey: id)
+      let stillConnected = listener != nil && connections[id] != nil
+      if stillConnected {
+        drainTimers[id] = drainTimer
+      }
+      return (pooled, previousDrain, stillConnected)
+    }
+    resources.1?.cancel()
+    if let pooled = resources.0 {
+      pooled.dispatcher.detach()
+      let reused = lock.withLock { () -> Bool in
+        guard listener != nil, idleSessions.count < Self.maximumIdleSessions else { return false }
+        idleSessions.append(pooled)
+        return true
+      }
+      if !reused { pooled.session.invalidateAndCancel() }
+    }
+    if resources.2 {
+      queue.asyncAfter(deadline: .now() + 30, execute: drainTimer)
+    }
+  }
+
   private func finishConnection(_ id: UUID) {
     let resources = lock.withLock {
-      () -> (RelayPooledSession?, NWConnection?, RelayUpstreamDelegate?) in
+      () -> (
+        RelayPooledSession?, NWConnection?, RelayUpstreamDelegate?, DispatchWorkItem?,
+        DispatchWorkItem?
+      ) in
       (
         sessions.removeValue(forKey: id), connections.removeValue(forKey: id),
-        upstreamDelegates.removeValue(forKey: id)
+        upstreamDelegates.removeValue(forKey: id), headerTimers.removeValue(forKey: id),
+        drainTimers.removeValue(forKey: id)
       )
     }
+    resources.3?.cancel()
+    resources.4?.cancel()
     // Cancelling the task wakes a delegate waiting for downstream capacity and resets only
     // its HTTP/2 stream; late callbacks of that task are dropped by the dispatcher.
     resources.2?.cancelForwarding()
@@ -651,6 +718,7 @@ private final class RelayUpstreamDelegate: NSObject, URLSessionDataDelegate,
   private let expectedFingerprint: String
   private let isHead: Bool
   private let failure: @Sendable (PlaybackStreamFailure) -> Void
+  private let gracefulFinish: @Sendable () -> Void
   private let completion: @Sendable () -> Void
   private let forwardingQueue = DispatchQueue(label: "org.tarven.mac.stream-forwarding")
   private let bufferWindow = RelayBufferWindow(maximumBytes: 1_048_576)
@@ -673,6 +741,7 @@ private final class RelayUpstreamDelegate: NSObject, URLSessionDataDelegate,
     expectedFingerprint: String,
     isHead: Bool,
     failure: @escaping @Sendable (PlaybackStreamFailure) -> Void,
+    gracefulFinish: @escaping @Sendable () -> Void,
     completion: @escaping @Sendable () -> Void
   ) {
     self.connection = connection
@@ -680,6 +749,7 @@ private final class RelayUpstreamDelegate: NSObject, URLSessionDataDelegate,
     self.expectedFingerprint = expectedFingerprint
     self.isHead = isHead
     self.failure = failure
+    self.gracefulFinish = gracefulFinish
     self.completion = completion
   }
 
@@ -908,7 +978,7 @@ private final class RelayUpstreamDelegate: NSObject, URLSessionDataDelegate,
         content: nil,
         contentContext: .finalMessage,
         isComplete: true,
-        completion: .contentProcessed { [completion] _ in completion() })
+        completion: .contentProcessed { [gracefulFinish] _ in gracefulFinish() })
       return
     }
     let chunk = chunks.removeFirst()

@@ -106,7 +106,8 @@ final class SceneNotesController: ObservableObject {
   }
 
   func save() async {
-    guard !isSaving, let current = draft, let start = SceneNoteTime.parse(current.start),
+    guard !isSaving else { return }
+    guard let current = draft, let start = SceneNoteTime.parse(current.start),
       current.text.utf16.count <= 2000,
       !current.isRange || SceneNoteTime.parse(current.end).map({ $0 > start }) == true
     else {

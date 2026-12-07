@@ -334,7 +334,7 @@ struct ServerDetailsBox: View {
           LabeledContent("TLS Certificate Expires", value: ServerDateText.display(expires))
         }
         LabeledContent("Host Addresses", value: status.networkAddresses.joined(separator: ", "))
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }

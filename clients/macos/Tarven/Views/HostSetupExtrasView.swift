@@ -208,7 +208,7 @@ struct HostSetupExtrasView: View {
             hardware: translation?.hardware ?? speech?.hardware,
             advice: translation?.advice ?? speech?.advice)
           if recommended.isEmpty {
-            Text("You can download models later in Settings › Server.")
+            Text("You can download models later in Settings › AI Subtitles.")
               .font(.callout).foregroundStyle(.secondary)
           }
           ForEach(recommended) { choice in
@@ -223,7 +223,7 @@ struct HostSetupExtrasView: View {
             }
           }
           Text(
-            "The models come from Hugging Face (Qwen by Alibaba Cloud, Apache 2.0; Whisper by OpenAI, MIT) and stay in the server's data folder, where Settings › Server shows their size and removes them."
+            "The models come from Hugging Face (Qwen by Alibaba Cloud, Apache 2.0; Whisper by OpenAI, MIT) and stay in the server's data folder, where Settings › AI Subtitles shows their size and removes them."
           )
           .font(.caption).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)

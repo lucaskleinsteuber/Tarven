@@ -53,6 +53,7 @@ struct LibraryHealthView: View {
   @State private var mergeSource: DuplicateItemSummary?
   @State private var mergeTarget: DuplicateItemSummary?
   @State private var showingMergeConfirmation = false
+  @State private var isMutating = false
 
   var body: some View {
     TarvenSheet(
@@ -97,9 +98,13 @@ struct LibraryHealthView: View {
         }
       }
     }
-    .frame(minWidth: 780, minHeight: 580)
+    .tarvenSheetFrame(minWidth: 680, idealWidth: 780, minHeight: 480, idealHeight: 580)
     .task(id: selectedTab) {
       await loadCurrentTab()
+    }
+    .onDisappear {
+      reimportTask?.cancel()
+      reimportTask = nil
     }
     .confirmationDialog(
       "Move watch data to the available copy?",
@@ -203,6 +208,7 @@ struct LibraryHealthView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .disabled(isMutating)
                   }
                 }
                 .padding(10)
@@ -295,6 +301,7 @@ struct LibraryHealthView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .disabled(isMutating)
           }
           .padding(10)
           .background(
@@ -412,6 +419,7 @@ struct LibraryHealthView: View {
           Button("Reimport…") { selectedExclusion = excluded }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .disabled(isMutating)
         }
         .padding(10)
         .background(
@@ -434,10 +442,16 @@ struct LibraryHealthView: View {
       titleVisibility: .visible
     ) {
       Button("Reimport with Scan") {
-        guard let excluded = selectedExclusion, let profile = model.profile else { return }
+        guard !isMutating, let excluded = selectedExclusion, let profile = model.profile else {
+          return
+        }
         let generation = model.administrationGeneration
+        isMutating = true
         reimportTask = Task {
-          defer { reimportTask = nil }
+          defer {
+            isMutating = false
+            reimportTask = nil
+          }
           do {
             try await model.currentAdministration {
               try await APIClient(profile: profile).reinclude(
@@ -535,7 +549,9 @@ struct LibraryHealthView: View {
   }
 
   private func executeMerge(source: DuplicateItemSummary, target: DuplicateItemSummary) async {
-    guard let profile = model.profile else { return }
+    guard !isMutating, let profile = model.profile else { return }
+    isMutating = true
+    defer { isMutating = false }
     do {
       try await APIClient(profile: profile).healthMerge(sourceId: source.id, targetId: target.id)
       await loadDuplicates()
@@ -545,7 +561,9 @@ struct LibraryHealthView: View {
   }
 
   private func removeOfflineEntry(_ title: OfflineTitleSummary) async {
-    guard let profile = model.profile else { return }
+    guard !isMutating, let profile = model.profile else { return }
+    isMutating = true
+    defer { isMutating = false }
     do {
       try await APIClient(profile: profile).healthRemoveEntry(mediaId: title.id)
       await loadOffline()
@@ -583,7 +601,8 @@ struct LibraryResetSheet: View {
       Divider()
       footer
     }
-    .frame(minWidth: 650, minHeight: 600).background(TarvenBackdrop())
+    .tarvenSheetFrame(minWidth: 580, idealWidth: 650, minHeight: 480, idealHeight: 580)
+    .background(TarvenBackdrop())
     .interactiveDismissDisabled(working)
     .onDisappear { operationTask?.cancel() }
     .onChange(of: model.profile?.sessionId) { _, _ in
@@ -619,6 +638,7 @@ struct LibraryResetSheet: View {
               preview = nil
             }))
       }.frame(minHeight: 150)
+        .scrollContentBackground(.hidden)
       Text(
         "Videos, accounts, device sessions, server settings and TLS identity are never deleted. Existing backups are retained and may contain earlier library data."
       )
@@ -650,6 +670,7 @@ struct LibraryResetSheet: View {
       Spacer()
       if result == nil {
         Button("Cancel") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
           .disabled(working)
         Button(

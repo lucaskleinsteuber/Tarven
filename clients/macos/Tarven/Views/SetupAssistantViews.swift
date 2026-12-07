@@ -16,6 +16,7 @@ struct SetupIntroductionView: View {
   /// The first page shown; renders of the assistant start further in.
   var startPage: Page = .welcome
   @State private var page: Page = .welcome
+  @State private var audienceReturnPage: Page = .mediaLocation
   @State private var devices: SetupDevices = []
   @State private var showsHelp = false
   /// Looking for servers starts at once, so a server at home is offered on the first page.
@@ -103,10 +104,12 @@ struct SetupIntroductionView: View {
           .accessibilityIdentifier("setup-connect-found")
       }
       VStack(spacing: 10) {
-        Button("Set Up This Mac as a Server") { page = .audience }
-          .buttonStyle(.bordered)
-          .controlSize(.large)
-          .accessibilityIdentifier("setup-host-instead")
+        Button("Set Up This Mac as a Server") {
+          audienceReturnPage = .welcome
+          page = .audience
+        }
+        .buttonStyle(TarvenSecondaryActionButtonStyle())
+        .accessibilityIdentifier("setup-host-instead")
         Button("Show Me Around First") { page = .howItWorks }
           .buttonStyle(.link)
           .accessibilityIdentifier("setup-show-me-around")
@@ -139,9 +142,12 @@ struct SetupIntroductionView: View {
           .font(.callout).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
-          Button("Set Up This Mac") { page = .audience }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("setup-host-choice")
+          Button("Set Up This Mac") {
+            audienceReturnPage = .welcome
+            page = .audience
+          }
+          .buttonStyle(.bordered)
+          .accessibilityIdentifier("setup-host-choice")
         }
       }
       HStack(spacing: 8) {
@@ -271,7 +277,10 @@ struct SetupIntroductionView: View {
           "On This Mac",
           "This Mac becomes your server. Recommended when the files are on its drives.",
           symbol: "macstudio.fill", primary: true
-        ) { page = .audience }
+        ) {
+          audienceReturnPage = .mediaLocation
+          page = .audience
+        }
         .accessibilityIdentifier("setup-media-here")
         choice(
           "On Another Computer", "A Tarven Server already runs there. This Mac connects to it.",
@@ -317,7 +326,7 @@ struct SetupIntroductionView: View {
         }
         .accessibilityIdentifier("setup-several-people")
       }
-      back(.mediaLocation)
+      back(audienceReturnPage)
     }
   }
 
@@ -757,15 +766,14 @@ struct SetupFinishView: View {
     }
   }
 
-  /// Runs an owner change, asking for the Server Password once when management is locked.
+  /// Runs an owner change, asking for Touch ID or the Server Password once when management is locked.
   private func createWithUnlock<T: Sendable>(_ operation: @escaping @MainActor () async throws -> T)
     async throws -> T
   {
     do {
       return try await operation()
     } catch let failure as APIClientError where failure.isManagementLocked {
-      let password = try AdministrationPasswordPrompt.confirm(serverName: serverName)
-      guard await model.unlockManagement(password: password) else { throw failure }
+      guard await model.unlockManagementInteractively() else { throw failure }
       return try await operation()
     }
   }
@@ -794,7 +802,7 @@ struct SetupFinishView: View {
             titles == 1 ? "One title is in your library." : "\(titles) titles are in your library.")
         } else if model.isLocalHost {
           check(
-            "Your media is still being added, or you skipped it. Add drives and folders anytime in Settings › Library.",
+            "Your media is still being added, or you skipped it. Add drives and folders anytime in Settings › Storage Locations.",
             done: false)
         }
         if !added.isEmpty {

@@ -83,7 +83,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case .profile: "Your name, picture and PIN, and switching profiles."
     case .updates: "Updates of Tarven for Mac."
     case .about: "Version, the tour, source code and legal notes."
-    case .server: "The server's state, name and limits, and restarting it."
+    case .server: "The server's status, health, live conversion, and connection."
     case .library: "The folders Tarven reads your movies and shows from."
     case .maintenance: "Scans, movie and TV info, matches, previews and the file watch."
     case .aiSubtitles:
@@ -146,9 +146,51 @@ enum SettingsSearch {
   }
 }
 
+enum SettingsCategoryVisibility {
+  static func shouldShow(
+    _ category: SettingsCategory,
+    role: UserRole?,
+    canManageStorage: Bool,
+    canManageMedia: Bool,
+    hasProfile: Bool,
+    capabilities: Set<String>
+  ) -> Bool {
+    let owner = role == .owner
+    switch category {
+    case .general, .home, .sidebar, .activity, .playback, .subtitles, .downloads, .profile,
+      .updates, .about:
+      return true
+    case .server:
+      return hasProfile
+    case .library:
+      return canManageStorage
+    case .maintenance:
+      return canManageMedia
+    case .aiSubtitles:
+      if owner {
+        return capabilities.contains(ServerFeatureNames.aiTasks)
+          || capabilities.contains(ServerFeatureNames.serverSpeech)
+          || capabilities.contains(ServerFeatureNames.subtitleTranslation)
+          || capabilities.contains(ServerFeatureNames.aiHelper)
+      }
+      return canManageMedia
+        && (capabilities.contains(ServerFeatureNames.aiTasks)
+          || capabilities.contains(ServerFeatureNames.aiHelper))
+    case .security:
+      if owner { return true }
+      return canManageMedia && capabilities.contains("security-v1")
+    case .profilesAndDevices, .backups, .move, .network, .power, .serverUpdates, .performance,
+      .diagnostics:
+      return owner
+    }
+  }
+}
+
 struct AppSettingsView: View {
   @EnvironmentObject private var model: AppModel
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.tarvenReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   @ObservedObject private var playbackPreferences = PlaybackPreferencesStore.shared
   @ObservedObject private var updater = AppUpdater.shared
 
@@ -176,12 +218,11 @@ struct AppSettingsView: View {
   @State private var selectedCategory: SettingsCategory
   @State private var searchText = ""
   @State private var hasSettled = false
+  @FocusState private var searchFocused: Bool
 
   // Dialog & Sheet States
   @State private var showingSwitchConfirmation = false
   @State private var showingDisconnectConfirmation = false
-  @State private var pendingLocations: [StorageLocationDraft] = []
-  @State private var showingCombineConfirmation = false
   @State private var isLoadingAdministration = false
   @State private var tmdbToken = ""
   @State private var showingReviewQueue = false
@@ -206,7 +247,7 @@ struct AppSettingsView: View {
       // Wide enough for "Network & Remote Access" on one line.
       sidebar
         .frame(width: 240)
-        .background(TarvenDesign.canvas.opacity(0.85))
+        .background(reduceTransparency ? TarvenDesign.canvas : TarvenDesign.canvas.opacity(0.85))
 
       Divider()
 
@@ -216,20 +257,44 @@ struct AppSettingsView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(TarvenBackdrop())
+    .background {
+      Button("Focus Settings Search") { searchFocused = true }
+        .keyboardShortcut("f", modifiers: .command)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+      Button("Clear Search or Close Settings") {
+        if !searchText.isEmpty {
+          searchText = ""
+          searchFocused = false
+        } else {
+          model.isSettingsPresented = false
+        }
+      }
+      .keyboardShortcut(.cancelAction)
+      .opacity(0)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
     .overlay(alignment: .topLeading) {
       // Settings cover the library inside the window; Done or Esc returns to it.
       Button("Done") { model.isSettingsPresented = false }
         .buttonStyle(.bordered)
         .controlSize(.regular)
-        .keyboardShortcut(.cancelAction)
         .help("Back to the library (Esc)")
         .accessibilityIdentifier("settings-done")
         .padding(.top, 12)
-        .padding(.leading, 220 - 76)
+        .padding(.leading, 240 - 76)
     }
-    .onAppear { takeRequestedCategory() }
+    .onAppear {
+      takeRequestedCategory()
+      if !shouldShowCategory(selectedCategory) { selectedCategory = .general }
+    }
     .onChange(of: model.requestedSettingsCategory) { _, _ in takeRequestedCategory() }
-    .task(id: selectedCategory) {
+    .onChange(of: model.profile?.user?.role) { _, _ in
+      if !shouldShowCategory(selectedCategory) { selectedCategory = .general }
+    }
+    .task(id: administrationLoadKey) {
       guard needsServerAdministration, !model.requiresProfileSelection, !model.isStarting else {
         isLoadingAdministration = false
         return
@@ -245,11 +310,11 @@ struct AppSettingsView: View {
       isLoadingAdministration = false
       while !Task.isCancelled {
         do { try await Task.sleep(for: .seconds(5)) } catch { break }
-        if scenePhase == .active { await model.reloadDevices() }
+        if scenePhase == .active, showsDevicesList { await model.reloadDevices() }
       }
     }
     .onChange(of: scenePhase) {
-      if scenePhase == .active, needsServerAdministration, !model.requiresProfileSelection,
+      if scenePhase == .active, showsDevicesList, !model.requiresProfileSelection,
         !model.isStarting
       {
         Task { await model.reloadDevices() }
@@ -279,22 +344,6 @@ struct AppSettingsView: View {
         "To connect to this server again, you will need a new pairing code. Offline downloads stored on this Mac can no longer be opened without the server."
       )
     }
-    .confirmationDialog(
-      "Combine Existing Libraries?",
-      isPresented: $showingCombineConfirmation,
-      titleVisibility: .visible
-    ) {
-      Button("Combine Existing Libraries") {
-        let locations = pendingLocations
-        pendingLocations = []
-        Task { _ = await model.addStorageLocations(locations, combineExisting: true) }
-      }
-      Button("Cancel", role: .cancel) { pendingLocations = [] }
-    } message: {
-      Text(
-        "Movies, IDs, custom titles, and watch progress stay intact. No media files are moved or changed."
-      )
-    }
     .sheet(isPresented: $showingReviewQueue) {
       MetadataReviewQueueSheet().environmentObject(model)
     }
@@ -308,7 +357,7 @@ struct AppSettingsView: View {
 
   private func takeRequestedCategory() {
     guard let requested = model.requestedSettingsCategory else { return }
-    selectedCategory = requested
+    selectedCategory = shouldShowCategory(requested) ? requested : .general
     searchText = ""
     model.requestedSettingsCategory = nil
   }
@@ -318,8 +367,8 @@ struct AppSettingsView: View {
   private var sidebar: some View {
     VStack(spacing: 12) {
       TarvenSearchField(
-        prompt: "Search settings…", text: $searchText, identifier: "settings-search-field",
-        compact: true
+        prompt: "Search settings…", text: $searchText, focus: $searchFocused,
+        identifier: "settings-search-field", compact: true
       )
       .padding(.horizontal, 12)
       // Below the window buttons and Done.
@@ -378,7 +427,6 @@ struct AppSettingsView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .focusable(false)
     .accessibilityIdentifier("settings-tab-\(category.id.lowercased())")
   }
 
@@ -386,28 +434,40 @@ struct AppSettingsView: View {
     SettingsCategory.allCases.first { $0.isServerPage && shouldShowCategory($0) }
   }
 
+  private var isOwner: Bool { model.profile?.user?.role == .owner }
+
   private func shouldShowCategory(_ category: SettingsCategory) -> Bool {
-    let owner = model.profile?.user?.role == .owner
-    switch category {
-    case .general, .home, .sidebar, .activity, .playback, .subtitles, .downloads, .profile,
-      .updates, .about:
-      return true
-    case .library:
-      return model.canManageStorage
-    case .server, .maintenance, .profilesAndDevices, .serverUpdates, .performance, .diagnostics:
-      return model.canManageMedia
-    case .aiSubtitles:
-      return model.canManageMedia
-        && (model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech)
-          || model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation))
-    case .backups, .move, .network, .power, .security:
-      return owner
+    SettingsCategoryVisibility.shouldShow(
+      category,
+      role: model.profile?.user?.role,
+      canManageStorage: model.canManageStorage,
+      canManageMedia: model.canManageMedia,
+      hasProfile: model.profile != nil,
+      capabilities: model.libraryCapabilities)
+  }
+
+  private var activeCategories: [SettingsCategory] {
+    if searchText.isEmpty {
+      return [selectedCategory]
     }
+    return SettingsSearch.matches(
+      searchText, in: SettingsCategory.allCases.filter(shouldShowCategory))
   }
 
   private var needsServerAdministration: Bool {
-    selectedCategory.isServerPage
-      || (selectedCategory == .subtitles && model.canManageMedia)
+    guard model.canManageMedia else { return false }
+    return activeCategories.contains {
+      $0.isServerPage || ($0 == .subtitles && isOwner)
+    }
+  }
+
+  private var showsDevicesList: Bool {
+    isOwner && activeCategories.contains(.profilesAndDevices)
+  }
+
+  private var administrationLoadKey: String {
+    let active = activeCategories.map(\.id).joined(separator: ",")
+    return "\(needsServerAdministration):\(showsDevicesList):\(active)"
   }
 
   // MARK: - Detail Area
@@ -496,7 +556,7 @@ struct AppSettingsView: View {
     case .subtitles:
       audioSubtitlesSection
       introsSection
-      if model.canManageMedia {
+      if isOwner {
         ServerManagementView(.subtitles)
       }
     case .aiSubtitles:
@@ -508,19 +568,26 @@ struct AppSettingsView: View {
       downloadsSection
     case .profile:
       currentProfileSection
+      if model.profile?.isViewingSession == true {
+        ChangeProfilePINView()
+      }
     case .updates:
       updatesSections
     case .about:
       AboutTarvenSections()
     case .server:
-      ServerManagementView()
+      if isOwner {
+        ServerManagementView()
+      }
       serverConnectionSection
     case .library:
       librarySections
     case .maintenance:
       libraryHealthSection
       metadataSections
-      ServerManagementView(.maintenance)
+      if isOwner {
+        ServerManagementView(.maintenance)
+      }
     case .backups:
       ServerManagementView(.backups)
     case .move:
@@ -540,16 +607,8 @@ struct AppSettingsView: View {
       ServerManagementView(.performance)
     case .diagnostics:
       ServerManagementView(.diagnostics)
-      if model.canManageMedia { dangerZoneSection }
+      if isOwner { dangerZoneSection }
     }
-  }
-
-  private func unavailableNotice(_ title: String, _ description: String) -> some View {
-    ContentUnavailableView(
-      title,
-      systemImage: "person.crop.circle.badge.xmark",
-      description: Text(description)
-    )
   }
 
   // MARK: - Search Results
@@ -563,10 +622,8 @@ struct AppSettingsView: View {
     if matches.isEmpty {
       ContentUnavailableView.search(text: searchText)
     } else {
-      ForEach(matches) { category in
-        Label(category.rawValue, systemImage: category.symbol)
-          .font(.title2.weight(.semibold))
-          .padding(.top, 8)
+      ForEach(Array(matches.enumerated()), id: \.element.id) { index, category in
+        if index > 0 { Divider().padding(.vertical, 6) }
         categoryView(category)
       }
     }
@@ -775,6 +832,7 @@ struct AppSettingsView: View {
           }
         }
         .disabled(!playbackPreferences.preferences.cinemaMode)
+        .opacity(playbackPreferences.preferences.cinemaMode ? 1 : 0.45)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -897,7 +955,7 @@ struct AppSettingsView: View {
             .disabled(!playbackPreferences.preferences.automaticallyPlayNextEpisode)
             .accessibilityIdentifier("playback-up-next-credits")
             Text(
-              "Up Next appears when the credits begin, with the countdown above and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds."
+              "Up Next appears when the credits begin, with the countdown from Settings › Playback and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds."
             )
             .font(.caption).foregroundStyle(.secondary)
             .tarvenSettingsDescriptionWidth()
@@ -1470,14 +1528,8 @@ struct AppSettingsView: View {
           }
           Divider()
           if model.supportsProfilePersonalization, model.profile?.isViewingSession == true {
-            OwnProfileEditor(user: user).id(
-              "\(user.id)-\(user.profileRevision)-\(user.pictureRevision)")
-            Divider()
+            OwnProfileEditor(user: user).id(user.id)
           }
-        }
-
-        if model.profile?.isViewingSession == true {
-          ChangeProfilePINView()
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -1744,6 +1796,7 @@ enum TarvenStateLabels {
 /// Settings › General › Customize Home: which rows Home shows, in which order, and how long an
 /// untouched title stays in Continue Watching.
 struct HomeRowsCustomizerSection: View {
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   @AppStorage(HomeRowPreferences.orderKey) private var order = ""
   @AppStorage(HomeRowPreferences.hiddenKey) private var hidden = ""
   @AppStorage(HomeRowPreferences.continueWatchingMonthsKey) private var months = 0
@@ -1791,7 +1844,7 @@ struct HomeRowsCustomizerSection: View {
           .onDrop(
             of: [.text],
             delegate: ReorderDropDelegate(
-              target: row, items: $rows, dragged: $dragged,
+              target: row, items: $rows, dragged: $dragged, reduceMotion: reduceMotion,
               commit: { order = HomeRowPreferences.format(rows) })
           )
           // Keyboard and VoiceOver users move rows without dragging.
@@ -1832,7 +1885,14 @@ struct HomeRowsCustomizerSection: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .onDrop(of: [.text], isTargeted: nil) { _ in
+        guard dragged != nil else { return false }
+        dragged = nil
+        order = HomeRowPreferences.format(rows)
+        return true
+      }
       .onAppear { rows = HomeRowPreferences.order(order) }
+      .onDisappear { dragged = nil }
       .onChange(of: order) { _, saved in rows = HomeRowPreferences.order(saved) }
     }
   }
@@ -1841,6 +1901,7 @@ struct HomeRowsCustomizerSection: View {
 // MARK: - Sidebar Customizer
 
 struct SidebarCustomizerView: View {
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   @AppStorage(GeneralPreferenceKeys.sidebarVisibilityRevision) private var visibilityRevision = 0
   @State private var items: [LibraryDestination] = SidebarPreferences.loadOrder()
   @State private var dragged: LibraryDestination?
@@ -1896,7 +1957,8 @@ struct SidebarCustomizerView: View {
             .onDrop(
               of: [.text],
               delegate: ReorderDropDelegate(
-                target: item, items: $items, dragged: $dragged, commit: saveOrder)
+                target: item, items: $items, dragged: $dragged, reduceMotion: reduceMotion,
+                commit: saveOrder)
             )
             // Keyboard and VoiceOver users move items without dragging.
             .accessibilityElement(children: .contain)
@@ -1928,6 +1990,7 @@ struct SidebarCustomizerView: View {
     .onAppear {
       items = SidebarPreferences.loadOrder()
     }
+    .onDisappear { dragged = nil }
   }
 
   private var visibleCount: Int {
@@ -1985,13 +2048,16 @@ struct ReorderDropDelegate<Item: Equatable>: DropDelegate {
   let target: Item
   @Binding var items: [Item]
   @Binding var dragged: Item?
+  var reduceMotion: Bool = false
   let commit: () -> Void
 
   func dropEntered(info: DropInfo) {
     guard let dragged, dragged != target, let to = items.firstIndex(of: target) else { return }
-    withAnimation(.easeInOut(duration: 0.15)) {
-      items = SidebarReorder.moving(dragged, to: to, in: items)
+    let reordered = SidebarReorder.moving(dragged, to: to, in: items)
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+      items = reordered
     }
+    commit()
   }
 
   func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }

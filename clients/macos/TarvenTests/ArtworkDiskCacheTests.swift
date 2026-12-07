@@ -96,7 +96,7 @@ struct ArtworkDiskCacheTests {
       id: UUID(), kind: .backdrop, path: "/api/v1/artwork/\(UUID().uuidString.lowercased())",
       contentType: "image/png", contentLength: Int64(png.count), revision: 2)
     #expect(loader.cachedImage(for: artwork, profile: profile, width: 1280) == nil)
-    _ = try await loader.data(for: artwork, profile: profile, width: 1920)
+    _ = try await loader.image(for: artwork, profile: profile, width: 1920)
     // A detail page that needs 1280 pixels draws the prepared 1920 variant at once.
     #expect(loader.cachedImage(for: artwork, profile: profile, width: 1920) != nil)
     #expect(loader.cachedImage(for: artwork, profile: profile, width: 1280) != nil)

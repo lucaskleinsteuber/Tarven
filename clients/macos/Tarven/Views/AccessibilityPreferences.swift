@@ -24,11 +24,21 @@ enum TarvenWindowAppearance {
   }
 }
 
+private struct TarvenAppReduceMotionKey: EnvironmentKey {
+  static let defaultValue: Bool? = nil
+}
+
 extension EnvironmentValues {
   // Native preferences remain authoritative in production. The opt-in DEBUG fixture
   // exercises the same rendering branches without changing macOS preferences.
   private var cinemaAccessibilityFixture: Bool {
     TarvenAccessibilityFixture.enabled
+  }
+
+  /// Reactive mirror of `GeneralPreferenceKeys.reduceHeroMotion` injected at the app root.
+  var tarvenAppReduceMotion: Bool? {
+    get { self[TarvenAppReduceMotionKey.self] }
+    set { self[TarvenAppReduceMotionKey.self] = newValue }
   }
 
   var tarvenReduceTransparency: Bool {
@@ -41,7 +51,7 @@ extension EnvironmentValues {
   /// The system setting, or Settings › General › Reduce Motion in Tarven.
   var tarvenReduceMotion: Bool {
     accessibilityReduceMotion || cinemaAccessibilityFixture
-      || LibraryDisplayPreferences.reducesMotion()
+      || (tarvenAppReduceMotion ?? LibraryDisplayPreferences.reducesMotion())
   }
 
   var tarvenContrast: ColorSchemeContrast {

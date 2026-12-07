@@ -207,6 +207,7 @@ private struct PeopleCard: View {
   let person: PersonSummary
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     VStack(spacing: 8) {
@@ -214,7 +215,9 @@ private struct PeopleCard: View {
         .frame(width: 112, height: 112)
         .clipShape(Circle())
         .overlay {
-          Circle().stroke(.white.opacity(hovering ? 0.35 : 0.1), lineWidth: hovering ? 1.5 : 1)
+          Circle().stroke(
+            TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+            lineWidth: hovering || contrast == .increased ? 1.5 : 1)
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)

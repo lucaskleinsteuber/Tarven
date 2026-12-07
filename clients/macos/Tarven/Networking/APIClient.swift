@@ -1097,8 +1097,9 @@ struct APIClient: Sendable {
   }
 
   func createCollectionFromFranchise(franchiseId: String) async throws -> CollectionSummary {
+    let encoded = try Self.pathSegment(franchiseId)
     let data = try await perform(
-      path: "/api/v1/collections/from-franchise/\(franchiseId)",
+      path: "/api/v1/collections/from-franchise/\(encoded)",
       method: "POST")
     return try Self.decode(CollectionSummary.self, from: data)
   }
@@ -1824,18 +1825,34 @@ struct APIClient: Sendable {
   }
 
   func streamURL(path: String) throws -> URL {
+    let segments = path.split(separator: "/")
     guard path.hasPrefix("/api/v1/streams/"),
       !path.contains("?"),
       !path.contains("#"),
+      !segments.contains(".."),
+      !segments.contains("."),
       let components = URLComponents(string: path),
       components.scheme == nil,
       components.host == nil,
       let url = URL(string: path, relativeTo: profile.baseURL)?.absoluteURL,
-      url.host?.caseInsensitiveCompare(profile.baseURL.host ?? "") == .orderedSame
+      url.scheme?.lowercased() == "https",
+      url.host?.caseInsensitiveCompare(profile.baseURL.host ?? "") == .orderedSame,
+      url.port == profile.baseURL.port
     else {
       throw APIClientError.invalidResponse
     }
     return url
+  }
+
+  private static func pathSegment(_ value: String) throws -> String {
+    guard !value.isEmpty, value != ".", value != "..",
+      !value.contains("/"), !value.contains("\\"), !value.contains("?"), !value.contains("#"),
+      let encoded = value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+      !encoded.contains("/")
+    else {
+      throw APIClientError.invalidAddress
+    }
+    return encoded
   }
 
   func logout() async throws {
@@ -2365,7 +2382,7 @@ struct APIClient: Sendable {
       body: nil,
       trustMode: .pinned(profile.publicKeyFingerprint),
       additionalHeaders: ["Accept": "image/jpeg"],
-      timeout: 8)
+      timeout: 3)
     return data
   }
   func serverUpdates() async throws -> ServerUpdateStatus {
@@ -2408,10 +2425,11 @@ struct APIClient: Sendable {
   }
   func verifyDatabaseBackup(name: String) async throws {
     struct Verification: Decodable { let isValid: Bool }
+    let encoded = try Self.pathSegment(name)
     let result = try Self.decode(
       Verification.self,
       from: await perform(
-        path: "/api/v1/server/backups/\(name)/verify", method: "POST", timeout: 120))
+        path: "/api/v1/server/backups/\(encoded)/verify", method: "POST", timeout: 120))
     guard result.isValid else { throw APIClientError.invalidResponse }
   }
   func serverJobs() async throws -> ServerJobHistory { try await get("/api/v1/server/jobs") }
@@ -2551,9 +2569,8 @@ struct APIClient: Sendable {
   private func makeTransferRequest(
     path: String, method: String, approval: String? = nil, timeout: TimeInterval = 60
   ) throws -> URLRequest {
-    guard let url = URL(string: path, relativeTo: profile.baseURL)?.absoluteURL else {
-      throw APIClientError.invalidAddress
-    }
+    let url = try Self.validatedRequestURL(
+      baseURL: profile.baseURL, path: path, requiresHTTPS: true)
     var request = URLRequest(url: url)
     request.httpMethod = method
     request.timeoutInterval = timeout
@@ -2936,6 +2953,7 @@ struct APIClient: Sendable {
 
     let result: (Data, URLResponse)
     do { result = try await session.data(for: request) } catch {
+      if Task.isCancelled { throw CancellationError() }
       if delegate.didRejectTrust { throw APIClientError.serverIdentityMismatch }
       throw error
     }

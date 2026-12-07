@@ -5,6 +5,7 @@ import SwiftUI
 struct ServerDevicesSection: View {
   @EnvironmentObject private var model: AppModel
   @State private var sessionToSignOut: DeviceSessionSummary?
+  @State private var creatingCode = false
 
   var body: some View {
     TarvenSettingsSection(
@@ -26,7 +27,7 @@ struct ServerDevicesSection: View {
         if securityListsDevices {
           Divider()
           Text(
-            "Signed-in devices are listed under Security below, where you can sign them out or block them."
+            "Signed-in devices are listed in Settings › Security, where you can sign them out or block them."
           )
           .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else if !sessions.isEmpty {
@@ -109,10 +110,7 @@ struct ServerDevicesSection: View {
             .textSelection(.enabled)
             .accessibilityIdentifier("browser-address")
           Spacer()
-          Button("Copy") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(address.url.absoluteString, forType: .string)
-          }
+          TarvenCopyButton(value: address.url.absoluteString)
           Button("Open") { NSWorkspace.shared.open(address.url) }
         }
         .padding(12)
@@ -165,10 +163,20 @@ struct ServerDevicesSection: View {
         }
       }
       if model.profile?.user?.role == .owner {
-        Button(model.pairingCode == nil ? "Create Code" : "Create a New Code") {
-          Task { await model.generatePairingCode() }
+        Button(
+          creatingCode
+            ? "Creating Code…"
+            : (model.pairingCode == nil ? "Create Code" : "Create a New Code")
+        ) {
+          guard !creatingCode else { return }
+          creatingCode = true
+          Task {
+            defer { creatingCode = false }
+            await model.generatePairingCode()
+          }
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
+        .disabled(creatingCode)
         .accessibilityIdentifier("pair-mac")
       } else {
         Text("Only the owner can add a device.").font(.caption).foregroundStyle(.secondary)
@@ -199,11 +207,8 @@ struct ServerDevicesSection: View {
         .accessibilityIdentifier("pairing-code-expiry")
       }
       Spacer()
-      Button("Copy") {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(code.code, forType: .string)
-      }
-      .disabled(expired)
+      TarvenCopyButton(value: code.code)
+        .disabled(expired)
     }
     .padding(12)
     .background(

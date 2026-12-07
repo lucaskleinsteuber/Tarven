@@ -58,10 +58,13 @@ struct ServerUnreachableView: View {
           Text(
             model.canWakeCurrentServer
               ? "The server may be in standby. Tarven can send a wake packet or keep trying in the background."
-              : "Tarven tried to reach it and keeps trying in the background. Check that the server is switched on and connected to your network."
+              : model.isLocalHost
+                ? "Tarven tried to reach the local server on this Mac and keeps trying in the background."
+                : "Tarven tried to reach it and keeps trying in the background. Check that the server is switched on and connected to your network."
           )
           .font(.callout)
           .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 440)
@@ -69,10 +72,8 @@ struct ServerUnreachableView: View {
           if model.canWakeCurrentServer {
             Button("Wake Server") { Task { await model.retryConnection() } }
               .buttonStyle(TarvenPrimaryActionButtonStyle())
+              .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("server-wake")
-            Button("Try Again") { Task { await model.retryConnection() } }
-              .buttonStyle(.bordered)
-              .accessibilityIdentifier("server-retry")
           } else {
             Button("Try Again") { Task { await model.retryConnection() } }
               .buttonStyle(TarvenPrimaryActionButtonStyle())

@@ -84,6 +84,9 @@ final class NativeServerHost {
     guard !NativePreflightIsolation.isRequested || NativePreflightIsolation.isActive else {
       throw NativeServerHostError.rejected
     }
+    guard !isStarting else { throw NativeServerHostError.alreadyStarting }
+    isStarting = true
+    defer { isStarting = false }
     if !NativePreflightIsolation.isActive, BackgroundHostingController.permitted,
       let settings = try? HostServiceSettings.load(),
       let directory = try? HostBootstrapLocation.directory()
@@ -130,9 +133,6 @@ final class NativeServerHost {
         await discardCurrentHelper(requestShutdown: false)
       }
     }
-    guard !isStarting else { throw NativeServerHostError.alreadyStarting }
-    isStarting = true
-    defer { isStarting = false }
 
     let secret = try Self.randomSecret()
     let cache: URL
@@ -240,7 +240,7 @@ final class NativeServerHost {
   func recoverOwnerPIN(password: String, pin: String) async throws {
     _ = try await request(
       action: "owner-pin-recovery", method: "POST",
-      body: JSONEncoder().encode(["password": password, "pin": pin]))
+      body: JSONEncoder().encode(["password": password, "pin": pin]), timeout: 12)
   }
   func hostingSettingsApplied(operationID: UUID, permitted: Bool) async throws {
     _ = try await request(
@@ -279,7 +279,13 @@ final class NativeServerHost {
       }
       try? await Task.sleep(for: .milliseconds(100))
     }
-    if runningApplication?.isTerminated == false { runningApplication?.forceTerminate() }
+    if let application = runningApplication, !application.isTerminated {
+      application.forceTerminate()
+      for _ in 0..<20 {
+        if application.isTerminated { break }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+    }
     let cleanup = rendezvousURL
     clearLaunchState()
     if let cleanup { try? FileManager.default.removeItem(at: cleanup) }
@@ -383,7 +389,13 @@ final class NativeServerHost {
       }
       try? await Task.sleep(for: .milliseconds(100))
     }
-    if runningApplication?.isTerminated == false { runningApplication?.forceTerminate() }
+    if let application = runningApplication, !application.isTerminated {
+      application.forceTerminate()
+      for _ in 0..<20 {
+        if application.isTerminated { break }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+    }
     let cleanup = rendezvousURL
     clearLaunchState()
     if let cleanup { try? FileManager.default.removeItem(at: cleanup) }
@@ -431,7 +443,10 @@ final class NativeServerHost {
     request.setValue(signature, forHTTPHeaderField: HostControlAuth.signatureHeader)
     let configuration = URLSessionConfiguration.ephemeral
     configuration.urlCache = nil
-    let session = URLSession(configuration: configuration)
+    configuration.httpCookieStorage = nil
+    configuration.connectionProxyDictionary = [:]
+    let session = URLSession(
+      configuration: configuration, delegate: LoopbackNoRedirectDelegate(), delegateQueue: nil)
     defer { session.invalidateAndCancel() }
     let (data, response) = try await session.data(for: request)
     guard let http = response as? HTTPURLResponse else {
@@ -506,6 +521,18 @@ final class NativeServerHost {
   }
 }
 
+private final class LoopbackNoRedirectDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+  func urlSession(
+    _ session: URLSession,
+    task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest,
+    completionHandler: @escaping @Sendable (URLRequest?) -> Void
+  ) {
+    completionHandler(nil)
+  }
+}
+
 final class HostLaunchHandoff {
   let configurationURL: URL
   let secretPipeURL: URL
@@ -529,7 +556,9 @@ final class HostLaunchHandoff {
     guard mkfifo(secretPipeURL.path, S_IRUSR | S_IWUSR) == 0 else {
       throw NativeServerHostError.couldNotLaunch
     }
-    descriptor = secretPipeURL.path.withCString { tarvenOpenPipe($0, O_RDWR | O_NONBLOCK) }
+    descriptor = secretPipeURL.path.withCString {
+      tarvenOpenPipe($0, O_RDWR | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+    }
     guard descriptor >= 0 else {
       unlink(secretPipeURL.path)
       throw NativeServerHostError.couldNotLaunch
@@ -555,12 +584,43 @@ final class HostLaunchHandoff {
       lanPort: lanPort,
       resetTestData: resetTestData ? true : nil)
     do {
-      try JSONEncoder().encode(description).write(
-        to: configurationURL, options: .atomic)
-      try FileManager.default.setAttributes(
-        [.posixPermissions: 0o600], ofItemAtPath: configurationURL.path)
+      let encoded = try JSONEncoder().encode(description)
+      try Self.writePrivateFile(encoded, to: configurationURL)
     } catch {
       remove()
+      throw NativeServerHostError.couldNotLaunch
+    }
+  }
+
+  /// Writes a private file with mode 0600 before renaming it into place so it is never 0644.
+  private static func writePrivateFile(_ data: Data, to destination: URL) throws {
+    let temp = destination.deletingLastPathComponent()
+      .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
+    let fd = open(temp.path, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
+    guard fd >= 0 else { throw NativeServerHostError.couldNotLaunch }
+    var closed = false
+    defer {
+      if !closed { close(fd) }
+      unlink(temp.path)
+    }
+    try data.withUnsafeBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      var remaining = raw.count
+      var offset = 0
+      while remaining > 0 {
+        let written = write(fd, base.advanced(by: offset), remaining)
+        if written < 0 {
+          if errno == EINTR { continue }
+          throw NativeServerHostError.couldNotLaunch
+        }
+        offset += written
+        remaining -= written
+      }
+    }
+    _ = fsync(fd)
+    close(fd)
+    closed = true
+    guard rename(temp.path, destination.path) == 0 else {
       throw NativeServerHostError.couldNotLaunch
     }
   }

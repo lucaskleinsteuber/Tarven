@@ -5,6 +5,7 @@ struct OwnModelFileForm: View {
   let hint: String
   let download: (String) async -> Void
   @State private var address = ""
+  @State private var working = false
 
   var body: some View {
     // Always shown as a titled group (owner, 30.11.2026: nothing hides behind a disclosure).
@@ -16,10 +17,17 @@ struct OwnModelFileForm: View {
         TextField("https://huggingface.co/…", text: $address)
           .textFieldStyle(.roundedBorder)
           .accessibilityLabel("Model File Address")
-        Button("Download Model File") {
-          Task { await download(address.trimmingCharacters(in: .whitespacesAndNewlines)) }
+          .disabled(working)
+        Button(working ? "Starting…" : "Download Model File") {
+          guard !working else { return }
+          let url = address.trimmingCharacters(in: .whitespacesAndNewlines)
+          working = true
+          Task {
+            defer { working = false }
+            await download(url)
+          }
         }
-        .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(working || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
     }
     .padding(.top, 6)
@@ -38,6 +46,7 @@ struct AIServiceForm: View {
   @State private var modelName = ""
   @State private var key = ""
   @State private var loaded = false
+  @State private var working = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -60,21 +69,55 @@ struct AIServiceForm: View {
       )
       .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       HStack {
-        Button("Save Service") { Task { await save(request(removeKey: false)) } }
+        Button(working ? "Saving…" : "Save Service") {
+          guard !working else { return }
+          let payload = request(removeKey: false)
+          working = true
+          Task {
+            defer { working = false }
+            await save(payload)
+            key = ""
+          }
+        }
+        .disabled(working)
         if service.hasKey {
-          Button("Forget Key") { Task { await save(request(removeKey: true)) } }
+          Button("Forget Key") {
+            guard !working else { return }
+            let payload = request(removeKey: true)
+            working = true
+            Task {
+              defer { working = false }
+              await save(payload)
+              key = ""
+            }
+          }
+          .disabled(working)
         }
       }
     }
+    .disabled(working)
     .padding(.top, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
     .onAppear {
       guard !loaded else { return }
       loaded = true
-      useService = service.mode == .service
-      address = service.address ?? ""
-      modelName = service.model ?? ""
+      applyService(service)
     }
+    .onChange(of: service) { oldService, newService in
+      guard !working else { return }
+      if useService == (oldService.mode == .service)
+        && address == (oldService.address ?? "")
+        && modelName == (oldService.model ?? "")
+      {
+        applyService(newService)
+      }
+    }
+  }
+
+  private func applyService(_ value: AIServiceSettings) {
+    useService = value.mode == .service
+    address = value.address ?? ""
+    modelName = value.model ?? ""
   }
 
   private func request(removeKey: Bool) -> UpdateAIServiceRequest {
@@ -98,6 +141,7 @@ struct ServerTranslationEditor: View {
   @State private var choice = "qwen3.5-2b"
   @State private var message: String?
   @State private var confirmRemove = false
+  @State private var working = false
 
   var body: some View {
     Group {
@@ -128,7 +172,7 @@ struct ServerTranslationEditor: View {
               await act { try await client.saveTranslationService(request) }
             }
             ForEach(settings.jobs.filter(\.isRunning), id: \.mediaId) { job in
-              TranslationJobRow(job: job) { Task { await cancel(job) } }
+              TranslationJobRow(job: job, disabled: working) { Task { await cancel(job) } }
             }
             if let message { ErrorBanner(message: message, inline: true) }
           }
@@ -180,6 +224,7 @@ struct ServerTranslationEditor: View {
         Text(ByteCountFormatter.string(fromByteCount: download.receivedBytes, countStyle: .file))
       }
       Button("Stop Download") { Task { await act { try await client.removeTranslationModel() } } }
+        .disabled(working)
     } else if let current = settings.model {
       LabeledContent(
         "Model",
@@ -187,6 +232,7 @@ struct ServerTranslationEditor: View {
           "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
       )
       Button("Remove Model…", role: .destructive) { confirmRemove = true }
+        .disabled(working)
     } else {
       Picker("Model", selection: $choice) {
         ForEach(settings.models) { option in
@@ -197,6 +243,7 @@ struct ServerTranslationEditor: View {
       Button("Download Model") {
         Task { await act { try await client.downloadTranslationModel(name: choice) } }
       }
+      .disabled(working)
       .help("Downloads the chosen model once into the server's data folder.")
       .accessibilityIdentifier("server-translation-download")
     }
@@ -220,6 +267,9 @@ struct ServerTranslationEditor: View {
   }
 
   private func cancel(_ job: TranslationJob) async {
+    guard !working else { return }
+    working = true
+    defer { working = false }
     do {
       try await model.currentAdministration {
         try await client.cancelTranslation(mediaId: job.mediaId)
@@ -233,6 +283,9 @@ struct ServerTranslationEditor: View {
   private func act(_ action: @escaping @MainActor () async throws -> ServerTranslationSettings)
     async
   {
+    guard !working else { return }
+    working = true
+    defer { working = false }
     do {
       settings = try await model.currentAdministration { try await action() }
       message = nil
@@ -244,6 +297,7 @@ struct ServerTranslationEditor: View {
 
 struct TranslationJobRow: View {
   let job: TranslationJob
+  var disabled = false
   let cancel: () -> Void
 
   var body: some View {
@@ -251,7 +305,9 @@ struct TranslationJobRow: View {
       HStack {
         Text("Translating \(job.title)").lineLimit(1)
         Spacer()
-        Button("Cancel", action: cancel).help("Stops translating; nothing is saved.")
+        Button("Cancel", action: cancel)
+          .disabled(disabled)
+          .help("Stops translating; nothing is saved.")
       }
       ProgressView(value: job.progress)
       Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
@@ -285,6 +341,7 @@ struct SubtitleTranslationPanel: View {
   @State private var track = -1
   @State private var target = Locale.current.language.languageCode?.identifier ?? "en"
   @State private var quality = TranslationQuality.fast
+  @State private var working = false
   @State private var errorText: String?
 
   private var client: APIClient? { model.profile.map(APIClient.init(profile:)) }
@@ -306,7 +363,15 @@ struct SubtitleTranslationPanel: View {
           HStack {
             Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Stop") { Task { await cancel() } }
+            Button("Stop") {
+              guard !working else { return }
+              working = true
+              Task {
+                defer { working = false }
+                await cancel()
+              }
+            }
+            .disabled(working)
           }
         } else {
           if let job = info.job {
@@ -332,9 +397,16 @@ struct SubtitleTranslationPanel: View {
             }
             .fixedSize()
             .help("Accurate keeps names and forms of address the same, at about half the speed.")
-            Button("Translate") { Task { await start() } }
-              .disabled(track < 0)
-              .accessibilityIdentifier("subtitle-translate")
+            Button("Translate") {
+              guard !working else { return }
+              working = true
+              Task {
+                defer { working = false }
+                await start()
+              }
+            }
+            .disabled(track < 0 || working)
+            .accessibilityIdentifier("subtitle-translate")
           }
           Text(
             "The server translates in the background and pauses while anyone watches. The translation keeps the original's times and is saved beside it; the original stays."
@@ -342,14 +414,23 @@ struct SubtitleTranslationPanel: View {
           .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
       }
-      if let errorText { ErrorBanner(message: errorText, inline: true) }
+      if let errorText {
+        ErrorBanner(message: errorText, retry: { Task { await load() } }, inline: true)
+      }
     }
     .task(id: mediaId) { await load() }
     .task(id: info?.job?.isRunning == true) {
       while info?.job?.isRunning == true, !Task.isCancelled {
         try? await Task.sleep(for: .seconds(2))
-        guard let client else { return }
-        info = try? await client.mediaTranslation(mediaId: mediaId)
+        guard !Task.isCancelled, let client else { return }
+        do {
+          info = try await client.mediaTranslation(mediaId: mediaId)
+          errorText = nil
+        } catch is CancellationError {
+          return
+        } catch {
+          errorText = error.localizedDescription
+        }
       }
     }
   }

@@ -15,25 +15,45 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
-- Browser, Linux, iPhone & iPad and Apple TV: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
+- Linux, iPhone & iPad and Apple TV: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
 - iPhone & iPad: tapping a row in Watch History opens the movie's or series' detail page (with the watched episode selected).
 
 ### Changed
 
-- Server, Mac, Linux, Browser, iPhone & iPad and Apple TV: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Linux, iPhone & iPad and Apple TV: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
 - Apple TV: People moves into the Search header (matching iPhone & iPad) so the top tab bar stays within six tabs and fits comfortably on 1080p screens.
 - iPhone & iPad: non-owner administrators now see Settings › Security to manage their own Face ID or Touch ID key while owner-only security logs and device blocks stay hidden.
 
 ### Fixed
 
-- Browser (Server): the first-time setup wizard omits power-management copy on non-Linux-package hosts, aligns select dropdown labels vertically, styles inline "More Options…" links clearly and keeps the newly created Server Password in memory across the first-PIN step so it does not have to be retyped.
-- Mac, Linux and Browser: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
+- Linux: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
 - iPhone & iPad: Settings › Library Maintenance no longer fails with a 403 error for non-owner administrators (owner-only server actions stay hidden for administrators), and the Library Maintenance, Storage Locations, Movie & TV Info, Network & Remote Access, Activity and Profile pages show their own Mac-matching titles, headers and order (with You before Server, General selected first on iPad, and clean sidebar highlights).
 - iPhone & iPad: the Family Wishes badge moves from the Settings tab to Home, switching profiles reloads admin permissions cleanly, Settings › Playback no longer duplicates the server audio block, Download Quality and Remove Watched Downloads move to Settings › Downloads, and Restore Defaults stays scoped to Playback or Subtitles & Intros with confirmation.
 - iPhone & iPad: the Tarven Tour scrolls cleanly at large Accessibility text sizes on iPhone SE, Settings › Home's Continue Watching duration picker stays readable at large text sizes, Settings › Storage Locations shows scan issues directly without a disclosure group, Settings › Network & Remote Access wraps IPv6 addresses without clipping, Settings › Power hides the immediate-action footnote when no actions are available, Increase Contrast keeps settings icons readable, and the Statistics weekly chart avoids duplicate rounded Y-axis labels.
 - iPhone & iPad: Home prefers a playable hero title and labels offline heroes, the Detail overview reveals More only when truncated or extra details exist, Sleep Timer says "At End of Movie" for movies, profile PIN locks sit inline with names, closed-LAN servers report LAN access disabled rather than an identity mismatch, percentages drop the extra space, Mac-only wording is replaced with server-computer wording, and invalid-frame warnings in profile screens are eliminated.
 - Apple TV: Settings › Playback matches the Mac's name ("Playback"), places Show Time Left after Skip Back and Skip Forward, adds 45-second skip intervals, disables Offer Next Episode When Credits Begin when automatic next episode is off, moves Forget Audio & Subtitle Preferences to Subtitles & Intros with confirmation, and scopes Restore Defaults to the open page.
 - Apple TV: About Tarven styles Tarven Tour with the standard button style, Tarven Tour uses the opaque Tarven canvas and moves focus to Next when returning to the first page, device-request pairing focuses Enter a Code Instead reliably, the new-device sign-in alert waits until the setup tour finishes, Recent searches scroll horizontally, Watch History rows open title details, Statistics keeps a focusable anchor when no Wrapped or year controls exist and avoids duplicate Y-axis labels, Home prefers playable heroes and labels offline ones, Sleep Timer says "At End of Movie" for movies, Reduce Motion and Reduce Transparency are respected in the player and profile screens, and closed-LAN errors, percentages and Mac-only wording are fixed.
+
+## [Server 3.9.0 (190) and Mac 3.6.0 (198)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.9.0-190) - 07.12.2026
+
+### Added
+
+- Server and Mac: libraries now recognize and stream MPEG transport stream files (`.ts` and `.m2ts`) as `video/mp2t`, including offline downloads on the Mac.
+- Browser (Server): Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
+- Mac: the video player adds live on-screen status feedback for speed, volume, audio/subtitle changes and subtitle timing (`[` / `]` / `\`), single-click play/pause and double-click fullscreen, Fill Screen and Keyboard Shortcuts (`?`) buttons with tooltips on every player control, an active Night Sound indicator in the audio menu, and timeline scrub previews for offline downloads.
+
+### Changed
+
+- Server, Browser and Mac: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Mac: Settings › About filters update highlights to Mac-relevant items, sheets and settings use consistent footer buttons and error banners, and background polling, artwork loading, scrub previews, subtitle syncing and large detail/editor views use less main-thread work and memory.
+
+### Fixed
+
+- Browser (Server): the first-time setup wizard omits power-management copy on non-Linux-package hosts, aligns select dropdown labels vertically, styles inline "More Options…" links clearly and keeps the newly created Server Password in memory across the first-PIN step so it does not have to be retyped.
+- Browser (Server) and Mac: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
+- Mac: non-owner administrators no longer see owner-only Settings pages or hit 403 errors while still managing their own Touch ID / passkey in Settings › Security; Cinema Pre-Show avoids invalid-frame layout loops; and opening Monthly Wrapped closes Settings cleanly.
+- Mac: small media files finish draining cleanly through the local playback relay without premature socket resets, corrupt containers report a playback error instead of ending silently at 0 ms, bracketed language tags such as `[English]` and `[German]` match reliably, offline and converted downloads handle resume, cancellation and ticket renewal cleanly, and AI Helper hardens model downloads, disk checks, thermal throttling and shutdown.
+- Mac: Keychain, passkey, IPv6 address, Wake-on-LAN, rest/sleep, local server host, update handoff, Reduce Transparency and VoiceOver edge cases identified in the macOS audit are resolved.
 
 ## [Server 3.8.0 (189) and iPhone & iPad 3.5.0 (49)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.8.0-189) - 06.12.2026
 

@@ -30,8 +30,11 @@ enum ServerDataMigrator {
       let current = folder.appendingPathComponent(
         AppEdition.serverDataFolderName, isDirectory: true)
       var link = stat()
-      guard lstat(current.path, &link) != 0, fileManager.fileExists(atPath: legacy.path) else {
-        continue
+      guard lstat(current.path, &link) != 0 else { continue }
+      var legacyLink = stat()
+      guard lstat(legacy.path, &legacyLink) == 0 else { continue }
+      if legacyLink.st_mode & S_IFMT == S_IFLNK, !fileManager.fileExists(atPath: legacy.path) {
+        throw ServerDataMigrationError.destinationUnavailable
       }
       if isLocked(legacy.appendingPathComponent("server.lock")) {
         throw ServerDataMigrationError.legacyServerRunning
@@ -167,8 +170,12 @@ enum ServerDataMigrator {
   }
 
   private static func sqliteBackup(source: URL, destination: URL) throws {
-    let escaped = destination.path.replacingOccurrences(of: "'", with: "''")
-    let output = try runSQLite(database: source, statement: ".backup '\(escaped)'")
+    let path = destination.path
+    guard !path.contains("\0"), !path.contains("\n"), !path.contains("\r") else {
+      throw ServerDataMigrationError.activationFailed
+    }
+    let escaped = path.replacingOccurrences(of: "'", with: "''")
+    let output = try runSQLite(database: source, statement: "VACUUM INTO '\(escaped)';")
     guard output.status == 0 else { throw ServerDataMigrationError.integrityCheckFailed }
   }
 
@@ -196,8 +203,11 @@ enum ServerDataMigrator {
     process.standardOutput = pipe
     process.standardError = pipe
     try process.run()
-    process.waitUntilExit()
+    // Close parent's write end and drain stdout/stderr BEFORE waiting so >64 KB output cannot
+    // deadlock the child on a full pipe buffer.
+    try? pipe.fileHandleForWriting.close()
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
     return (process.terminationStatus, String(decoding: data, as: UTF8.self))
   }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
   @EnvironmentObject private var model: AppModel
+  @AppStorage(GeneralPreferenceKeys.reduceHeroMotion) private var appReduceMotion = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @State private var introductionReplay: UUID?
 
@@ -148,7 +149,7 @@ struct RootView: View {
           .padding(.horizontal, 24)
           .padding(.bottom, 24)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
           .zIndex(8)
       }
 
@@ -159,6 +160,7 @@ struct RootView: View {
       }
     }
     .background(TarvenWindowChrome())
+    .environment(\.tarvenAppReduceMotion, appReduceMotion)
     .tarvenFullWindowCanvas()
     .tarvenRemoveEmptyWindowToolbar()
     .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.playback)
@@ -203,11 +205,10 @@ struct RootView: View {
       model.isSettingsPresented = false
       introductionReplay = UUID()
     }
-    // Focusing Tarven leaves rest immediately and starts an idle hosted server again.
+    // Focusing Tarven starts an idle hosted server again; AppModel handles leaving rest once.
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
     { _ in
       Task {
-        if model.isResting { await model.leaveRest() }
         await model.resumeIdleHost()
       }
     }
@@ -230,7 +231,9 @@ struct RootView: View {
           power: .current(),
           onlyWhilePluggedIn: UserDefaults.standard.object(
             forKey: AIHelperController.onlyWhilePluggedInKey) as? Bool ?? true,
-          playing: model.playback != nil, hours: .chosen())
+          playing: model.playback != nil, hours: .chosen(),
+          lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+          thermalState: ProcessInfo.processInfo.thermalState)
       }
     }
   }
@@ -238,14 +241,16 @@ struct RootView: View {
   @AppStorage(AIHelperController.enabledKey) private var aiHelperEnabled = false
 
   private var deviceRequestWatch: String? {
-    guard let profile = model.profile, profile.user?.role == .owner,
+    guard !model.isResting, !model.isSystemAsleep, model.offlineMode == nil,
+      let profile = model.profile, profile.user?.role == .owner,
       model.libraryCapabilities.contains(ServerFeatureNames.deviceRequests)
     else { return nil }
     return "\(profile.serverId)/\(profile.sessionId)"
   }
 
   private var aiHelperRun: String? {
-    guard aiHelperEnabled, model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
+    guard aiHelperEnabled, !model.isResting, !model.isSystemAsleep, model.offlineMode == nil,
+      model.libraryCapabilities.contains(ServerFeatureNames.aiHelper),
       let device = model.aiHelperConnection
     else { return nil }
     return "\(device.serverId)/\(device.sessionId)"
@@ -351,6 +356,7 @@ struct ServerConnectionStatusText: View {
             Text(ServerWakeStatusPresentation.guidance(elapsedSeconds: elapsed))
               .font(.callout)
               .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+              .fixedSize(horizontal: false, vertical: true)
             Text(ServerWakeStatusPresentation.elapsedText(seconds: elapsed))
               .font(.footnote.monospacedDigit())
               .foregroundStyle(TarvenDesign.subtleText(for: contrast))
@@ -362,18 +368,21 @@ struct ServerConnectionStatusText: View {
         Text("Loading your library from \(name)…")
           .font(.callout)
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+          .fixedSize(horizontal: false, vertical: true)
       case .connecting:
         Text("Opening Tarven")
           .font(.title2.weight(.semibold))
         Text("Connecting to \(name)…")
           .font(.callout)
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+          .fixedSize(horizontal: false, vertical: true)
       case nil:
         Text("Opening Tarven")
           .font(.title2.weight(.semibold))
         Text("Preparing your private library…")
           .font(.callout)
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .multilineTextAlignment(.center)

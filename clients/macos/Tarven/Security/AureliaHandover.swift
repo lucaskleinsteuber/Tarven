@@ -26,13 +26,15 @@ enum AureliaHandover {
   @MainActor
   static func runOnce(defaults: UserDefaults = .standard) {
     guard !AppEdition.isTest, !defaults.bool(forKey: importedKey) else { return }
-    copyKeychainItems(accessGroup: team + "." + bundleIdentifier)
+    let keychainCompleted = copyKeychainItems(accessGroup: team + "." + bundleIdentifier)
     if let group = FileManager.default.containerURL(
       forSecurityApplicationGroupIdentifier: team + groupSuffix)
     {
       importPreferences(from: preferencesFile(groupContainer: group), into: defaults)
     }
-    defaults.set(true, forKey: importedKey)
+    if keychainCompleted {
+      defaults.set(true, forKey: importedKey)
+    }
   }
 
   static func preferencesFile(groupContainer: URL) -> URL {
@@ -69,39 +71,92 @@ enum AureliaHandover {
   }
 
   /// Copies Aurelia's items into Tarven's services where Tarven has none yet.
-  static func copyKeychainItems(accessGroup: String) {
+  /// Checks Data Protection when entitled and also falls back to the login keychain used by
+  /// profileless (`TARVEN_DISTRIBUTION=free`) builds. Returns false on transient lock errors so
+  /// handover can retry on the next launch.
+  @discardableResult
+  static func copyKeychainItems(accessGroup: String) -> Bool {
+    var completed = true
     for (legacy, current) in keychainServices {
-      let search: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: legacy,
-        kSecAttrAccessGroup as String: accessGroup,
-        kSecUseDataProtectionKeychain as String: true,
-        kSecReturnAttributes as String: true,
-        kSecReturnData as String: true,
-        kSecMatchLimit as String: kSecMatchLimitAll,
-      ]
-      var result: CFTypeRef?
-      guard SecItemCopyMatching(search as CFDictionary, &result) == errSecSuccess,
-        let items = result as? [[String: Any]]
-      else { continue }
-      for item in items {
-        guard let account = item[kSecAttrAccount as String] as? String,
-          let data = item[kSecValueData as String] as? Data
-        else { continue }
-        let existing = TarvenKeychain.item([
+      var copiedFromDataProtection = false
+      if TarvenKeychain.usesDataProtection {
+        let search: [String: Any] = [
           kSecClass as String: kSecClassGenericPassword,
-          kSecAttrService as String: current,
-          kSecAttrAccount as String: account,
-        ])
-        guard SecItemCopyMatching(existing as CFDictionary, nil) == errSecItemNotFound else {
-          continue
+          kSecAttrService as String: legacy,
+          kSecAttrAccessGroup as String: accessGroup,
+          kSecUseDataProtectionKeychain as String: true,
+          kSecReturnAttributes as String: true,
+          kSecReturnData as String: true,
+          kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(search as CFDictionary, &result)
+        if status == errSecSuccess, let items = result as? [[String: Any]] {
+          copiedFromDataProtection = true
+          for item in items {
+            guard let account = item[kSecAttrAccount as String] as? String,
+              let data = item[kSecValueData as String] as? Data
+            else { continue }
+            if !insertIfMissing(service: current, account: account, data: data) {
+              completed = false
+            }
+          }
+        } else if status == errSecInteractionNotAllowed {
+          completed = false
         }
-        var insert = existing
-        insert[kSecValueData as String] = data
-        insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        insert[kSecAttrSynchronizable as String] = false
-        SecItemAdd(insert as CFDictionary, nil)
+      }
+      if !copiedFromDataProtection {
+        let list = TarvenKeychain.loginKeychain([
+          kSecClass as String: kSecClassGenericPassword,
+          kSecAttrService as String: legacy,
+          kSecReturnAttributes as String: true,
+          kSecMatchLimit as String: kSecMatchLimitAll,
+        ])
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(list as CFDictionary, &result)
+        if status == errSecSuccess, let items = result as? [[String: Any]] {
+          for attributes in items {
+            guard let account = attributes[kSecAttrAccount as String] as? String else { continue }
+            var read = TarvenKeychain.loginKeychain([
+              kSecClass as String: kSecClassGenericPassword,
+              kSecAttrService as String: legacy,
+              kSecAttrAccount as String: account,
+            ])
+            read[kSecReturnData as String] = true
+            read[kSecMatchLimit as String] = kSecMatchLimitOne
+            var dataResult: CFTypeRef?
+            let readStatus = SecItemCopyMatching(read as CFDictionary, &dataResult)
+            if readStatus == errSecInteractionNotAllowed {
+              completed = false
+              continue
+            }
+            guard readStatus == errSecSuccess, let data = dataResult as? Data else { continue }
+            if !insertIfMissing(service: current, account: account, data: data) {
+              completed = false
+            }
+          }
+        } else if status == errSecInteractionNotAllowed {
+          completed = false
+        }
       }
     }
+    return completed
+  }
+
+  private static func insertIfMissing(service: String, account: String, data: Data) -> Bool {
+    let existing = TarvenKeychain.item([
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+    ])
+    let lookup = SecItemCopyMatching(existing as CFDictionary, nil)
+    if lookup == errSecInteractionNotAllowed { return false }
+    guard lookup == errSecItemNotFound else { return true }
+    var insert = existing
+    insert[kSecValueData as String] = data
+    insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    insert[kSecAttrSynchronizable as String] = false
+    let added = SecItemAdd(insert as CFDictionary, nil)
+    return added == errSecSuccess || added == errSecDuplicateItem
   }
 }

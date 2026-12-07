@@ -8,7 +8,6 @@ struct ServerPerformanceCard: View {
   @State private var performance: ServerPerformanceResponse?
   @State private var state = ServerPerformanceLoadState.loading
   @State private var message: String?
-  @State private var showsQueries = false
   @State private var resetting = false
 
   var body: some View {
@@ -91,41 +90,45 @@ struct ServerPerformanceCard: View {
         }
       }
       if !performance.slowQueries.isEmpty {
-        DisclosureGroup(
-          "Slow Database Queries (\(performance.slowQueries.count), over \(performance.slowQueryMilliseconds) ms)",
-          isExpanded: $showsQueries
-        ) {
-          VStack(alignment: .leading, spacing: 8) {
-            // Two slow runs of one statement in the same instant share an id, so the
-            // place in the list is the identity.
-            ForEach(Array(performance.slowQueries.prefix(50).enumerated()), id: \.offset) {
-              _, query in
-              VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                  Text(
-                    "\(ServerPerformanceText.duration(query.milliseconds)) · \(query.kind)"
-                  )
-                  .font(.caption.weight(.semibold))
-                  if query.warmUp {
-                    Text("while starting").font(.caption2).foregroundStyle(.secondary)
-                  }
-                  Spacer()
-                  Text(ServerDateText.display(query.at)).font(.caption2)
-                    .foregroundStyle(.secondary)
+        Divider()
+        Text(
+          "Slow Database Queries (\(performance.slowQueries.count), over \(performance.slowQueryMilliseconds) ms)"
+        )
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+          // Two slow runs of one statement in the same instant share an id, so the
+          // place in the list is the identity.
+          ForEach(Array(performance.slowQueries.prefix(10).enumerated()), id: \.offset) {
+            _, query in
+            VStack(alignment: .leading, spacing: 2) {
+              HStack {
+                Text(
+                  "\(ServerPerformanceText.duration(query.milliseconds)) · \(query.kind)"
+                )
+                .font(.caption.weight(.semibold))
+                if query.warmUp {
+                  Text("while starting").font(.caption2).foregroundStyle(.secondary)
                 }
-                if let endpoint = query.endpoint {
-                  Text(endpoint).font(.caption2).foregroundStyle(.secondary)
-                }
-                Text(query.statement).font(.caption2.monospaced()).textSelection(.enabled)
-                  .lineLimit(4)
+                Spacer()
+                Text(ServerDateText.display(query.at)).font(.caption2)
+                  .foregroundStyle(.secondary)
               }
+              if let endpoint = query.endpoint {
+                Text(endpoint).font(.caption2).foregroundStyle(.secondary)
+              }
+              Text(query.statement).font(.caption2.monospaced()).textSelection(.enabled)
+                .lineLimit(4)
             }
           }
-          .padding(.top, 6)
+          if performance.slowQueries.count > 10 {
+            Text("Showing the 10 most recent of \(performance.slowQueries.count) slow queries.")
+              .font(.caption2)
+              .foregroundStyle(.secondary)
+          }
         }
-        .font(.caption)
       }
-      if let message { Text(message).font(.caption).foregroundStyle(.red) }
+      if let message { ErrorBanner(message: message, inline: true) }
     }
   }
 

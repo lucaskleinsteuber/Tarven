@@ -229,16 +229,19 @@ final class CinemaPreShow: ObservableObject {
 
   private func play(_ item: CinemaTrailer) async {
     let api = APIClient(profile: profile)
+    guard !finished, !actSkipped, !Task.isCancelled else { return }
     guard let ticket = try? await api.createPlayback(mediaId: item.trailer.id) else { return }
     defer { Task { try? await api.revokePlayback(id: ticket.id) } }
-    guard !finished,
+    guard !finished, !actSkipped, !Task.isCancelled,
       let source = try? api.streamURL(path: ticket.streamPath),
       let relay = try? LoopbackStreamRelay(
         sourceURL: source, publicKeyFingerprint: profile.publicKeyFingerprint,
         authorizationToken: profile.token)
     else { return }
     defer { relay.stop() }
-    guard let local = try? await relay.start(), !finished else { return }
+    guard let local = try? await relay.start(), !finished, !actSkipped, !Task.isCancelled else {
+      return
+    }
     engine.onEnded = { [weak self] in self?.endAct() }
     engine.onError = { [weak self] _ in self?.endAct() }
     engine.onUpdate = { [weak self] in

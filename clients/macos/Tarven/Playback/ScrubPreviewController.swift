@@ -65,7 +65,7 @@ final class ScrubPreviewController: NSObject, ObservableObject {
     var task: Task<Void, Never>?
     let bucket: Int64
     let interactive: Bool
-    let timeout: Task<Void, Never>
+    var timeout: Task<Void, Never>
   }
 
   /// Existing preview budgets cap simultaneous background decoders beside the
@@ -122,6 +122,8 @@ final class ScrubPreviewController: NSObject, ObservableObject {
       self.duration = duration
       let interval = Self.interval(for: duration)
       if interval != self.interval {
+        generation += 1
+        cancelJobs()
         discardFrames()
         self.interval = interval
       }
@@ -340,13 +342,18 @@ final class ScrubPreviewController: NSObject, ObservableObject {
     if let mediaID, let fetcher = serverFrameFetcher {
       let seconds = max(0, middle / 1_000)
       let task = Task { [weak self] in
-        if let data = await fetcher(mediaID, seconds), Self.decode(data) != nil {
+        if let data = await fetcher(mediaID, seconds) {
+          let decoded = await Task.detached(priority: .utility) {
+            Self.decode(data).map(UncheckedImage.init)
+          }.value
           guard let self, !Task.isCancelled, self.generation == expected else { return }
-          self.finishData(key, data: data)
-          return
+          if let decoded {
+            self.finishData(key, data: data, decodedImage: decoded.value)
+            return
+          }
         }
         guard let self, !Task.isCancelled, self.generation == expected else { return }
-        self.startLocalDecoder(key: key, source: source, middle: middle)
+        self.startLocalDecoder(key: key, source: source, middle: middle, expected: expected)
       }
       jobs[key] = Job(
         decoder: nil, task: task, bucket: bucket, interactive: interactive, timeout: timeout)
@@ -355,29 +362,36 @@ final class ScrubPreviewController: NSObject, ObservableObject {
     let decoder = decoderFactory()
     jobs[key] = Job(
       decoder: decoder, task: nil, bucket: bucket, interactive: interactive, timeout: timeout)
-    decoder.start(source: source, position: Float(Double(middle) / Double(duration))) {
-      [weak self] image in
-      self?.finish(key, image: image)
+    decoder.startEncoded(source: source, position: Float(Double(middle) / Double(duration))) {
+      [weak self] data, image in
+      self?.finishData(key, data: data, decodedImage: image)
     }
   }
 
-  private func startLocalDecoder(key: UUID, source: URL, middle: Int64) {
+  private func startLocalDecoder(key: UUID, source: URL, middle: Int64, expected: Int) {
     guard var job = jobs[key], duration > 0 else { return }
+    job.timeout.cancel()
+    let timeout = Task { [weak self] in
+      try? await Task.sleep(for: Self.timeout)
+      guard let self, !Task.isCancelled, self.generation == expected else { return }
+      self.finish(key, image: nil)
+    }
     let decoder = decoderFactory()
     job.decoder = decoder
     job.task = nil
+    job.timeout = timeout
     jobs[key] = job
-    decoder.start(source: source, position: Float(Double(middle) / Double(duration))) {
-      [weak self] image in
-      self?.finish(key, image: image)
+    decoder.startEncoded(source: source, position: Float(Double(middle) / Double(duration))) {
+      [weak self] data, image in
+      self?.finishData(key, data: data, decodedImage: image)
     }
   }
 
   private func finish(_ key: UUID, image: CGImage?) {
-    finishData(key, data: image.flatMap(Self.encode))
+    finishData(key, data: image.flatMap(Self.encode), decodedImage: image)
   }
 
-  private func finishData(_ key: UUID, data: Data?) {
+  private func finishData(_ key: UUID, data: Data?, decodedImage: CGImage? = nil) {
     guard let job = jobs.removeValue(forKey: key) else { return }
     job.timeout.cancel()
     job.task?.cancel()
@@ -386,7 +400,15 @@ final class ScrubPreviewController: NSObject, ObservableObject {
       frames.insert(data, for: job.bucket)
       failed.remove(job.bucket)
       preparedCount = frames.count
-      if let requested, shownFrame != requested { showBest(for: requested) }
+      if let requested, shownFrame != requested {
+        if let decodedImage, job.bucket == requested {
+          image = decodedImage
+          imageBucket = requested
+          shownFrame = job.bucket
+        } else {
+          showBest(for: requested)
+        }
+      }
     } else {
       failed.insert(job.bucket)
     }
@@ -438,7 +460,7 @@ final class ScrubPreviewController: NSObject, ObservableObject {
 
   /// About 45 KB per JPEG frame instead of 230 KB decoded; the in-memory LRU cache holds up to
   /// 8 MB / 120 frames, with up to 24 frames prepared in the background.
-  static func encode(_ image: CGImage) -> Data? {
+  nonisolated static func encode(_ image: CGImage) -> Data? {
     let data = NSMutableData()
     guard
       let destination = CGImageDestinationCreateWithData(
@@ -449,7 +471,7 @@ final class ScrubPreviewController: NSObject, ObservableObject {
     return CGImageDestinationFinalize(destination) ? data as Data : nil
   }
 
-  static func decode(_ data: Data) -> CGImage? {
+  nonisolated static func decode(_ data: Data) -> CGImage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     return CGImageSourceCreateImageAtIndex(
       source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
@@ -461,18 +483,47 @@ final class ScrubPreviewController: NSObject, ObservableObject {
 @MainActor
 protocol ScrubPreviewDecoding: AnyObject {
   func start(source: URL, position: Float, completion: @escaping @MainActor (CGImage?) -> Void)
+  func startEncoded(
+    source: URL, position: Float,
+    completion: @escaping @MainActor (Data?, CGImage?) -> Void)
   func cancel()
+}
+
+extension ScrubPreviewDecoding {
+  func startEncoded(
+    source: URL, position: Float,
+    completion: @escaping @MainActor (Data?, CGImage?) -> Void
+  ) {
+    start(source: source, position: position) { image in
+      completion(image.flatMap(ScrubPreviewController.encode), image)
+    }
+  }
 }
 
 @MainActor
 private final class NativeScrubPreviewDecoder: NSObject, ScrubPreviewDecoding {
   private var thumbnailer: VLCMediaThumbnailer?
   private var completion: (@MainActor (CGImage?) -> Void)?
+  private var encodedCompletion: (@MainActor (Data?, CGImage?) -> Void)?
 
   isolated deinit { cancel() }
 
   func start(source: URL, position: Float, completion: @escaping @MainActor (CGImage?) -> Void) {
     self.completion = completion
+    self.encodedCompletion = nil
+    begin(source: source, position: position)
+  }
+
+  func startEncoded(
+    source: URL, position: Float,
+    completion: @escaping @MainActor (Data?, CGImage?) -> Void
+  ) {
+    self.completion = nil
+    self.encodedCompletion = completion
+    begin(source: source, position: position)
+  }
+
+  private func begin(source: URL, position: Float) {
     let media = VLCMedia(url: source)
     media.addOption(":no-audio")
     media.addOption(":no-spu")
@@ -488,28 +539,37 @@ private final class NativeScrubPreviewDecoder: NSObject, ScrubPreviewDecoding {
     thumbnailer?.delegate = nil
     thumbnailer = nil
     completion = nil
+    encodedCompletion = nil
   }
 
-  private func complete(_ thumbnailer: VLCMediaThumbnailer, image: CGImage?) {
+  private func complete(_ thumbnailer: VLCMediaThumbnailer, data: Data?, image: CGImage?) {
     guard self.thumbnailer === thumbnailer else { return }
     let completion = completion
+    let encodedCompletion = encodedCompletion
     cancel()
-    completion?(image)
+    if let encodedCompletion {
+      encodedCompletion(data, image)
+    } else {
+      completion?(image)
+    }
   }
 }
 
 extension NativeScrubPreviewDecoder: VLCMediaThumbnailerDelegate {
   nonisolated func mediaThumbnailerDidTimeOut(_ mediaThumbnailer: VLCMediaThumbnailer) {
     let box = UncheckedThumbnailer(value: mediaThumbnailer)
-    Task { @MainActor [weak self] in self?.complete(box.value, image: nil) }
+    Task { @MainActor [weak self] in self?.complete(box.value, data: nil, image: nil) }
   }
 
   nonisolated func mediaThumbnailer(
     _ mediaThumbnailer: VLCMediaThumbnailer, didFinishThumbnail thumbnail: CGImage
   ) {
     let box = UncheckedThumbnailer(value: mediaThumbnailer)
+    let encoded = ScrubPreviewController.encode(thumbnail)
     let image = UncheckedImage(value: thumbnail)
-    Task { @MainActor [weak self] in self?.complete(box.value, image: image.value) }
+    Task { @MainActor [weak self] in
+      self?.complete(box.value, data: encoded, image: image.value)
+    }
   }
 }
 

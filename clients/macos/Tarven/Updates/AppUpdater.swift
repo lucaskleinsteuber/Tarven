@@ -207,7 +207,7 @@ final class AppUpdater: ObservableObject {
       // Without betas the newest stable release is the server's: there is no Mac version in it.
       let noMacRelease: Bool
       switch error as? AppUpdateError {
-      case .invalidTag, .invalidRelease, .noDiskImage: noMacRelease = !beta
+      case .invalidTag, .invalidRelease, .noDiskImage, .noMacRelease: noMacRelease = !beta
       default: noMacRelease = false
       }
       let message =

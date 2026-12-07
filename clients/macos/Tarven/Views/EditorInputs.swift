@@ -11,9 +11,9 @@ struct EditorDescriptionInput: View {
       .background(Color(nsColor: .textBackgroundColor))
       .clipShape(RoundedRectangle(cornerRadius: 8))
       .overlay {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
           .stroke(
-            focused ? Color.accentColor.opacity(0.8) : TarvenDesign.hairline,
+            focused ? Color.accentColor.opacity(0.8) : TarvenDesign.controlBorder(for: contrast),
             lineWidth: focused || contrast == .increased ? 1.5 : 0.5)
       }
   }
@@ -93,6 +93,7 @@ struct EditorDescriptionInput: View {
 }
 
 struct EditorImagePreview: View {
+  @Environment(\.tarvenContrast) private var contrast
   let client: APIClient?
   let mediaId: UUID
   let selection: EditorArtwork?
@@ -123,12 +124,21 @@ struct EditorImagePreview: View {
       }
     }
     .frame(width: width, height: height)
-    .clipShape(circular ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 10)))
+    .clipShape(
+      circular
+        ? AnyShape(Circle())
+        : AnyShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+    )
     .overlay {
       if circular {
-        Circle().stroke(TarvenDesign.hairline, lineWidth: 0.5)
+        Circle().stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
       } else {
-        RoundedRectangle(cornerRadius: 10).stroke(TarvenDesign.hairline, lineWidth: 0.5)
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+          .stroke(
+            TarvenDesign.cardStroke(for: contrast),
+            lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
     }
     .task(id: selection) { await load() }

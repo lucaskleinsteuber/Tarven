@@ -57,6 +57,9 @@ struct PlayerKeyboardShortcutPolicy {
     case toggleVideoFill
     case showShortcuts
     case skipIntro
+    case subtitleEarlier
+    case subtitleLater
+    case subtitleReset
     case seekBackward
     case seekForward
     case escape
@@ -72,6 +75,9 @@ struct PlayerKeyboardShortcutPolicy {
     let lowered = characters?.lowercased()
     if lowered == "z" { return isRepeat ? .consume : .toggleVideoFill }
     if characters == "?" { return .showShortcuts }
+    if characters == "[" { return .subtitleEarlier }
+    if characters == "]" { return .subtitleLater }
+    if characters == "\\" { return isRepeat ? .consume : .subtitleReset }
     if showsSkipIntro, keyCode == 36 || keyCode == 76 || lowered == "s" {
       return isRepeat ? .consume : .skipIntro
     }
@@ -276,6 +282,7 @@ struct TrackedPlayerMenu<Label: View>: View {
       button.title = ""
       button.isBordered = false
       button.focusRingType = .none
+      button.toolTip = title
       button.setAccessibilityLabel(title)
       button.setAccessibilityIdentifier(identifier)
       button.target = context.coordinator
@@ -287,6 +294,7 @@ struct TrackedPlayerMenu<Label: View>: View {
     func updateNSView(_ button: Button, context: Context) {
       context.coordinator.options = options
       context.coordinator.onOpen = onOpen
+      button.toolTip = title
       button.onFocus = onFocus
     }
 

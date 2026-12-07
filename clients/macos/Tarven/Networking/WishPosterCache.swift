@@ -12,7 +12,7 @@ final class WishPosterCache {
   private let decodedImages = NSCache<NSString, NSImage>()
   private let diskCache: ArtworkDiskCache?
   private let fetcher: Fetcher
-  private var flights: [String: Task<NSImage?, Never>] = [:]
+  private var flights: [String: (id: UUID, task: Task<NSImage?, Never>)] = [:]
   private var failedKeys: Set<String> = []
   private var failedOrder: [String] = []
   private static let maxFailureEntries = 128
@@ -55,7 +55,8 @@ final class WishPosterCache {
   }
 
   func clearDisk() {
-    diskCache?.removeAll()
+    guard let diskCache else { return }
+    Task.detached(priority: .utility) { diskCache.removeAll() }
   }
 
   func image(posterPath: String?, width: Int = 342, profile: StoredServerProfile) async -> NSImage?
@@ -72,17 +73,26 @@ final class WishPosterCache {
       return nil
     }
     if let running = flights[key] {
-      return await running.value
+      return await running.task.value
     }
 
+    let flightID = UUID()
+    let diskCache = self.diskCache
     let task = Task<NSImage?, Never> { @MainActor [weak self] in
       guard let self else { return nil }
-      defer { self.flights[key] = nil }
+      defer {
+        if self.flights[key]?.id == flightID { self.flights[key] = nil }
+      }
 
       var imageData: Data?
       if let mem = self.memoryBytes.object(forKey: key as NSString) {
         imageData = mem as Data
-      } else if let disk = self.diskCache?.data(forKey: key) {
+      } else if let diskCache,
+        let disk = await Task.detached(
+          priority: .utility, operation: { diskCache.data(forKey: key) }
+        ).value
+      {
+        guard !Task.isCancelled else { return nil }
         imageData = disk
         self.memoryBytes.setObject(disk as NSData, forKey: key as NSString, cost: disk.count)
       }
@@ -90,6 +100,7 @@ final class WishPosterCache {
       if imageData == nil {
         do {
           let fetched = try await self.fetcher(normalized, width, profile)
+          guard !Task.isCancelled else { return nil }
           guard !fetched.isEmpty else {
             self.recordFailure(key)
             return nil
@@ -97,20 +108,27 @@ final class WishPosterCache {
           imageData = fetched
           self.memoryBytes.setObject(
             fetched as NSData, forKey: key as NSString, cost: fetched.count)
-          self.diskCache?.store(fetched, forKey: key)
+          if let diskCache {
+            Task.detached(priority: .utility) { diskCache.store(fetched, forKey: key) }
+          }
         } catch {
-          if !(error is CancellationError) {
+          if !(error is CancellationError) && !Task.isCancelled {
             self.recordFailure(key)
           }
           return nil
         }
       }
 
-      guard let bytes = imageData else { return nil }
+      guard !Task.isCancelled, let bytes = imageData else { return nil }
       let decoded = await Task.detached(priority: .userInitiated) {
         Self.decode(bytes, width: width)
       }.value
-      guard !Task.isCancelled, let decoded else {
+      guard !Task.isCancelled else { return nil }
+      guard let decoded else {
+        self.memoryBytes.removeObject(forKey: key as NSString)
+        if let diskCache {
+          Task.detached(priority: .utility) { diskCache.remove(forKey: key) }
+        }
         self.recordFailure(key)
         return nil
       }
@@ -118,12 +136,12 @@ final class WishPosterCache {
       self.decodedImages.setObject(image, forKey: key as NSString, cost: decoded.bytes)
       return image
     }
-    flights[key] = task
+    flights[key] = (id: flightID, task: task)
     return await task.value
   }
 
   func clear() {
-    for task in flights.values { task.cancel() }
+    for flight in flights.values { flight.task.cancel() }
     flights.removeAll()
     memoryBytes.removeAllObjects()
     decodedImages.removeAllObjects()
@@ -174,7 +192,7 @@ final class WishPosterCache {
         source, 0,
         [
           kCGImageSourceCreateThumbnailFromImageAlways: true,
-          kCGImageSourceThumbnailMaxPixelSize: max(64, target),
+          kCGImageSourceThumbnailMaxPixelSize: min(max(64, target), longest, 4_096),
           kCGImageSourceCreateThumbnailWithTransform: true,
           kCGImageSourceShouldCacheImmediately: true,
         ] as CFDictionary)

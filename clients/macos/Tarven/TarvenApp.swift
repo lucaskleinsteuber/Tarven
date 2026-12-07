@@ -5,6 +5,7 @@ struct TarvenApp: App {
   @NSApplicationDelegateAdaptor(TarvenAppDelegate.self) private var appDelegate
   @StateObject private var model = AppModel()
   @StateObject private var securityAlerts = SecurityAlertCenter()
+  @AppStorage(GeneralPreferenceKeys.reduceHeroMotion) private var appReduceMotion = false
   @Environment(\.scenePhase) private var scenePhase
   @FocusedObject private var player: PlaybackController?
 
@@ -21,6 +22,9 @@ struct TarvenApp: App {
       model.profile?.serverId.uuidString, model.profile?.user?.id.uuidString,
       model.profile?.isViewingSession == true ? "viewing" : "device",
       model.libraryCapabilities.contains("security-v1") ? "security" : "",
+      model.isResting ? "resting" : "",
+      model.isSystemAsleep ? "asleep" : "",
+      model.offlineMode != nil ? "offline" : "",
     ].compactMap { $0 }.joined(separator: "|")
   }
 
@@ -28,6 +32,7 @@ struct TarvenApp: App {
     WindowGroup {
       RootView()
         .environmentObject(model)
+        .environment(\.tarvenAppReduceMotion, appReduceMotion)
         .overlay(alignment: .top) { SecurityAlertBanner(center: securityAlerts) }
         .task(id: securityAlertKey) { securityAlerts.start(model: model) }
         .task {
@@ -60,7 +65,9 @@ struct TarvenApp: App {
       CommandGroup(replacing: .appSettings) {
         Button("Settings…") { model.isSettingsPresented = true }
           .keyboardShortcut(",", modifiers: .command)
-          .disabled(!AppMenuCommandPolicy.canOpenSettings(isOfflineMode: model.offlineMode != nil))
+          .disabled(
+            !AppMenuCommandPolicy.canOpenSettings(
+              isOfflineMode: model.offlineMode != nil, isResting: model.isResting))
       }
       CommandGroup(after: .appInfo) {
         Button("Check for Updates…") {
@@ -87,16 +94,20 @@ struct TarvenApp: App {
           .disabled(
             !AppMenuCommandPolicy.canAddMedia(
               hasProfile: model.profile != nil,
-              canManageMedia: model.canManageMedia,
+              canManageMedia: model.canManageStorage,
               isPlaying: model.playback != nil,
               isInWrapped: model.wrappedLaunch != nil,
-              isOfflineMode: model.offlineMode != nil))
+              isOfflineMode: model.offlineMode != nil,
+              requiresProfileSelection: model.requiresProfileSelection,
+              isResting: model.isResting))
       }
       CommandGroup(replacing: .help) {
         Button("Tarven Tour") {
           model.isGuidePresented = true
         }
-        .disabled(model.profile == nil || model.requiresProfileSelection)
+        .disabled(
+          model.profile == nil || model.requiresProfileSelection || model.offlineMode != nil
+            || model.isResting || model.playback != nil || model.wrappedLaunch != nil)
         Button("Keyboard Shortcuts") {
           model.isKeyboardShortcutsPresented = true
         }
@@ -108,8 +119,8 @@ struct TarvenApp: App {
 
 /// Menu bar command gating so shortcuts either act visibly or stay disabled.
 enum AppMenuCommandPolicy {
-  static func canOpenSettings(isOfflineMode: Bool) -> Bool {
-    !isOfflineMode
+  static func canOpenSettings(isOfflineMode: Bool, isResting: Bool = false) -> Bool {
+    !isOfflineMode && !isResting
   }
 
   static func canAddMedia(
@@ -117,9 +128,12 @@ enum AppMenuCommandPolicy {
     canManageMedia: Bool,
     isPlaying: Bool,
     isInWrapped: Bool,
-    isOfflineMode: Bool
+    isOfflineMode: Bool,
+    requiresProfileSelection: Bool = false,
+    isResting: Bool = false
   ) -> Bool {
     hasProfile && canManageMedia && !isPlaying && !isInWrapped && !isOfflineMode
+      && !requiresProfileSelection && !isResting
   }
 
   static func settingsCoversFullWindowOverlay(

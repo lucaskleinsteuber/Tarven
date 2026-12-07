@@ -105,7 +105,7 @@ struct TarvenProfileAvatar: View {
           lineWidth: contrast == .increased ? 1.5 : 1)
       }
       .frame(width: size, height: size)
-      .animation(.easeOut(duration: 0.2), value: photo != nil)
+      .tarvenAnimation(.easeOut(duration: 0.2), value: photo != nil)
       .accessibilityHidden(true)
       .task(
         id:
@@ -328,21 +328,43 @@ struct TarvenAmbientBackground: View {
           startRadius: size * 0.2, endRadius: size * 0.75)
       }
       .frame(width: geometry.size.width, height: geometry.size.height)
+      .drawingGroup()
     }
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)
     .onAppear {
-      guard !reduceMotion else { return }
+      updateDrift()
+    }
+    .onChange(of: reduceMotion) { _, _ in
+      updateDrift()
+    }
+  }
+
+  private func updateDrift() {
+    if reduceMotion {
+      withAnimation(nil) { drift = false }
+    } else {
       withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
     }
   }
 
   private func glow(_ color: Color, diameter: CGFloat) -> some View {
-    Circle()
-      .fill(color.opacity(0.5))
-      .frame(width: diameter, height: diameter)
-      .blur(radius: diameter * 0.22)
+    let radius = max(1, diameter * 0.7)
+    return Circle()
+      .fill(
+        RadialGradient(
+          stops: [
+            .init(color: color.opacity(0.46), location: 0),
+            .init(color: color.opacity(0.24), location: 0.45),
+            .init(color: color.opacity(0.06), location: 0.78),
+            .init(color: .clear, location: 1),
+          ],
+          center: .center,
+          startRadius: 0,
+          endRadius: radius)
+      )
+      .frame(width: radius * 2, height: radius * 2)
   }
 }
 
@@ -435,7 +457,7 @@ struct SidebarFooterButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .background(
-        RoundedRectangle(cornerRadius: 10)
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
           .fill(.white.opacity(configuration.isPressed ? 0.12 : (hovering ? 0.07 : 0)))
       )
       .onHover { hovering = $0 }

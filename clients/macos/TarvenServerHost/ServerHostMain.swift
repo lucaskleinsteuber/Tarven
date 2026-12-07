@@ -46,7 +46,9 @@ final class ServerHostApplication: NSObject, NSApplicationDelegate {
     let delegate = ServerHostApplication()
     application.delegate = delegate
     application.setActivationPolicy(.prohibited)
-    application.run()
+    withExtendedLifetime(delegate) {
+      application.run()
+    }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -608,6 +610,9 @@ private final class ServerHostRuntime: @unchecked Sendable {
       updateSleepAssertion()
       waitForServer(lan: lan, bootstrapToken: bootstrapToken, generation: generation)
     } catch {
+      process = nil
+      logSink?.close()
+      logSink = nil
       closeServerLifeline()
       updateStatus(.failed, message: "The bundled Tarven Server could not be started.")
       updateSleepAssertion()
@@ -699,7 +704,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
       guard let runtime = self else { return }
       runtime.queue.async {
         guard runtime.readinessGeneration == generation,
-          runtime.serverReadyGeneration != generation
+          runtime.status.state == .starting || runtime.status.state == .restarting
         else { return }
         runtime.updateStatus(.failed, message: "Tarven Server did not become ready.")
       }
@@ -871,8 +876,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
     encoder.dateEncodingStrategy = .iso8601
     do {
       let data = try encoder.encode(events)
-      try data.write(to: url, options: .atomic)
-      try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+      try Self.writePrivateFile(data, to: url)
     } catch {
       // Recovery must not depend on writable diagnostics storage.
     }
@@ -1152,13 +1156,12 @@ private final class ServerHostRuntime: @unchecked Sendable {
         let nonce = request.headers[HostControlAuth.nonceHeader.lowercased()],
         let timestampRaw = request.headers[HostControlAuth.timestampHeader.lowercased()],
         let timestamp = Int64(timestampRaw),
-        let signature = request.headers[HostControlAuth.signatureHeader.lowercased()],
-        replayGuard.accept(
-          nonce: nonce, timestamp: timestamp, now: Int64(Date().timeIntervalSince1970))
+        let signature = request.headers[HostControlAuth.signatureHeader.lowercased()]
       else {
         respond(connection, status: 404, body: Data())
         return
       }
+      // Verify HMAC BEFORE recording the nonce so unauthenticated requests can never evict valid nonces.
       let expected = HostControlAuth.requestSignature(
         secret: secret,
         method: request.method,
@@ -1166,7 +1169,10 @@ private final class ServerHostRuntime: @unchecked Sendable {
         nonce: nonce,
         timestamp: timestamp,
         body: request.body)
-      guard HostControlAuth.constantTimeEquals(signature, expected) else {
+      guard HostControlAuth.constantTimeEquals(signature, expected),
+        replayGuard.accept(
+          nonce: nonce, timestamp: timestamp, now: Int64(Date().timeIntervalSince1970))
+      else {
         respond(connection, status: 404, body: Data())
         return
       }
@@ -1200,7 +1206,10 @@ private final class ServerHostRuntime: @unchecked Sendable {
       forwarded.setValue(secret, forHTTPHeaderField: "X-Tarven-Host-Recovery")
       let configuration = URLSessionConfiguration.ephemeral
       configuration.urlCache = nil
-      let session = URLSession(configuration: configuration)
+      configuration.httpCookieStorage = nil
+      configuration.connectionProxyDictionary = [:]
+      let session = URLSession(
+        configuration: configuration, delegate: LivenessRedirectPolicy(), delegateQueue: nil)
       session.dataTask(with: forwarded) { [weak self] data, response, _ in
         session.invalidateAndCancel()
         self?.queue.async { [weak self] in
@@ -1319,6 +1328,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
         respond(connection, status: 409, body: Data(), proofNonce: responseNonce)
         return
       }
+      pendingRestoreID = id
       respond(connection, status: 202, body: Data(), proofNonce: responseNonce)
       queue.asyncAfter(deadline: .now() + 0.25) { [weak self] in
         guard let self else { return }
@@ -1327,26 +1337,35 @@ private final class ServerHostRuntime: @unchecked Sendable {
           .restarting,
           message: "Restoring verified server state. All devices will need to sign in again.")
         if let process = self.process, process.isRunning {
-          self.pendingRestoreID = id
+          let pid = process.processIdentifier
           process.terminate()
+          self.queue.asyncAfter(deadline: .now() + 10) { [weak process] in
+            if process?.isRunning == true { kill(pid, SIGKILL) }
+          }
         } else {
+          self.pendingRestoreID = nil
           self.applyPreparedRestore(id)
         }
       }
     case ("POST", "handoff-background"):
-      guard parentProcessID > 1, (try? HostServiceSettings.load().backgroundEnabled) == true,
+      guard parentProcessID > 1, !pendingBackgroundHandoff,
+        (try? HostServiceSettings.load().backgroundEnabled) == true,
         restoreProcess == nil, pendingRestoreID == nil
       else {
         respond(connection, status: 409, body: Data(), proofNonce: responseNonce)
         return
       }
+      pendingBackgroundHandoff = true
       respond(connection, status: 202, body: Data(), proofNonce: responseNonce)
       queue.asyncAfter(deadline: .now() + 0.25) { [weak self] in
         guard let self else { return }
         self.stopWatchdog()
-        self.pendingBackgroundHandoff = true
         if let process = self.process, process.isRunning {
+          let pid = process.processIdentifier
           process.terminate()
+          self.queue.asyncAfter(deadline: .now() + 10) { [weak process] in
+            if process?.isRunning == true { kill(pid, SIGKILL) }
+          }
         } else {
           self.serverTerminated(status: 0)
         }
@@ -1473,6 +1492,9 @@ private final class ServerHostRuntime: @unchecked Sendable {
       message: message,
       bootstrapToken: bootstrapToken,
       serverInfo: status.serverInfo)
+    if state == .failed || state == .stopped || state == .idle {
+      updateSleepAssertion()
+    }
   }
 
   private func loadSettings() throws -> HostSettings {
@@ -1489,7 +1511,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
       settingEnabled: preventIdleSleepEnabled,
       isShuttingDown: shuttingDown,
       isProcessRunning: process?.isRunning == true,
-      isIdle: status.state == .idle
+      isIdle: status.state == .idle || status.state == .failed
     )
     if requested && sleepAssertion == 0 {
       var assertion: IOPMAssertionID = 0
@@ -1560,9 +1582,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
     return value
   }
   private func writeOperation(_ value: [String: Any]) throws {
-    try JSONSerialization.data(withJSONObject: value).write(to: operationURL, options: [.atomic])
-    try FileManager.default.setAttributes(
-      [.posixPermissions: 0o600], ofItemAtPath: operationURL.path)
+    try Self.writePrivateFile(JSONSerialization.data(withJSONObject: value), to: operationURL)
   }
   private static func operationDate(_ value: String) -> Date? {
     let formatter = ISO8601DateFormatter()
@@ -1583,10 +1603,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
       let previous = operation["previousSettings"] as? [String: Any]
     else { return }
     do {
-      try JSONSerialization.data(withJSONObject: previous).write(
-        to: settingsURL, options: [.atomic])
-      try FileManager.default.setAttributes(
-        [.posixPermissions: 0o600], ofItemAtPath: settingsURL.path)
+      try Self.writePrivateFile(JSONSerialization.data(withJSONObject: previous), to: settingsURL)
       operation["state"] = "rolledBack"
       operation["confirmBefore"] = NSNull()
       operation["previousSettings"] = NSNull()
@@ -1613,9 +1630,7 @@ private final class ServerHostRuntime: @unchecked Sendable {
       lanAccessEnabled: settings.lanAccessEnabled,
       lanHttpsPort: settings.lanHttpsPort)
     let data = try JSONEncoder().encode(canonical)
-    try data.write(to: settingsURL, options: [.atomic])
-    try FileManager.default.setAttributes(
-      [.posixPermissions: 0o600], ofItemAtPath: settingsURL.path)
+    try Self.writePrivateFile(data, to: settingsURL)
   }
 
   private func writeRendezvous(port: UInt16) throws {
@@ -1623,9 +1638,39 @@ private final class ServerHostRuntime: @unchecked Sendable {
       "port": Int(port),
       "pid": Int(ProcessInfo.processInfo.processIdentifier),
     ])
-    try data.write(to: rendezvousURL, options: [.atomic])
-    try FileManager.default.setAttributes(
-      [.posixPermissions: 0o600], ofItemAtPath: rendezvousURL.path)
+    try Self.writePrivateFile(data, to: rendezvousURL)
+  }
+
+  private static func writePrivateFile(_ data: Data, to destination: URL) throws {
+    let temp = destination.deletingLastPathComponent()
+      .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
+    let fd = open(temp.path, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
+    guard fd >= 0 else { throw HostError.settingsStorage }
+    var closed = false
+    defer {
+      if !closed { close(fd) }
+      unlink(temp.path)
+    }
+    try data.withUnsafeBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      var remaining = raw.count
+      var offset = 0
+      while remaining > 0 {
+        let written = write(fd, base.advanced(by: offset), remaining)
+        if written < 0 {
+          if errno == EINTR { continue }
+          throw HostError.settingsStorage
+        }
+        offset += written
+        remaining -= written
+      }
+    }
+    _ = fsync(fd)
+    close(fd)
+    closed = true
+    guard rename(temp.path, destination.path) == 0 else {
+      throw HostError.settingsStorage
+    }
   }
 
   private func serverExecutableURL() throws -> URL {
@@ -1659,7 +1704,10 @@ private final class ServerHostRuntime: @unchecked Sendable {
     request.timeoutInterval = 1
     let configuration = URLSessionConfiguration.ephemeral
     configuration.urlCache = nil
-    let session = URLSession(configuration: configuration)
+    configuration.httpCookieStorage = nil
+    configuration.connectionProxyDictionary = [:]
+    let session = URLSession(
+      configuration: configuration, delegate: LivenessRedirectPolicy(), delegateQueue: nil)
     defer { session.invalidateAndCancel() }
     let (data, response) = try await session.data(for: request)
     guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw HostError.notReady }
@@ -1748,7 +1796,11 @@ private final class BoundedLogSink: @unchecked Sendable {
     }
     pipe.fileHandleForReading.readabilityHandler = { [weak self] source in
       let data = source.availableData
-      guard !data.isEmpty, let sink = self else { return }
+      if data.isEmpty {
+        source.readabilityHandler = nil
+        return
+      }
+      guard let sink = self else { return }
       sink.queue.async { sink.append(data) }
     }
   }

@@ -39,6 +39,7 @@ struct WrappedStoryView: View {
   @State private var index = 0
   @State private var progress: Double = 0
   @State private var held = false
+  @State private var holdDelayTask: Task<Void, Never>?
   @State private var shownNumber: String?
   @FocusState private var focused: Bool
 
@@ -145,70 +146,73 @@ struct WrappedStoryView: View {
   {
     let wide = size.width >= 900
     // Type grows with the window, within limits that keep a slide on one screen.
-    let scale = min(max(size.height / 800, 0.85), 1.5)
+    let scale = min(max(size.height / 800, 0.72), 1.5)
     let poster = slide.kind == "summary" ? nil : slide.poster
-    return HStack(alignment: .center, spacing: 56) {
-      VStack(alignment: .leading, spacing: 14 * scale) {
-        Text(slide.eyebrow).font(.system(size: 17 * scale, weight: .bold)).opacity(0.8)
-        if slide.kind == "summary" {
-          Text(slide.headline).font(.system(size: 44 * scale, weight: .black)).tracking(-1)
-          if !wide { posterGrid(slide, width: 240) }
-          if let facts = slide.facts {
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
-              ForEach(facts, id: \.label) { fact in
-                GridRow {
-                  Text(fact.label).opacity(0.72)
-                  Text(fact.value).fontWeight(.heavy)
+    return ScrollView {
+      HStack(alignment: .center, spacing: 56) {
+        VStack(alignment: .leading, spacing: 14 * scale) {
+          Text(slide.eyebrow).font(.system(size: 17 * scale, weight: .bold)).opacity(0.8)
+          if slide.kind == "summary" {
+            Text(slide.headline).font(.system(size: 44 * scale, weight: .black)).tracking(-1)
+            if !wide { posterGrid(slide, width: 200) }
+            if let facts = slide.facts {
+              Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
+                ForEach(facts, id: \.label) { fact in
+                  GridRow {
+                    Text(fact.label).opacity(0.72)
+                    Text(fact.value).fontWeight(.heavy)
+                  }
                 }
               }
+              .font(.system(size: 17 * scale))
             }
-            .font(.system(size: 17 * scale))
-          }
-        } else {
-          if !wide, let poster {
-            posterView(poster, width: 140)
-          }
-          Text(slide.headline).font(.system(size: 40 * scale, weight: .black)).tracking(-1)
-            .lineLimit(3)
-            .minimumScaleFactor(0.6)
-          if let number = slide.bigNumber {
-            VStack(alignment: .leading, spacing: 0) {
-              Text(shownNumber ?? number)
-                .font(.system(size: 160 * scale, weight: .black).monospacedDigit())
-                .tracking(-8 * scale)
-                .minimumScaleFactor(0.4)
-                .lineLimit(1)
-              if let unit = slide.unit {
-                Text(unit).font(.system(size: 28 * scale, weight: .heavy))
+          } else {
+            if !wide, let poster {
+              posterView(poster, width: min(140, max(96, size.height * 0.2)))
+            }
+            Text(slide.headline).font(.system(size: 40 * scale, weight: .black)).tracking(-1)
+              .lineLimit(3)
+              .minimumScaleFactor(0.6)
+            if let number = slide.bigNumber {
+              VStack(alignment: .leading, spacing: 0) {
+                Text(shownNumber ?? number)
+                  .font(.system(size: 160 * scale, weight: .black).monospacedDigit())
+                  .tracking(-8 * scale)
+                  .minimumScaleFactor(0.4)
+                  .lineLimit(1)
+                if let unit = slide.unit {
+                  Text(unit).font(.system(size: 28 * scale, weight: .heavy))
+                }
               }
+              .accessibilityElement(children: .ignore)
+              .accessibilityLabel([number, slide.unit].compactMap { $0 }.joined(separator: " "))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel([number, slide.unit].compactMap { $0 }.joined(separator: " "))
+            if let detail = slide.detail { Text(detail).font(.system(size: 20 * scale)) }
           }
-          if let detail = slide.detail { Text(detail).font(.system(size: 20 * scale)) }
+          Text(slide.quip)
+            .font(.system(size: 20 * scale, weight: .heavy))
+            .foregroundStyle(Color(wrappedHex: accent.field))
+            .padding(.horizontal, 16 * scale)
+            .padding(.vertical, 10 * scale)
+            .background(Color(wrappedHex: accent.sticker), in: RoundedRectangle(cornerRadius: 6))
+            .rotationEffect(.degrees(-2.5))
+            .padding(.top, 8)
         }
-        Text(slide.quip)
-          .font(.system(size: 20 * scale, weight: .heavy))
-          .foregroundStyle(Color(wrappedHex: accent.field))
-          .padding(.horizontal, 16 * scale)
-          .padding(.vertical, 10 * scale)
-          .background(Color(wrappedHex: accent.sticker), in: RoundedRectangle(cornerRadius: 6))
-          .rotationEffect(.degrees(-2.5))
-          .padding(.top, 8)
-      }
-      .frame(maxWidth: wide ? 640 : 480, alignment: .leading)
-      if wide {
-        if slide.kind == "summary" {
-          posterGrid(slide, width: min(size.width * 0.3, 420)).rotationEffect(.degrees(2))
-        } else if let poster {
-          posterView(poster, width: min(size.width * 0.26, size.height * 0.42, 380))
-            .rotationEffect(.degrees(3))
+        .frame(maxWidth: wide ? 640 : 480, alignment: .leading)
+        if wide {
+          if slide.kind == "summary" {
+            posterGrid(slide, width: min(size.width * 0.3, 420)).rotationEffect(.degrees(2))
+          } else if let poster {
+            posterView(poster, width: min(size.width * 0.26, size.height * 0.42, 380))
+              .rotationEffect(.degrees(3))
+          }
         }
       }
+      .padding(.horizontal, wide ? 72 : 28)
+      .padding(.vertical, wide ? 60 : 44)
+      .frame(maxWidth: wide ? 1240 : .infinity, minHeight: size.height, alignment: .leading)
     }
-    .padding(.horizontal, wide ? 72 : 28)
-    .padding(.vertical, 60)
-    .frame(maxWidth: wide ? 1240 : .infinity, alignment: .leading)
+    .scrollIndicators(.hidden)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .id(index)
     .transition(
@@ -275,11 +279,26 @@ struct WrappedStoryView: View {
           .accessibilityLabel(index + 1 < count ? "Next slide" : "Close Wrapped")
           .accessibilityAddTraits(.isButton)
       }
-      // A finger resting on the story holds it, like the stories people know.
+      // A sustained press holds the story without restarting tasks on quick taps.
       .simultaneousGesture(
         DragGesture(minimumDistance: 0)
-          .onChanged { _ in if !held { held = true } }
-          .onEnded { _ in held = false })
+          .onChanged { _ in
+            guard holdDelayTask == nil, !held else { return }
+            holdDelayTask = Task {
+              try? await Task.sleep(for: .milliseconds(180))
+              guard !Task.isCancelled else { return }
+              held = true
+            }
+          }
+          .onEnded { _ in
+            holdDelayTask?.cancel()
+            holdDelayTask = nil
+            if held { held = false }
+          })
+    }
+    .onDisappear {
+      holdDelayTask?.cancel()
+      holdDelayTask = nil
     }
   }
 
@@ -347,7 +366,7 @@ struct MonthlyWrappedButton: View {
   var body: some View {
     let ready = WrappedStory.readyMonth()
     Button {
-      model.wrappedLaunch = WrappedLaunch(year: ready.year, month: ready.month)
+      model.openWrapped(WrappedLaunch(year: ready.year, month: ready.month))
     } label: {
       HStack(spacing: 14) {
         Text(String(ready.name.prefix(3))).font(.system(size: 26, weight: .black)).tracking(-1)
@@ -401,7 +420,7 @@ struct MonthlyWrappedArchive: View {
           ) {
             ForEach(Array(months), id: \.self) { month in
               Button {
-                model.wrappedLaunch = WrappedLaunch(year: shownYear, month: month)
+                model.openWrapped(WrappedLaunch(year: shownYear, month: month))
               } label: {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(String(WrappedStory.monthName(month).prefix(3)))

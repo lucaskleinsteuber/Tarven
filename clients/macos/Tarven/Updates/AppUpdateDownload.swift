@@ -189,9 +189,78 @@ struct AppUpdateURLSessionTransport: AppUpdateTransport {
     self.sessionConfiguration = sessionConfiguration
   }
 
-  private final class Redirects: NSObject, URLSessionTaskDelegate, Sendable {
-    let publicTest: Bool
-    init(publicTest: Bool) { self.publicTest = publicTest }
+  /// Streams chunks straight from URLSession's data delegate into the accumulator instead of
+  /// iterating 150–300 million bytes one by one via `URLSession.AsyncBytes`.
+  private final class TransferDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let publicTest: Bool
+    private let maximumBytes: Int64
+    private let destination: URL?
+    private let progress: AppUpdateProgressHandler?
+    private let lock = NSLock()
+    private var handle: FileHandle?
+    private var accumulator: AppUpdateTransferAccumulator?
+    private var continuation: CheckedContinuation<AppUpdateTransfer, Error>?
+    private var pendingResult: Result<AppUpdateTransfer, Error>?
+    private var finished = false
+    private var cancelled = false
+
+    init(
+      publicTest: Bool, maximumBytes: Int64, destination: URL?,
+      progress: AppUpdateProgressHandler?
+    ) {
+      self.publicTest = publicTest
+      self.maximumBytes = maximumBytes
+      self.destination = destination
+      self.progress = progress
+    }
+
+    func wait(starting task: URLSessionDataTask) async throws -> AppUpdateTransfer {
+      try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { continuation in
+          let early: Result<AppUpdateTransfer, Error>? = lock.withLock {
+            if let pending = pendingResult { return pending }
+            if cancelled || Task.isCancelled {
+              finished = true
+              cleanupHandleLocked(removeDestination: true)
+              return .failure(CancellationError())
+            }
+            self.continuation = continuation
+            return nil
+          }
+          if let early {
+            task.cancel()
+            continuation.resume(with: early)
+            return
+          }
+          task.resume()
+        }
+      } onCancel: {
+        task.cancel()
+        self.fail(.failure(CancellationError()), removeDestination: true)
+      }
+    }
+
+    private func cleanupHandleLocked(removeDestination: Bool) {
+      try? handle?.close()
+      handle = nil
+      if removeDestination, let destination {
+        try? FileManager.default.removeItem(at: destination)
+      }
+    }
+
+    private func fail(_ result: Result<AppUpdateTransfer, Error>, removeDestination: Bool) {
+      let waiting: CheckedContinuation<AppUpdateTransfer, Error>? = lock.withLock {
+        if case .failure(is CancellationError) = result { cancelled = true }
+        guard !finished else { return nil }
+        finished = true
+        cleanupHandleLocked(removeDestination: removeDestination)
+        let cont = continuation
+        continuation = nil
+        if cont == nil { pendingResult = result }
+        return cont
+      }
+      waiting?.resume(with: result)
+    }
 
     func urlSession(
       _ session: URLSession, task: URLSessionTask,
@@ -205,6 +274,87 @@ struct AppUpdateURLSessionTransport: AppUpdateTransport {
           .notice("Public update redirect; authorization present: \(authorized, privacy: .public)")
       }
       completionHandler(sanitized)
+    }
+
+    func urlSession(
+      _ session: URLSession, dataTask: URLSessionDataTask,
+      didReceive response: URLResponse,
+      completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+    ) {
+      let disposition: URLSession.ResponseDisposition = lock.withLock {
+        guard !finished else { return .cancel }
+        do {
+          // Validate headers before creating a destination or consuming a potentially huge response.
+          _ = try AppUpdateTransferAccumulator(response: response, maximumBytes: maximumBytes)
+          if let destination {
+            try Data().write(to: destination, options: .withoutOverwriting)
+            handle = try FileHandle(forWritingTo: destination)
+          }
+          let output = handle
+          accumulator = try AppUpdateTransferAccumulator(
+            response: response, maximumBytes: maximumBytes,
+            write: output.map { file in { try file.write(contentsOf: $0) } }, progress: progress)
+          return .allow
+        } catch {
+          finished = true
+          cleanupHandleLocked(removeDestination: true)
+          let cont = continuation
+          continuation = nil
+          let result: Result<AppUpdateTransfer, Error> = .failure(AppUpdateError.classify(error))
+          if cont == nil { pendingResult = result }
+          if let cont { DispatchQueue.global().async { cont.resume(with: result) } }
+          return .cancel
+        }
+      }
+      completionHandler(disposition)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+      let errorToReport: Error? = lock.withLock {
+        guard !finished else { return nil }
+        do {
+          try accumulator?.consume(data)
+          return nil
+        } catch {
+          return error
+        }
+      }
+      if let errorToReport {
+        dataTask.cancel()
+        fail(.failure(AppUpdateError.classify(errorToReport)), removeDestination: true)
+      }
+    }
+
+    func urlSession(
+      _ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?
+    ) {
+      if let error {
+        let classified: Error =
+          (error as? URLError)?.code == .cancelled
+          ? CancellationError() : AppUpdateError.classify(error)
+        fail(.failure(classified), removeDestination: true)
+        return
+      }
+      let result = lock.withLock { () -> Result<AppUpdateTransfer, Error>? in
+        guard !finished else { return nil }
+        do {
+          guard var acc = accumulator else { throw URLError(.badServerResponse) }
+          let transfer = try acc.finish()
+          try handle?.synchronize()
+          try handle?.close()
+          handle = nil
+          return .success(transfer)
+        } catch {
+          return .failure(AppUpdateError.classify(error))
+        }
+      }
+      guard let result else { return }
+      switch result {
+      case .success:
+        fail(result, removeDestination: false)
+      case .failure:
+        fail(result, removeDestination: true)
+      }
     }
   }
 
@@ -230,51 +380,13 @@ struct AppUpdateURLSessionTransport: AppUpdateTransport {
         config.timeoutIntervalForResource = 3600
         return config
       }()
-    let session = URLSession(configuration: configuration)
+    let delegate = TransferDelegate(
+      publicTest: AppUpdateSource.auditsAnonymousRequest(request),
+      maximumBytes: maximumBytes, destination: destination, progress: progress)
+    let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
     defer { session.invalidateAndCancel() }
-    var handle: FileHandle?
-    var completed = false
-    defer {
-      try? handle?.close()
-      if !completed, let destination { try? FileManager.default.removeItem(at: destination) }
-    }
-    do {
-      let (bytes, response) = try await session.bytes(
-        for: request,
-        delegate: Redirects(
-          publicTest: AppUpdateSource.auditsAnonymousRequest(request)))
-      // Validate headers before creating a destination or consuming a potentially huge response.
-      _ = try AppUpdateTransferAccumulator(response: response, maximumBytes: maximumBytes)
-      if let destination {
-        try Data().write(to: destination, options: .withoutOverwriting)
-        handle = try FileHandle(forWritingTo: destination)
-      }
-      let output = handle
-      var accumulator = try AppUpdateTransferAccumulator(
-        response: response, maximumBytes: maximumBytes,
-        write: output.map { file in { try file.write(contentsOf: $0) } }, progress: progress)
-      var chunk = Data()
-      chunk.reserveCapacity(65_536)
-      for try await byte in bytes {
-        chunk.append(byte)
-        if chunk.count == 65_536 {
-          try Task.checkCancellation()
-          try accumulator.consume(chunk)
-          chunk.removeAll(keepingCapacity: true)
-        }
-      }
-      if !chunk.isEmpty { try accumulator.consume(chunk) }
-      let result = try accumulator.finish()
-      try handle?.synchronize()
-      try handle?.close()
-      handle = nil
-      completed = true
-      return result
-    } catch is CancellationError {
-      throw CancellationError()
-    } catch {
-      throw AppUpdateError.classify(error)
-    }
+    let task = session.dataTask(with: request)
+    return try await delegate.wait(starting: task)
   }
 }
 

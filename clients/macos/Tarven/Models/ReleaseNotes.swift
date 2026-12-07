@@ -20,11 +20,54 @@ enum ReleaseNotes {
       if line.hasPrefix("## ") { break }
       let trimmed = line.trimmingCharacters(in: .whitespaces)
       guard trimmed.hasPrefix("- ") else { continue }
-      changes.append(
-        String(trimmed.dropFirst(2)).replacingOccurrences(of: "**", with: "")
-          .replacingOccurrences(of: "`", with: ""))
+      let cleaned = String(trimmed.dropFirst(2))
+        .replacingOccurrences(of: "**", with: "")
+        .replacingOccurrences(of: "`", with: "")
+      guard appliesToProduct(cleaned, product: product) else { continue }
+      changes.append(cleaned)
     }
     return changes
+  }
+
+  /// Filters combined-release changelog bullets such as "Linux: …" or "Server, Mac and iPhone: …"
+  /// so Settings › About only lists changes relevant to `product`. Bullets without a product
+  /// prefix are kept.
+  static func appliesToProduct(_ bullet: String, product: String) -> Bool {
+    guard let colon = bullet.firstIndex(of: ":") else { return true }
+    let prefix = String(bullet[..<colon]).trimmingCharacters(in: .whitespaces)
+    guard !prefix.isEmpty, prefix.count <= 96 else { return true }
+    let lower = prefix.lowercased()
+    let knownScopes = [
+      "mac", "macos", "server", "linux", "browser", "iphone", "ipad", "ios",
+      "apple tv", "tvos", "all apps", "all clients", "every app", "website", "docker",
+    ]
+    let hasProductScope = knownScopes.contains { containsWord(lower, word: $0) }
+    guard hasProductScope else { return true }
+    if containsWord(lower, word: "all apps")
+      || containsWord(lower, word: "all clients")
+      || containsWord(lower, word: "every app")
+    {
+      return true
+    }
+    let target = product.lowercased()
+    if containsWord(lower, word: target) { return true }
+    if target == "mac", containsWord(lower, word: "macos") { return true }
+    return false
+  }
+
+  private static func containsWord(_ text: String, word: String) -> Bool {
+    var searchStart = text.startIndex
+    while let range = text.range(of: word, range: searchStart..<text.endIndex) {
+      let validBefore =
+        range.lowerBound == text.startIndex
+        || !text[text.index(before: range.lowerBound)].isLetter
+      let validAfter =
+        range.upperBound == text.endIndex
+        || !text[range.upperBound].isLetter
+      if validBefore && validAfter { return true }
+      searchStart = range.upperBound
+    }
+    return false
   }
 
   /// Matches headings such as "## Mac 2.0.0 (153)", "## [Mac 1.30.0 (142) Beta](…)" and

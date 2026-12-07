@@ -239,11 +239,23 @@ enum HostLaunchSecurity {
     else {
       throw HostLaunchSecurityError.invalidSecretPipe
     }
-    let descriptor = path.withCString { tarvenOpenPipe($0, O_RDONLY | O_NONBLOCK) }
+    let descriptor = path.withCString {
+      tarvenOpenPipe($0, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+    }
     guard descriptor >= 0 else { throw HostLaunchSecurityError.invalidSecretPipe }
     defer {
       close(descriptor)
       unlink(path)
+    }
+    var opened = stat()
+    guard fstat(descriptor, &opened) == 0,
+      opened.st_mode & S_IFMT == S_IFIFO,
+      opened.st_uid == owner,
+      opened.st_mode & 0o777 == 0o600,
+      opened.st_dev == metadata.st_dev,
+      opened.st_ino == metadata.st_ino
+    else {
+      throw HostLaunchSecurityError.invalidSecretPipe
     }
     var bytes = [UInt8](repeating: 0, count: 128)
     let count = read(descriptor, &bytes, bytes.count)

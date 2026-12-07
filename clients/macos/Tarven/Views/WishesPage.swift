@@ -47,6 +47,7 @@ struct WishesPage: View {
   @State private var searchKindFilter: MediaKind? = nil
   @State private var wishNote = ""
   @State private var isSearching = false
+  @State private var searchGeneration = 0
   @State private var searchResults: [WishSearchHit]?
   @State private var showManualForm = false
   @State private var manualKind: MediaKind = .movie
@@ -65,8 +66,12 @@ struct WishesPage: View {
   /// The search result whose Wish button asks for an optional note.
   @State private var notingHit: WishSearchHit?
 
-  private let posterColumns = [GridItem(.adaptive(minimum: 158, maximum: 200), spacing: 18)]
-  private let wishColumns = [GridItem(.adaptive(minimum: 210, maximum: 260), spacing: 20)]
+  private let posterColumns = [
+    GridItem(.adaptive(minimum: 158, maximum: 200), spacing: 18, alignment: .top)
+  ]
+  private let wishColumns = [
+    GridItem(.adaptive(minimum: 210, maximum: 260), spacing: 20, alignment: .top)
+  ]
 
   // Owner, 30.11.2026: "Wishes looks really bad". A wide search at the top, results and wishes as
   // posters like the rest of the library, and the note asked for only when wishing.
@@ -273,9 +278,13 @@ struct WishesPage: View {
       poster(hit.posterPath)
         .overlay(alignment: .topLeading) {
           if hit.alreadyInLibrary {
-            badgePill("In Library", tint: .green).padding(8)
+            badgePill("In Library", tint: .green)
+              .background(Capsule().fill(.black.opacity(0.55)))
+              .padding(8)
           } else if hit.alreadyWished {
-            badgePill("Wished", tint: .orange).padding(8)
+            badgePill("Wished", tint: .orange)
+              .background(Capsule().fill(.black.opacity(0.55)))
+              .padding(8)
           }
         }
         .help(hit.overview ?? hit.title)
@@ -303,6 +312,7 @@ struct WishesPage: View {
               Task { await toggleSupport(wishID: existingId, supported: true) }
             }
             .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+            .disabled(busyWishIDs.contains(existingId))
           }
         } else {
           Button {
@@ -338,6 +348,7 @@ struct WishesPage: View {
       HStack {
         Spacer()
         Button("Cancel") { notingHit = nil }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
         Button("Wish") { wish(hit) }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
@@ -537,7 +548,7 @@ struct WishesPage: View {
         if wish.state == .fulfilled, let mediaId = wish.fulfilledMediaItemId {
           Button("Watch") { onOpenMedia(mediaId) }
             .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-        } else if wish.canSupport {
+        } else if wish.state == .open, wish.canSupport {
           Button {
             Task { await toggleSupport(wishID: wish.id, supported: !wish.supportedByCaller) }
           } label: {
@@ -596,6 +607,7 @@ struct WishesPage: View {
             )
           }
           .buttonStyle(.bordered)
+          .disabled(busyWishIDs.contains(wish.id))
         }
       }
     }
@@ -632,9 +644,10 @@ struct WishesPage: View {
       TextField("Optional note explaining why", text: $declineNote)
         .textFieldStyle(.roundedBorder)
         .frame(width: 340)
-      HStack {
+      HStack(spacing: 10) {
         Spacer()
         Button("Cancel") { decliningWish = nil }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
         Button("Decline") {
           let note = declineNote.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -647,11 +660,13 @@ struct WishesPage: View {
               mediaId: nil)
           }
         }
-        .buttonStyle(TarvenPrimaryActionButtonStyle())
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .keyboardShortcut(.defaultAction)
       }
     }
     .padding(22)
+    .tarvenSheetFrame(minWidth: 380, idealWidth: 420, minHeight: 160, idealHeight: 190)
+    .background(TarvenBackdrop())
   }
 
   private func stateTint(_ state: WishState) -> Color {
@@ -725,13 +740,16 @@ struct WishesPage: View {
     guard let profile = model.profile else { return }
     let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
+    searchGeneration += 1
+    let generation = searchGeneration
     isSearching = true
     alreadyInLibraryConflict = nil
     errorMessage = nil
-    defer { isSearching = false }
+    defer { if generation == searchGeneration { isSearching = false } }
     do {
       let response = try await APIClient(profile: profile).wishSearch(
         query: trimmed, kind: searchKindFilter)
+      guard generation == searchGeneration else { return }
       providerEnabled = response.providerEnabled
       searchResults = response.results
       if !response.providerEnabled {
@@ -739,11 +757,13 @@ struct WishesPage: View {
         if manualTitle.isEmpty { manualTitle = trimmed }
       }
     } catch let api as APIClientError where api.problemCode == "provider_disabled" {
+      guard generation == searchGeneration else { return }
       providerEnabled = false
       showManualForm = true
       if manualTitle.isEmpty { manualTitle = trimmed }
       errorMessage = WishPresentation.describeError(api)
     } catch {
+      guard generation == searchGeneration else { return }
       errorMessage = WishPresentation.describeError(error)
     }
   }

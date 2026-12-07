@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Settings › Storage Locations, all on one page (owner, 30.11.2026): the folders Tarven reads,
@@ -60,10 +61,12 @@ struct StorageLocationsPage: View {
                 choosesServerFolder = true
               }
             }
+            .disabled(model.isWorking)
             .accessibilityIdentifier("media-manager-choose-locations")
             Spacer()
             if !drafts.isEmpty {
               Button("Cancel") { drafts = [] }
+                .disabled(model.isWorking)
               Button(drafts.count == 1 ? "Add and Scan" : "Add \(drafts.count) and Scan") {
                 let selected = drafts
                 Task {
@@ -178,6 +181,7 @@ struct StorageLocationsPage: View {
 
 private struct TrailerImportReviewRow: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenContrast) private var contrast
   let review: LibraryImportReviewSummary
 
   @State private var query: String
@@ -245,7 +249,9 @@ private struct TrailerImportReviewRow: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
-        .stroke(TarvenDesign.hairline, lineWidth: 1)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .accessibilityIdentifier("trailer-import-review-\(review.id.uuidString.lowercased())")
   }
@@ -304,11 +310,21 @@ struct LibraryLocationRow: View {
         .fixedSize()
       if canEdit {
         if library.importPreviewRequired == true {
-          Button("Review…") { model.importPreviewLibrary = library }.fixedSize()
+          Button("Review…") { model.importPreviewLibrary = library }
+            .disabled(model.isWorking)
+            .fixedSize()
         } else {
-          Button("Scan") { Task { await model.scanLibrary(id: library.id) } }.fixedSize()
+          Button("Scan") { Task { await model.scanLibrary(id: library.id) } }
+            .disabled(model.isWorking)
+            .fixedSize()
         }
         Menu {
+          if model.isLocalHost {
+            Button("Show in Finder") {
+              NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: library.path)
+            }
+            Divider()
+          }
           if library.monitoringEnabled != nil {
             Toggle(
               "Watch for Changes",
@@ -318,13 +334,17 @@ struct LibraryLocationRow: View {
                   Task { await model.setMonitoring(libraryID: library.id, enabled: enabled) }
                 })
             )
-            .disabled(library.importPreviewRequired == true)
+            .disabled(library.importPreviewRequired == true || model.isWorking)
             Divider()
           }
-          Button("Files Moved…") { relocating = true }
-            .accessibilityLabel("Storage Location Moved for \(library.name)")
-          Divider()
+          if model.profile?.user?.role == .owner {
+            Button("Files Moved…") { relocating = true }
+              .disabled(model.isWorking)
+              .accessibilityLabel("Storage Location Moved for \(library.name)")
+            Divider()
+          }
           Button("Remove…", role: .destructive) { confirmingRemoval = true }
+            .disabled(model.isWorking)
             .accessibilityLabel("Remove \(library.name)")
         } label: {
           Image(systemName: "ellipsis.circle")
@@ -386,6 +406,7 @@ private struct ScanStatusRow: View {
         .font(.caption.weight(.semibold))
         if scan.state == .queued || scan.state == .running || scan.state == .waitingForStorage {
           Button("Cancel") { Task { await model.cancelScan(id: scan.id) } }
+            .disabled(model.isWorking)
             .controlSize(.small)
         }
       }

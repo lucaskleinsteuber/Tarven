@@ -11,6 +11,8 @@ struct AITasksSection: View {
   @State private var rules: AITaskRules?
   @State private var message: String?
   @State private var addingRule = false
+  @State private var working = false
+  @State private var busyTaskKeys: Set<String> = []
 
   private var isOwner: Bool { model.profile?.user?.role == .owner }
 
@@ -31,6 +33,7 @@ struct AITasksSection: View {
             ) {
               Task { await setPaused(!tasks.paused) }
             }
+            .disabled(working)
             .accessibilityIdentifier("ai-tasks-pause")
           }
           if tasks.paused {
@@ -70,7 +73,7 @@ struct AITasksSection: View {
     .task(id: model.administrationGeneration) { await keepLoading() }
     .sheet(isPresented: $addingRule) {
       AITaskRuleSheet { rule in
-        Task { await save((rules?.rules ?? []) + [rule]) }
+        await save((rules?.rules ?? []) + [rule])
       }
     }
   }
@@ -93,6 +96,7 @@ struct AITasksSection: View {
         if items.contains(where: { !$0.isActive }) {
           Button("Clear Finished") { Task { await clearFinished(items) } }
             .controlSize(.small)
+            .disabled(working)
         }
       }
       ForEach(items) { item in
@@ -122,12 +126,14 @@ struct AITasksSection: View {
       }
       Spacer(minLength: 8)
       Text(AITaskText.state(item)).font(.caption.weight(.semibold)).fixedSize()
+      let busy = busyTaskKeys.contains(item.id)
       Button {
         Task { await cancel(item) }
       } label: {
         Image(systemName: item.isActive ? "xmark.circle.fill" : "minus.circle")
       }
       .buttonStyle(.borderless)
+      .disabled(busy || working)
       .help(item.isActive ? "Stop" : "Remove from the List")
       .accessibilityLabel(item.isActive ? "Stop \(item.title)" : "Remove \(item.title)")
     }
@@ -146,9 +152,9 @@ struct AITasksSection: View {
         }
         Spacer()
         Button("Add Rule…") { addingRule = true }
-          .disabled((rules?.rules.count ?? 0) >= 10)
+          .disabled(working || (rules?.rules.count ?? 0) >= 10)
       }
-      ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { index, rule in
+      ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { _, rule in
         HStack {
           Image(systemName: rule.kind == .speech ? "waveform" : "character.book.closed")
             .foregroundStyle(.secondary)
@@ -156,12 +162,15 @@ struct AITasksSection: View {
           Spacer()
           Button {
             var remaining = rules?.rules ?? []
-            remaining.remove(at: index)
-            Task { await save(remaining) }
+            if let match = remaining.firstIndex(of: rule) {
+              remaining.remove(at: match)
+              Task { _ = await save(remaining) }
+            }
           } label: {
             Image(systemName: "minus.circle")
           }
           .buttonStyle(.borderless)
+          .disabled(working)
           .accessibilityLabel("Remove This Rule")
         }
       }
@@ -191,6 +200,9 @@ struct AITasksSection: View {
   }
 
   private func setPaused(_ paused: Bool) async {
+    guard !working else { return }
+    working = true
+    defer { working = false }
     do {
       tasks = try await client.setAITasksPaused(paused)
       message = nil
@@ -200,56 +212,93 @@ struct AITasksSection: View {
   }
 
   private func loadRules() async {
-    rules = try? await client.aiTaskRules()
-  }
-
-  private func save(_ list: [AITaskRule]) async {
     do {
-      rules = try await client.saveAITaskRules(AITaskRules(rules: list))
-      message = nil
+      rules = try await client.aiTaskRules()
+    } catch is CancellationError {
     } catch {
       message = error.localizedDescription
     }
   }
 
+  @discardableResult
+  private func save(_ list: [AITaskRule]) async -> String? {
+    guard !working else { return nil }
+    working = true
+    defer { working = false }
+    do {
+      rules = try await client.saveAITaskRules(AITaskRules(rules: list))
+      message = nil
+      return nil
+    } catch {
+      message = error.localizedDescription
+      return error.localizedDescription
+    }
+  }
+
   private func cancel(_ item: AITaskItem) async {
-    try? await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
-    await load()
+    guard busyTaskKeys.insert(item.id).inserted else { return }
+    defer { busyTaskKeys.remove(item.id) }
+    do {
+      try await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
+      await load()
+    } catch {
+      message = error.localizedDescription
+    }
   }
 
   private func clearFinished(_ items: [AITaskItem]) async {
+    guard !working else { return }
+    working = true
+    defer { working = false }
+    var firstError: String?
     for item in items where !item.isActive {
-      try? await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
+      do {
+        try await client.cancelAITask(mediaId: item.mediaId, kind: item.kind)
+      } catch {
+        if firstError == nil { firstError = error.localizedDescription }
+      }
     }
     await load()
+    if let firstError { message = firstError }
   }
 }
 
 /// Adds a rule: what to do for new titles, in which language, for movies, episodes or both.
 struct AITaskRuleSheet: View {
   @Environment(\.dismiss) private var dismiss
-  let onAdd: (AITaskRule) -> Void
+  let onAdd: (AITaskRule) async -> String?
   @State private var kind = AITaskKind.translate
   @State private var language = AITaskText.preferredLanguage
   @State private var source = "en"
   @State private var quality = TranslationQuality.fast
   @State private var movies = true
   @State private var episodes = true
+  @State private var saving = false
+  @State private var problem: String?
 
   var body: some View {
     TarvenSheet(
       title: "Add Rule",
       subtitle: "Subtitles for movies and episodes that arrive from now on.",
       symbol: "wand.and.stars",
+      errorMessage: problem,
       primary: TarvenSheetAction(
-        title: "Add Rule", busyTitle: "Adding…", isBusy: false,
+        title: "Add Rule", busyTitle: "Adding…", isBusy: saving,
         isDisabled: (!movies && !episodes) || (kind == .translate && source == language),
         action: {
-          onAdd(
-            AITaskRule(
-              kind: kind, language: language, sourceLanguage: kind == .translate ? source : nil,
-              movies: movies, episodes: episodes, quality: quality))
-          dismiss()
+          let rule = AITaskRule(
+            kind: kind, language: language, sourceLanguage: kind == .translate ? source : nil,
+            movies: movies, episodes: episodes, quality: quality)
+          saving = true
+          problem = nil
+          Task {
+            defer { saving = false }
+            if let error = await onAdd(rule) {
+              problem = error
+            } else {
+              dismiss()
+            }
+          }
         }),
       onCancel: { dismiss() }
     ) {
@@ -275,7 +324,7 @@ struct AITaskRuleSheet: View {
         if kind == .translate { language = AITaskText.translationTarget(language, from: source) }
       }
     }
-    .frame(width: 480, height: 470)
+    .tarvenSheetFrame(minWidth: 440, idealWidth: 480, minHeight: 400, idealHeight: 470)
   }
 }
 
@@ -410,12 +459,12 @@ struct AITaskStartSheet: View {
       subtitle: target.title,
       symbol: target.kind == .translate ? "character.book.closed" : "waveform",
       errorMessage: problem,
-      primary: TarvenSheetAction(
-        title: queued == nil ? "Start" : "Done", busyTitle: "Starting…", isBusy: working,
-        isDisabled: target.kind == .translate && !anySource && source == language,
-        action: {
-          if queued != nil { dismiss() } else { Task { await start() } }
-        }),
+      primary: queued == nil
+        ? TarvenSheetAction(
+          title: "Start", busyTitle: "Starting…", isBusy: working,
+          isDisabled: target.kind == .translate && !anySource && source == language,
+          action: { Task { await start() } }) : nil,
+      cancelTitle: queued == nil ? "Cancel" : "Done",
       onCancel: { dismiss() }
     ) {
       Form {
@@ -460,7 +509,7 @@ struct AITaskStartSheet: View {
         language = AITaskText.translationTarget(language, from: source)
       }
     }
-    .frame(width: 500, height: 450)
+    .tarvenSheetFrame(minWidth: 460, idealWidth: 500, minHeight: 380, idealHeight: 450)
   }
 
   private func start() async {

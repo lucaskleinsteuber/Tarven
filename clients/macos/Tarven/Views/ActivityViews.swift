@@ -10,6 +10,7 @@ struct SettingsActivityView: View {
   }
 
   @AppStorage("TarvenSettingsActivityPage") private var page = Page.statistics
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(alignment: .leading, spacing: 20) {
@@ -28,7 +29,7 @@ struct SettingsActivityView: View {
         }
       }
       .id(page)
-      .transition(.opacity.combined(with: .offset(y: 8)))
+      .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
     }
     .tarvenAnimation(TarvenMotion.page, value: page)
   }
@@ -40,6 +41,7 @@ struct SettingsActivityView: View {
 /// reads in minutes, hours and days.
 struct ActivityStatisticsView: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenContrast) private var contrast
   @State private var stats: UserStatistics?
   @State private var loading = false
   @State private var error: String?
@@ -150,8 +152,7 @@ struct ActivityStatisticsView: View {
   }
 
   private func highlights(_ stats: UserStatistics) -> some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12)
-    {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
       card("Current Streak", value: days(stats.currentStreakDays ?? 0), symbol: "flame.fill")
       card("Longest Streak", value: days(stats.longestStreakDays ?? 0), symbol: "trophy.fill")
       card(
@@ -179,7 +180,9 @@ struct ActivityStatisticsView: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
-        .stroke(TarvenDesign.hairline, lineWidth: 1)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
   }
 
@@ -282,7 +285,7 @@ struct ActivityStatisticsView: View {
         if model.supportsWrapped {
           let year = selectedYear ?? years[0]
           Button {
-            model.wrappedLaunch = WrappedLaunch(year: year)
+            model.openWrapped(WrappedLaunch(year: year))
           } label: {
             HStack(spacing: 14) {
               Text(String(year)).font(.system(size: 26, weight: .black)).tracking(-1)
@@ -346,12 +349,16 @@ struct ActivityStatisticsView: View {
     return start.formatted(.dateTime.day().month(.abbreviated))
   }
 
-  static func dayText(_ day: String) -> String? {
+  private static let dayParser: DateFormatter = {
     let parser = DateFormatter()
     parser.calendar = Calendar(identifier: .gregorian)
     parser.locale = Locale(identifier: "en_US_POSIX")
     parser.dateFormat = "yyyy-MM-dd"
-    return parser.date(from: day)?.formatted(date: .long, time: .omitted) ?? day
+    return parser
+  }()
+
+  static func dayText(_ day: String) -> String? {
+    dayParser.date(from: day)?.formatted(date: .long, time: .omitted) ?? day
   }
 
   private func load() async {
@@ -390,11 +397,14 @@ struct ActivityStatisticsView: View {
 /// What the profile watched, newest first and grouped by day, with how long each time lasted.
 struct ActivityHistoryView: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenContrast) private var contrast
   /// Opens a title in the library; Settings has no library to open it in.
   let onSelect: ((UUID) -> Void)?
   @State private var items: [WatchHistoryItem] = []
   @State private var total = 0
   @State private var loading = false
+  @State private var clearing = false
+  @State private var removingIDs: Set<UUID> = []
   @State private var error: String?
   /// The list failed to load: no "No Watch History" then, and the banner offers Try Again.
   @State private var loadFailed = false
@@ -426,8 +436,11 @@ struct ActivityHistoryView: View {
           .font(.callout).foregroundStyle(.secondary)
         Spacer()
         if !items.isEmpty {
-          Button("Clear History…", role: .destructive) { confirmClear = true }
-            .accessibilityIdentifier("clear-history-button")
+          Button(clearing ? "Clearing…" : "Clear History…", role: .destructive) {
+            confirmClear = true
+          }
+          .disabled(clearing || loading)
+          .accessibilityIdentifier("clear-history-button")
         }
       }
       if let error {
@@ -495,7 +508,9 @@ struct ActivityHistoryView: View {
       .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous)
-          .stroke(TarvenDesign.hairline, lineWidth: 1)
+          .stroke(
+            TarvenDesign.cardStroke(for: contrast),
+            lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       VStack(alignment: .leading, spacing: 3) {
         Text(item.title).font(.body.weight(.medium)).lineLimit(1)
@@ -533,6 +548,7 @@ struct ActivityHistoryView: View {
         Image(systemName: "xmark.circle").foregroundStyle(.secondary)
       }
       .buttonStyle(TarvenPressableButtonStyle())
+      .disabled(clearing || removingIDs.contains(item.id))
       .help("Remove from History")
       .accessibilityLabel("Remove \(item.title) from History")
     }
@@ -557,7 +573,8 @@ struct ActivityHistoryView: View {
   }
 
   private func remove(_ item: WatchHistoryItem) async {
-    guard let profile = model.profile else { return }
+    guard let profile = model.profile, removingIDs.insert(item.id).inserted else { return }
+    defer { removingIDs.remove(item.id) }
     do {
       try await APIClient(profile: profile).deleteHistoryItem(id: item.id)
       items.removeAll { $0.id == item.id }
@@ -568,7 +585,9 @@ struct ActivityHistoryView: View {
   }
 
   private func clear() async {
-    guard let profile = model.profile else { return }
+    guard let profile = model.profile, !clearing else { return }
+    clearing = true
+    defer { clearing = false }
     do {
       try await APIClient(profile: profile).clearHistory()
       items = []

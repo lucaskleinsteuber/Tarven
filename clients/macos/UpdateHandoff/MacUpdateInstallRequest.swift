@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Launch Services discards arguments from sandboxed callers. The app and its
@@ -90,10 +91,8 @@ struct MacUpdateInstallRequest: Codable, Equatable, Sendable {
   /// it cannot block future updates, while leaving any active valid request untouched.
   static func removeStalePending(in root: URL, now: Date = Date()) {
     let path = root.appendingPathComponent(pendingName)
-    guard
-      FileManager.default.fileExists(atPath: path.path)
-        || (try? path.checkResourceIsReachable()) == true
-    else { return }
+    var st = stat()
+    guard lstat(path.path, &st) == 0 else { return }
     guard !hasFreshPendingRequest(in: root, now: now) else { return }
     try? FileManager.default.removeItem(at: path)
   }
@@ -107,7 +106,13 @@ struct MacUpdateInstallRequest: Codable, Equatable, Sendable {
     defer { try? FileManager.default.removeItem(at: temporary) }
     try JSONEncoder().encode(self).write(to: temporary, options: .withoutOverwriting)
     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: temporary.path)
-    try FileManager.default.linkItem(at: temporary, to: path)
+    do {
+      try FileManager.default.linkItem(at: temporary, to: path)
+    } catch let error as CocoaError where error.code == .fileWriteFileExists {
+      throw Failure.requestAlreadyPending
+    } catch let error as POSIXError where error.code == .EEXIST {
+      throw Failure.requestAlreadyPending
+    }
   }
 
   /// Atomically withdraws this pending request before cleanup. Returns `true` only if this exact

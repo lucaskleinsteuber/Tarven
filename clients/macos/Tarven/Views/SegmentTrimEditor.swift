@@ -186,6 +186,7 @@ struct SegmentTrimEditor: View {
   let mediaId: UUID
   let part: SegmentTrimPart
   let times: MediaSegmentTimes
+  let isMovie: Bool
   let onSave: (MediaSegmentTimes) -> Void
 
   @StateObject private var player: SegmentTrimPlayer
@@ -197,14 +198,17 @@ struct SegmentTrimEditor: View {
   @State private var errorText: String?
 
   private static let frames = 14
+  private var kindLabel: String { isMovie ? "movie" : "episode" }
 
   init(
     profile: StoredServerProfile, mediaId: UUID, part: SegmentTrimPart, times: MediaSegmentTimes,
+    isMovie: Bool = false,
     onSave: @escaping (MediaSegmentTimes) -> Void
   ) {
     self.mediaId = mediaId
     self.part = part
     self.times = times
+    self.isMovie = isMovie
     self.onSave = onSave
     _player = StateObject(wrappedValue: SegmentTrimPlayer(profile: profile, mediaId: mediaId))
   }
@@ -214,8 +218,10 @@ struct SegmentTrimEditor: View {
       TarvenSheetHeader(
         title: part == .intro ? "Set the Intro" : "Set the Credits",
         subtitle: part == .intro
-          ? "Mark where this episode's intro begins and ends, so Skip Intro jumps past it."
-          : "Mark where this episode's credits begin, so Up Next appears there.",
+          ? "Mark where this \(kindLabel)'s intro begins and ends, so Skip Intro jumps past it."
+          : isMovie
+            ? "Mark where this movie's credits begin, so next-title suggestions appear there."
+            : "Mark where this episode's credits begin, so Up Next appears there.",
         symbol: part == .intro ? "forward.end" : "list.and.film")
       Divider()
       ZStack {
@@ -223,14 +229,17 @@ struct SegmentTrimEditor: View {
         SegmentTrimVideo(engine: player.engine)
         if !player.ready {
           if player.failed {
-            Label("The episode can't be played right now.", systemImage: "exclamationmark.triangle")
-              .foregroundStyle(.secondary)
+            Label(
+              "The \(kindLabel) can't be played right now.",
+              systemImage: "exclamationmark.triangle"
+            )
+            .foregroundStyle(.secondary)
           } else {
-            TarvenDelayedProgress().accessibilityLabel("Loading episode")
+            TarvenDelayedProgress().accessibilityLabel("Loading \(kindLabel)")
           }
         }
       }
-      .frame(minHeight: 320)
+      .frame(minHeight: 240)
       .accessibilityLabel("Picture at \(SegmentTrimRange.label(player.position))")
 
       VStack(alignment: .leading, spacing: 10) {
@@ -283,7 +292,7 @@ struct SegmentTrimEditor: View {
               end = clamped(start: start, end: $0).end
             }
           } else {
-            Text("Credits run to the end of the episode.").font(.callout).foregroundStyle(
+            Text("Credits run to the end of the \(kindLabel).").font(.callout).foregroundStyle(
               .secondary)
           }
           Spacer()
@@ -308,27 +317,30 @@ struct SegmentTrimEditor: View {
           .disabled(saving)
           .help(
             part == .intro
-              ? "Saves that this episode has no intro, so Skip Intro never appears in it."
-              : "Saves that this episode has no credits, so Up Next appears only in its last seconds."
+              ? "Saves that this \(kindLabel) has no intro, so Skip Intro never appears in it."
+              : "Saves that this \(kindLabel) has no credits, so Up Next appears only in its last seconds."
           )
           .accessibilityIdentifier("trim-remove")
         Spacer()
         Button("Cancel") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
+          .disabled(saving)
           .help("Closes without changing anything.")
         Button("Save \(part.title)") { Task { await save(remove: false) } }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
           .help(
-            "Saves the yellow selection as this episode's \(part.title.lowercased()). Detection never replaces it."
+            "Saves the yellow selection as this \(kindLabel)'s \(part.title.lowercased()). Detection never replaces it."
           )
           .disabled(!player.ready || saving)
           .accessibilityIdentifier("trim-save")
       }
       .padding(16)
     }
-    .frame(minWidth: 760, idealWidth: 900, minHeight: 680)
+    .tarvenSheetFrame(minWidth: 720, idealWidth: 880, minHeight: 500, idealHeight: 620)
     .background(TarvenBackdrop())
+    .interactiveDismissDisabled(saving)
     .task { await prepare() }
     .onDisappear { player.close() }
     .onChange(of: start) { _, value in if !player.isPlaying { player.seek(to: value) } }
@@ -411,9 +423,10 @@ struct SegmentTrimEditor: View {
       part == .intro ? times.introStartMilliseconds != nil : times.creditsStartMilliseconds != nil
     if existing {
       let ok = TarvenConfirm.ask(
-        part == .intro ? "Remove this episode's intro?" : "Remove this episode's credits?",
         part == .intro
-          ? "Its intro times are deleted and Skip Intro no longer appears in this episode."
+          ? "Remove this \(kindLabel)'s intro?" : "Remove this \(kindLabel)'s credits?",
+        part == .intro
+          ? "Its intro times are deleted and Skip Intro no longer appears in this \(kindLabel)."
           : "Its credits time is deleted and Up Next appears only in the last seconds.",
         action: part == .intro ? "No Intro" : "No Credits")
       guard ok else { return }

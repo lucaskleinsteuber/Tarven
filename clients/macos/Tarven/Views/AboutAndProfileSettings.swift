@@ -153,7 +153,7 @@ struct MacLicense: Identifiable {
   let source: URL?
   var id: String { title }
 
-  static var all: [MacLicense] {
+  static let all: [MacLicense] = {
     let resources = Bundle.main.resourceURL
     return [
       resources.map {
@@ -180,20 +180,21 @@ struct MacLicense: Identifiable {
           source: URL(string: "https://github.com/ggml-org/llama.cpp"))
       },
     ].compactMap { $0 }.filter { FileManager.default.fileExists(atPath: $0.file.path) }
-  }
+  }()
 
   /// The notices of .NET, SQLite, SkiaSharp and the server's other packages, one folder each.
-  static var otherNotices: URL? {
+  static let otherNotices: URL? = {
     guard let folder = Bundle.main.resourceURL?.appendingPathComponent("ThirdPartyNotices"),
       FileManager.default.fileExists(atPath: folder.path)
     else { return nil }
     return folder
-  }
+  }()
 }
 
 private struct MacLicenseSheet: View {
   let license: MacLicense
   @Environment(\.dismiss) private var dismiss
+  @State private var text: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -203,12 +204,15 @@ private struct MacLicenseSheet: View {
         if let source = license.source { Link("Source Code", destination: source) }
       }
       ScrollView {
-        Text(
-          (try? String(contentsOf: license.file, encoding: .utf8))
-            ?? "The license text is missing from this build."
-        )
-        .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        if let text {
+          Text(text)
+            .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          ProgressView()
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.top, 24)
+        }
       }
       HStack {
         Spacer()
@@ -217,6 +221,13 @@ private struct MacLicenseSheet: View {
     }
     .padding(22)
     .tarvenSheetFrame(minWidth: 560, idealWidth: 720, minHeight: 420, idealHeight: 600)
+    .task(id: license.id) {
+      let url = license.file
+      text = await Task.detached(priority: .userInitiated) {
+        (try? String(contentsOf: url, encoding: .utf8))
+          ?? "The license text is missing from this build."
+      }.value
+    }
   }
 }
 
@@ -247,7 +258,7 @@ struct OwnProfileEditor: View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Name and Picture").font(.headline)
       TextField("Your Name", text: $name).textFieldStyle(.roundedBorder)
-        .frame(maxWidth: 320)
+        .frame(maxWidth: 420)
         .accessibilityIdentifier("own-profile-name")
       Text("The name everyone sees on every device.")
         .font(.caption).foregroundStyle(.secondary)
@@ -261,6 +272,15 @@ struct OwnProfileEditor: View {
         if let message {
           Text(message).font(.caption).foregroundStyle(failed ? .orange : .secondary)
         }
+      }
+    }
+    .onChange(of: user) { oldUser, newUser in
+      guard !working else { return }
+      if trimmed == oldUser.shownName {
+        name = newUser.shownName
+      }
+      if pictureKey == oldUser.pictureKey && photo == nil {
+        pictureKey = newUser.pictureKey
       }
     }
   }

@@ -198,7 +198,7 @@ final class AppModel: ObservableObject {
       }
     }
     guard isCurrent(generation), self.profile?.user?.id == sessionUserId else { return }
-    wishSummary = next
+    if wishSummary != next { wishSummary = next }
   }
   @Published private(set) var hostSnapshot: NativeHostSnapshot = .stopped
   @Published private(set) var libraries: [LibrarySummary] = []
@@ -231,6 +231,8 @@ final class AppModel: ObservableObject {
   var serverWakeUp = ServerWakeUp()
   /// Tarven let go of its server after a while without use; see `TarvenRest`.
   @Published private(set) var isResting = false
+  /// macOS is entering or in system sleep; background watchers stop until wake.
+  @Published private(set) var isSystemAsleep = false
   /// Using Tarven again: the server is woken and the library loads.
   @Published private(set) var isLeavingRest = false
   /// Whether the connected server saves power when unused (false when unknown or off).
@@ -265,6 +267,13 @@ final class AppModel: ObservableObject {
   func openSettings(_ category: SettingsCategory) {
     requestedSettingsCategory = category
     isSettingsPresented = true
+  }
+
+  /// Launches Wrapped visibly above the library, closing Settings if it was opened from there
+  /// (so Settings' full-window zIndex rule doesn't cover the newly launched story).
+  func openWrapped(_ launch: WrappedLaunch) {
+    if isSettingsPresented { isSettingsPresented = false }
+    wrappedLaunch = launch
   }
   @Published var importPreviewLibrary: LibrarySummary?
 
@@ -533,9 +542,10 @@ final class AppModel: ObservableObject {
 
   /// Profile photos are read with the paired device's credential, so the picker shows them before
   /// a profile is unlocked.
-  /// The AI helper works with the paired device's own session, never a watching profile's.
+  /// The AI helper works with the paired device's own session, never a watching profile's,
+  /// and pauses whenever Tarven is resting, offline or the Mac is asleep.
   var aiHelperConnection: StoredServerProfile? {
-    guard !Self.isTestProcess else { return nil }
+    guard !Self.isTestProcess, !isResting, !isSystemAsleep, offlineMode == nil else { return nil }
     return photoConnection
   }
 
@@ -553,6 +563,7 @@ final class AppModel: ObservableObject {
       return
     }
     await PlaybackShutdownCoordinator.shared.shutdown()
+    stopProfilePreferences()
     hostPollTask?.cancel()
     hostPollTask = nil
     await serverHost.resetTestEditionServerData()
@@ -970,14 +981,15 @@ final class AppModel: ObservableObject {
     isResting = true
     if playback != nil { dismissPlayback() }
     connectionStatus = nil
-    await systemWillSleep()
+    await stopBackgroundActivityForSleepOrRest()
     PinnedSessionPool.shared.removeAll()
   }
 
   /// Using Tarven again after a rest: wake the server and load what was showing.
   func leaveRest() async {
-    guard isResting else { return }
+    guard isResting, !isLeavingRest else { return }
     isResting = false
+    isSystemAsleep = false
     isLeavingRest = true
     defer { isLeavingRest = false }
     await retryConnection()
@@ -1125,6 +1137,7 @@ final class AppModel: ObservableObject {
     await disconnect()
     guard profile == nil else { return }
     await PlaybackShutdownCoordinator.shared.shutdown()
+    stopProfilePreferences()
     hostPollTask?.cancel()
     hostPollTask = nil
     await serverHost.stop()
@@ -1730,7 +1743,9 @@ final class AppModel: ObservableObject {
       guard !jobs.isEmpty else { return }
       while jobs.contains(where: { !$0.isFinished }) {
         try await Task.sleep(for: .seconds(1))
-        guard isCurrent(generation), isCurrentAdministration(administration) else { return }
+        guard isCurrent(generation), isCurrentAdministration(administration),
+          !isResting, !isSystemAsleep, offlineMode == nil
+        else { return }
         for index in jobs.indices where !jobs[index].isFinished {
           let jobID = jobs[index].id
           let updated = try await currentAdministration {
@@ -1772,6 +1787,7 @@ final class AppModel: ObservableObject {
     connectionGeneration = UUID()
     cancelConnectionWork()
     await PlaybackShutdownCoordinator.shared.shutdown()
+    await aiHelper.stopNow()
     if let profile, profile.isViewingSession {
       // Updating the client must not depend on a remote server responding.
       try? await APIClient(profile: profile).endProfileSession(
@@ -1985,7 +2001,7 @@ final class AppModel: ObservableObject {
   func watchDeviceRequests() async {
     pendingDeviceRequests.clear()
     while !Task.isCancelled {
-      if pollsDeviceRequests, let profile, !isResting {
+      if pollsDeviceRequests, let profile, !isResting, !isSystemAsleep, offlineMode == nil {
         let client = APIClient(profile: profile)
         await pendingDeviceRequests.reload { try await client.pendingDeviceAuthorizations() }
       }
@@ -2011,13 +2027,19 @@ final class AppModel: ObservableObject {
   private var profilePreferencesSession: UUID?
 
   private func startProfilePreferencesIfNeeded() {
-    guard !Self.isTestProcess, let profile, profile.user != nil,
+    guard !Self.isTestProcess, !isResting, !isSystemAsleep, offlineMode == nil,
+      let profile, profile.user != nil,
       libraryCapabilities.contains(ProfilePreferenceSync.feature),
       profilePreferencesSession != profile.sessionId
     else { return }
     profilePreferencesSession = profile.sessionId
     let client = APIClient(profile: profile)
     Task { await profilePreferenceSync.start(client: client) }
+  }
+
+  private func stopProfilePreferences() {
+    profilePreferencesSession = nil
+    profilePreferenceSync.stop()
   }
 
   /// Right after connecting, a Mac without language choices of its own starts with the
@@ -2088,8 +2110,6 @@ final class AppModel: ObservableObject {
       self.profile = updated
     }
     let catalogClient = client.pagingCatalog(for: info.capabilities)
-    async let loadedMovies = catalogClient.movies()
-    async let loadedSeries = catalogClient.series()
     async let loadedCatalog = catalogClient.catalogItems()
     async let loadedHome = homeRefresher.load(request: homeRequest, profile: profile)
     async let loadedCollections = catalogClient.collections()
@@ -2099,8 +2119,8 @@ final class AppModel: ObservableObject {
     if home == nil, let earlyHome, isCurrent(generation), homeRefresher.isCurrent(homeRequest) {
       home = earlyHome
     }
-    let (newMovies, newSeries, newCatalog, newHome, newCollections) = try await (
-      loadedMovies, loadedSeries, loadedCatalog, earlyHome, loadedCollections
+    let (newCatalog, newHome, newCollections) = try await (
+      loadedCatalog, earlyHome, loadedCollections
     )
     guard isCurrent(generation)
     else { return }
@@ -2109,21 +2129,32 @@ final class AppModel: ObservableObject {
       if requireCompleteSnapshot { throw APIClientError.supersededSnapshot }
       return
     }
-    movies = newMovies
-    series = newSeries
-    if catalogItems != newCatalog { catalogVisibilityRevision &+= 1 }
-    catalogItems = newCatalog
-    libraryCapabilities = Set(info.capabilities ?? [])
+    let newMovies = newCatalog.filter { $0.kind == .movie }.map {
+      MovieSummary(id: $0.id, title: $0.title, year: $0.year, availability: $0.availability)
+    }
+    let newSeries = newCatalog.filter { $0.kind == .series }.map {
+      SeriesSummary(
+        id: $0.id, title: $0.title, availability: $0.availability, seasonCount: 0, episodeCount: 0)
+    }
+    if movies != newMovies { movies = newMovies }
+    if series != newSeries { series = newSeries }
+    if catalogItems != newCatalog {
+      catalogVisibilityRevision &+= 1
+      catalogItems = newCatalog
+    }
+    let nextCapabilities = Set(info.capabilities ?? [])
+    if libraryCapabilities != nextCapabilities { libraryCapabilities = nextCapabilities }
     startProfilePreferencesIfNeeded()
-    collections = newCollections
-    home = newHome
-    libraryLoaded = true
+    if collections != newCollections { collections = newCollections }
+    if home != newHome { home = newHome }
+    if !libraryLoaded { libraryLoaded = true }
     prefetchArtwork()
     if (info.capabilities ?? []).contains("watchlist-people-v1"),
       let loadedWatchlist = try? await client.watchlist(), isCurrent(generation)
     {
-      watchlistItems = loadedWatchlist.items
-      watchlistIds = Set(loadedWatchlist.mediaIds)
+      if watchlistItems != loadedWatchlist.items { watchlistItems = loadedWatchlist.items }
+      let nextWatchlistIds = Set(loadedWatchlist.mediaIds)
+      if watchlistIds != nextWatchlistIds { watchlistIds = nextWatchlistIds }
     }
     await refreshWishSummary(notify: false)
     scheduleHomeRefresh()
@@ -2154,7 +2185,7 @@ final class AppModel: ObservableObject {
     #endif
     // The library view can appear as soon as its saved profile is loaded.
     // Its task/activation must not supersede the initial coherent snapshot.
-    guard !isResting, !isStarting, !isRecoveringLocalHost else { return }
+    guard !isResting, offlineMode == nil, !isStarting, !isRecoveringLocalHost else { return }
     guard !requiresProfileSelection else { return }
     guard let profile else { return }
     let generation = connectionGeneration
@@ -2247,19 +2278,38 @@ final class AppModel: ObservableObject {
     browseResults[key] = items
   }
 
-  /// Loads every library page's current list in the background after a refresh, so switching
-  /// between Movies, TV Shows and the Library shows them at once, as on the Apple TV.
+  /// Seeds default library browse caches locally from `catalogItems` and only warms sections with
+  /// custom server-filtered/sorted queries over the network.
   private func warmLibraryBrowsing() {
     browseWarmup?.cancel()
     guard let profile else { return }
     let store = LibraryBrowsePreferenceStore(
       defaults: LibraryBrowsePreferenceStore.applicationDefaults)
+    let userId = profile.user?.id ?? profile.sessionId
+    var sectionsToFetch: [(CatalogBrowseSection, CatalogBrowseQuery)] = []
+    for section in [CatalogBrowseSection.movies, .tvShows, .library, .recentlyAdded] {
+      let query = store.load(serverId: profile.serverId, userId: userId, section: section)
+      if query == section.defaultQuery {
+        let localItems: [CatalogItemSummary]
+        switch section {
+        case .library:
+          localItems = catalogItems
+        case .movies:
+          localItems = catalogItems.filter { $0.kind == .movie }
+        case .tvShows:
+          localItems = catalogItems.filter { $0.kind == .series }
+        case .recentlyAdded:
+          localItems = catalogItems.sorted { $0.addedAt > $1.addedAt }
+        }
+        storeBrowse(localItems, section: section, query: query, search: "")
+      } else {
+        sectionsToFetch.append((section, query))
+      }
+    }
+    guard !sectionsToFetch.isEmpty else { return }
     browseWarmup = Task { [weak self] in
-      for section in [CatalogBrowseSection.movies, .tvShows, .library, .recentlyAdded] {
+      for (section, query) in sectionsToFetch {
         guard let self, !Task.isCancelled, self.profile == profile else { return }
-        let query = store.load(
-          serverId: profile.serverId, userId: profile.user?.id ?? profile.sessionId,
-          section: section)
         guard let items = try? await browseCatalog(query: query, search: "") else { continue }
         guard !Task.isCancelled, self.profile == profile else { return }
         storeBrowse(items, section: section, query: query, search: "")
@@ -2756,14 +2806,14 @@ final class AppModel: ObservableObject {
     #if DEBUG
       if Self.uiTestMode == "local-host-recovery" { return }
     #endif
-    guard let profile, canManageMedia, !isResting else { return }
+    guard let profile, canManageMedia, !isResting, offlineMode == nil else { return }
     let generation = connectionGeneration
     do {
       let updated = try await currentAdministration {
         try await APIClient(profile: profile).sessions()
       }
       guard isCurrent(generation) else { return }
-      sessions = updated
+      if sessions != updated { sessions = updated }
     } catch {
       if isCurrent(generation) { reportAdministrationFailure(error) }
     }
@@ -3032,13 +3082,15 @@ final class AppModel: ObservableObject {
       if Self.uiTestMode != nil { return }
     #endif
     if active {
+      isSystemAsleep = false
       TarvenUseClock.shared.noteActive()
+      if isLeavingRest { return }
       if isResting {
         await leaveRest()
         return
       }
     }
-    if isResting { return }
+    if isResting || isLeavingRest || offlineMode != nil { return }
     let canObserve = !isStarting && !isRecoveringLocalHost && !requiresProfileSelection
     // Opening Tarven while its server sleeps wakes it now instead of at the next retry.
     if active, operatingMode != .host, reconnectTask != nil {
@@ -3073,6 +3125,16 @@ final class AppModel: ObservableObject {
   }
 
   func systemWillSleep() async {
+    isSystemAsleep = true
+    await stopBackgroundActivityForSleepOrRest()
+  }
+
+  private func stopBackgroundActivityForSleepOrRest() async {
+    stopProfilePreferences()
+    if !Self.isTestProcess, !NativePreflightIsolation.isRequested {
+      PlaybackProgressOutbox.shared.deactivate()
+    }
+    pendingDeviceRequests.clear()
     await PlaybackShutdownCoordinator.shared.pauseForSystemSleep()
     reconnectTask?.cancel()
     reconnectTask = nil
@@ -3101,16 +3163,19 @@ final class AppModel: ObservableObject {
     #if DEBUG
       if Self.uiTestMode != nil { return }
     #endif
-    if isResting { return }
-    // Waking does not prove a server failure. Resume observation first and
-    // require the normal confirmation policy before attempting recovery.
+    isSystemAsleep = false
+    if isResting || offlineMode != nil { return }
+    // Waking does not prove a server failure. Resume observation only when Tarven is actually
+    // active, so macOS Dark Wake / Power Nap never wakes a sleeping remote server.
+    let active = NSApplication.shared.isActive
     if operatingMode == .host { startHostPolling() }
-    if !activeScans.isEmpty { startScanPolling() }
-    await setApplicationActive(NSApplication.shared.isActive)
-    if !isResting, !requiresProfileSelection, profile != nil {
+    if active, !activeScans.isEmpty { startScanPolling() }
+    await setApplicationActive(active)
+    if active, !isResting, !requiresProfileSelection, profile != nil {
+      startProfilePreferencesIfNeeded()
       scheduleHomeRefresh()
+      if operatingMode != .host { await refreshFromUI() }
     }
-    if operatingMode != .host, profile != nil { await refreshFromUI() }
   }
 
   func movieDetail(id: UUID) async throws -> MovieDetailResponse {
@@ -3508,12 +3573,34 @@ final class AppModel: ObservableObject {
     await retryConnection()
   }
 
-  /// No wake packets, reconnects or retries while the offline mode shows.
+  /// No wake packets, reconnects, background sync or retries while the offline mode shows.
   private func stopLookingForServer() {
     serverWakeTask?.cancel()
+    serverWakeTask = nil
     reconnectTask?.cancel()
     reconnectTask = nil
     reconnectCoordinator.cancel()
+    stopProfilePreferences()
+    if !Self.isTestProcess, !NativePreflightIsolation.isRequested {
+      PlaybackProgressOutbox.shared.deactivate()
+    }
+    pendingDeviceRequests.clear()
+    homeRefreshTask?.cancel()
+    homeRefreshTask = nil
+    scanPollTask?.cancel()
+    scanPollTask = nil
+    scanPollingRun = UUID()
+    syncStartTask?.cancel()
+    syncStartTask = nil
+    browseWarmup?.cancel()
+    browseWarmup = nil
+    for task in detailPreparations.values { task.cancel() }
+    detailPreparations.removeAll()
+    for task in artworkPrefetch { task.cancel() }
+    artworkPrefetch.removeAll()
+    let retired = connectionGeneration
+    let controller = syncController
+    Task { await controller.stop(runID: retired) }
   }
 
   /// Remembers a profile that opened while the server answered, for the offline mode.
@@ -3977,6 +4064,7 @@ final class AppModel: ObservableObject {
   }
 
   private func clearPersonalViewState() {
+    stopProfilePreferences()
     personDetails.removeAll()
     personProfiles.removeAll()
     browseWarmup?.cancel()
@@ -4077,12 +4165,27 @@ final class AppModel: ObservableObject {
     }
     let current = profile
     let paired = deviceConnection
+    await PlaybackShutdownCoordinator.shared.shutdown()
+    stopProfilePreferences()
+    pendingDeviceRequests.clear()
     if let server = paired?.serverId ?? current?.serverId {
       offlineProfileStore.forget(serverId: server)
       PasskeyStore.removeAll(server: server)
     }
-    ArtworkDiskCache.standard?.removeAll()
+    if let disk = ArtworkDiskCache.standard {
+      Task.detached(priority: .utility) { disk.removeAll() }
+    }
     wishPosterCache.clearDisk()
+    personDetails.removeAll()
+    personProfiles.removeAll()
+    browseWarmup?.cancel()
+    browseWarmup = nil
+    browseResults.removeAll()
+    for preparation in detailPreparations.values { preparation.cancel() }
+    detailPreparations.removeAll()
+    preparedDetails.removeAll()
+    for task in artworkPrefetch { task.cancel() }
+    artworkPrefetch.removeAll()
     offlineMode = nil
     offlineProfileChoices = []
     wrappedLaunch = nil
@@ -4232,7 +4335,7 @@ final class AppModel: ObservableObject {
   private func scheduleHomeRefresh() {
     homeRefreshTask?.cancel()
     homeRefreshTask = nil
-    guard !isResting else { return }
+    guard !isResting, offlineMode == nil else { return }
     guard let value = home?.recommendationChangesAt,
       let delay = HomeRefreshPolicy.delay(until: value)
     else { return }
@@ -4254,20 +4357,20 @@ final class AppModel: ObservableObject {
           guard !Task.isCancelled else { return }
           if snapshot.state == .idle {
             // Stopped by its power settings, not broken: it starts again when Tarven is opened.
-            self.hostSnapshot = snapshot
+            if self.hostSnapshot != snapshot { self.hostSnapshot = snapshot }
             self.hostPollTask = nil
             return
           }
           if snapshot.state == .failed || snapshot.state == .stopped {
             // A replying helper owns its recovery budget and planned stops. Do not
             // bypass that decision by launching another host from the UI process.
-            self.hostSnapshot = snapshot
+            if self.hostSnapshot != snapshot { self.hostSnapshot = snapshot }
             self.errorMessage =
               snapshot.message ?? "The local server stopped. Choose Try Again to restart it."
             self.hostPollTask = nil
             return
           }
-          self.hostSnapshot = snapshot
+          if self.hostSnapshot != snapshot { self.hostSnapshot = snapshot }
           self.hostHealth.healthy(at: ProcessInfo.processInfo.systemUptime)
         } catch {
           guard !Task.isCancelled else { return }
@@ -4397,8 +4500,11 @@ final class AppModel: ObservableObject {
         else { return }
         let reconciled = batch.reconciled(
           polledIDs: Set(polledScans.map(\.id)), current: model.activeScans)
-        model.activeScans = Self.uniqueScans(reconciled.active)
-        model.scanStatusUnavailable = reconciled.unavailable
+        let nextActive = Self.uniqueScans(reconciled.active)
+        if model.activeScans != nextActive { model.activeScans = nextActive }
+        if model.scanStatusUnavailable != reconciled.unavailable {
+          model.scanStatusUnavailable = reconciled.unavailable
+        }
         if let failure = batch.definitiveFailure {
           model.reportAdministrationFailure(failure)
           model.scanPollTask = nil
@@ -4456,11 +4562,13 @@ final class AppModel: ObservableObject {
     let coordinator = reconnectCoordinator
     reconnectTask = Task { [weak self] in
       do {
-        // A server that went to sleep while Tarven was open is woken first, with the progress
-        // shown, instead of only looking for it at its address.
-        if let wakeTarget = self.flatMap({
-          $0.canWakeCurrentServer ? ($0.deviceConnection ?? current) : nil
-        }) {
+        // A server that went to sleep while Tarven was open is woken only while the user is
+        // actively present, so a background sync after a sleep timer never wakes a sleeping server.
+        if WakeOnLan.userIsPresent,
+          let wakeTarget = self.flatMap({
+            $0.canWakeCurrentServer ? ($0.deviceConnection ?? current) : nil
+          })
+        {
           _ = await self?.ensureServerAwake(wakeTarget)
           guard let model = self, model.isCurrent(generation), !Task.isCancelled else { return }
         }
@@ -4578,7 +4686,7 @@ final class AppModel: ObservableObject {
   }
 
   private func startSync() {
-    guard !requiresProfileSelection, !isResting else { return }
+    guard !requiresProfileSelection, !isResting, offlineMode == nil else { return }
     guard let profile else { return }
     let generation = connectionGeneration
     syncStartTask?.cancel()
@@ -4623,7 +4731,6 @@ final class AppModel: ObservableObject {
             await PlaybackShutdownCoordinator.shared.shutdown()
           }
         }
-        artworkLoader.removeAll()
         catalogVisibilityRevision &+= 1
       } else if plan.home {
         let client = APIClient(profile: profile)
@@ -5164,6 +5271,8 @@ final class AppModel: ObservableObject {
         model.needsInitialLibrarySetup = true
         model.libraries = []
       case .setupFinish:
+        model.operatingMode = .host
+        model.hostSnapshot = Self.previewHostSnapshot
         model.setupGuide.start()
       case .profiles:
         model.profile = AuditRenderFixture.profile(viewing: false)

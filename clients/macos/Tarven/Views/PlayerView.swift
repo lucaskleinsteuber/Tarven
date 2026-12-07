@@ -32,6 +32,9 @@ struct PlayerView: View {
   @State private var videoSize: CGSize = .zero
   /// Cinema mode's ad and trailers, shown before the film starts.
   @State private var preShow: CinemaPreShow?
+  @State private var hudStatus: PlayerHUDStatus?
+  @State private var hudTask: Task<Void, Never>?
+  @State private var transitioningToNextTitle = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
 
@@ -55,7 +58,8 @@ struct PlayerView: View {
           client: OfflinePlaybackClient(profile: profile, title: title),
           presentation: presentation, engine: engine,
           preferences: PlaybackPreferencesStore.shared.preferences,
-          relayFactory: { _, _ in OfflineFileRelay(title: title) }))
+          relayFactory: { _, _ in OfflineFileRelay(title: title) },
+          previewRelayFactory: { _, _ in OfflineFileRelay(title: title) }))
       return
     }
     _controller = StateObject(
@@ -65,11 +69,9 @@ struct PlayerView: View {
   var body: some View {
     GeometryReader { geometry in
       let viewport = geometry.size
-
       ZStack {
         Color.black
           .frame(width: viewport.width, height: viewport.height)
-
         PlayerVideoSurface(
           controller: controller,
           onInteraction: {
@@ -81,7 +83,9 @@ struct PlayerView: View {
             updateCursorEnvironment()
             cursor.pointer(inside: inside, physicallyMoved: moved)
           },
-          onKeyDown: handleKey
+          onKeyDown: handleKey,
+          onPrimaryClick: handlePrimaryVideoClick,
+          onDoubleClick: handleVideoDoubleClick
         )
         .frame(width: viewport.width, height: viewport.height)
         .onGeometryChange(for: CGSize.self) {
@@ -94,132 +98,9 @@ struct PlayerView: View {
           controller.setVideoFill(fills, size: videoSize)
         }
 
-        if startScreenVisible {
-          PlayerStartScreen(reduceMotion: reduceMotion)
-            .frame(width: viewport.width, height: viewport.height)
-            .transition(.opacity)
-        }
-
-        if let preShow {
-          CinemaPreShowView(
-            show: preShow, reduceMotion: reduceMotion, onClose: { closePlayer() }
-          )
-          .frame(width: viewport.width, height: viewport.height)
-          .transition(.opacity)
-          // Moving the pointer shows it again over the pre-show, and it hides after a while.
-          .onContinuousHover { phase in
-            updateCursorEnvironment()
-            if case .active = phase {
-              cursor.pointer(inside: true, physicallyMoved: true)
-              revealControls()
-            } else {
-              cursor.pointer(inside: false, physicallyMoved: false)
-            }
-          }
-        }
-
-        if preShow == nil,
-          controlsVisible || controller.isPreparing || controller.errorMessage != nil
-        {
-          controls(in: viewport)
-            .frame(width: viewport.width, height: viewport.height)
-            .transition(.opacity)
-        }
-
-        if let upNext = controller.upNext, controller.errorMessage == nil {
-          upNextCard(upNext)
-            .padding(.trailing, 28)
-            .padding(.bottom, controlsVisible ? Self.overlayBottomWithControls : 40)
-            .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
-            .transition(.opacity)
-        }
-
-        if controller.showsSuggestionCard, let first = controller.suggestions.first,
-          controller.errorMessage == nil
-        {
-          suggestionCard(first)
-            .padding(.trailing, 28)
-            .padding(.bottom, controlsVisible ? Self.overlayBottomWithControls : 40)
-            .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
-            .transition(.opacity)
-        }
-
-        if controller.showsSuggestionEndScreen, !controller.suggestions.isEmpty {
-          suggestionEndScreen
-            .frame(width: viewport.width, height: viewport.height)
-            .transition(.opacity)
-        }
-
-        if let note = controller.lastTitleNote, controlsVisible, !controller.showsGoodNight {
-          Label(note, systemImage: "moon.fill")
-            .font(.callout.weight(.medium))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
-            .padding(.top, 96)
-            .frame(width: viewport.width, height: viewport.height, alignment: .top)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("player-last-title-note")
-        }
-
-        if controller.asksStillWatching {
-          stillWatchingCard
-            .frame(width: viewport.width, height: viewport.height)
-            .transition(.opacity)
-        }
-
-        if controller.showsGoodNight {
-          goodNightScreen
-            .frame(width: viewport.width, height: viewport.height)
-            .transition(.opacity)
-        }
-
-        // Skip Intro stays in view while the intro plays, also after the controls have hidden.
-        if controller.showsSkipIntro, controller.upNext == nil, controller.errorMessage == nil,
-          preShow == nil
-        {
-          skipIntroButton
-            .padding(.trailing, 28)
-            .padding(.bottom, controlsVisible ? Self.overlayBottomWithControls : 40)
-            .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
-            .transition(.opacity)
-        }
-
-        if let note = sceneNotes.cueText {
-          VStack {
-            HStack {
-              Spacer()
-              Text(note).font(.callout).lineLimit(6).padding(12).frame(
-                maxWidth: 320, alignment: .leading
-              )
-              .playerMaterial(
-                reduceTransparency: reduceTransparency,
-                shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
-              )
-              .accessibilityIdentifier("scene-note-hint")
-            }
-            Spacer()
-          }
-          .padding(.trailing, 26).padding(.top, controlsVisible ? 96 : 32)
-          .allowsHitTesting(false)
-        }
-
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityElement()
-          .accessibilityLabel("Native Player · \(controller.presentation.title)")
-          .accessibilityIdentifier("native-player")
+        stageOverlays(in: viewport)
       }
       .frame(width: viewport.width, height: viewport.height)
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: startScreenVisible)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.upNext != nil)
-      .animation(
-        reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.showsSuggestionCard
-      )
-      .animation(
-        reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.showsSuggestionEndScreen
-      )
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: controller.showsGoodNight)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: controller.showsSkipIntro)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .ignoresSafeArea()
@@ -270,87 +151,47 @@ struct PlayerView: View {
       preferencesStore.levelingChosenInPlayer = nil
       preShow?.stop()
       hideTask?.cancel()
+      hudTask?.cancel()
       sceneNotes.stop()
       previews.reset()
       cursor.retire()
       fullScreenKeyboard.retire()
       PlaybackShutdownCoordinator.shared.unregister(controller)
       SystemMediaPlaybackCoordinator.shared.unregister(controller)
-      windowPresentation.restore()
+      if !transitioningToNextTitle { windowPresentation.restore() }
       model.reportPlayerPlaying(false)
       Task { await controller.shutdown() }
     }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) {
-      notification in
-      guard let window = notification.object as? NSWindow,
-        window === windowPresentation.window
-      else { return }
-      isNativeFullScreen = true
-    }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) {
-      notification in
-      guard let window = notification.object as? NSWindow,
-        window === windowPresentation.window
-      else { return }
-      isNativeFullScreen = false
-    }
-    .onChange(of: controller.isPreparing) {
-      revealControls(scheduleHide: !controller.isPreparing)
-    }
-    .onChange(of: controller.errorMessage) {
-      revealControls(scheduleHide: controller.errorMessage == nil)
-    }
-    .onChange(of: controller.sleepTimerFinished) { _, finished in
-      if finished { closePlayer() }
-    }
-    .onChange(of: controller.suggestionToStart) { _, suggestion in
-      if let suggestion { playSuggestion(suggestion.item) }
-    }
-    .task(id: controller.wantsSuggestions) { await loadSuggestions() }
-    .onChange(of: controller.isPlaying) {
-      model.reportPlayerPlaying(controller.isPlaying)
-      if controller.isPlaying {
-        revealControls(scheduleHide: true)
-      } else if preShow == nil {
-        revealControls(scheduleHide: false)
-      }
-      advanceSceneNotes()
-    }
-    .onChange(of: controller.endHandled) { _, ended in
-      if ended { revealControls(scheduleHide: false) }
-    }
-    .onChange(of: controller.currentTimeMilliseconds) { advanceSceneNotes() }
-    .onChange(of: controller.navigationRevision) { advanceSceneNotes() }
-    .onChange(of: controller.presentation.mediaId) {
-      sceneNotes.changeMedia(controller.presentation.mediaId)
-      configurePreviews()
-    }
-    .onAppear { configurePreviews() }
-    .onChange(of: controller.previewSourceURL) { configurePreviews() }
-    .onChange(of: controller.durationMilliseconds) { configurePreviews() }
-    .onChange(of: model.libraryCapabilities) { configurePreviews() }
-    .onChange(of: previewPosition.map { previews.bucket(for: Int64($0)) }) {
-      if let position = previewPosition { previews.request(at: Int64(position)) }
-    }
-    .onReceive(model.$sceneNotesVersion.dropFirst()) { _ in sceneNotes.reload() }
-    .onChange(of: model.catalogVisibilityRevision) { sceneNotes.reload() }
+    .modifier(
+      PlayerWindowNotificationsModifier(
+        windowProvider: { windowPresentation.window },
+        onFullScreenChanged: { isNativeFullScreen = $0 },
+        onSuspendCursor: suspendCursorHiding,
+        onResumeCursor: updateCursorEnvironment,
+        onWillClose: { cursor.retire() })
+    )
+    .modifier(
+      PlayerPlaybackObserversModifier(
+        controller: controller,
+        model: model,
+        preShowActive: preShow != nil,
+        previewBucket: previewPosition.map { previews.bucket(for: Int64($0)) },
+        onRevealControls: { revealControls(scheduleHide: $0) },
+        onClosePlayer: closePlayer,
+        onPlaySuggestion: { playSuggestion($0) },
+        onLoadSuggestions: { await loadSuggestions() },
+        onAdvanceSceneNotes: advanceSceneNotes,
+        onMediaChanged: {
+          sceneNotes.changeMedia(controller.presentation.mediaId)
+          configurePreviews()
+        },
+        onConfigurePreviews: configurePreviews,
+        onRequestPreview: {
+          if let position = previewPosition { previews.request(at: Int64(position)) }
+        },
+        onReloadSceneNotes: { sceneNotes.reload() })
+    )
     .onChange(of: notesPresented) { interaction("scene-notes", active: notesPresented) }
-    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification))
-    { _ in
-      suspendCursorHiding()
-    }
-    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
-    { _ in
-      updateCursorEnvironment()
-    }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
-      notification in
-      if notification.object as? NSWindow === windowPresentation.window { suspendCursorHiding() }
-    }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
-      notification in
-      if notification.object as? NSWindow === windowPresentation.window { cursor.retire() }
-    }
     .modifier(PlayerAudioPreferencesModifier(preferences: preferencesStore, controller: controller))
     .onChange(of: preferencesStore.preferences.controlsAutoHideDelay) {
       revealControls()
@@ -367,6 +208,309 @@ struct PlayerView: View {
         "Another device changed this title's progress. Use the position currently shown in this player instead? Your local draft remains saved if you cancel."
       )
     }
+  }
+
+  @ViewBuilder
+  private func stageOverlays(in viewport: CGSize) -> some View {
+    let isCompact = isCompactViewport(viewport)
+
+    ZStack {
+      if startScreenVisible {
+        PlayerStartScreen(reduceMotion: reduceMotion)
+          .frame(width: viewport.width, height: viewport.height)
+          .transition(.opacity)
+      }
+
+      if let preShow {
+        CinemaPreShowView(
+          show: preShow, reduceMotion: reduceMotion, onClose: { closePlayer() }
+        )
+        .frame(width: viewport.width, height: viewport.height)
+        .transition(.opacity)
+        // Moving the pointer shows it again over the pre-show, and it hides after a while.
+        .onContinuousHover { phase in
+          updateCursorEnvironment()
+          if case .active = phase {
+            cursor.pointer(inside: true, physicallyMoved: true)
+            revealControls()
+          } else {
+            cursor.pointer(inside: false, physicallyMoved: false)
+          }
+        }
+      }
+
+      if preShow == nil,
+        controlsVisible || controller.isPreparing || controller.errorMessage != nil
+      {
+        Group {
+          if isCompact {
+            compactControls(in: viewport)
+          } else {
+            controls(in: viewport)
+          }
+        }
+        .frame(width: viewport.width, height: viewport.height)
+        .transition(.opacity)
+      }
+
+      if let upNext = controller.upNext, controller.errorMessage == nil {
+        upNextCard(upNext, in: viewport)
+          .padding(.trailing, isCompact ? 14 : 28)
+          .padding(
+            .bottom,
+            controlsVisible
+              ? (isCompact ? 74 : Self.overlayBottomWithControls) : (isCompact ? 16 : 40)
+          )
+          .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
+          .transition(.opacity)
+      }
+
+      if controller.showsSuggestionCard, let first = controller.suggestions.first,
+        controller.errorMessage == nil
+      {
+        PlayerSuggestionCardOverlayView(
+          suggestion: first,
+          viewport: viewport,
+          reduceTransparency: reduceTransparency,
+          onPlay: { playSuggestion(first.item) },
+          onWatchCredits: { controller.dismissSuggestionCard() },
+          onDone: { finishWithoutSuggestion() },
+          onHoverChanged: { interaction("suggestion-hover", active: $0) }
+        )
+        .padding(.trailing, isCompact ? 14 : 28)
+        .padding(
+          .bottom,
+          controlsVisible
+            ? (isCompact ? 74 : Self.overlayBottomWithControls) : (isCompact ? 16 : 40)
+        )
+        .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
+        .transition(.opacity)
+      }
+
+      if controller.showsSuggestionEndScreen, !controller.suggestions.isEmpty {
+        PlayerSuggestionEndOverlayView(
+          suggestions: controller.suggestions,
+          viewport: viewport,
+          onPlay: { playSuggestion($0) },
+          onClose: { closePlayer() }
+        )
+        .frame(width: viewport.width, height: viewport.height)
+        .transition(.opacity)
+      }
+
+      PlayerHUDAndCuesOverlayView(
+        viewport: viewport,
+        isCompact: isCompact,
+        controlsVisible: controlsVisible,
+        showsGoodNight: controller.showsGoodNight,
+        lastTitleNote: controller.lastTitleNote,
+        hudStatus: hudStatus,
+        sceneNoteCueText: sceneNotes.cueText,
+        reduceTransparency: reduceTransparency
+      )
+
+      if controller.asksStillWatching {
+        PlayerStillWatchingOverlayView(
+          reduceTransparency: reduceTransparency,
+          onStop: { closePlayer() },
+          onContinue: { controller.continueWatching() }
+        )
+        .frame(width: viewport.width, height: viewport.height)
+        .transition(.opacity)
+      }
+
+      if controller.showsGoodNight {
+        PlayerGoodNightOverlayView(
+          profileName: profile.user?.shownName ?? "",
+          isSleepTimer: controller.showsSleepTimerGoodNight,
+          sleepTimerEndedStatus: controller.sleepTimerEndedStatus,
+          screenTime: controller.screenTime,
+          onDone: { goodNightDone() }
+        )
+        .frame(width: viewport.width, height: viewport.height)
+        .transition(.opacity)
+      }
+
+      // Skip Intro stays in view while the intro plays, also after the controls have hidden.
+      if controller.showsSkipIntro, controller.upNext == nil, controller.errorMessage == nil,
+        preShow == nil
+      {
+        skipIntroButton
+          .padding(.trailing, isCompact ? 14 : 28)
+          .padding(
+            .bottom,
+            controlsVisible
+              ? (isCompact ? 74 : Self.overlayBottomWithControls) : (isCompact ? 16 : 40)
+          )
+          .frame(width: viewport.width, height: viewport.height, alignment: .bottomTrailing)
+          .transition(.opacity)
+      }
+
+      Color.clear
+        .frame(width: 1, height: 1)
+        .accessibilityElement()
+        .accessibilityLabel("Native Player · \(controller.presentation.title)")
+        .accessibilityIdentifier("native-player")
+    }
+    .frame(width: viewport.width, height: viewport.height)
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: startScreenVisible)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.upNext != nil)
+    .animation(
+      reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.showsSuggestionCard
+    )
+    .animation(
+      reduceMotion ? nil : .easeOut(duration: 0.3), value: controller.showsSuggestionEndScreen
+    )
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: controller.showsGoodNight)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: controller.showsSkipIntro)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: hudStatus)
+  }
+
+  private func isCompactViewport(_ viewport: CGSize) -> Bool {
+    isPictureInPicture || viewport.width < 560 || viewport.height < 320
+  }
+
+  private func compactControls(in viewport: CGSize) -> some View {
+    let horizontalPad: CGFloat = 14
+    let timelineWidth = max(viewport.width - horizontalPad * 2, 0)
+    return ZStack {
+      LinearGradient(
+        colors: [.black.opacity(0.45), .clear, .black.opacity(0.8)],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+
+      VStack {
+        HStack(spacing: 8) {
+          controlButton("Back", systemImage: "chevron.left") { closePlayer() }
+            .accessibilityIdentifier("player-back")
+            .focused($focusedControl, equals: "back")
+            .onHover { interaction("back-hover", active: $0) }
+          Spacer(minLength: 8)
+          HStack(spacing: 2) {
+            if !isNativeFullScreen {
+              Button {
+                togglePictureInPicture()
+              } label: {
+                Image(systemName: isPictureInPicture ? "pip.exit" : "pip.enter")
+                  .frame(width: 36, height: 36)
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel(
+                isPictureInPicture ? "Exit Picture in Picture" : "Enter Picture in Picture"
+              )
+              .accessibilityIdentifier("player-picture-in-picture")
+              .help(isPictureInPicture ? "Exit Picture in Picture" : "Picture in Picture")
+            }
+            Button {
+              toggleFullScreen()
+            } label: {
+              Image(
+                systemName: isNativeFullScreen
+                  ? "arrow.down.right.and.arrow.up.left"
+                  : "arrow.up.left.and.arrow.down.right"
+              )
+              .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isNativeFullScreen ? "Exit Full Screen" : "Enter Full Screen")
+            .accessibilityIdentifier("player-fullscreen")
+            .help(isNativeFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)")
+          }
+          .padding(4)
+          .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
+          .onHover { interaction("menus-hover", active: $0) }
+        }
+        .padding(.horizontal, horizontalPad)
+        .padding(.top, isPictureInPicture ? 10 : (isNativeFullScreen ? 12 : 34))
+
+        Spacer(minLength: 4)
+
+        if !startScreenVisible {
+          HStack(spacing: 8) {
+            Text(formatTime(displayedPosition)).monospacedDigit()
+              .accessibilityIdentifier("player-elapsed")
+            PlayerTimeline(
+              position: Binding(
+                get: { displayedPosition },
+                set: { handleTimelineValueChange($0) }),
+              duration: max(Double(controller.durationMilliseconds), 1),
+              chapters: controller.chapters,
+              notes: sceneNotes.notes,
+              hoverPosition: $hoverPosition,
+              previewClearance: 36,
+              preview: nil,
+              valueDescription:
+                "\(formatTime(displayedPosition)) of \(formatTime(max(Double(controller.durationMilliseconds), 1)))",
+              onAdjustableStep: handleTimelineAdjustableStep,
+              onEditingChanged: timelineEditingChanged
+            )
+            Text(
+              PlaybackEndLabel.text(
+                position: Int64(displayedPosition), duration: controller.durationMilliseconds,
+                remaining: preferencesStore.preferences.showRemainingTime)
+            )
+            .monospacedDigit()
+            .accessibilityIdentifier("player-end-time")
+          }
+          .font(.caption2)
+          .frame(width: timelineWidth)
+          .padding(.horizontal, horizontalPad)
+          .padding(.bottom, 10)
+          .onHover { interaction("bottom-hover", active: $0) }
+        }
+      }
+
+      if !controller.isPreparing, !startScreenVisible, controller.errorMessage == nil {
+        HStack(spacing: 4) {
+          seekButton(forward: false)
+          Button {
+            controller.togglePlayback()
+            revealControls()
+          } label: {
+            Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
+              .font(.system(size: 19, weight: .bold))
+              .offset(x: controller.isPlaying ? 0 : 1)
+              .frame(width: 44, height: 44)
+              .background(.white, in: Circle())
+              .foregroundStyle(.black)
+          }
+          .buttonStyle(PlayerPressButtonStyle(reduceMotion: reduceMotion))
+          .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
+          .help(controller.isPlaying ? "Pause (Space)" : "Play (Space)")
+          .accessibilityIdentifier("player-play-pause")
+          .focused($focusedControl, equals: "play")
+          seekButton(forward: true)
+        }
+        .padding(5)
+        .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
+        .onHover { interaction("transport-hover", active: $0) }
+      }
+
+      if controller.isPreparing, controller.errorMessage == nil,
+        !startScreenVisible || controller.recoveryMessage != nil
+      {
+        ProgressView(controller.recoveryMessage ?? "Preparing playback…")
+          .controlSize(.regular)
+          .padding(14)
+          .playerMaterial(
+            reduceTransparency: reduceTransparency,
+            shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+          )
+          .accessibilityIdentifier("player-preparing")
+      }
+
+      if let error = controller.errorMessage {
+        PlayerPlaybackErrorOverlayView(
+          error: error,
+          reduceTransparency: reduceTransparency,
+          onBack: { closePlayer() },
+          onRetry: { Task { await controller.retry() } },
+          onExport: { exportPlaybackDiagnostics() }
+        )
+      }
+    }
+    .frame(width: viewport.width, height: viewport.height)
   }
 
   private func controls(in viewport: CGSize) -> some View {
@@ -390,7 +534,7 @@ struct PlayerView: View {
         playerMenus
       }
       .padding(.horizontal, 18)
-      .frame(width: viewport.width - 36, height: 52)
+      .frame(width: max(viewport.width - 36, 0), height: 52)
       .position(x: viewport.width / 2, y: topInset + 26)
 
       if !startScreenVisible {
@@ -501,7 +645,13 @@ struct PlayerView: View {
       }
 
       if let error = controller.errorMessage {
-        playbackError(error)
+        PlayerPlaybackErrorOverlayView(
+          error: error,
+          reduceTransparency: reduceTransparency,
+          onBack: { closePlayer() },
+          onRetry: { Task { await controller.retry() } },
+          onExport: { exportPlaybackDiagnostics() }
+        )
       }
     }
     .frame(width: viewport.width, height: viewport.height)
@@ -530,6 +680,9 @@ struct PlayerView: View {
       }
       .accessibilityValue(rateLabel(controller.playbackRate))
 
+      let nightSoundActive = NightSound.isActive(
+        for: preferencesStore.preferences,
+        chosenInPlayer: preferencesStore.levelingChosenInPlayer)
       trackedMenu(
         "Audio", id: "audio",
         options: (controller.audioTracks.isEmpty
@@ -549,13 +702,15 @@ struct PlayerView: View {
               title: mode.title, selected: preferencesStore.preferences.dialogueBoost == mode
             ) {
               preferencesStore.preferences.dialogueBoost = mode
+              showHUD("Dialogue Boost: \(mode.title)", symbol: "waveform")
               revealControls()
             }
           }
           + [.divider, PlayerMenuOption(title: "Volume Leveling", enabled: false)]
           + VolumeLeveling.allCases.map { mode in
             PlayerMenuOption(
-              title: mode.title, selected: preferencesStore.startingLeveling == mode
+              title: mode == .sleep && nightSoundActive ? "Sleep (Night Sound)" : mode.title,
+              selected: preferencesStore.startingLeveling == mode
             ) {
               let changesSetting = preferencesStore.preferences.volumeLeveling != mode
               let changesSound = preferencesStore.startingLeveling != mode
@@ -563,6 +718,7 @@ struct PlayerView: View {
               preferencesStore.preferences.volumeLeveling = mode
               // In the night hours the sound can change while the setting already says so.
               if changesSound, !changesSetting { controller.reopenForAudioChange() }
+              showHUD("Volume Leveling: \(mode.title)", symbol: "waveform")
               revealControls()
             }
           }
@@ -621,7 +777,20 @@ struct PlayerView: View {
           .frame(width: 22, height: 22)
       }
       .accessibilityLabel("AirPlay")
+      .help("AirPlay")
       .accessibilityIdentifier("player-airplay")
+
+      Button {
+        model.isKeyboardShortcutsPresented = true
+        revealControls()
+      } label: {
+        PlayerControlLabel { Image(systemName: "questionmark.circle") }
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Keyboard Shortcuts")
+      .help("Keyboard Shortcuts (?)")
+      .accessibilityIdentifier("player-shortcuts")
+      .focused($focusedControl, equals: "shortcuts")
 
     }
     .padding(4)
@@ -654,16 +823,13 @@ struct PlayerView: View {
           PlayerMenuOption(
             title: SubtitleTimingNudge.label(controller.subtitleTiming), enabled: false),
           PlayerMenuOption(title: "Earlier (−0.5 s)") {
-            controller.moveSubtitles(by: -SubtitleTimingNudge.step)
-            revealControls()
+            nudgeSubtitles(by: -SubtitleTimingNudge.step)
           },
           PlayerMenuOption(title: "Later (+0.5 s)") {
-            controller.moveSubtitles(by: SubtitleTimingNudge.step)
-            revealControls()
+            nudgeSubtitles(by: SubtitleTimingNudge.step)
           },
           PlayerMenuOption(title: "Reset Timing", enabled: controller.subtitleTiming != 0) {
-            controller.moveSubtitles(by: 0)
-            revealControls()
+            nudgeSubtitles(by: 0)
           },
         ])
   }
@@ -804,6 +970,9 @@ struct PlayerView: View {
       }
       Button {
         controller.toggleMute()
+        showHUD(
+          controller.isMuted ? "Muted" : "Unmuted",
+          symbol: controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
         revealControls()
       } label: {
         Image(systemName: controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
@@ -811,7 +980,7 @@ struct PlayerView: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(controller.isMuted ? "Unmute" : "Mute")
-      .help(controller.isMuted ? "Unmute" : "Mute")
+      .help(controller.isMuted ? "Unmute (M)" : "Mute (M)")
       .focused($focusedControl, equals: "mute")
 
       Slider(
@@ -825,9 +994,30 @@ struct PlayerView: View {
       .frame(width: 96)
       .tint(.white)
       .frame(minHeight: 42)
+      .help("Volume")
       .accessibilityLabel("Volume")
       .accessibilityValue("\(Int(controller.volume * 100)) percent")
       .focused($focusedControl, equals: "volume")
+
+      Button {
+        toggleVideoFill()
+      } label: {
+        Image(
+          systemName: preferencesStore.preferences.fillsScreen
+            ? "aspectratio.fill" : "aspectratio"
+        )
+        .frame(width: 42, height: 42)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(
+        preferencesStore.preferences.fillsScreen ? "Original Aspect Ratio" : "Fill Screen"
+      )
+      .accessibilityIdentifier("player-video-fill")
+      .help(
+        preferencesStore.preferences.fillsScreen
+          ? "Original Aspect Ratio (Z)" : "Fill Screen (Z)"
+      )
+      .focused($focusedControl, equals: "fill")
 
       if !isNativeFullScreen {
         Button {
@@ -845,7 +1035,6 @@ struct PlayerView: View {
         .focused($focusedControl, equals: "pip")
       }
 
-      // Fill Screen has no button of its own: it is Settings › Playback and the Z key.
       Button {
         toggleFullScreen()
       } label: {
@@ -859,31 +1048,11 @@ struct PlayerView: View {
       .buttonStyle(.plain)
       .accessibilityLabel(isNativeFullScreen ? "Exit Full Screen" : "Enter Full Screen")
       .accessibilityIdentifier("player-fullscreen")
-      .help(isNativeFullScreen ? "Exit Full Screen" : "Full Screen")
+      .help(isNativeFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)")
       .focused($focusedControl, equals: "fullscreen")
     }
     .padding(7)
     .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
-  }
-
-  private func playbackError(_ error: String) -> some View {
-    VStack(spacing: 14) {
-      Image(systemName: "exclamationmark.triangle").font(.largeTitle)
-      Text("Playback Unavailable").font(.title2.bold())
-      Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
-      HStack {
-        Button("Back") { closePlayer() }
-        Button("Try Again") { Task { await controller.retry() } }
-          .buttonStyle(TarvenPrimaryActionButtonStyle())
-      }
-      Button("Export Playback Diagnostics…") { exportPlaybackDiagnostics() }
-        .font(.caption).accessibilityIdentifier("player-error-diagnostics")
-    }
-    .padding(26)
-    .frame(maxWidth: 440)
-    .playerMaterial(
-      reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous))
   }
 
   private func exportPlaybackDiagnostics() {
@@ -974,106 +1143,6 @@ struct PlayerView: View {
     .onHover { interaction("skip-intro-hover", active: $0) }
   }
 
-  /// After a movie or a series' last episode, from the credits on: the server's suggestion,
-  /// without a countdown.
-  private func suggestionCard(_ suggestion: MediaSuggestion) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text("UP NEXT").font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
-      HStack(alignment: .top, spacing: 12) {
-        AuthenticatedArtwork(
-          artwork: suggestion.item.poster, symbol: suggestion.item.kind == .movie ? "film" : "tv"
-        )
-        .frame(width: 54, height: 80)
-        .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
-        VStack(alignment: .leading, spacing: 4) {
-          Text(suggestion.item.title).font(.title3.weight(.semibold)).lineLimit(2)
-          Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
-            .lineLimit(2)
-        }
-      }
-      HStack(spacing: 10) {
-        Button {
-          playSuggestion(suggestion.item)
-        } label: {
-          Label("Watch Now", systemImage: "play.fill").frame(minWidth: 110)
-        }
-        .buttonStyle(TarvenPrimaryActionButtonStyle())
-        .help("Starts \(suggestion.item.title); this title counts as watched.")
-        .accessibilityIdentifier("player-suggestion-play")
-        Button("Watch Credits") { controller.dismissSuggestionCard() }
-          .buttonStyle(.bordered)
-          .help("Hides the suggestion and plays the credits to the end.")
-          .accessibilityIdentifier("player-suggestion-credits")
-        Button("Done") { finishWithoutSuggestion() }
-          .buttonStyle(.bordered)
-          .help("Closes the player; this title counts as watched.")
-          .accessibilityIdentifier("player-suggestion-done")
-      }
-      .controlSize(.large)
-      .padding(.top, 4)
-    }
-    .padding(18)
-    .frame(width: 400, alignment: .leading)
-    .playerMaterial(
-      reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-    )
-    .onHover { interaction("suggestion-hover", active: $0) }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("player-suggestion")
-  }
-
-  /// Screen time is over (docs/server/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
-  /// opens again. Done closes the player; a whole-profile lock then returns to "Who's watching?".
-  private var goodNightScreen: some View {
-    let name = profile.user?.shownName ?? ""
-    let isSleepTimer = controller.showsSleepTimerGoodNight
-    let words =
-      isSleepTimer
-      ? ScreenTimeText.goodNight(sleepTimerStatus: controller.sleepTimerEndedStatus, name: name)
-      : ScreenTimeText.goodNight(controller.screenTime, name: name)
-    return ZStack {
-      RadialGradient(
-        colors: [
-          Color(red: 0.16, green: 0.2, blue: 0.38), Color(red: 0.02, green: 0.02, blue: 0.06),
-        ],
-        center: .init(x: 0.5, y: 0.35), startRadius: 20, endRadius: 700
-      )
-      .opacity(0.96)
-      .ignoresSafeArea()
-      VStack(spacing: 18) {
-        Image(systemName: "moon.stars.fill")
-          .font(.system(size: 72))
-          .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
-          .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 24)
-          .accessibilityHidden(true)
-        Text(words.title).font(.largeTitle.weight(.bold))
-        Text(words.text).font(.title3).foregroundStyle(.secondary)
-        Button("Done") { goodNightDone() }
-          .buttonStyle(TarvenPrimaryActionButtonStyle())
-          .controlSize(.large)
-          .keyboardShortcut(.defaultAction)
-          .padding(.top, 8)
-          .accessibilityIdentifier("player-good-night-done")
-      }
-      .multilineTextAlignment(.center)
-      .padding(40)
-    }
-    .contentShape(Rectangle())
-    .onTapGesture { if isSleepTimer { goodNightDone() } }
-    .focusable(isSleepTimer)
-    .onKeyPress(phases: .down) { press in
-      guard isSleepTimer,
-        press.modifiers.intersection([.command, .control, .option]).isEmpty
-      else { return .ignored }
-      goodNightDone()
-      return .handled
-    }
-    .onExitCommand { if isSleepTimer { goodNightDone() } }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("player-good-night")
-  }
-
   private func goodNightDone() {
     let wholeProfile =
       !controller.showsSleepTimerGoodNight && controller.screenTime?.lockScope == .wholeProfile
@@ -1082,58 +1151,6 @@ struct PlayerView: View {
     }
     closePlayer()
     if wholeProfile { Task { await model.switchWatchingProfile() } }
-  }
-
-  /// When the file ended: the suggestion and two more, each with Watch Now, and Done.
-  private var suggestionEndScreen: some View {
-    let list = Array(controller.suggestions.prefix(3))
-    return ZStack {
-      Color.black.opacity(0.78).ignoresSafeArea()
-      VStack(spacing: 22) {
-        Text("What's Next").font(.largeTitle.weight(.bold))
-        HStack(alignment: .top, spacing: 28) {
-          ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
-            VStack(alignment: .leading, spacing: 8) {
-              AuthenticatedArtwork(
-                artwork: suggestion.item.poster,
-                symbol: suggestion.item.kind == .movie ? "film" : "tv"
-              )
-              .frame(width: index == 0 ? 200 : 150, height: index == 0 ? 300 : 225)
-              .clipShape(
-                RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
-              Text(suggestion.item.title).font(index == 0 ? .title3.weight(.semibold) : .headline)
-                .lineLimit(2)
-              Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
-                .lineLimit(2)
-              let watchNow = Button {
-                playSuggestion(suggestion.item)
-              } label: {
-                Label("Watch Now", systemImage: "play.fill")
-              }
-              // The main suggestion is the screen's one primary action; the others stay quieter.
-              Group {
-                if index == 0 {
-                  watchNow.buttonStyle(TarvenPrimaryActionButtonStyle())
-                } else {
-                  watchNow.buttonStyle(.bordered)
-                }
-              }
-              .controlSize(.large)
-              .accessibilityIdentifier("player-end-suggestion-\(index)")
-            }
-            .frame(width: index == 0 ? 200 : 150, alignment: .leading)
-          }
-        }
-        Button("Done") { closePlayer() }
-          .buttonStyle(.bordered)
-          .controlSize(.large)
-          .keyboardShortcut(.cancelAction)
-          .accessibilityIdentifier("player-end-suggestions-done")
-      }
-      .padding(40)
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("player-end-suggestions")
   }
 
   /// Asks the server once what follows a movie or a series' last episode.
@@ -1154,15 +1171,26 @@ struct PlayerView: View {
   /// a new player, from its own plan (a series at its next episode).
   private func playSuggestion(_ item: CatalogItemSummary) {
     guard !cursor.isRetired else { return }
+    transitioningToNextTitle = true
     controller.finishForSuggestion()
     hideTask?.cancel()
+    hudTask?.cancel()
     controlsPolicy.invalidate()
     cursor.retire()
     fullScreenKeyboard.retire()
+    let presentation = windowPresentation
     model.dismissPlayback()
     Task {
       await controller.shutdown()
       model.startPlayback(item: item)
+      for _ in 0..<40 {
+        if model.playback != nil { return }
+        if model.errorMessage != nil { break }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      if model.playback == nil {
+        presentation.restore()
+      }
     }
   }
 
@@ -1172,8 +1200,9 @@ struct PlayerView: View {
   }
 
   /// The next episode with a countdown: when the credits begin, or in this title's last seconds.
-  private func upNextCard(_ upNext: PlaybackUpNext) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+  private func upNextCard(_ upNext: PlaybackUpNext, in viewport: CGSize) -> some View {
+    let cardWidth = min(320, max(viewport.width - 28, 220))
+    return VStack(alignment: .leading, spacing: 10) {
       Text("UP NEXT").font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
       Text(upNext.title).font(.title3.weight(.semibold)).lineLimit(2)
       if let subtitle = upNext.subtitle {
@@ -1185,7 +1214,7 @@ struct PlayerView: View {
         } label: {
           Label("Play Now · \(upNext.seconds)", systemImage: "play.fill")
             .monospacedDigit()
-            .frame(minWidth: 120)
+            .frame(minWidth: cardWidth < 280 ? 92 : 120)
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .accessibilityIdentifier("player-up-next-play")
@@ -1193,11 +1222,11 @@ struct PlayerView: View {
           .buttonStyle(.bordered)
           .accessibilityIdentifier("player-up-next-cancel")
       }
-      .controlSize(.large)
+      .controlSize(cardWidth < 280 ? .regular : .large)
       .padding(.top, 4)
     }
-    .padding(18)
-    .frame(width: 320, alignment: .leading)
+    .padding(cardWidth < 280 ? 14 : 18)
+    .frame(width: cardWidth, alignment: .leading)
     .playerMaterial(
       reduceTransparency: reduceTransparency,
       shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
@@ -1267,8 +1296,11 @@ struct PlayerView: View {
 
   /// Previews belong to the open title; the next one discards them from memory.
   private func configurePreviews() {
-    let useServer = model.libraryCapabilities.contains(
-      ScrubPreviewController.serverScrubPreviewsFeature)
+    let isOffline = controller.presentation.offlineID != nil
+    let useServer =
+      !isOffline
+      && model.libraryCapabilities.contains(
+        ScrubPreviewController.serverScrubPreviewsFeature)
     let client = APIClient(profile: profile)
     var fetcher: (@MainActor (UUID, Int64) async -> Data?)?
     if useServer {
@@ -1279,7 +1311,8 @@ struct PlayerView: View {
     previews.configure(
       mediaID: controller.presentation.mediaId, source: controller.previewSourceURL,
       duration: controller.durationMilliseconds,
-      parallel: model.libraryCapabilities.contains(ScrubPreviewController.serverFeature),
+      parallel: isOffline
+        || model.libraryCapabilities.contains(ScrubPreviewController.serverFeature),
       serverFrameFetcher: fetcher)
   }
 
@@ -1357,36 +1390,6 @@ struct PlayerView: View {
     return blocked ? nil : controller
   }
 
-  /// "Still watching?" after two titles nobody touched: Continue Watching or Stop.
-  private var stillWatchingCard: some View {
-    VStack(spacing: 12) {
-      Text("Still watching?").font(.title2.weight(.semibold))
-      Text("Two episodes played without anyone touching the player, so Tarven waits here.")
-        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-      HStack(spacing: 12) {
-        Button("Stop") { closePlayer() }
-          .accessibilityIdentifier("still-watching-stop")
-        Button {
-          controller.continueWatching()
-        } label: {
-          Label("Continue Watching", systemImage: "play.fill")
-        }
-        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
-        .keyboardShortcut(.defaultAction)
-        .accessibilityIdentifier("still-watching-continue")
-      }
-      .padding(.top, 4)
-    }
-    .padding(24)
-    .frame(maxWidth: 380)
-    .playerMaterial(
-      reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
-    )
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("still-watching")
-  }
-
   private func handleKey(_ event: NSEvent) -> Bool {
     controller.noteViewerInput()
     // Settings opened over the player take the keyboard: Esc closes them (instead of the
@@ -1407,6 +1410,31 @@ struct PlayerView: View {
         return true
       }
       return false
+    }
+    if controller.asksStillWatching {
+      guard !event.isARepeat,
+        event.modifierFlags.intersection([.command, .control, .option]).isEmpty
+      else { return false }
+      switch event.keyCode {
+      case 36, 76, 49:
+        controller.continueWatching()
+        return true
+      case 53:
+        closePlayer()
+        return true
+      default:
+        return true
+      }
+    }
+    if controller.showsSuggestionEndScreen {
+      guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
+        return false
+      }
+      if event.keyCode == 53 {
+        closePlayer()
+        return true
+      }
+      return true
     }
     if let preShow, event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
       switch event.keyCode {
@@ -1442,6 +1470,9 @@ struct PlayerView: View {
       controller.togglePlayback()
     case .toggleMute:
       controller.toggleMute()
+      showHUD(
+        controller.isMuted ? "Muted" : "Unmuted",
+        symbol: controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
     case .toggleVideoFill:
       toggleVideoFill()
       return true
@@ -1450,6 +1481,15 @@ struct PlayerView: View {
       return true
     case .skipIntro:
       controller.skipIntro()
+      return true
+    case .subtitleEarlier:
+      nudgeSubtitles(by: -SubtitleTimingNudge.step)
+      return true
+    case .subtitleLater:
+      nudgeSubtitles(by: SubtitleTimingNudge.step)
+      return true
+    case .subtitleReset:
+      nudgeSubtitles(by: 0)
       return true
     case .seekBackward:
       controller.skip(seconds: -Int64(preferencesStore.preferences.seekBackInterval))
@@ -1470,8 +1510,51 @@ struct PlayerView: View {
     return true
   }
 
+  private func showHUD(_ text: String, symbol: String) {
+    hudTask?.cancel()
+    let next = PlayerHUDStatus(text: text, symbol: symbol)
+    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { hudStatus = next }
+    hudTask = Task {
+      try? await Task.sleep(for: .milliseconds(1_200))
+      guard !Task.isCancelled else { return }
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { hudStatus = nil }
+    }
+  }
+
+  private func nudgeSubtitles(by delta: Double) {
+    guard controller.selectedSubtitleTrackID != nil else {
+      showHUD("Subtitles Off", symbol: "captions.bubble")
+      revealControls()
+      return
+    }
+    controller.moveSubtitles(by: delta)
+    showHUD(SubtitleTimingNudge.label(controller.subtitleTiming), symbol: "captions.bubble.fill")
+    revealControls()
+  }
+
+  private func handlePrimaryVideoClick() {
+    guard preShow == nil, !controller.showsGoodNight, !controller.asksStillWatching,
+      !controller.showsSuggestionEndScreen, !controller.isPreparing,
+      controller.errorMessage == nil, !notesPresented, !model.isSettingsPresented,
+      !confirmProgressReplacement, !controlsPolicy.holds.contains(where: { $0.hasPrefix("menu-") })
+    else { return }
+    controller.togglePlayback()
+    revealControls()
+  }
+
+  private func handleVideoDoubleClick() {
+    guard preShow == nil, !controller.showsGoodNight, !controller.asksStillWatching,
+      !controller.showsSuggestionEndScreen, !notesPresented, !model.isSettingsPresented,
+      !confirmProgressReplacement
+    else { return }
+    toggleFullScreen()
+  }
+
   private func toggleVideoFill() {
     preferencesStore.preferences.fillsScreen.toggle()
+    showHUD(
+      preferencesStore.preferences.fillsScreen ? "Fill Screen" : "Original Aspect Ratio",
+      symbol: preferencesStore.preferences.fillsScreen ? "aspectratio.fill" : "aspectratio")
     revealControls()
   }
 
@@ -1613,11 +1696,13 @@ private struct PlayerTimeline: View {
             .position(
               x: proxy.size.width
                 * min(max(Double(chapter.timeOffsetMilliseconds) / duration, 0), 1),
-              y: proxy.size.height / 2)
+              y: proxy.size.height / 2
+            )
+            .accessibilityHidden(true)
         }
         Slider(value: $position, in: 0...duration, onEditingChanged: onEditingChanged)
           .tint(.white)
-          .accessibilityValue(valueDescription)
+          .accessibilityHidden(true)
         ForEach(notes) { note in
           let start = min(max(Double(note.startMilliseconds) / duration, 0), 1) * proxy.size.width
           let end =
@@ -1653,8 +1738,9 @@ private struct PlayerTimeline: View {
       }
     }
     .frame(minHeight: 44)
-    .accessibilityElement(children: .contain)
+    .accessibilityElement(children: .ignore)
     .accessibilityLabel("Playback Position")
+    .accessibilityValue(valueDescription)
     .accessibilityAdjustableAction(onAdjustableStep)
     .accessibilityIdentifier("player-timeline")
   }
@@ -1664,6 +1750,8 @@ private struct PlayerTimeline: View {
 private struct PlayerPreviewBubble: View {
   let preview: PlayerTimelinePreview
   let width: CGFloat
+  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceTransparency) private var reduceTransparency
 
   var body: some View {
     VStack(spacing: 6) {
@@ -1679,13 +1767,16 @@ private struct PlayerPreviewBubble: View {
       .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
       .overlay {
         RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
-          .stroke(.white.opacity(0.35), lineWidth: 1)
+          .stroke(
+            TarvenDesign.controlBorder(for: contrast),
+            lineWidth: contrast == .increased ? 1.5 : 1)
       }
       .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
       Text(preview.label)
         .font(.caption.weight(.semibold)).monospacedDigit()
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(.black.opacity(0.6), in: Capsule())
+        .background(
+          reduceTransparency ? TarvenDesign.canvas : .black.opacity(0.6), in: Capsule())
     }
     .accessibilityHidden(true)
   }
@@ -1707,6 +1798,7 @@ private struct PlayerPressButtonStyle: ButtonStyle {
 /// control scaled underneath it.
 private struct PlayerControlLabel<Content: View>: View {
   @State private var isHovering = false
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   let height: CGFloat
   let minWidth: CGFloat
   private let content: Content
@@ -1728,7 +1820,7 @@ private struct PlayerControlLabel<Content: View>: View {
       .background(.white.opacity(isHovering ? 0.12 : 0), in: Capsule())
       .contentShape(Capsule())
       .onHover { isHovering = $0 }
-      .animation(.easeOut(duration: 0.12), value: isHovering)
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovering)
   }
 }
 
@@ -1741,7 +1833,7 @@ private struct PlayerMaterialModifier<S: InsettableShape>: ViewModifier {
     content
       .background {
         if reduceTransparency {
-          shape.fill(Color(red: 0.11, green: 0.12, blue: 0.14).opacity(0.98))
+          shape.fill(TarvenDesign.canvas.opacity(0.98))
         } else {
           shape.fill(.ultraThinMaterial)
         }
@@ -1761,17 +1853,335 @@ extension View {
   }
 }
 
+private struct PlayerHUDStatus: Equatable {
+  let text: String
+  let symbol: String
+}
+
+private struct PlayerHUDAndCuesOverlayView: View {
+  let viewport: CGSize
+  let isCompact: Bool
+  let controlsVisible: Bool
+  let showsGoodNight: Bool
+  let lastTitleNote: String?
+  let hudStatus: PlayerHUDStatus?
+  let sceneNoteCueText: String?
+  let reduceTransparency: Bool
+
+  var body: some View {
+    ZStack {
+      if let note = lastTitleNote, controlsVisible, !showsGoodNight {
+        Label(note, systemImage: "moon.fill")
+          .font(.callout.weight(.medium))
+          .padding(.horizontal, 14).padding(.vertical, 8)
+          .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
+          .padding(.top, isCompact ? 54 : 96)
+          .frame(width: viewport.width, height: viewport.height, alignment: .top)
+          .allowsHitTesting(false)
+          .accessibilityIdentifier("player-last-title-note")
+      }
+
+      if let hudStatus, !showsGoodNight {
+        Label(hudStatus.text, systemImage: hudStatus.symbol)
+          .font(.callout.weight(.semibold))
+          .padding(.horizontal, 16).padding(.vertical, 9)
+          .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
+          .padding(.top, isCompact ? 52 : (lastTitleNote != nil && controlsVisible ? 144 : 96))
+          .frame(width: viewport.width, height: viewport.height, alignment: .top)
+          .allowsHitTesting(false)
+          .transition(.opacity)
+          .accessibilityIdentifier("player-hud-status")
+      }
+
+      if let note = sceneNoteCueText {
+        VStack {
+          HStack {
+            Spacer()
+            Text(note).font(.callout).lineLimit(6).padding(12).frame(
+              maxWidth: min(320, max(viewport.width - 40, 180)), alignment: .leading
+            )
+            .playerMaterial(
+              reduceTransparency: reduceTransparency,
+              shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+            )
+            .accessibilityIdentifier("scene-note-hint")
+          }
+          Spacer()
+        }
+        .padding(.trailing, isCompact ? 14 : 26)
+        .padding(.top, controlsVisible ? (isCompact ? 54 : 96) : 32)
+        .allowsHitTesting(false)
+      }
+    }
+  }
+}
+
+private struct PlayerPlaybackErrorOverlayView: View {
+  let error: String
+  let reduceTransparency: Bool
+  let onBack: () -> Void
+  let onRetry: () -> Void
+  let onExport: () -> Void
+
+  var body: some View {
+    VStack(spacing: 14) {
+      Image(systemName: "exclamationmark.triangle").font(.largeTitle)
+      Text("Playback Unavailable").font(.title2.bold())
+      Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      HStack {
+        Button("Back", action: onBack)
+        Button("Try Again", action: onRetry)
+          .buttonStyle(TarvenPrimaryActionButtonStyle())
+      }
+      Button("Export Playback Diagnostics…", action: onExport)
+        .font(.caption).accessibilityIdentifier("player-error-diagnostics")
+    }
+    .padding(26)
+    .frame(maxWidth: 440)
+    .playerMaterial(
+      reduceTransparency: reduceTransparency,
+      shape: RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous))
+  }
+}
+
+private struct PlayerStillWatchingOverlayView: View {
+  let reduceTransparency: Bool
+  let onStop: () -> Void
+  let onContinue: () -> Void
+
+  var body: some View {
+    VStack(spacing: 12) {
+      Text("Still watching?").font(.title2.weight(.semibold))
+      Text("Two episodes played without anyone touching the player, so Tarven waits here.")
+        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      HStack(spacing: 12) {
+        Button("Stop", action: onStop)
+          .accessibilityIdentifier("still-watching-stop")
+        Button(action: onContinue) {
+          Label("Continue Watching", systemImage: "play.fill")
+        }
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("still-watching-continue")
+      }
+      .padding(.top, 4)
+    }
+    .padding(24)
+    .frame(maxWidth: 380)
+    .playerMaterial(
+      reduceTransparency: reduceTransparency,
+      shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+    )
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("still-watching")
+  }
+}
+
+private struct PlayerSuggestionCardOverlayView: View {
+  let suggestion: MediaSuggestion
+  let viewport: CGSize
+  let reduceTransparency: Bool
+  let onPlay: () -> Void
+  let onWatchCredits: () -> Void
+  let onDone: () -> Void
+  let onHoverChanged: (Bool) -> Void
+
+  var body: some View {
+    let cardWidth = min(400, max(viewport.width - 28, 240))
+    VStack(alignment: .leading, spacing: 10) {
+      Text("UP NEXT").font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
+      HStack(alignment: .top, spacing: 12) {
+        AuthenticatedArtwork(
+          artwork: suggestion.item.poster, symbol: suggestion.item.kind == .movie ? "film" : "tv"
+        )
+        .frame(width: 54, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
+        VStack(alignment: .leading, spacing: 4) {
+          Text(suggestion.item.title).font(.title3.weight(.semibold)).lineLimit(2)
+          Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
+            .lineLimit(2)
+        }
+      }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 10) { buttons }
+        VStack(alignment: .leading, spacing: 8) { buttons }
+      }
+      .controlSize(cardWidth < 340 ? .regular : .large)
+      .padding(.top, 4)
+    }
+    .padding(cardWidth < 340 ? 14 : 18)
+    .frame(width: cardWidth, alignment: .leading)
+    .playerMaterial(
+      reduceTransparency: reduceTransparency,
+      shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+    )
+    .onHover(perform: onHoverChanged)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("player-suggestion")
+  }
+
+  @ViewBuilder private var buttons: some View {
+    Button(action: onPlay) {
+      Label("Watch Now", systemImage: "play.fill").frame(minWidth: 110)
+    }
+    .buttonStyle(TarvenPrimaryActionButtonStyle())
+    .help("Starts \(suggestion.item.title); this title counts as watched.")
+    .accessibilityIdentifier("player-suggestion-play")
+    Button("Watch Credits", action: onWatchCredits)
+      .buttonStyle(.bordered)
+      .help("Hides the suggestion and plays the credits to the end.")
+      .accessibilityIdentifier("player-suggestion-credits")
+    Button("Done", action: onDone)
+      .buttonStyle(.bordered)
+      .help("Closes the player; this title counts as watched.")
+      .accessibilityIdentifier("player-suggestion-done")
+  }
+}
+
+private struct PlayerGoodNightOverlayView: View {
+  let profileName: String
+  let isSleepTimer: Bool
+  let sleepTimerEndedStatus: SleepTimerEndedResponse?
+  let screenTime: ScreenTimeStatus?
+  let onDone: () -> Void
+
+  var body: some View {
+    let words =
+      isSleepTimer
+      ? ScreenTimeText.goodNight(sleepTimerStatus: sleepTimerEndedStatus, name: profileName)
+      : ScreenTimeText.goodNight(screenTime, name: profileName)
+    ZStack {
+      RadialGradient(
+        colors: [
+          Color(red: 0.16, green: 0.2, blue: 0.38), Color(red: 0.02, green: 0.02, blue: 0.06),
+        ],
+        center: .init(x: 0.5, y: 0.35), startRadius: 20, endRadius: 700
+      )
+      .opacity(0.96)
+      .ignoresSafeArea()
+      VStack(spacing: 18) {
+        Image(systemName: "moon.stars.fill")
+          .font(.system(size: 72))
+          .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
+          .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 24)
+          .accessibilityHidden(true)
+        Text(words.title).font(.largeTitle.weight(.bold))
+        Text(words.text).font(.title3).foregroundStyle(.secondary)
+        Button("Done", action: onDone)
+          .buttonStyle(TarvenPrimaryActionButtonStyle())
+          .controlSize(.large)
+          .keyboardShortcut(.defaultAction)
+          .padding(.top, 8)
+          .accessibilityIdentifier("player-good-night-done")
+      }
+      .multilineTextAlignment(.center)
+      .padding(40)
+    }
+    .contentShape(Rectangle())
+    .onTapGesture { if isSleepTimer { onDone() } }
+    .focusable(isSleepTimer)
+    .onKeyPress(phases: .down) { press in
+      guard isSleepTimer,
+        press.modifiers.intersection([.command, .control, .option]).isEmpty
+      else { return .ignored }
+      onDone()
+      return .handled
+    }
+    .onExitCommand { if isSleepTimer { onDone() } }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("player-good-night")
+  }
+}
+
+private struct PlayerSuggestionEndOverlayView: View {
+  let suggestions: [MediaSuggestion]
+  let viewport: CGSize
+  let onPlay: (CatalogItemSummary) -> Void
+  let onClose: () -> Void
+
+  var body: some View {
+    let list = Array(suggestions.prefix(3))
+    let compact = viewport.width < 660 || viewport.height < 480
+    let primaryWidth: CGFloat = compact ? 132 : 200
+    let secondaryWidth: CGFloat = compact ? 108 : 150
+    ZStack {
+      Color.black.opacity(0.78).ignoresSafeArea()
+      ScrollView(.vertical, showsIndicators: false) {
+        VStack(spacing: compact ? 14 : 22) {
+          Text("What's Next").font(compact ? .title2.weight(.bold) : .largeTitle.weight(.bold))
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: compact ? 16 : 28) {
+              ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
+                card(suggestion, index: index, width: index == 0 ? primaryWidth : secondaryWidth)
+              }
+            }
+            VStack(spacing: 14) {
+              ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
+                card(suggestion, index: index, width: min(max(viewport.width - 64, 160), 220))
+              }
+            }
+          }
+          Button("Done", action: onClose)
+            .buttonStyle(.bordered)
+            .controlSize(compact ? .regular : .large)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("player-end-suggestions-done")
+        }
+        .padding(compact ? 20 : 40)
+        .frame(maxWidth: .infinity, minHeight: viewport.height, alignment: .center)
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("player-end-suggestions")
+  }
+
+  private func card(_ suggestion: MediaSuggestion, index: Int, width: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      AuthenticatedArtwork(
+        artwork: suggestion.item.poster,
+        symbol: suggestion.item.kind == .movie ? "film" : "tv"
+      )
+      .frame(width: width, height: width * 1.5)
+      .clipShape(
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+      Text(suggestion.item.title).font(index == 0 ? .title3.weight(.semibold) : .headline)
+        .lineLimit(2)
+      Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
+        .lineLimit(2)
+      let watchNow = Button {
+        onPlay(suggestion.item)
+      } label: {
+        Label("Watch Now", systemImage: "play.fill")
+      }
+      Group {
+        if index == 0 {
+          watchNow.buttonStyle(TarvenPrimaryActionButtonStyle())
+        } else {
+          watchNow.buttonStyle(.bordered)
+        }
+      }
+      .controlSize(.large)
+      .accessibilityIdentifier("player-end-suggestion-\(index)")
+    }
+    .frame(width: width, alignment: .leading)
+  }
+}
+
 private struct PlayerVideoSurface: NSViewRepresentable {
   let controller: PlaybackController
   let onInteraction: () -> Void
   let onPointer: (Bool, Bool) -> Void
   let onKeyDown: (NSEvent) -> Bool
+  let onPrimaryClick: () -> Void
+  let onDoubleClick: () -> Void
 
   func makeNSView(context: Context) -> PlayerTrackingView {
     let view = PlayerTrackingView()
     view.onInteraction = onInteraction
     view.onPointer = onPointer
     view.onKeyDown = onKeyDown
+    view.onPrimaryClick = onPrimaryClick
+    view.onDoubleClick = onDoubleClick
     controller.attachVideoView(view)
     return view
   }
@@ -1780,6 +2190,8 @@ private struct PlayerVideoSurface: NSViewRepresentable {
     nsView.onInteraction = onInteraction
     nsView.onPointer = onPointer
     nsView.onKeyDown = onKeyDown
+    nsView.onPrimaryClick = onPrimaryClick
+    nsView.onDoubleClick = onDoubleClick
   }
 }
 
@@ -1787,8 +2199,11 @@ private final class PlayerTrackingView: NSView {
   var onInteraction: (() -> Void)?
   var onPointer: ((Bool, Bool) -> Void)?
   var onKeyDown: ((NSEvent) -> Bool)?
+  var onPrimaryClick: (() -> Void)?
+  var onDoubleClick: (() -> Void)?
   private var trackingArea: NSTrackingArea?
   private var pointerActivity = PlayerPointerActivity(position: NSEvent.mouseLocation)
+  private var pendingClickWorkItem: DispatchWorkItem?
 
   override var acceptsFirstResponder: Bool { true }
 
@@ -1815,6 +2230,7 @@ private final class PlayerTrackingView: NSView {
   }
 
   isolated deinit {
+    pendingClickWorkItem?.cancel()
     if let reclaimObserver { NotificationCenter.default.removeObserver(reclaimObserver) }
   }
 
@@ -1841,6 +2257,19 @@ private final class PlayerTrackingView: NSView {
   override func mouseDown(with event: NSEvent) {
     window?.makeFirstResponder(self)
     onInteraction?()
+    if event.clickCount >= 2 {
+      pendingClickWorkItem?.cancel()
+      pendingClickWorkItem = nil
+      onDoubleClick?()
+    } else if event.clickCount == 1 {
+      pendingClickWorkItem?.cancel()
+      let item = DispatchWorkItem { [weak self] in
+        self?.pendingClickWorkItem = nil
+        self?.onPrimaryClick?()
+      }
+      pendingClickWorkItem = item
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: item)
+    }
     super.mouseDown(with: event)
   }
   override func keyDown(with event: NSEvent) {
@@ -1851,19 +2280,52 @@ private final class PlayerTrackingView: NSView {
 private struct PlayerWindowAccessor: NSViewRepresentable {
   let configure: (NSWindow) -> Void
 
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
-    DispatchQueue.main.async { if let window = view.window { configure(window) } }
+  func makeNSView(context: Context) -> AccessorView {
+    let view = AccessorView()
+    view.onWindow = configure
     return view
   }
 
-  func updateNSView(_ nsView: NSView, context: Context) {
-    DispatchQueue.main.async { if let window = nsView.window { configure(window) } }
+  func updateNSView(_ nsView: AccessorView, context: Context) {
+    nsView.onWindow = configure
+    nsView.configureIfNeeded()
+  }
+
+  final class AccessorView: NSView {
+    var onWindow: ((NSWindow) -> Void)?
+    private weak var configuredWindow: NSWindow?
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      configureIfNeeded()
+    }
+
+    func configureIfNeeded() {
+      guard let window, window !== configuredWindow else { return }
+      configuredWindow = window
+      onWindow?(window)
+    }
   }
 }
 
 @MainActor
 private final class PlayerWindowPresentation {
+  private struct WindowBaseline {
+    let styleMask: NSWindow.StyleMask
+    let titleVisibility: NSWindow.TitleVisibility
+    let titlebarAppearsTransparent: Bool
+    let titlebarSeparatorStyle: NSTitlebarSeparatorStyle
+    let backgroundColor: NSColor
+    let title: String
+    let toolbarVisibility: Bool?
+    let frame: NSRect?
+    let level: NSWindow.Level
+    let collectionBehavior: NSWindow.CollectionBehavior
+    let aspectRatio: NSSize
+  }
+
+  private static var savedBaselines: [ObjectIdentifier: WindowBaseline] = [:]
+
   weak var window: NSWindow?
   private var originalStyleMask: NSWindow.StyleMask?
   private var originalTitleVisibility: NSWindow.TitleVisibility?
@@ -1881,20 +2343,45 @@ private final class PlayerWindowPresentation {
   private var fullscreenExitObserver: NSObjectProtocol?
   private(set) var isPictureInPicture = false
 
+  isolated deinit {
+    if let fullscreenExitObserver {
+      NotificationCenter.default.removeObserver(fullscreenExitObserver)
+    }
+  }
+
   func apply(to window: NSWindow) {
     guard self.window == nil else { return }
     self.window = window
-    originalStyleMask = window.styleMask
-    originalTitleVisibility = window.titleVisibility
-    originalTitlebarAppearsTransparent = window.titlebarAppearsTransparent
-    originalTitlebarSeparatorStyle = window.titlebarSeparatorStyle
-    originalBackgroundColor = window.backgroundColor
-    originalTitle = window.title
-    originalToolbarVisibility = window.toolbar?.isVisible
-    originalFrame = window.styleMask.contains(.fullScreen) ? nil : window.frame
-    originalLevel = window.level
-    originalCollectionBehavior = window.collectionBehavior
-    originalAspectRatio = window.contentAspectRatio
+    let key = ObjectIdentifier(window)
+    let baseline: WindowBaseline
+    if let existing = Self.savedBaselines[key] {
+      baseline = existing
+    } else {
+      baseline = WindowBaseline(
+        styleMask: window.styleMask,
+        titleVisibility: window.titleVisibility,
+        titlebarAppearsTransparent: window.titlebarAppearsTransparent,
+        titlebarSeparatorStyle: window.titlebarSeparatorStyle,
+        backgroundColor: window.backgroundColor,
+        title: window.title,
+        toolbarVisibility: window.toolbar?.isVisible,
+        frame: window.styleMask.contains(.fullScreen) ? nil : window.frame,
+        level: window.level,
+        collectionBehavior: window.collectionBehavior,
+        aspectRatio: window.contentAspectRatio)
+      Self.savedBaselines[key] = baseline
+    }
+    originalStyleMask = baseline.styleMask
+    originalTitleVisibility = baseline.titleVisibility
+    originalTitlebarAppearsTransparent = baseline.titlebarAppearsTransparent
+    originalTitlebarSeparatorStyle = baseline.titlebarSeparatorStyle
+    originalBackgroundColor = baseline.backgroundColor
+    originalTitle = baseline.title
+    originalToolbarVisibility = baseline.toolbarVisibility
+    originalFrame = baseline.frame
+    originalLevel = baseline.level
+    originalCollectionBehavior = baseline.collectionBehavior
+    originalAspectRatio = baseline.aspectRatio
     window.styleMask.insert(.fullSizeContentView)
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
@@ -1962,8 +2449,8 @@ private final class PlayerWindowPresentation {
           forName: NSWindow.didExitFullScreenNotification,
           object: window,
           queue: .main
-        ) { [self] _ in
-          MainActor.assumeIsolated { restoreWindowPresentation() }
+        ) { [weak self] _ in
+          MainActor.assumeIsolated { self?.restoreWindowPresentation() }
         }
       }
       window.toggleFullScreen(nil)
@@ -1974,6 +2461,7 @@ private final class PlayerWindowPresentation {
 
   private func restoreWindowPresentation() {
     guard let window else { return }
+    Self.savedBaselines.removeValue(forKey: ObjectIdentifier(window))
     if let originalStyleMask {
       window.styleMask = TarvenWindowRestorePolicy.restoredStyle(
         original: originalStyleMask, current: window.styleMask)
@@ -2037,6 +2525,107 @@ struct AirPlayRoutePickerButton: NSViewRepresentable {
   }
 
   func updateNSView(_ nsView: AVRoutePickerView, context: Context) {}
+}
+
+@MainActor
+private struct PlayerWindowNotificationsModifier: ViewModifier {
+  let windowProvider: () -> NSWindow?
+  let onFullScreenChanged: (Bool) -> Void
+  let onSuspendCursor: () -> Void
+  let onResumeCursor: () -> Void
+  let onWillClose: () -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification))
+    { notification in
+      guard let window = notification.object as? NSWindow, window === windowProvider() else {
+        return
+      }
+      onFullScreenChanged(true)
+    }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification))
+    { notification in
+      guard let window = notification.object as? NSWindow, window === windowProvider() else {
+        return
+      }
+      onFullScreenChanged(false)
+    }
+      .onReceive(
+        NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
+      ) { _ in
+        onSuspendCursor()
+      }
+      .onReceive(
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+      ) { _ in
+        onResumeCursor()
+      }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
+        notification in
+        if notification.object as? NSWindow === windowProvider() { onSuspendCursor() }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
+        notification in
+        if notification.object as? NSWindow === windowProvider() { onWillClose() }
+      }
+  }
+}
+
+@MainActor
+private struct PlayerPlaybackObserversModifier: ViewModifier {
+  @ObservedObject var controller: PlaybackController
+  @ObservedObject var model: AppModel
+  let preShowActive: Bool
+  let previewBucket: Int64?
+  let onRevealControls: (Bool) -> Void
+  let onClosePlayer: () -> Void
+  let onPlaySuggestion: (CatalogItemSummary) -> Void
+  let onLoadSuggestions: () async -> Void
+  let onAdvanceSceneNotes: () -> Void
+  let onMediaChanged: () -> Void
+  let onConfigurePreviews: () -> Void
+  let onRequestPreview: () -> Void
+  let onReloadSceneNotes: () -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: controller.isPreparing) {
+        onRevealControls(!controller.isPreparing)
+      }
+      .onChange(of: controller.errorMessage) {
+        onRevealControls(controller.errorMessage == nil)
+      }
+      .onChange(of: controller.sleepTimerFinished) { _, finished in
+        if finished { onClosePlayer() }
+      }
+      .onChange(of: controller.suggestionToStart) { _, suggestion in
+        if let suggestion { onPlaySuggestion(suggestion.item) }
+      }
+      .task(id: controller.wantsSuggestions) { await onLoadSuggestions() }
+      .onChange(of: controller.isPlaying) {
+        model.reportPlayerPlaying(controller.isPlaying)
+        if controller.isPlaying {
+          onRevealControls(true)
+        } else if !preShowActive {
+          onRevealControls(false)
+        }
+        onAdvanceSceneNotes()
+      }
+      .onChange(of: controller.endHandled) { _, ended in
+        if ended { onRevealControls(false) }
+      }
+      .onChange(of: controller.currentTimeMilliseconds) { onAdvanceSceneNotes() }
+      .onChange(of: controller.navigationRevision) { onAdvanceSceneNotes() }
+      .onChange(of: controller.presentation.mediaId) { onMediaChanged() }
+      .onAppear { onConfigurePreviews() }
+      .onChange(of: controller.previewSourceURL) { onConfigurePreviews() }
+      .onChange(of: controller.durationMilliseconds) { onConfigurePreviews() }
+      .onChange(of: model.libraryCapabilities) { onConfigurePreviews() }
+      .onChange(of: previewBucket) { onRequestPreview() }
+      .onReceive(model.$sceneNotesVersion.dropFirst()) { _ in onReloadSceneNotes() }
+      .onChange(of: model.catalogVisibilityRevision) { onReloadSceneNotes() }
+  }
 }
 
 @MainActor

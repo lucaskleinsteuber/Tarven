@@ -217,7 +217,46 @@ enum SpeechRecognizer {
     let target =
       await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) ?? source
     let converter = target == source ? nil : AVAudioConverter(from: source, to: target)
-    let (input, feed) = AsyncStream<AnalyzerInput>.makeStream()
+    let channel = BoundedSpeechChannel(capacity: 8)
+    let input = AsyncStream<AnalyzerInput> {
+      await channel.next()
+    }
+
+    let producer = Task { () throws -> [Float] in
+      var carry = Data()
+      var samples: Int64 = 0
+      var meter = LoudnessMeter()
+      do {
+        for try await chunk in audio {
+          try Task.checkCancellation()
+          carry.append(chunk)
+          let usable = carry.count - carry.count % 2
+          guard usable > 0 else {
+            consumed(chunk.count)
+            continue
+          }
+          let bytes = carry.prefix(usable)
+          carry.removeFirst(usable)
+          guard let buffer = pcmBuffer(bytes, format: source) else {
+            consumed(chunk.count)
+            continue
+          }
+          meter.add(buffer)
+          samples += Int64(buffer.frameLength)
+          let converted = try convert(buffer, with: converter, to: target)
+          guard await channel.send(AnalyzerInput(buffer: converted)) else {
+            throw CancellationError()
+          }
+          consumed(chunk.count)
+          listened(Double(samples) / 16_000)
+        }
+        await channel.finish(error: nil)
+        return meter.levels
+      } catch {
+        await channel.finish(error: error)
+        throw error
+      }
+    }
 
     let collector = Task {
       var words: [SpeechWord] = []
@@ -231,34 +270,120 @@ enum SpeechRecognizer {
       return words
     }
     do {
-      try await analyzer.start(inputSequence: input)
-      var carry = Data()
-      var samples: Int64 = 0
-      var meter = LoudnessMeter()
-      for try await chunk in audio {
-        try Task.checkCancellation()
-        consumed(chunk.count)
-        carry.append(chunk)
-        let usable = carry.count - carry.count % 2
-        guard usable > 0 else { continue }
-        let bytes = carry.prefix(usable)
-        carry.removeFirst(usable)
-        guard let buffer = pcmBuffer(bytes, format: source) else { continue }
-        meter.add(buffer)
-        samples += Int64(buffer.frameLength)
-        feed.yield(AnalyzerInput(buffer: try convert(buffer, with: converter, to: target)))
-        listened(Double(samples) / 16_000)
+      // Wait for at least one audio buffer before starting the analyzer; with no sound at all
+      // finalizeAndFinishThroughEndOfInput() would wait indefinitely.
+      guard try await channel.waitForFirstBuffer() else {
+        throw SpeechSubtitleError.nothingHeard
       }
-      feed.finish()
-      // With no sound at all there is nothing to finish; the analyzer would wait for it.
-      guard samples > 0 else { throw SpeechSubtitleError.nothingHeard }
+      try await analyzer.start(inputSequence: input)
       try await analyzer.finalizeAndFinishThroughEndOfInput()
-      return SpeechTiming.trimmingSilence(try await collector.value, levels: meter.levels)
+      let levels = try await producer.value
+      return SpeechTiming.trimmingSilence(try await collector.value, levels: levels)
     } catch {
-      feed.finish()
+      producer.cancel()
+      await channel.finish(error: error)
       await analyzer.cancelAndFinishNow()
       collector.cancel()
       throw error
+    }
+  }
+
+  /// Bounded async queue so audio chunks are converted and marked consumed only as fast as
+  /// `SpeechAnalyzer` drains them, keeping PCM memory small even on gigabit LAN.
+  private actor BoundedSpeechChannel {
+    private let capacity: Int
+    private var buffer: [AnalyzerInput] = []
+    private var finished = false
+    private var failure: Error?
+    private var waitingConsumer: CheckedContinuation<AnalyzerInput?, Never>?
+    private var waitingProducer: CheckedContinuation<Bool, Never>?
+    private var waitingReady: CheckedContinuation<Bool, Error>?
+
+    init(capacity: Int) { self.capacity = max(1, capacity) }
+
+    func waitForFirstBuffer() async throws -> Bool {
+      if !buffer.isEmpty { return true }
+      if finished {
+        if let failure { throw failure }
+        return false
+      }
+      return try await withCheckedThrowingContinuation { continuation in
+        waitingReady = continuation
+      }
+    }
+
+    func send(_ item: AnalyzerInput) async -> Bool {
+      while !finished, buffer.count >= capacity {
+        if Task.isCancelled { return false }
+        let ok = await withTaskCancellationHandler {
+          await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            if finished {
+              continuation.resume(returning: false)
+            } else {
+              waitingProducer = continuation
+            }
+          }
+        } onCancel: {
+          Task { await self.cancelProducer() }
+        }
+        if !ok { return false }
+      }
+      guard !finished else { return false }
+      if let consumer = waitingConsumer {
+        waitingConsumer = nil
+        consumer.resume(returning: item)
+      } else {
+        buffer.append(item)
+      }
+      if let ready = waitingReady {
+        waitingReady = nil
+        ready.resume(returning: true)
+      }
+      return true
+    }
+
+    func next() async -> AnalyzerInput? {
+      if !buffer.isEmpty {
+        let item = buffer.removeFirst()
+        if let producer = waitingProducer {
+          waitingProducer = nil
+          producer.resume(returning: true)
+        }
+        return item
+      }
+      if finished { return nil }
+      return await withCheckedContinuation { continuation in
+        waitingConsumer = continuation
+      }
+    }
+
+    func finish(error: Error?) {
+      guard !finished else { return }
+      finished = true
+      failure = error
+      if let ready = waitingReady {
+        waitingReady = nil
+        if let error {
+          ready.resume(throwing: error)
+        } else {
+          ready.resume(returning: !buffer.isEmpty)
+        }
+      }
+      if let producer = waitingProducer {
+        waitingProducer = nil
+        producer.resume(returning: false)
+      }
+      if let consumer = waitingConsumer {
+        waitingConsumer = nil
+        consumer.resume(returning: nil)
+      }
+    }
+
+    private func cancelProducer() {
+      if let producer = waitingProducer {
+        waitingProducer = nil
+        producer.resume(returning: false)
+      }
     }
   }
 

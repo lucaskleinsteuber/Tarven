@@ -59,6 +59,7 @@ struct LibraryShellView: View {
   @State private var hoveringSidebarResize = false
   @State private var findRequest: FindRequest?
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
   @AppStorage(GeneralPreferenceKeys.sidebarVisibilityRevision) private
     var sidebarVisibilityRevision = 0
   @AppStorage(GeneralPreferenceKeys.sidebarItemOrder) private var sidebarItemOrder = ""
@@ -156,7 +157,8 @@ struct LibraryShellView: View {
     .background {
       LibraryFindShortcut(
         isBlocked: {
-          model.playback != nil || model.wrappedLaunch != nil
+          model.playback != nil || model.wrappedLaunch != nil || model.isSettingsPresented
+            || model.isResting
         },
         canGoBack: { selection != nil },
         back: { goBack() }
@@ -195,7 +197,7 @@ struct LibraryShellView: View {
             retryLabel: model.canRestoreLocalHosting ? "Start Local Server" : "Try Again",
             retryDisabled: model.isRecoveringLocalHost
           )
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
       }
       .frame(maxWidth: .infinity)
@@ -321,12 +323,17 @@ struct LibraryShellView: View {
 
   private var sidebar: some View {
     VStack(spacing: 0) {
-      List(selection: $destination) {
-        ForEach(visibleSidebarItems) { item in
-          sidebarButton(item)
+      ScrollView {
+        VStack(spacing: 4) {
+          ForEach(visibleSidebarItems) { item in
+            sidebarButton(item)
+          }
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 46)
+        .padding(.bottom, 12)
       }
-      .listStyle(.sidebar)
+      .scrollIndicators(.hidden)
       .scrollContentBackground(.hidden)
       .tarvenTourTarget(.sidebar)
       // The profile sits at the foot of the sidebar, like the account in the Apple TV app, with
@@ -395,21 +402,22 @@ struct LibraryShellView: View {
   }
 
   private func sidebarButton(_ item: LibraryDestination) -> some View {
-    Button {
+    let isSelected = destination == item
+    return Button {
       selection = nil
       findRequest = nil
       destination = item
       if item == .home { Task { await model.refreshHome() } }
     } label: {
-      HStack(spacing: 8) {
-        Label {
-          Text(item.title).font(.body.weight(destination == item ? .semibold : .regular))
-        } icon: {
-          // Tinted symbols, as in the Apple TV app's sidebar; on the selection they turn white
-          // so they stay visible on the accent highlight.
-          Image(systemName: item.symbol)
-            .foregroundStyle(destination == item ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
-        }
+      HStack(spacing: 10) {
+        Image(systemName: item.symbol)
+          .font(.system(size: 15, weight: .medium))
+          .frame(width: 22)
+          .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+        Text(item.title)
+          .font(.body.weight(isSelected ? .semibold : .regular))
+          .foregroundStyle(isSelected ? Color.white : Color.primary)
+          .lineLimit(1)
         Spacer(minLength: 4)
         if item == .wishes && model.wishBadgeCount > 0 {
           Text("\(model.wishBadgeCount)")
@@ -417,15 +425,26 @@ struct LibraryShellView: View {
             .monospacedDigit()
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Capsule().fill(Color.accentColor.opacity(destination == item ? 0.35 : 0.2)))
+            .background(Capsule().fill(Color.accentColor.opacity(isSelected ? 0.35 : 0.2)))
             .accessibilityIdentifier("sidebar-wishes-badge")
         }
       }
-      .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+      .padding(.horizontal, 10)
+      .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+      .background(
+        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+          .fill(isSelected ? TarvenDesign.selection : Color.clear)
+      )
+      .overlay {
+        if isSelected && contrast == .increased {
+          RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+            .strokeBorder(TarvenDesign.controlBorder(for: contrast, selected: true), lineWidth: 1.5)
+        }
+      }
       .contentShape(Rectangle())
     }
     .buttonStyle(TarvenPressableButtonStyle())
-    .tag(item)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier("sidebar-\(item.rawValue)")
   }
 
@@ -594,11 +613,11 @@ private struct HomePage: View {
   @AppStorage(HomeRowPreferences.orderKey) private var homeRowOrder = ""
   @AppStorage(HomeRowPreferences.hiddenKey) private var hiddenHomeRows = ""
   @AppStorage(HomeRowPreferences.continueWatchingMonthsKey) private var continueWatchingMonths = 0
+  @State private var cachedGenreRows: [HomeGenreRow] = []
 
   @EnvironmentObject private var model: AppModel
   let onSelect: (UUID) -> Void
   let onSelectCollection: (UUID) -> Void
-  @State private var continueWatchingError: String?
 
   var body: some View {
     if model.catalogItems.isEmpty, model.home?.recommendation == nil,
@@ -666,21 +685,18 @@ private struct HomePage: View {
       .tarvenOverlayScrollbars()
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("home-page")
-      .alert(
-        "Couldn't Update Continue Watching",
-        isPresented: Binding(
-          get: { continueWatchingError != nil },
-          set: { if !$0 { continueWatchingError = nil } })
-      ) {
-        Button("OK") { continueWatchingError = nil }
-      } message: {
-        Text(continueWatchingError ?? "")
-      }
+      .onAppear { updateGenreRows() }
+      .onChange(of: model.catalogItems) { updateGenreRows() }
     }
   }
 
+  private func updateGenreRows() {
+    cachedGenreRows = HomePresentationLogic.genreRows(from: model.catalogItems)
+  }
+
   private var genreRows: [HomeGenreRow] {
-    HomePresentationLogic.genreRows(from: model.catalogItems)
+    cachedGenreRows.isEmpty && !model.catalogItems.isEmpty
+      ? HomePresentationLogic.genreRows(from: model.catalogItems) : cachedGenreRows
   }
 
   @ViewBuilder
@@ -748,21 +764,24 @@ private struct HomePage: View {
     _ title: String, items allItems: [CatalogItemSummary], tourTarget: Bool = false
   ) -> some View {
     let items = LibraryDisplayPreferences.visible(allItems, keepWatched: false)
+    let cardWidth = (PosterSizePreference(rawValue: posterSizeSetting) ?? .standard).width
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 14) {
         TarvenSectionHeading(title: title, count: items.count)
           .padding(.horizontal, TarvenDesign.pagePadding)
         TarvenHorizontalRail(
-          leadingInset: TarvenDesign.homeRailLeadingInset, itemCount: items.count, title: title
+          leadingInset: TarvenDesign.homeRailLeadingInset, cardWidth: cardWidth,
+          itemCount: items.count, title: title
         ) {
           ForEach(items) { item in
             Button {
               onSelect(item.id)
             } label: {
-              MediaPosterCard(item: item)
+              MediaPosterCard(item: item, width: cardWidth)
             }
             .buttonStyle(TarvenCardButtonStyle())
             .accessibilityIdentifier("media-\(item.id.uuidString)")
+            .mediaActions(item: item)
             // The library tour lights up the first poster on Home.
             .tarvenTourTarget(.firstTitle, isEnabled: tourTarget && item.id == items.first?.id)
           }
@@ -918,6 +937,8 @@ private struct LibraryPage: View {
   @State private var retryRevision = 0
   @State private var showingCollectionEditor = false
   @State private var showingMetadataReviewQueue = false
+  @State private var cachedGenres: [String] = []
+  @State private var cachedYears: [Int] = []
   @State private var recentSearches: [String] = []
   @FocusState private var searchFocused: Bool
 
@@ -1029,7 +1050,11 @@ private struct LibraryPage: View {
     #if DEBUG
       .onReceive(AuditRenderSignals.search) { search = $0 }
     #endif
-    .onAppear { recentSearches = RecentSearches.stored(userID: model.profile?.user?.id) }
+    .onAppear {
+      recentSearches = RecentSearches.stored(userID: model.profile?.user?.id)
+      updateFilterChoices()
+    }
+    .onChange(of: model.catalogItems) { updateFilterChoices() }
     .task(id: requestKey) {
       if loadedContext != context {
         browser.invalidate()
@@ -1124,13 +1149,24 @@ private struct LibraryPage: View {
     }
   }
 
-  private var genres: [String] {
-    Set(model.catalogItems.flatMap(\.genres)).sorted {
+  private func updateFilterChoices() {
+    cachedGenres = Set(model.catalogItems.flatMap(\.genres)).sorted {
       $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
     }
+    cachedYears = Set(model.catalogItems.compactMap(\.year)).sorted(by: >)
   }
 
-  private var years: [Int] { Set(model.catalogItems.compactMap(\.year)).sorted(by: >) }
+  private var genres: [String] {
+    cachedGenres.isEmpty && !model.catalogItems.isEmpty
+      ? Set(model.catalogItems.flatMap(\.genres)).sorted {
+        $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
+      } : cachedGenres
+  }
+
+  private var years: [Int] {
+    cachedYears.isEmpty && !model.catalogItems.isEmpty
+      ? Set(model.catalogItems.compactMap(\.year)).sorted(by: >) : cachedYears
+  }
 
   private var managementActions: some View {
     ViewThatFits(in: .horizontal) {
@@ -1337,6 +1373,7 @@ private struct CollectionCard: View {
   let collection: CollectionSummary
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     let total = collection.itemCount > 0 ? collection.itemCount : collection.totalCount
@@ -1347,7 +1384,9 @@ private struct CollectionCard: View {
             .fill(.white.opacity(0.06))
             .overlay {
               RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-                .stroke(TarvenDesign.hairline, lineWidth: 1)
+                .stroke(
+                  TarvenDesign.cardStroke(for: contrast),
+                  lineWidth: TarvenDesign.strokeWidth(for: contrast))
             }
             .frame(width: 196, height: 266)
             .offset(x: 10, y: -10)
@@ -1356,7 +1395,9 @@ private struct CollectionCard: View {
             .fill(.white.opacity(0.09))
             .overlay {
               RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-                .stroke(TarvenDesign.hairline, lineWidth: 1)
+                .stroke(
+                  TarvenDesign.cardStroke(for: contrast),
+                  lineWidth: TarvenDesign.strokeWidth(for: contrast))
             }
             .frame(width: 204, height: 274)
             .offset(x: 5, y: -5)
@@ -1382,7 +1423,9 @@ private struct CollectionCard: View {
           }
           .overlay {
             RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-              .stroke(hovering ? .white.opacity(0.25) : TarvenDesign.hairline, lineWidth: 1)
+              .stroke(
+                TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+                lineWidth: TarvenDesign.strokeWidth(for: contrast))
           }
           .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         }
@@ -1429,6 +1472,7 @@ private struct CollectionCard: View {
 
 private struct CollectionDetailView: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenContrast) private var contrast
   let collection: CollectionSummary
   var isFranchise: Bool = false
   var initialNotice: String? = nil
@@ -1657,7 +1701,7 @@ private struct CollectionDetailView: View {
                   isSavingCopy ? "Saving…" : "Save as Collection",
                   systemImage: "plus.rectangle.on.rectangle")
               }
-              .buttonStyle(.bordered)
+              .buttonStyle(TarvenSecondaryActionButtonStyle())
               .disabled(isSavingCopy)
               .accessibilityIdentifier("save-franchise-as-collection")
             }
@@ -1668,7 +1712,7 @@ private struct CollectionDetailView: View {
               } label: {
                 Label("Edit Collection", systemImage: "pencil")
               }
-              .buttonStyle(.bordered)
+              .buttonStyle(TarvenSecondaryActionButtonStyle())
             }
           }
           .padding(.top, 4)
@@ -1732,7 +1776,9 @@ private struct CollectionDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius))
         .overlay {
           RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius)
-            .stroke(TarvenDesign.hairline, lineWidth: 1)
+            .stroke(
+              TarvenDesign.cardStroke(for: contrast),
+              lineWidth: TarvenDesign.strokeWidth(for: contrast))
         }
 
         VStack(alignment: .leading, spacing: 4) {
@@ -1867,7 +1913,8 @@ private struct CollectionDetailView: View {
     .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius).stroke(
-        TarvenDesign.hairline, lineWidth: 1)
+        TarvenDesign.cardStroke(for: contrast),
+        lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
 
     if canReorder {
@@ -2012,7 +2059,9 @@ private func posterGrid(_ items: [CatalogItemSummary], onSelect: @escaping (UUID
 {
   let width = LibraryDisplayPreferences.posterSize().width
   LazyVGrid(
-    columns: [GridItem(.adaptive(minimum: width - 26, maximum: width), spacing: 22)],
+    columns: [
+      GridItem(.adaptive(minimum: width, maximum: width + 24), spacing: 22, alignment: .top)
+    ],
     alignment: .leading,
     spacing: 30
   ) {
@@ -2020,7 +2069,7 @@ private func posterGrid(_ items: [CatalogItemSummary], onSelect: @escaping (UUID
       Button {
         onSelect(item.id)
       } label: {
-        MediaPosterCard(item: item)
+        MediaPosterCard(item: item, width: width)
       }
       .buttonStyle(TarvenCardButtonStyle())
       .accessibilityIdentifier("media-\(item.id.uuidString)")
@@ -2115,6 +2164,7 @@ private struct PersonDetailView: View {
   @State private var wishing: String?
   @State private var wishMessage: String?
   @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
 
   /// Only a person TMDB identified has a life to show.
   private var profileKey: String? {
@@ -2199,7 +2249,7 @@ private struct PersonDetailView: View {
       do {
         let loaded = try await model.personProfile(key)
         guard !Task.isCancelled else { return }
-        withAnimation(.easeOut(duration: 0.15)) { profile = loaded }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { profile = loaded }
       } catch {
         // Without TMDB, or while it is away, the page shows the library's titles only.
       }
@@ -2216,7 +2266,11 @@ private struct PersonDetailView: View {
       )
       .frame(width: 84, height: 84)
       .clipShape(Circle())
-      .overlay { Circle().stroke(TarvenDesign.hairline, lineWidth: 1) }
+      .overlay {
+        Circle().stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
+      }
       VStack(alignment: .leading, spacing: 6) {
         Text((detail?.subtitle ?? person.subtitle ?? "Cast & Crew").uppercased())
           .font(.caption.weight(.bold))
@@ -2404,6 +2458,7 @@ private struct PersonDetailView: View {
 
 private struct CollectionsPage: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   let onSelectCollection: (UUID) -> Void
   let onSelectFranchise: (CollectionSummary) -> Void
   @State private var showingCreate = false
@@ -2486,7 +2541,7 @@ private struct CollectionsPage: View {
             }
           }
           .padding(.top, 16)
-          .transition(.opacity.combined(with: .offset(y: 8)))
+          .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
         }
       }
       .padding(TarvenDesign.pagePadding)

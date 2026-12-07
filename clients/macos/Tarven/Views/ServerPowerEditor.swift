@@ -74,6 +74,11 @@ struct ServerPowerEditor: View {
                 .fixedSize()
                 Text(Self.awakeHoursNote(draft))
                   .font(.caption).foregroundStyle(.secondary)
+                if !isValid(draft) {
+                  Text("Choose different From and Until times to save.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                }
               }
               if draft.offersWakeOnAccess {
                 Toggle("Wake When a Device Connects", isOn: wakeOnAccess)

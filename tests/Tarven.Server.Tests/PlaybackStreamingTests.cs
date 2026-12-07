@@ -718,6 +718,8 @@ public sealed class PlaybackStreamingTests
     [InlineData(".m4v", "video/x-m4v")]
     [InlineData(".avi", "video/x-msvideo")]
     [InlineData(".webm", "video/webm")]
+    [InlineData(".ts", "video/mp2t")]
+    [InlineData(".m2ts", "video/mp2t")]
     public async Task SupportedMediaExtensionsHaveStableContentTypes(
         string extension,
         string expectedContentType)

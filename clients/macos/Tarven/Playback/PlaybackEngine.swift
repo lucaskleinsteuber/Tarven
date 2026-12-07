@@ -120,12 +120,13 @@ final class VLCPlaybackEngine: PlaybackEngine {
   var onError: ((String) -> Void)?
   var onConfigurationError: ((String) -> Void)?
 
-  private var player: VLCMediaPlayer
+  private var player: VLCMediaPlayer?
   private let customPlayerFactory: (@MainActor () -> VLCMediaPlayer)?
   private weak var attachedVideoView: NSView?
   private var videoFillGeometry: String?
   private var timeObserver: NSObjectProtocol?
   private var stateObserver: NSObjectProtocol?
+  private var activeLeveling: VolumeLeveling = .off
   private var appliedAudioPreferences = false
   private var appliedSubtitlePreferences = false
   /// Subtitles › Earlier or Later, applied again whenever the player's input is new.
@@ -140,6 +141,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   private var expectedSubtitleTrackCountAfterSlave: Int?
   private var playbackGeneration: UInt64 = 0
   private var acceptsPlayerEvents = false
+  private var didStartPlaying = false
   private var deliveredTerminalEvent = false
   private var lastKnownTimeMilliseconds: Int64 = 0
   private var lastKnownDurationMilliseconds: Int64 = 0
@@ -157,21 +159,19 @@ final class VLCPlaybackEngine: PlaybackEngine {
 
   init(playerFactory: (@MainActor () -> VLCMediaPlayer)? = nil) {
     self.customPlayerFactory = playerFactory
-    // Placeholder player before load(url:startAt:) creates the configured title player.
-    player =
-      playerFactory?() ?? VLCPlaybackEngine.makePlayer(nightMode: false, applyAudioFilters: false)
   }
 
   func applyDialogueBoost(_ mode: DialogueBoost) -> AudioChangeResult {
-    VLCAudioFilter.applyDialogue(
-      mode, leveling: PlaybackPreferencesStore.shared.preferences.volumeLeveling, on: player)
+    guard let player else { return .reloadRequired }
+    return VLCAudioFilter.applyDialogue(mode, leveling: activeLeveling, on: player)
   }
 
   private func observeCurrentPlayer() {
+    guard let currentPlayer = player else { return }
     let generation = playbackGeneration
     timeObserver = NotificationCenter.default.addObserver(
       forName: Notification.Name(rawValue: VLCMediaPlayerTimeChanged),
-      object: player,
+      object: currentPlayer,
       queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated {
@@ -189,16 +189,18 @@ final class VLCPlaybackEngine: PlaybackEngine {
     }
     stateObserver = NotificationCenter.default.addObserver(
       forName: Notification.Name(rawValue: VLCMediaPlayerStateChanged),
-      object: player,
+      object: currentPlayer,
       queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated {
-        guard let self, self.acceptsPlayerEvents, self.playbackGeneration == generation else {
+        guard let self, self.acceptsPlayerEvents, self.playbackGeneration == generation,
+          let player = self.player
+        else {
           return
         }
         // Snapshot before yielding: a following stopped event may replace
         // VLC's cached ended state before this MainActor task gets a turn.
-        let state = self.player.state
+        let state = player.state
         self.captureProgress()
         Task { @MainActor [weak self] in
           guard let self, self.acceptsPlayerEvents, self.playbackGeneration == generation else {
@@ -215,8 +217,8 @@ final class VLCPlaybackEngine: PlaybackEngine {
     if let stateObserver { NotificationCenter.default.removeObserver(stateObserver) }
   }
 
-  var isPlaying: Bool { player.isPlaying }
-  var isSeekable: Bool { player.isSeekable }
+  var isPlaying: Bool { player?.isPlaying ?? false }
+  var isSeekable: Bool { player?.isSeekable ?? false }
 
   var currentTimeMilliseconds: Int64 {
     captureProgress()
@@ -232,7 +234,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     get { requestedVolume }
     set {
       requestedVolume = min(max(newValue, 0), 1)
-      player.audio?.volume = Int32((requestedVolume * 100).rounded())
+      player?.audio?.volume = Int32((requestedVolume * 100).rounded())
     }
   }
 
@@ -240,7 +242,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     get { requestedMuted }
     set {
       requestedMuted = newValue
-      player.audio?.isMuted = newValue
+      player?.audio?.isMuted = newValue
     }
   }
 
@@ -248,7 +250,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     get { requestedRate }
     set {
       requestedRate = newValue
-      player.rate = Float(newValue)
+      player?.rate = Float(newValue)
     }
   }
 
@@ -263,12 +265,12 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   var selectedAudioTrackID: Int32? {
-    let value = player.currentAudioTrackIndex
+    let value = player?.currentAudioTrackIndex ?? -1
     return value >= 0 ? value : nil
   }
 
   var selectedSubtitleTrackID: Int32? {
-    let value = player.currentVideoSubTitleIndex
+    let value = player?.currentVideoSubTitleIndex ?? -1
     return value >= 0 ? value : nil
   }
 
@@ -278,7 +280,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   private func readChaptersFromPlayer(titleIndex: Int32) -> [PlaybackChapter] {
-    guard titleIndex >= 0 else { return [] }
+    guard titleIndex >= 0, let player else { return [] }
     return player.chapterDescriptions(ofTitle: titleIndex).enumerated().compactMap { offset, raw in
       guard let values = raw as? [AnyHashable: Any] else { return nil }
       let time = chapterTime(values[VLCChapterDescriptionTimeOffset])
@@ -295,6 +297,13 @@ final class VLCPlaybackEngine: PlaybackEngine {
 
   private func refreshTrackAndChapterCache(forceChapters: Bool = false) {
     needsTrackRefresh = false
+    guard let player else {
+      cachedAudioTracks = []
+      cachedSubtitleTracks = []
+      cachedChapters = []
+      cachedChaptersTitleIndex = -1
+      return
+    }
     cachedAudioTracks = tracks(names: player.audioTrackNames, indexes: player.audioTrackIndexes)
     cachedSubtitleTracks = tracks(
       names: player.videoSubTitlesNames, indexes: player.videoSubTitlesIndexes)
@@ -312,7 +321,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   var currentChapterIndex: Int32? {
-    let value = player.currentChapterIndex
+    let value = player?.currentChapterIndex ?? -1
     return value >= 0 ? value : nil
   }
 
@@ -320,7 +329,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     view.wantsLayer = true
     view.layer?.backgroundColor = NSColor.black.cgColor
     attachedVideoView = view
-    player.drawable = view
+    player?.drawable = view
   }
 
   func load(url: URL) {
@@ -336,7 +345,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
       leveling: PlaybackPreferencesStore.shared.startingLeveling)
     // A separate player prevents delayed terminal events from a previous input
     // from being interpreted as the end of a retry or the next episode.
-    player =
+    let created =
       customPlayerFactory?()
       ?? VLCPlaybackEngine.makePlayer(
         extraOptions: SubtitleAppearance.vlcOptions(
@@ -347,18 +356,21 @@ final class VLCPlaybackEngine: PlaybackEngine {
         volumeLeveling: processing.leveling,
         applyAudioFilters: false)
     guard
-      processing.filters.isEmpty || VLCAudioFilter.apply(processing, on: player, output: "auhal")
+      processing.filters.isEmpty || VLCAudioFilter.apply(processing, on: created, output: "auhal")
     else {
       onConfigurationError?(
         "Dialogue Boost or Volume Leveling is unavailable in this VLC installation. Turn it off in Playback settings."
       )
       return
     }
-    player.drawable = attachedVideoView
+    player = created
+    activeLeveling = processing.leveling
+    created.drawable = attachedVideoView
     applyVideoFill()
     appliedAudioPreferences = false
     appliedSubtitlePreferences = false
     userSelectedSubtitle = false
+    subtitleDelayMicroseconds = 0
     cachedAudioTracks = []
     cachedSubtitleTracks = []
     cachedChapters = []
@@ -366,6 +378,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     needsTrackRefresh = true
     pendingSubtitleSlaveDeadline = nil
     expectedSubtitleTrackCountAfterSlave = nil
+    didStartPlaying = false
     deliveredTerminalEvent = false
     lastKnownTimeMilliseconds = 0
     lastKnownDurationMilliseconds = 0
@@ -383,7 +396,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
       // Opening at the resume position avoids buffering the beginning only to seek away.
       media.addOption(":start-time=\(String(format: "%.3f", Double(milliseconds) / 1_000))")
     }
-    player.media = media
+    created.media = media
     volume = requestedVolume
     isMuted = requestedMuted
     playbackRate = requestedRate
@@ -398,6 +411,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
 
   /// VLC crops the picture to the window's shape, so it fills the window when drawn.
   private func applyVideoFill() {
+    guard let player else { return }
     guard let geometry = videoFillGeometry else {
       player.videoCropGeometry = nil
       return
@@ -406,12 +420,12 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   func play() {
-    guard player.media != nil else { return }
+    guard let player, player.media != nil else { return }
     player.play()
   }
 
   func pause() {
-    player.pause()
+    player?.pause()
   }
 
   func stop() {
@@ -426,18 +440,22 @@ final class VLCPlaybackEngine: PlaybackEngine {
     if let stateObserver { NotificationCenter.default.removeObserver(stateObserver) }
     timeObserver = nil
     stateObserver = nil
-    player.stop()
-    player.drawable = nil
-    player.media = nil
+    if let player {
+      player.stop()
+      player.drawable = nil
+      player.media = nil
+    }
+    player = nil
+    activeLeveling = .off
   }
 
   func seek(to milliseconds: Int64) {
-    player.time = VLCTime(number: NSNumber(value: max(milliseconds, 0)))
+    player?.time = VLCTime(number: NSNumber(value: max(milliseconds, 0)))
   }
 
   func selectAudioTrack(id: Int32) {
     needsTrackRefresh = true
-    player.currentAudioTrackIndex = id
+    player?.currentAudioTrackIndex = id
     if let track = audioTracks.first(where: { $0.id == id }) {
       PlaybackTrackPreferenceStore.shared.rememberAudio(
         track.preference, scope: trackScope, profileId: profileScope)
@@ -449,7 +467,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
     needsTrackRefresh = true
     userSelectedSubtitle = true
     appliedSubtitlePreferences = true
-    player.currentVideoSubTitleIndex = id ?? -1
+    player?.currentVideoSubTitleIndex = id ?? -1
     PlaybackTrackPreferenceStore.shared.rememberSubtitle(
       id.flatMap { selected in
         subtitleTracks.first(where: { $0.id == selected })?.preference
@@ -458,9 +476,12 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   func addSubtitleSlave(url: URL) {
-    player.addPlaybackSlave(url, type: .subtitle, enforce: false)
+    player?.addPlaybackSlave(url, type: .subtitle, enforce: false)
     needsTrackRefresh = true
-    expectedSubtitleTrackCountAfterSlave = cachedSubtitleTracks.count + 1
+    let baseline = max(
+      expectedSubtitleTrackCountAfterSlave ?? cachedSubtitleTracks.count, cachedSubtitleTracks.count
+    )
+    expectedSubtitleTrackCountAfterSlave = baseline + 1
     pendingSubtitleSlaveDeadline = ProcessInfo.processInfo.systemUptime + 5
     // Re-evaluate remembered/default subtitle preference when the async sidecar track appears.
     if !userSelectedSubtitle {
@@ -469,7 +490,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   func selectChapter(index: Int32) {
-    player.currentChapterIndex = index
+    player?.currentChapterIndex = index
     onUpdate?()
   }
 
@@ -482,7 +503,14 @@ final class VLCPlaybackEngine: PlaybackEngine {
     case .ended:
       guard !deliveredTerminalEvent else { return }
       deliveredTerminalEvent = true
-      onEnded?()
+      // VLC can briefly enter `.playing` before demuxing fails on a corrupt container and then
+      // immediately transition to `.ended` at 0 ms with 0 ms duration. Only treat `.ended` as a
+      // natural end when playback actually advanced or a valid duration was parsed.
+      if !didStartPlaying && lastKnownDurationMilliseconds == 0 && lastKnownTimeMilliseconds == 0 {
+        onError?("The playback engine could not read this media stream.")
+      } else {
+        onEnded?()
+      }
     case .error:
       guard !deliveredTerminalEvent else { return }
       deliveredTerminalEvent = true
@@ -493,6 +521,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   }
 
   private func update() {
+    guard let player else { return }
     captureProgress()
     if let deadline = pendingSubtitleSlaveDeadline {
       if ProcessInfo.processInfo.systemUptime <= deadline {
@@ -520,11 +549,12 @@ final class VLCPlaybackEngine: PlaybackEngine {
 
   func setSubtitleDelay(milliseconds: Int64) {
     subtitleDelayMicroseconds = Int(milliseconds) * 1_000
-    player.currentVideoSubTitleDelay = subtitleDelayMicroseconds
+    player?.currentVideoSubTitleDelay = subtitleDelayMicroseconds
     onUpdate?()
   }
 
   private func captureProgress() {
+    guard let player else { return }
     let duration = player.media?.length.value?.int64Value ?? 0
     if duration > 0 { lastKnownDurationMilliseconds = duration }
     let time = player.time.value?.int64Value ?? -1
@@ -540,11 +570,13 @@ final class VLCPlaybackEngine: PlaybackEngine {
     default:
       if time >= 0, time > 0 || lastKnownTimeMilliseconds == 0 || player.state != .buffering {
         lastKnownTimeMilliseconds = time
+        if time > 0 { didStartPlaying = true }
       }
     }
   }
 
   private func applyTrackPreferencesIfNeeded() {
+    guard let player else { return }
     let store = PlaybackTrackPreferenceStore.shared
     let defaults = PlaybackPreferencesStore.shared.preferences
 
@@ -565,8 +597,8 @@ final class VLCPlaybackEngine: PlaybackEngine {
       let subChoice = store.subtitleChoice(scope: trackScope, profileId: profileScope)
       if !subChoice.chosen {
         // Without a choice for this series, Settings › Playback may pick a subtitle language;
-        // otherwise the file's own default (such as forced subtitles) stays.
-        if !defaults.defaultSubtitleLanguage.isEmpty {
+        // otherwise ("off" or empty) the file's own default stays without re-reading UserDefaults.
+        if PlaybackLanguage.choices.contains(defaults.defaultSubtitleLanguage) {
           if let track = PlaybackLanguage.track(
             in: subtitleTracks, for: defaults.defaultSubtitleLanguage)
           {
@@ -601,7 +633,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
   ) -> PlaybackTrack? {
     tracks.first(where: { $0.preference == preference })
       ?? tracks.first(where: {
-        preference.language != nil && $0.preference.language == preference.language
+        PlaybackLanguage.sameLanguage($0.preference.language, preference.language)
       })
   }
 

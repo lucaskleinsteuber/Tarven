@@ -89,14 +89,15 @@ struct MetadataMatchSheet: View {
               }
               Spacer()
               Button("Use Match") { Task { await select(candidate) } }
-                .buttonStyle(TarvenPrimaryActionButtonStyle())
+                .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
                 .disabled(isWorking)
             }
             .padding(.vertical, 6)
           }
           .listStyle(.inset)
+          .scrollContentBackground(.hidden)
         }
-        if let errorMessage { Text(errorMessage).foregroundStyle(.orange).font(.callout) }
+        if let errorMessage { ErrorBanner(message: errorMessage, inline: true) }
         if !searchController.candidates.isEmpty, let message = searchController.errorMessage {
           ErrorBanner(message: message, retry: { searchRequest = UUID() }, inline: true)
         }
@@ -114,13 +115,18 @@ struct MetadataMatchSheet: View {
             else { return }
             Task { await removeMatch() }
           }
+          .disabled(isWorking)
         }
         Spacer()
-        Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Done") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.cancelAction)
+          .disabled(isWorking)
       }.padding(16)
     }
     .tarvenSheetFrame(minWidth: 560, idealWidth: 720, minHeight: 440, idealHeight: 640)
     .background(TarvenBackdrop())
+    .interactiveDismissDisabled(isWorking)
     .onChange(of: query) { searchController.invalidate() }
     .task(id: query + searchRequest.uuidString) {
       await searchController.search(query: query) { value in
@@ -195,6 +201,7 @@ private struct CollectionCropTarget: Identifiable {
 struct CollectionEditorSheet: View {
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.tarvenContrast) private var contrast
   let collection: CollectionSummary?
   @State private var name: String
   @State private var overview: String
@@ -225,6 +232,7 @@ struct CollectionEditorSheet: View {
   @State private var cropTarget: CollectionCropTarget?
   @State private var unusedUploadIds: [UUID] = []
   @State private var isSaving = false
+  @State private var isUploadingArtwork = false
   @State private var errorMessage: String?
   @State private var showingDeleteConfirmation = false
   /// What the sheet opened with, so the full details loading afterwards never replace members or
@@ -329,34 +337,39 @@ struct CollectionEditorSheet: View {
           }
 
           if let errorMessage {
-            Text(errorMessage).font(.callout).foregroundStyle(.orange)
+            ErrorBanner(message: errorMessage, inline: true)
           }
         }
         .padding(24)
       }
 
       Divider()
-      HStack {
+      HStack(spacing: 10) {
         if collection != nil {
           Button("Delete Collection", role: .destructive) { showingDeleteConfirmation = true }
-            .disabled(isSaving)
+            .disabled(isSaving || isUploadingArtwork)
         }
         Spacer()
         Button("Cancel") {
           clearPreselection()
           Task { await discardUnusedUploads() }
           dismiss()
-        }.keyboardShortcut(.cancelAction)
+        }
+        .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+        .keyboardShortcut(.cancelAction)
+        .disabled(isSaving || isUploadingArtwork)
         Button(isSaving ? "Saving…" : "Save") {
           Task { await save() }
         }
-        .buttonStyle(TarvenPrimaryActionButtonStyle()).keyboardShortcut(.defaultAction)
-        .disabled(!isValid || isSaving)
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+        .keyboardShortcut(.defaultAction)
+        .disabled(!isValid || isSaving || isUploadingArtwork)
       }
       .padding(16)
     }
     .tarvenSheetFrame(minWidth: 600, idealWidth: 780, minHeight: 480, idealHeight: 760)
     .background(TarvenBackdrop())
+    .interactiveDismissDisabled(isSaving || isUploadingArtwork)
     .onAppear {
       applyPreselection()
     }
@@ -377,11 +390,11 @@ struct CollectionEditorSheet: View {
         note: "Only the cropped region is sent to the server."
       ) { crop in
         if target.kind == "poster" {
-          posterPreview = target.image
+          posterPreview = CropImage.render(target.image, crop: crop, maximumDimension: 512)
           posterUpload = (target.uploadId, target.data, crop)
           removePoster = false
         } else {
-          backdropPreview = target.image
+          backdropPreview = CropImage.render(target.image, crop: crop, maximumDimension: 1024)
           backdropUpload = (target.uploadId, target.data, crop)
           removeBackdrop = false
         }
@@ -436,7 +449,9 @@ struct CollectionEditorSheet: View {
     .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-        .stroke(TarvenDesign.hairline, lineWidth: 1)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
   }
 
@@ -467,17 +482,21 @@ struct CollectionEditorSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
         .overlay {
           RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
-            .stroke(TarvenDesign.hairline, lineWidth: 1)
+            .stroke(
+              TarvenDesign.cardStroke(for: contrast),
+              lineWidth: TarvenDesign.strokeWidth(for: contrast))
         }
 
         VStack(alignment: .leading, spacing: 6) {
-          Button("Choose Image…") { chooseArtwork(kind: kind) }
+          Button(isUploadingArtwork ? "Uploading…" : "Choose Image…") { chooseArtwork(kind: kind) }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .disabled(isSaving || isUploadingArtwork)
           if canReset {
             Button("Use Automatic", action: onReset)
               .buttonStyle(.bordered)
               .controlSize(.small)
+              .disabled(isSaving || isUploadingArtwork)
           }
         }
       }
@@ -514,6 +533,7 @@ struct CollectionEditorSheet: View {
                   .font(.caption)
                   .foregroundStyle(.secondary)
                 Button {
+                  guard members.indices.contains(index) else { return }
                   members.remove(at: index)
                 } label: {
                   Image(systemName: "minus.circle.fill")
@@ -533,6 +553,7 @@ struct CollectionEditorSheet: View {
             }
           }
           .listStyle(.inset)
+          .scrollContentBackground(.hidden)
           .frame(height: min(CGFloat(members.count) * 34 + 16, 175))
           .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
         }
@@ -651,6 +672,7 @@ struct CollectionEditorSheet: View {
         }
       }
       .listStyle(.inset)
+      .scrollContentBackground(.hidden)
       .frame(minHeight: 200)
       .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
     }
@@ -799,12 +821,15 @@ struct CollectionEditorSheet: View {
   }
 
   private func chooseArtwork(kind: String) {
+    guard !isUploadingArtwork else { return }
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.jpeg, .png, .heic, .webP, .image]
     panel.allowsMultipleSelection = false
     panel.canChooseDirectories = false
     guard panel.runModal() == .OK, let url = panel.url else { return }
+    isUploadingArtwork = true
     Task {
+      defer { isUploadingArtwork = false }
       do {
         let png = try EditorImageImport.png(url: url)
         guard let nsImage = NSImage(data: png) else { return }
@@ -902,7 +927,9 @@ struct CollectionEditorSheet: View {
   }
 
   private func deleteCollection() async {
-    guard let collection else { return }
+    guard let collection, !isSaving else { return }
+    isSaving = true
+    defer { isSaving = false }
     do {
       try await model.deleteCollection(id: collection.id)
       clearPreselection()
@@ -918,6 +945,7 @@ struct MetadataReviewQueueSheet: View {
   @State private var errorMessage: String?
   @State private var manualReview: MetadataReviewSummary?
   @State private var hasLoaded = false
+  @State private var busyReviewIDs: Set<UUID> = []
   /// The queue itself failed to load: no "Nothing to Review" then, and the banner offers Try Again.
   @State private var loadFailed = false
 
@@ -963,13 +991,14 @@ struct MetadataReviewQueueSheet: View {
                   .font(.caption)
                   .foregroundStyle(.secondary)
                 Button("Use Match") { Task { await choose(review, candidate) } }
-                  .disabled(review.state != .needsReview)
+                  .disabled(review.state != .needsReview || busyReviewIDs.contains(review.id))
               }
             }
             Button("Search Manually…") { manualReview = review }
-              .disabled(review.state != .needsReview)
+              .disabled(review.state != .needsReview || busyReviewIDs.contains(review.id))
           }.padding(.vertical, 8)
         }
+        .scrollContentBackground(.hidden)
       }
     }
     .tarvenSheetFrame(minWidth: 560, idealWidth: 720, minHeight: 440, idealHeight: 640)
@@ -1001,6 +1030,8 @@ struct MetadataReviewQueueSheet: View {
   }
   private func choose(_ review: MetadataReviewSummary, _ candidate: MetadataCandidateSummary) async
   {
+    guard busyReviewIDs.insert(review.id).inserted else { return }
+    defer { busyReviewIDs.remove(review.id) }
     do {
       _ = try await model.selectMetadataMatch(
         mediaId: review.mediaId,
@@ -1054,14 +1085,4 @@ enum SmartCollectionPreview {
 
 private func sheetHeader(_ title: String, subtitle: String, symbol: String) -> some View {
   TarvenSheetHeader(title: title, subtitle: subtitle, symbol: symbol)
-}
-
-private func nilIfEmpty(_ value: String) -> String? {
-  let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-  return trimmed.isEmpty ? nil : trimmed
-}
-
-private func values(_ value: String) -> [String] {
-  value.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-    .filter { !$0.isEmpty }
 }

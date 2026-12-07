@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor struct ArtworkCropSheet: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.tarvenContrast) private var contrast
   let image: NSImage
   let ratio: Double
   let roundPreview: Bool
@@ -54,15 +55,24 @@ import SwiftUI
         if roundPreview {
           VStack(spacing: 12) {
             Text("Preview").font(.caption).foregroundStyle(.secondary)
-            Image(
-              nsImage: CropImage.render(
-                displayedImage,
-                crop: ArtworkCrop(
-                  x: geometry.crop.x, y: geometry.crop.y,
-                  width: geometry.crop.width, height: geometry.crop.height), maximumDimension: 192)
-            )
-            .resizable().scaledToFill().frame(width: 96, height: 96)
-            .clipShape(Circle()).overlay { Circle().stroke(TarvenDesign.hairline) }
+            let previewDiameter: CGFloat = 96
+            let cropWidth = max(geometry.crop.width, 0.001)
+            let cropHeight = max(geometry.crop.height, 0.001)
+            let scaledWidth = previewDiameter / cropWidth
+            let scaledHeight = previewDiameter / cropHeight
+            ZStack(alignment: .topLeading) {
+              Image(nsImage: displayedImage)
+                .resizable()
+                .frame(width: scaledWidth, height: scaledHeight)
+                .offset(x: -geometry.crop.x * scaledWidth, y: -geometry.crop.y * scaledHeight)
+            }
+            .frame(width: previewDiameter, height: previewDiameter, alignment: .topLeading)
+            .clipShape(Circle())
+            .overlay {
+              Circle().stroke(
+                TarvenDesign.cardStroke(for: contrast),
+                lineWidth: TarvenDesign.strokeWidth(for: contrast))
+            }
             .accessibilityLabel(previewAccessibilityLabel)
           }.frame(width: 104)
         }
@@ -107,18 +117,18 @@ import SwiftUI
         .accessibilityIdentifier("crop-redo").keyboardShortcut("z", modifiers: [.command, .shift])
         Spacer()
         Text(note).font(.caption).foregroundStyle(.secondary)
-        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Cancel") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.cancelAction)
           .accessibilityIdentifier("crop-cancel")
         Button("Use Crop") { onSave(geometry.crop) }
-          .buttonStyle(TarvenPrimaryActionButtonStyle()).keyboardShortcut(.defaultAction)
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.defaultAction)
           .accessibilityIdentifier("crop-use")
       }.padding(20)
     }
-    .frame(
-      minWidth: 600, idealWidth: 780, maxWidth: .infinity,
-      minHeight: 560, idealHeight: 660, maxHeight: .infinity
-    )
-    .background(TarvenDesign.canvas)
+    .tarvenSheetFrame(minWidth: 600, idealWidth: 760, minHeight: 500, idealHeight: 600)
+    .background(TarvenBackdrop())
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("artwork-crop-editor")
     .onChange(of: geometry.crop.rotation) {
@@ -129,16 +139,19 @@ import SwiftUI
   private var canvas: some View {
     GeometryReader { proxy in
       let size = geometry.imageSize
-      let fitScale = min(
-        (proxy.size.width - 40) / size.width, (proxy.size.height - 40) / size.height)
+      let safeWidth = max(size.width, 1)
+      let safeHeight = max(size.height, 1)
+      let availableWidth = max(proxy.size.width - 40, 1)
+      let availableHeight = max(proxy.size.height - 40, 1)
+      let fitScale = min(availableWidth / safeWidth, availableHeight / safeHeight)
       let scale = max(0.001, fitScale * zoom)
       let origin = CGPoint(
-        x: (proxy.size.width - size.width * fitScale) / 2 + pan.width * fitScale,
-        y: (proxy.size.height - size.height * fitScale) / 2 + pan.height * fitScale)
+        x: (proxy.size.width - safeWidth * fitScale) / 2 + pan.width * fitScale,
+        y: (proxy.size.height - safeHeight * fitScale) / 2 + pan.height * fitScale)
       let visibleBounds = CGRect(
         x: (20 - origin.x) / scale, y: (20 - origin.y) / scale,
-        width: (proxy.size.width - 40) / scale, height: (proxy.size.height - 40) / scale
-      ).intersection(CGRect(origin: .zero, size: size))
+        width: availableWidth / scale, height: availableHeight / scale
+      ).intersection(CGRect(origin: .zero, size: CGSize(width: safeWidth, height: safeHeight)))
       let crop = geometry.rect
       let frame = CGRect(
         x: origin.x + crop.minX * scale, y: origin.y + crop.minY * scale,
@@ -332,7 +345,10 @@ private struct CropCanvasInput: NSViewRepresentable {
     return view
   }
   func updateNSView(_ view: Probe, context: Context) { view.input = self }
-  static func dismantleNSView(_ view: Probe, coordinator: ()) { view.endGesture() }
+  static func dismantleNSView(_ view: Probe, coordinator: ()) {
+    view.endGesture()
+    NSCursor.arrow.set()
+  }
 
   final class Probe: NSView {
     var input: CropCanvasInput?

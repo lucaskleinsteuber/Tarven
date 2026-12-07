@@ -373,12 +373,20 @@ enum ToolRun {
               throwing: AIEngineError.startFailed("The speech recognizer couldn't be started."))
             return
           }
+          if running.isCancelled {
+            if process.isRunning { process.terminate() }
+            process.waitUntilExit()
+            continuation.resume(throwing: CancellationError())
+            return
+          }
           AIHelperTools.lowerPriority(process)
           let group = DispatchGroup()
           let collected = Collected()
           let writer = stdin.fileHandleForWriting
           let reader = stdout.fileHandleForReading
           let errors = stderr.fileHandleForReading
+          // Prevent SIGPIPE from terminating Tarven if whisper-cli exits before reading all WAV bytes.
+          _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
           group.enter()
           DispatchQueue.global(qos: .utility).async {
             // The program may end early; its exit status says why.

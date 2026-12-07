@@ -155,9 +155,7 @@ enum ScreenTimeText {
 
   static func date(_ value: String?) -> Date? {
     guard let value else { return nil }
-    let fractional = ISO8601DateFormatter()
-    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return fractional.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+    return ISO8601DateFormatter.flexibleDate(value)
   }
 
   /// "07:00" in this Mac's clock, or "" without a time.

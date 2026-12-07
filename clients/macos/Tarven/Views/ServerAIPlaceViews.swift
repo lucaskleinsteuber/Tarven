@@ -16,7 +16,7 @@ struct ServerAIPlaceEditor: View {
         TarvenSettingsSection(
           "Where AI Runs", symbol: "cpu",
           description:
-            "Speech recognition and translation run on this server, or on a Mac or Linux PC with Tarven, which is often much faster. That computer fetches the work while Tarven is open there and its Settings › AI Helper is on; text and sound stay in memory."
+            "Speech recognition and translation run on this server, or on a Mac or Linux PC with Tarven, which is often much faster. That computer fetches the work while Tarven is open there and its Settings › AI Subtitles › This Computer is on; text and sound stay in memory."
         ) {
           VStack(alignment: .leading, spacing: 12) {
             Picker("Speech Recognition", selection: binding(\.speechPlace)) {

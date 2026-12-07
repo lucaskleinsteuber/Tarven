@@ -88,13 +88,22 @@ enum PasskeyStore {
   }
 
   static func save(_ passkey: StoredPasskey, server: UUID, profile: UUID) throws {
+    TarvenKeychain.migrate(service: service)
     let data = try JSONEncoder().encode(passkey)
-    remove(server: server, profile: profile)
-    var query = TarvenKeychain.item(baseQuery(server: server, profile: profile))
-    query[kSecValueData as String] = data
-    query[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-    let status = SecItemAdd(query as CFDictionary, nil)
-    guard status == errSecSuccess else {
+    let target = TarvenKeychain.item(baseQuery(server: server, profile: profile))
+    let updates: [String: Any] = [
+      kSecValueData as String: data,
+      kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+    ]
+    let updateStatus = SecItemUpdate(target as CFDictionary, updates as CFDictionary)
+    if updateStatus == errSecSuccess {
+      return
+    }
+    var insert = target
+    insert[kSecValueData as String] = data
+    insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    let addStatus = SecItemAdd(insert as CFDictionary, nil)
+    guard addStatus == errSecSuccess else {
       throw APIClientError.serverRejected(
         code: "passkey_save_failed", message: "The key could not be saved on this Mac.")
     }
@@ -104,23 +113,34 @@ enum PasskeyStore {
     TarvenKeychain.delete(baseQuery(server: server, profile: profile))
   }
 
-  /// Removes every Touch ID passkey stored for `server` (called when disconnecting).
+  /// Removes every Touch ID passkey stored for `server` across both Data Protection and Login
+  /// keychains (called when disconnecting).
   static func removeAll(server: UUID) {
-    let query = TarvenKeychain.item([
+    let base: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
       kSecReturnAttributes as String: true,
       kSecMatchLimit as String: kSecMatchLimitAll,
       kSecAttrSynchronizable as String: false,
-    ])
-    var result: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-      let items = result as? [[String: Any]]
-    else { return }
+    ]
+    let queries =
+      TarvenKeychain.usesDataProtection
+      ? [TarvenKeychain.item(base), TarvenKeychain.loginKeychain(base)]
+      : [TarvenKeychain.loginKeychain(base)]
     let prefix = server.uuidString + "."
-    for item in items {
-      guard let account = item[kSecAttrAccount as String] as? String, account.hasPrefix(prefix)
+    var accounts: Set<String> = []
+    for query in queries {
+      var result: CFTypeRef?
+      guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+        let items = result as? [[String: Any]]
       else { continue }
+      for item in items {
+        if let account = item[kSecAttrAccount as String] as? String, account.hasPrefix(prefix) {
+          accounts.insert(account)
+        }
+      }
+    }
+    for account in accounts {
       TarvenKeychain.delete([
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,

@@ -345,6 +345,7 @@ struct SubtitleDownloadPanel: View {
               Text("Automatic").font(.caption).foregroundStyle(.secondary)
             }
             Button("Remove", role: .destructive) { Task { await remove(subtitle) } }
+              .disabled(working != nil)
               .accessibilityIdentifier("subtitle-remove")
           }
         }
@@ -359,6 +360,7 @@ struct SubtitleDownloadPanel: View {
           }
           .fixedSize()
           Button("Search OpenSubtitles") { Task { await search() } }
+            .disabled(working != nil)
             .accessibilityIdentifier("subtitle-search")
           if working != nil { ProgressView().controlSize(.small) }
         }
@@ -381,16 +383,17 @@ struct SubtitleDownloadPanel: View {
         }
         Text(status.attribution).font(.caption2).foregroundStyle(.secondary)
       } else if status != nil {
-        Text("Set up subtitle downloads in Settings › Metadata to search for subtitles.")
-          .font(.caption).foregroundStyle(.secondary)
+        Text(
+          "Set up subtitle downloads in Settings › Library Maintenance to search for subtitles."
+        )
+        .font(.caption).foregroundStyle(.secondary)
       }
       if speechPossible {
         Divider()
         speechSection
       }
       if let errorText {
-        Label(errorText, systemImage: "exclamationmark.triangle.fill")
-          .foregroundStyle(.orange).font(.callout)
+        ErrorBanner(message: errorText, inline: true)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -403,8 +406,15 @@ struct SubtitleDownloadPanel: View {
       while serverSpeech?.job?.isRunning == true, !Task.isCancelled {
         try? await Task.sleep(for: .seconds(2))
         guard let client, !Task.isCancelled else { return }
-        serverSpeech = try? await client.mediaSpeech(mediaId: mediaId)
-        if serverSpeech?.job?.isRunning != true { await load() }
+        do {
+          serverSpeech = try await client.mediaSpeech(mediaId: mediaId)
+          errorText = nil
+          if serverSpeech?.job?.isRunning != true { await load() }
+        } catch is CancellationError {
+          return
+        } catch {
+          errorText = error.localizedDescription
+        }
       }
     }
   }
@@ -424,7 +434,7 @@ struct SubtitleDownloadPanel: View {
           .font(.caption).foregroundStyle(.secondary)
       }
       if let job = serverSpeech?.job, job.isRunning {
-        ServerSpeechJobRow(job: job) { Task { await cancelServer() } }
+        ServerSpeechJobRow(job: job, disabled: working != nil) { Task { await cancelServer() } }
       } else if let job = serverSpeech?.job, speechTracks == nil, job.state != .cancelled {
         HStack {
           Label(
@@ -434,6 +444,7 @@ struct SubtitleDownloadPanel: View {
           .foregroundStyle(job.state == .failed ? .orange : .primary)
           Spacer()
           Button("Done") { Task { await cancelServer() } }
+            .disabled(working != nil)
         }
         Button(
           syncPossible ? "Create or Sync Subtitles from Speech…" : "Create Subtitles from Speech…"
@@ -467,8 +478,10 @@ struct SubtitleDownloadPanel: View {
           }
           HStack {
             Button("Create Subtitles") { startSpeech() }
+              .disabled(working != nil)
               .accessibilityIdentifier("subtitle-speech-start")
             Button("Cancel") { speechTracks = nil }
+              .disabled(working != nil)
           }
           if syncPossible, !syncTracks.isEmpty {
             HStack {
@@ -477,7 +490,7 @@ struct SubtitleDownloadPanel: View {
               }
               .fixedSize()
               Button("Sync to Speech") { startSync() }
-                .disabled(!syncTracks.contains { $0.index == syncTrack })
+                .disabled(working != nil || !syncTracks.contains { $0.index == syncTrack })
                 .accessibilityIdentifier("subtitle-sync-start")
             }
             Text(

@@ -30,26 +30,36 @@ struct DeviceApprovalView: View {
           .onSubmit { start(approve: nil) }
       }
       if let error {
-        Text(error).foregroundStyle(.red).accessibilityIdentifier("device-approval-error")
+        ErrorBanner(message: error, inline: true)
+          .accessibilityIdentifier("device-approval-error")
       }
-      HStack {
-        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+      HStack(spacing: 10) {
+        Button("Cancel") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .keyboardShortcut(.cancelAction)
+          .disabled(busy)
         Spacer()
         if busy { ProgressView().controlSize(.small) }
         if preview != nil {
           Button("Deny", role: .destructive) { start(approve: false) }
+            .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
             .disabled(busy)
           Button("Approve") { start(approve: true) }
+            .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
             .keyboardShortcut(.defaultAction).disabled(busy)
             .accessibilityIdentifier("device-approval-confirm")
         } else {
           Button("Continue") { start(approve: nil) }
+            .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
             .keyboardShortcut(.defaultAction).disabled(busy || !validCode)
             .accessibilityIdentifier("device-approval-lookup")
         }
       }
     }
-    .padding(24).frame(width: 420)
+    .padding(24)
+    .tarvenSheetFrame(minWidth: 400, idealWidth: 440, minHeight: 220, idealHeight: 260)
+    .background(TarvenBackdrop())
+    .interactiveDismissDisabled(busy)
     .onAppear { codeFocused = true }
     .onDisappear { request?.cancel() }
     .onChange(of: model.administrationGeneration) { _, _ in dismiss() }

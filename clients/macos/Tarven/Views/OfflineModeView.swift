@@ -61,9 +61,17 @@ private struct OfflineProfileChooser: View {
             }
             profiles
           }
-          Button("Connect to Server") { Task { await model.leaveOfflineMode() } }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("offline-leave")
+          Button("Connect to Server") {
+            guard !verifying else { return }
+            verifying = true
+            Task {
+              defer { verifying = false }
+              await model.leaveOfflineMode()
+            }
+          }
+          .buttonStyle(.bordered)
+          .disabled(verifying)
+          .accessibilityIdentifier("offline-leave")
         }
         .padding(40)
         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -143,12 +151,18 @@ private struct OfflineProfileChooser: View {
         fieldIdentifier: "offline-profile-pin", submitIdentifier: "offline-profile-unlock"
       ) { submit(card) }
       .tarvenGlass(in: Capsule())
-      TimelineView(.periodic(from: .now, by: 1)) { context in
-        if let until = model.offlinePINLockedUntil(for: card), until > context.date {
-          Text(
-            "Too many wrong PINs. Try again in \(Int(until.timeIntervalSince(context.date).rounded(.up))) s."
-          )
-          .font(.callout).foregroundStyle(.orange)
+      Group {
+        if let until = model.offlinePINLockedUntil(for: card), until > Date() {
+          TimelineView(.periodic(from: .now, by: 1)) { context in
+            if until > context.date {
+              Text(
+                "Too many wrong PINs. Try again in \(Int(until.timeIntervalSince(context.date).rounded(.up))) s."
+              )
+              .font(.callout).foregroundStyle(.orange)
+            } else if let error {
+              Text(error).font(.callout).foregroundStyle(.orange)
+            }
+          }
         } else if let error {
           Text(error).font(.callout).foregroundStyle(.orange)
         }
@@ -162,13 +176,17 @@ private struct OfflineProfileChooser: View {
   }
 
   private func select(_ entry: OfflineProfileChoice) {
-    guard let card = entry.card else { return }
+    guard !verifying, let card = entry.card else { return }
     error = nil
     pin = ""
     if card.pinProtected {
       choice = card
     } else {
-      Task { _ = await model.openOfflineProfile(card, pin: "") }
+      verifying = true
+      Task {
+        defer { verifying = false }
+        _ = await model.openOfflineProfile(card, pin: "")
+      }
     }
   }
 
@@ -209,6 +227,7 @@ private struct OfflineLibraryView: View {
   @ObservedObject private var downloads = OfflineDownloads.shared
   let session: OfflineSession
   @State private var detail: OfflineTitle?
+  @State private var leaving = false
 
   private var layout: OfflineLibraryLayout { OfflineLibraryLayout(model.offlineModeTitles) }
 
@@ -296,9 +315,17 @@ private struct OfflineLibraryView: View {
       .buttonStyle(TarvenPressableButtonStyle())
       .fixedSize()
       .accessibilityIdentifier("offline-profile-menu")
-      Button("Connect to Server") { Task { await model.leaveOfflineMode() } }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("offline-leave")
+      Button("Connect to Server") {
+        guard !leaving else { return }
+        leaving = true
+        Task {
+          defer { leaving = false }
+          await model.leaveOfflineMode()
+        }
+      }
+      .buttonStyle(.bordered)
+      .disabled(leaving)
+      .accessibilityIdentifier("offline-leave")
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 10)
@@ -557,17 +584,20 @@ private struct OfflineTitleDetail: View {
           } label: {
             Label(title.isInProgress ? "Resume" : "Play", systemImage: "play.fill")
           }
-          .buttonStyle(TarvenPrimaryActionButtonStyle())
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
           Button("Remove Download", role: .destructive) { confirmingRemoval = true }
+            .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           Spacer()
-          Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+          Button("Close") { dismiss() }
+            .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+            .keyboardShortcut(.cancelAction)
         }
       }
       .padding(24)
     }
-    .frame(width: 620)
-    .background(TarvenDesign.canvas)
+    .tarvenSheetFrame(minWidth: 520, idealWidth: 620, minHeight: 400, idealHeight: 520)
+    .background(TarvenBackdrop())
     .confirmationDialog("Remove \(title.title)?", isPresented: $confirmingRemoval) {
       Button("Remove Download", role: .destructive) {
         let profile = model.profile

@@ -97,10 +97,10 @@ enum TarvenDesign {
     blue: Double(canvasRGB.blue) / 255)
   static let canvasTop = Color(red: 27 / 255, green: 30 / 255, blue: 33 / 255)
   static let surface = Color(red: 40 / 255, green: 44 / 255, blue: 47 / 255)
-  static let raisedSurface = Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+  static let raisedSurface = Color(red: 52 / 255, green: 56 / 255, blue: 60 / 255)
   static let hairline = Color(nsColor: .separatorColor).opacity(0.72)
   static let hover = Color(nsColor: .labelColor).opacity(0.08)
-  static let selection = Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+  static let selection = Color.white.opacity(0.14)
   static let subduedText = Color(nsColor: .secondaryLabelColor)
 
   static func hairline(for contrast: ColorSchemeContrast) -> Color {
@@ -1108,15 +1108,16 @@ struct TarvenPrimaryActionButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(compact ? .callout.weight(.semibold) : nil)
-      .foregroundStyle(.black.opacity(isEnabled ? 0.94 : (contrast == .increased ? 0.65 : 0.42)))
+      .foregroundStyle(.black.opacity(isEnabled ? 0.94 : (contrast == .increased ? 0.88 : 0.78)))
       .padding(.horizontal, compact ? 12 : 18)
       .frame(minHeight: compact ? 32 : TarvenDesign.minimumControlSize)
       .background(
-        .white.opacity(isEnabled ? 0.96 : (contrast == .increased ? 0.56 : 0.38)), in: Capsule()
+        .white.opacity(isEnabled ? 0.96 : (contrast == .increased ? 0.66 : 0.52)), in: Capsule()
       )
+      .clipShape(Capsule())
       .overlay {
         if contrast == .increased {
-          Capsule().strokeBorder(.white.opacity(isEnabled ? 1 : 0.72), lineWidth: 1.5)
+          Capsule().strokeBorder(.white.opacity(isEnabled ? 1 : 0.8), lineWidth: 1.5)
         }
       }
       .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
@@ -1433,7 +1434,7 @@ struct MediaPosterCard: View {
     }
     .font(.caption.weight(.bold))
     .padding(9)
-    .background(.black.opacity(0.44), in: RoundedRectangle(cornerRadius: 10))
+    .background(.black.opacity(0.44), in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
     .padding(9)
   }
 
@@ -1605,6 +1606,7 @@ struct TarvenSheetDoneButton: View {
 
   var body: some View {
     Button(title, action: action)
+      .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
       .keyboardShortcut(.defaultAction)
       .background {
         Button("Close", action: action)
@@ -1726,7 +1728,9 @@ struct TarvenSheet<Content: View, Leading: View>: View {
         Spacer(minLength: 12)
         if let primary {
           Button(cancelTitle, action: onCancel)
+            .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
             .keyboardShortcut(.cancelAction)
+            .disabled(primary.isBusy)
           Button(role: primary.role, action: primary.action) {
             HStack(spacing: 6) {
               if primary.isBusy { ProgressView().controlSize(.small) }
@@ -1744,6 +1748,7 @@ struct TarvenSheet<Content: View, Leading: View>: View {
       .padding(16)
     }
     .background(TarvenBackdrop())
+    .interactiveDismissDisabled(primary?.isBusy == true)
   }
 }
 

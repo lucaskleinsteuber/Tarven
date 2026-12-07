@@ -137,6 +137,19 @@ struct AIHelperModel: Codable, Equatable, Sendable, Identifiable {
 
   var id: String { "\(kind.rawValue)/\(name)" }
 
+  /// Rejects path traversal or unexpected characters in server-supplied model names.
+  static func isSafeName(_ value: String) -> Bool {
+    guard !value.isEmpty, value.count <= 80, !value.hasPrefix("."), !value.contains("..") else {
+      return false
+    }
+    return value.unicodeScalars.allSatisfy {
+      ($0 >= "a" && $0 <= "z") || ($0 >= "A" && $0 <= "Z") || ($0 >= "0" && $0 <= "9")
+        || $0 == "-" || $0 == "_" || $0 == "."
+    }
+  }
+
+  var hasSafeName: Bool { Self.isSafeName(name) }
+
   /// The file name on this Mac, the same as the server uses.
   var fileName: String { kind == .speech ? "ggml-\(name).bin" : "\(name).gguf" }
 }

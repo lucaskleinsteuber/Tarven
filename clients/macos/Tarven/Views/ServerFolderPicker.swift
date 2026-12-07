@@ -52,6 +52,7 @@ struct ServerFolderPicker: View {
           .foregroundStyle(.secondary)
         Spacer()
         Button("Cancel") { dismiss() }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
         Button(chooseTitle) {
           if let path = listing?.path {
@@ -59,14 +60,15 @@ struct ServerFolderPicker: View {
             dismiss()
           }
         }
-        .buttonStyle(TarvenPrimaryActionButtonStyle())
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .disabled(listing?.path == nil || isLoading)
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("server-folder-choose")
       }
       .padding(16)
     }
-    .frame(width: 780, height: 560)
+    .tarvenSheetFrame(minWidth: 640, idealWidth: 780, minHeight: 460, idealHeight: 560)
+    .background(TarvenBackdrop())
     .task {
       drives = await model.serverDrives()
       await openStart()
@@ -93,6 +95,7 @@ struct ServerFolderPicker: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(TarvenPressableButtonStyle())
+          .disabled(isLoading)
           .accessibilityIdentifier("server-drive-\(drive.name)")
         }
         Button {
@@ -104,6 +107,7 @@ struct ServerFolderPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TarvenPressableButtonStyle())
+        .disabled(isLoading)
       }
       .padding(8)
     }
@@ -155,10 +159,12 @@ struct ServerFolderPicker: View {
   @ViewBuilder
   private var folders: some View {
     if let errorMessage {
-      Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-        .foregroundStyle(.orange)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
+      ErrorBanner(
+        message: errorMessage, retry: { Task { await load(listing?.path) } },
+        retryDisabled: isLoading, inline: true
+      )
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .padding(24)
     } else if listing != nil, shownFolders.isEmpty {
       Text(find.isEmpty ? "No folders here." : "No folder here matches.")
         .foregroundStyle(.secondary)
@@ -203,12 +209,18 @@ struct ServerFolderPicker: View {
   }
 
   private func openStart() async {
+    isLoading = true
     for candidate in ServerFolderStart.candidates(startPath) {
-      if (try? await model.serverFolders(at: candidate)) != nil {
-        await load(candidate)
+      if let found = try? await model.serverFolders(at: candidate) {
+        listing = found
+        typedPath = found.path ?? ""
+        find = ""
+        errorMessage = nil
+        isLoading = false
         return
       }
     }
+    isLoading = false
     await load(nil)
   }
 

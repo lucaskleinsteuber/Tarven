@@ -80,14 +80,10 @@ struct DownloadsPage: View {
 
 /// How much the downloads take and how much room is left on this Mac, as one bar.
 private struct DownloadStorageSummary: View {
+  @Environment(\.tarvenContrast) private var contrast
   let titles: [OfflineTitle]
   let totalBytes: Int64
-
-  private var freeBytes: Int64? {
-    let home = URL(fileURLWithPath: NSHomeDirectory())
-    let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-    return values?.volumeAvailableCapacityForImportantUsage
-  }
+  @State private var freeBytes: Int64?
 
   var body: some View {
     let movies = titles.filter { !$0.isEpisode }.count
@@ -132,9 +128,20 @@ private struct DownloadStorageSummary: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-        .stroke(TarvenDesign.hairline)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .accessibilityElement(children: .combine)
+    .task(id: totalBytes) {
+      freeBytes = await Task.detached(priority: .utility) {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        let values = try? home.resourceValues(forKeys: [
+          .volumeAvailableCapacityForImportantUsageKey
+        ])
+        return values?.volumeAvailableCapacityForImportantUsage
+      }.value
+    }
   }
 
   private func summary(movies: Int, episodes: Int) -> String {
@@ -160,7 +167,7 @@ private struct ActiveDownloadCard: View {
           .tint, style: StrokeStyle(lineWidth: 4, lineCap: .round)
         )
         .rotationEffect(.degrees(-90))
-        .animation(.easeOut(duration: 0.3), value: share)
+        .tarvenAnimation(.easeOut(duration: 0.3), value: share)
         Image(systemName: "arrow.down").font(.system(size: 13, weight: .bold))
       }
       .frame(width: 38, height: 38)
@@ -347,6 +354,7 @@ private struct OfflinePosterCard: View {
   let poster: NSImage?
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
@@ -390,7 +398,9 @@ private struct OfflinePosterCard: View {
       }
       .overlay {
         RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-          .stroke(hovering ? .white.opacity(0.35) : TarvenDesign.hairline)
+          .stroke(
+            TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+            lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       .shadow(color: .black.opacity(hovering ? 0.42 : 0), radius: 18, y: 10)
       .offset(y: hovering && !reduceMotion ? -4 : 0)
@@ -413,6 +423,7 @@ private struct OfflineEpisodeCard: View {
   let picture: NSImage?
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     ZStack(alignment: .bottomLeading) {
@@ -459,7 +470,9 @@ private struct OfflineEpisodeCard: View {
     .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-        .stroke(hovering ? .white.opacity(0.25) : TarvenDesign.hairline)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
     .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)

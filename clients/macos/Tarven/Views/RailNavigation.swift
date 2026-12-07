@@ -96,47 +96,67 @@ struct RailHoverRegion: NSViewRepresentable {
 /// 17-point right-hand gutter reserved for a classic scrollbar.
 struct TarvenOverlayScrollbars: NSViewRepresentable {
   func makeNSView(context: Context) -> Probe { Probe() }
-  func updateNSView(_ view: Probe, context: Context) { view.apply() }
+  func updateNSView(_ view: Probe, context: Context) {}
 
   final class Probe: NSView {
+    private var hasScheduledAttachPass = false
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      applyImmediately()
-      apply()
-    }
-
-    override func layout() {
-      super.layout()
-      applyImmediately()
-    }
-
-    func apply() {
-      applyImmediately()
+      guard window != nil else {
+        hasScheduledAttachPass = false
+        return
+      }
+      applyLocal()
+      guard !hasScheduledAttachPass else { return }
+      hasScheduledAttachPass = true
       DispatchQueue.main.async { [weak self] in
-        self?.applyImmediately()
+        self?.hasScheduledAttachPass = false
+        self?.applyLocal()
       }
     }
 
-    private func applyImmediately() {
-      guard let root = window?.contentView else { return }
-      Self.configure(root)
+    private func applyLocal() {
+      guard window != nil else { return }
+      var configuredAny = false
+      var scroll = enclosingScrollView
+      while let current = scroll {
+        Self.configureScrollView(current)
+        configuredAny = true
+        scroll = current.superview?.enclosingScrollView
+      }
+      if !configuredAny, let container = superview {
+        Self.configureNearby(container, remainingDepth: 4)
+      }
     }
 
-    private static func configure(_ view: NSView) {
+    private static func configureNearby(_ view: NSView, remainingDepth: Int) {
       if let scroll = view as? NSScrollView {
-        let changed = scroll.scrollerStyle != .overlay
-        if changed {
-          scroll.scrollerStyle = .overlay
-        }
-        scroll.verticalScroller?.controlSize = .small
-        scroll.horizontalScroller?.controlSize = .small
-        if changed {
-          scroll.tile()
-          scroll.needsLayout = true
-        }
+        configureScrollView(scroll)
       }
-      for child in view.subviews { configure(child) }
+      guard remainingDepth > 0 else { return }
+      for child in view.subviews {
+        configureNearby(child, remainingDepth: remainingDepth - 1)
+      }
+    }
+
+    private static func configureScrollView(_ scroll: NSScrollView) {
+      let changed = scroll.scrollerStyle != .overlay
+      if changed {
+        scroll.scrollerStyle = .overlay
+      }
+      if scroll.verticalScroller?.controlSize != .small {
+        scroll.verticalScroller?.controlSize = .small
+      }
+      if scroll.horizontalScroller?.controlSize != .small {
+        scroll.horizontalScroller?.controlSize = .small
+      }
+      if changed {
+        scroll.tile()
+        scroll.needsLayout = true
+      }
     }
   }
 }

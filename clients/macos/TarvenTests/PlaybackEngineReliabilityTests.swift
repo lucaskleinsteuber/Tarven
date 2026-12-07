@@ -190,7 +190,8 @@ struct PlaybackEngineReliabilityTests {
       #expect(client.createdMediaIDs == [firstID, nextID])
       #expect(client.updates.contains { $0.mediaID == firstID && $0.finished })
       #expect(!client.updates.contains { $0.mediaID == nextID && $0.finished })
-      #expect(players.count == 3)
+      // Lazy player creation avoids a throwaway instance in init: one player per episode played.
+      #expect(players.count == 2)
       #expect(players.last?.drawable as? NSView === view)
       #expect(controller.errorMessage == nil)
       #expect(controller.recoveryMessage == nil)
@@ -201,6 +202,36 @@ struct PlaybackEngineReliabilityTests {
       await controller.shutdown(saveProgress: false)
       throw error
     }
+  }
+
+  @Test
+  func corruptContainerFiresErrorInsteadOfSilentEnd() async throws {
+    let fixture = FileManager.default.temporaryDirectory
+      .appendingPathComponent("Tarven-Corrupt-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: fixture, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fixture) }
+    let url = fixture.appendingPathComponent("corrupt.mkv")
+    // Matroska EBML header followed by invalid payload so VLC opens and fails at 0 ms.
+    let bytes = Data([0x1a, 0x45, 0xdf, 0xa3]) + Data(repeating: 0x5a, count: 4_092)
+    try bytes.write(to: url)
+
+    let engine = VLCPlaybackEngine(playerFactory: { Self.testPlayer() })
+    defer { engine.stop() }
+    let view = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 180))
+    engine.attach(to: view)
+    var errors: [String] = []
+    var ended = false
+    engine.onError = { errors.append($0) }
+    engine.onEnded = { ended = true }
+
+    engine.load(url: url)
+    engine.play()
+    try await Self.waitUntil(
+      "corrupt container terminal callback",
+      diagnostics: { "errors=\(errors), ended=\(ended)" },
+      { !errors.isEmpty || ended })
+    #expect(!errors.isEmpty)
+    #expect(!ended)
   }
 
   @Test

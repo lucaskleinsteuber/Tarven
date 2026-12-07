@@ -587,7 +587,10 @@ final class PlaybackController: ObservableObject {
     }
   }
 
-  var canPlay: Bool { started && !stopped && !authorizationFailed && !terminalFailure }
+  var canPlay: Bool {
+    started && !stopped && !authorizationFailed && !terminalFailure && !asksStillWatching
+      && !showsGoodNight
+  }
   var canPause: Bool { started && !stopped && !terminalFailure }
   var canSeek: Bool {
     started && !stopped && !authorizationFailed && !terminalFailure && !recovering
@@ -705,6 +708,12 @@ final class PlaybackController: ObservableObject {
     if let intro = currentSegments?.intro, target >= intro.start, target < intro.end {
       movedIntoIntro = true
     }
+    if introFadeTask != nil {
+      introFadeTask?.cancel()
+      introFadeTask = nil
+      fadingIntroSound = false
+      engine.volume = volume
+    }
     currentTimeMilliseconds = target
     observedPosition = target
     stableMovementStartedAt = nil
@@ -751,13 +760,16 @@ final class PlaybackController: ObservableObject {
     observedPosition = position
     awaitingFirstMovement = true
     stableMovementStartedAt = nil
-    lastMovementAt = recoveryClock()
+    let now = recoveryClock()
+    preparedAt = now
+    lastMovementAt = now
     hasPreparedCurrentItem = true
     engine.trackScope = presentation.trackScope
+    (engine as? VLCPlaybackEngine)?.additionalMediaOptions = streamingQuality.vlcOptions
+    engine.load(url: streamingQuality.playbackURL(for: url), startAt: position)
+    guard !stopped, !terminalFailure, !authorizationFailed else { return }
     subtitleTiming = SubtitleTimingNudge.stored(for: presentation.mediaId)
     engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
-    engine.load(url: url, startAt: position)
-    guard !stopped, !terminalFailure, !authorizationFailed else { return }
     for subURL in sidecarSubtitleURLs {
       engine.addSubtitleSlave(url: subURL)
     }
@@ -871,6 +883,9 @@ final class PlaybackController: ObservableObject {
   func setSleepTimer(_ timer: PlaybackSleepTimer) {
     sleepTask?.cancel()
     sleepTask = nil
+    if timer == .off {
+      dismissSleepGoodNight()
+    }
     sleepTimer = timer
     guard case .minutes(let minutes) = timer else { return }
     if minutes <= 0 {
@@ -907,6 +922,7 @@ final class PlaybackController: ObservableObject {
   private func finishSleepTimer() async {
     sleepTimer = .off
     endPlaybackActivity()
+    guard !showsGoodNight else { return }
     let sleep = sleepTimerSleep
     if !preferences.showGoodNightOnSleepTimer {
       _ = await client.sleepTimerEndedStatus()
@@ -1092,6 +1108,8 @@ final class PlaybackController: ObservableObject {
     engine.load(
       url: streamingQuality.playbackURL(for: localURL), startAt: resumePositionMilliseconds)
     guard !stopped, !terminalFailure, !authorizationFailed else { return }
+    subtitleTiming = SubtitleTimingNudge.stored(for: presentation.mediaId)
+    engine.setSubtitleDelay(milliseconds: Int64((subtitleTiming * 1_000).rounded()))
     openedAtResume = engine.opensAtStartPosition && resumePositionMilliseconds > 0
     playbackURL = localURL
     startPreviewRelay(from: sourceURL)
@@ -1283,9 +1301,10 @@ final class PlaybackController: ObservableObject {
       }
     }
     if sleepTimer == .endOfEpisode {
-      Task { [weak self] in await self?.finishSleepTimer() }
       sleepTimer = .off
       endPlaybackActivity()
+      sleepTask?.cancel()
+      sleepTask = Task { [weak self] in await self?.finishSleepTimer() }
       return
     }
     guard sleepTimer != .endOfEpisode,
@@ -1315,6 +1334,8 @@ final class PlaybackController: ObservableObject {
       return
     }
     if isPlaying { _ = pause() }
+    wantsPlayback = false
+    endPlaybackActivity()
     upNext = nil
     stillWatchingContinuation = start
     asksStillWatching = true
@@ -1672,6 +1693,14 @@ final class PlaybackController: ObservableObject {
     record(.nextEpisode)
     progressStateChanged()
     do {
+      if screenTime != nil {
+        await refreshScreenTime()
+        guard !stopped, !authorizationFailed, !Task.isCancelled else { return }
+        if screenTime?.noMoreTitles == true {
+          showGoodNight()
+          return
+        }
+      }
       let source = try await requestPlaybackSource(mediaId: item.mediaId)
       guard !stopped, !authorizationFailed, !Task.isCancelled else {
         await revokeTickets([source.id])
@@ -1680,6 +1709,7 @@ final class PlaybackController: ObservableObject {
       try await begin(source, resumeOverride: intent == .play ? 0 : nil)
     } catch {
       guard !stopped, !authorizationFailed, !Task.isCancelled else { return }
+      if screenTimeRefused(error) { return }
       let context = PlaybackFailureContext(error: error, phase: .ticketAuthorization)
       record(.failureObserved, cause: context.cause, context: context)
       if PlaybackRecoveryPolicy.isRecoverable(error) {
@@ -1750,6 +1780,7 @@ final class PlaybackController: ObservableObject {
         guard !stopped, !authorizationFailed, !terminalFailure, !Task.isCancelled,
           loadID == generation, activePlayback?.id == old.id
         else { return }
+        if screenTimeRefused(error) { return }
         let context = PlaybackFailureContext(error: error, phase: .ticketRenewal)
         record(.failureObserved, cause: context.cause, context: context)
         let remaining =

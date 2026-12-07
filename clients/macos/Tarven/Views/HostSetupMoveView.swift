@@ -157,7 +157,7 @@ struct HostSetupMoveView: View {
       TextField("Move code, for example ABCD-EFGH-JKMN", text: $code)
         .textFieldStyle(.roundedBorder)
         .font(.body.monospaced())
-        .onSubmit { if canStart { Task { await start() } } }
+        .onSubmit { if canStart && !working { Task { await start() } } }
     case .file:
       HStack {
         Text(file?.lastPathComponent ?? "No file chosen")
@@ -165,10 +165,11 @@ struct HostSetupMoveView: View {
           .lineLimit(1).truncationMode(.middle)
         Spacer()
         Button("Choose…") { chooseFile() }
+          .disabled(working)
       }
       SecureField("Passphrase of the moving file", text: $passphrase)
         .textFieldStyle(.roundedBorder)
-        .onSubmit { if canStart { Task { await start() } } }
+        .onSubmit { if canStart && !working { Task { await start() } } }
     }
   }
 
@@ -219,10 +220,12 @@ struct HostSetupMoveView: View {
           )
           .textFieldStyle(.roundedBorder)
           Button("Choose…") { chooseFolder(for: location) }
+            .disabled(working)
           Button("Later") {
             choices[location.id] = nil
             previews[location.id] = nil
           }
+          .disabled(working)
           .help("Keep it offline for now and use Storage Location Moved later")
         }
         if let preview = previews[location.id] {
@@ -262,6 +265,7 @@ struct HostSetupMoveView: View {
   }
 
   private func start() async {
+    guard !working else { return }
     working = true
     defer { working = false }
     do {
@@ -296,8 +300,11 @@ struct HostSetupMoveView: View {
   }
 
   private func cancel() {
+    guard !working else { return }
     if status?.state == "received" || status?.state == "failed" {
+      working = true
       Task {
+        defer { working = false }
         try? await model.localSetupMoveClient().discard()
         dismiss()
       }

@@ -3,7 +3,7 @@ import SwiftUI
 /// Where the owner finds the server's fingerprint to compare.
 enum FingerprintHint {
   static let text =
-    "Compare it with the fingerprint the server shows: on its setup page at tarven.local in a browser, in the install output or with tarven status on a Linux server, or in Settings › Advanced › Server Connection on the Mac that runs it."
+    "Compare it with the fingerprint the server shows: on its setup page at tarven.local in a browser, in the install output or with tarven status on a Linux server, or in Settings › Server on the Mac that runs it."
 }
 
 /// This Mac asked to be let in and waits: the code to compare large, and a way back to typing a
@@ -132,12 +132,6 @@ struct DeviceRequestBanner: View {
       .padding(14)
       .frame(maxWidth: 640)
       .tarvenGlass(in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-          .strokeBorder(
-            TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast)
-          )
-      }
       .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("device-request-banner")

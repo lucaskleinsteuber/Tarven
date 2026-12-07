@@ -72,14 +72,14 @@ struct DownloadQualitySheet: View {
           Toggle("Use This Quality from Now On", isOn: $remember)
         } footer: {
           Text(
-            "A smaller copy is converted by the server while it downloads, with stereo sound; subtitles drawn as pictures are left out. Only this Mac keeps it. Settings › Playback changes the quality later."
+            "A smaller copy is converted by the server while it downloads, with stereo sound; subtitles drawn as pictures are left out. Only this Mac keeps it. Settings › Downloads changes the quality later."
           )
           .font(.caption).foregroundStyle(.secondary)
         }
       }
       .formStyle(.grouped)
     }
-    .frame(width: 520)
+    .tarvenSheetFrame(minWidth: 460, idealWidth: 520, minHeight: 360, idealHeight: 460)
   }
 
   private func start() {

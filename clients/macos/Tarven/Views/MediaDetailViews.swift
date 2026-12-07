@@ -94,13 +94,15 @@ struct MediaDetailView: View {
                 seasons(detail)
               }
               if let franchise = detail.franchise {
-                franchiseRail(franchise)
+                MediaDetailFranchiseSection(
+                  franchise: franchise, isSavingFranchise: $isSavingFranchise,
+                  errorMessage: $errorMessage)
               }
-              supplementSections(
-                detail.supplements, parentTitle: detail.item.title,
+              MediaDetailSupplementsSection(
+                supplements: detail.supplements, parentTitle: detail.item.title,
                 headingPrefix: detail.item.kind == .series ? "Series " : "")
-              credits(detail.metadata.credits)
-              about(detail)
+              MediaDetailCreditsSection(values: detail.metadata.credits)
+              MediaDetailAboutSection(detail: detail)
             }
             .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 16)))
           }
@@ -162,53 +164,13 @@ struct MediaDetailView: View {
       playbackTask = nil
       isStartingPlayback = false
     }
-    .confirmationDialog(
-      "Remove \(detail?.item.title ?? "Title")?", isPresented: $showingRemoveConfirmation,
-      titleVisibility: .visible
-    ) {
-      Button("Remove from Library", role: .destructive) {
-        Task {
-          do {
-            try await model.removeMedia(id: mediaId)
-            onBack()
-          } catch { errorMessage = error.localizedDescription }
-        }
-      }
-    } message: {
-      Text(
-        "This removes Tarven metadata, images, favorites and playback history, including associated episodes and extras. Videos are never changed. Scans will not reimport the excluded sources."
-      )
-    }
-    .alert(
-      "Something Went Wrong",
-      isPresented: Binding(
-        get: { detail != nil && (errorMessage != nil || watchActions.errorMessage != nil) },
-        set: {
-          if !$0 {
-            errorMessage = nil
-            watchActions.errorMessage = nil
-          }
-        })
-    ) {
-      Button("OK") {
-        errorMessage = nil
-        watchActions.errorMessage = nil
-      }
-    } message: {
-      Text(errorMessage ?? watchActions.errorMessage ?? "")
-    }
-    .sheet(isPresented: $showingMetadataEditor) {
-      if let detail {
-        MetadataEditorSheet(metadata: detail.metadata) { await load() }
-          .environmentObject(model)
-      }
-    }
-    .sheet(isPresented: $showingMatchEditor) {
-      if let detail {
-        MetadataMatchSheet(metadata: detail.metadata) { await load() }
-          .environmentObject(model)
-      }
-    }
+    .modifier(
+      MediaDetailDialogsModifier(
+        mediaId: mediaId, detail: detail, watchActions: watchActions,
+        showingRemoveConfirmation: $showingRemoveConfirmation,
+        showingMetadataEditor: $showingMetadataEditor,
+        showingMatchEditor: $showingMatchEditor,
+        errorMessage: $errorMessage, onBack: onBack, onReload: { await load() }))
   }
 
   private func applyPreparedDetail() {
@@ -385,58 +347,6 @@ struct MediaDetailView: View {
   }
 
   @ViewBuilder
-  private func franchiseRail(_ franchise: CollectionSummary) -> some View {
-    VStack(alignment: .leading, spacing: 14) {
-      HStack {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Part of the \(franchise.name)")
-            .font(TarvenDesign.sectionTitle)
-          Text(
-            "\(TarvenCountText.format(franchise.items.count, singular: "title")) in your library"
-          )
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        }
-        Spacer()
-        Button(isSavingFranchise ? "Saving…" : "Save as Collection") {
-          // One collection per click: the button stays off until the server answered.
-          isSavingFranchise = true
-          Task {
-            defer { isSavingFranchise = false }
-            do {
-              _ = try await model.createCollectionFromFranchise(franchise.id.uuidString)
-            } catch is CancellationError {
-            } catch {
-              errorMessage = "Couldn't save the collection. \(error.localizedDescription)"
-            }
-          }
-        }
-        .buttonStyle(.bordered)
-        .disabled(isSavingFranchise)
-        .accessibilityIdentifier("save-franchise-collection")
-      }
-      .padding(.horizontal, TarvenDesign.detailRailLeadingInset)
-
-      TarvenHorizontalRail(
-        leadingInset: TarvenDesign.detailRailLeadingInset,
-        cardWidth: 170,
-        itemCount: franchise.items.count,
-        title: franchise.name
-      ) {
-        ForEach(franchise.items) { item in
-          Button {
-            model.requestedMediaDetail = item.id
-          } label: {
-            MediaPosterCard(item: item)
-          }
-          .buttonStyle(TarvenCardButtonStyle())
-          .accessibilityIdentifier("franchise-media-\(item.id.uuidString)")
-          .mediaActions(item: item)
-        }
-      }
-    }
-  }
-
   private func seasons(_ detail: CatalogDetailPresentation) -> some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack(alignment: .center) {
@@ -532,8 +442,8 @@ struct MediaDetailView: View {
         }
         .id(season.number)
         .transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 28)))
-        supplementSections(
-          season.supplements,
+        MediaDetailSupplementsSection(
+          supplements: season.supplements,
           parentTitle: "\(detail.item.title) · Season \(season.number)")
       }
     }
@@ -562,13 +472,138 @@ struct MediaDetailView: View {
   private func seasonTitle(_ number: Int) -> String {
     number == 0 ? "Specials" : "Season \(number)"
   }
+}
 
-  @ViewBuilder
-  private func supplementSections(
-    _ supplements: [SupplementPresentation],
-    parentTitle: String,
-    headingPrefix: String = ""
-  ) -> some View {
+private struct MediaDetailDialogsModifier: ViewModifier {
+  @EnvironmentObject private var model: AppModel
+  let mediaId: UUID
+  let detail: CatalogDetailPresentation?
+  @ObservedObject var watchActions: MediaWatchActionController
+  @Binding var showingRemoveConfirmation: Bool
+  @Binding var showingMetadataEditor: Bool
+  @Binding var showingMatchEditor: Bool
+  @Binding var errorMessage: String?
+  let onBack: () -> Void
+  let onReload: () async -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .confirmationDialog(
+        "Remove \(detail?.item.title ?? "Title")?", isPresented: $showingRemoveConfirmation,
+        titleVisibility: .visible
+      ) {
+        Button("Remove from Library", role: .destructive) {
+          Task {
+            do {
+              try await model.removeMedia(id: mediaId)
+              onBack()
+            } catch { errorMessage = error.localizedDescription }
+          }
+        }
+      } message: {
+        Text(
+          "This removes Tarven metadata, images, favorites and playback history, including associated episodes and extras. Videos are never changed. Scans will not reimport the excluded sources."
+        )
+      }
+      .alert(
+        "Something Went Wrong",
+        isPresented: Binding(
+          get: { detail != nil && (errorMessage != nil || watchActions.errorMessage != nil) },
+          set: {
+            if !$0 {
+              errorMessage = nil
+              watchActions.errorMessage = nil
+            }
+          })
+      ) {
+        Button("OK") {
+          errorMessage = nil
+          watchActions.errorMessage = nil
+        }
+      } message: {
+        Text(errorMessage ?? watchActions.errorMessage ?? "")
+      }
+      .sheet(isPresented: $showingMetadataEditor) {
+        if let detail {
+          MetadataEditorSheet(metadata: detail.metadata) { await onReload() }
+            .environmentObject(model)
+        }
+      }
+      .sheet(isPresented: $showingMatchEditor) {
+        if let detail {
+          MetadataMatchSheet(metadata: detail.metadata) { await onReload() }
+            .environmentObject(model)
+        }
+      }
+  }
+}
+
+private struct MediaDetailFranchiseSection: View {
+  @EnvironmentObject private var model: AppModel
+  let franchise: CollectionSummary
+  @Binding var isSavingFranchise: Bool
+  @Binding var errorMessage: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        VStack(alignment: .leading, spacing: 4) {
+          Text("Part of the \(franchise.name)")
+            .font(TarvenDesign.sectionTitle)
+          Text(
+            "\(TarvenCountText.format(franchise.items.count, singular: "title")) in your library"
+          )
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        }
+        Spacer()
+        Button(isSavingFranchise ? "Saving…" : "Save as Collection") {
+          // One collection per click: the button stays off until the server answered.
+          isSavingFranchise = true
+          Task {
+            defer { isSavingFranchise = false }
+            do {
+              _ = try await model.createCollectionFromFranchise(franchise.id.uuidString)
+            } catch is CancellationError {
+            } catch {
+              errorMessage = "Couldn't save the collection. \(error.localizedDescription)"
+            }
+          }
+        }
+        .buttonStyle(.bordered)
+        .disabled(isSavingFranchise)
+        .accessibilityIdentifier("save-franchise-collection")
+      }
+      .padding(.horizontal, TarvenDesign.detailRailLeadingInset)
+
+      TarvenHorizontalRail(
+        leadingInset: TarvenDesign.detailRailLeadingInset,
+        cardWidth: 154,
+        itemCount: franchise.items.count,
+        title: franchise.name
+      ) {
+        ForEach(franchise.items) { item in
+          Button {
+            model.requestedMediaDetail = item.id
+          } label: {
+            MediaPosterCard(item: item)
+          }
+          .buttonStyle(TarvenCardButtonStyle())
+          .accessibilityIdentifier("franchise-media-\(item.id.uuidString)")
+          .mediaActions(item: item)
+        }
+      }
+    }
+  }
+}
+
+private struct MediaDetailSupplementsSection: View {
+  @EnvironmentObject private var model: AppModel
+  let supplements: [SupplementPresentation]
+  let parentTitle: String
+  var headingPrefix: String = ""
+
+  var body: some View {
     ForEach(supplementGroups(supplements), id: \.title) { group in
       VStack(alignment: .leading, spacing: 14) {
         Text(headingPrefix + group.title).font(TarvenDesign.sectionTitle)
@@ -616,20 +651,25 @@ struct MediaDetailView: View {
       extras.isEmpty ? nil : ("Extras", extras),
     ].compactMap { $0 }
   }
+}
 
-  @ViewBuilder
-  private func credits(_ values: [CreditSummary]) -> some View {
+private struct MediaDetailCreditsSection: View {
+  @EnvironmentObject private var model: AppModel
+  let values: [CreditSummary]
+
+  var body: some View {
     if !values.isEmpty {
+      let people = CreditPresentation.people(values)
       VStack(alignment: .leading, spacing: 16) {
         Text("Cast & Crew").font(TarvenDesign.sectionTitle)
           .padding(.horizontal, TarvenDesign.detailRailLeadingInset)
         TarvenHorizontalRail(
           spacing: 30,
           leadingInset: TarvenDesign.detailRailLeadingInset,
-          cardWidth: 132, itemCount: CreditPresentation.people(values).count, title: "Cast & Crew",
+          cardWidth: 132, itemCount: people.count, title: "Cast & Crew",
           arrowHeight: 112
         ) {
-          ForEach(CreditPresentation.people(values)) { credit in
+          ForEach(people) { credit in
             Button {
               model.requestedPersonDetail = PersonSelection(
                 name: credit.name,
@@ -647,8 +687,12 @@ struct MediaDetailView: View {
       .accessibilityIdentifier("cast-and-crew")
     }
   }
+}
 
-  private func about(_ detail: CatalogDetailPresentation) -> some View {
+private struct MediaDetailAboutSection: View {
+  let detail: CatalogDetailPresentation
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 22) {
       if let overview = detail.metadata.overview, !overview.isEmpty {
         VStack(alignment: .leading, spacing: 9) {
@@ -778,6 +822,7 @@ enum MediaInformationPresentation {
 }
 
 private struct DetailHero: View {
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
   let detail: CatalogDetailPresentation
   /// The season shown below, which "Mark Season as Watched" in More Actions acts on.
   let seasonNumber: Int?
@@ -1008,7 +1053,7 @@ private struct DetailHero: View {
         )
         .lineLimit(1)
         .contentTransition(.symbolEffect(.replace))
-        .symbolEffect(.bounce, value: detail.item.isFavorite)
+        .symbolEffect(.bounce, value: reduceMotion ? false : detail.item.isFavorite)
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle())
       .fixedSize()
@@ -1035,7 +1080,7 @@ private struct DetailHero: View {
         )
         .lineLimit(1)
         .contentTransition(.symbolEffect(.replace))
-        .symbolEffect(.bounce, value: isWatchlisted)
+        .symbolEffect(.bounce, value: reduceMotion ? false : isWatchlisted)
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle())
       .fixedSize()
@@ -1060,6 +1105,7 @@ private struct EpisodeCard: View {
   let episode: EpisodePresentation
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     ZStack(alignment: .bottomLeading) {
@@ -1098,7 +1144,9 @@ private struct EpisodeCard: View {
     .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
     .overlay {
       RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-        .stroke(hovering ? .white.opacity(0.25) : TarvenDesign.hairline)
+        .stroke(
+          TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+          lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
     .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)
@@ -1113,6 +1161,7 @@ private struct PersonCreditCard: View {
   let credit: PersonCardPresentation
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenContrast) private var contrast
 
   var body: some View {
     VStack(spacing: 8) {
@@ -1120,7 +1169,9 @@ private struct PersonCreditCard: View {
         .frame(width: 112, height: 112)
         .clipShape(Circle())
         .overlay {
-          Circle().stroke(.white.opacity(hovering ? 0.35 : 0.1), lineWidth: hovering ? 1.5 : 1)
+          Circle().stroke(
+            TarvenDesign.cardStroke(for: contrast, hovering: hovering),
+            lineWidth: hovering || contrast == .increased ? 1.5 : 1)
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)

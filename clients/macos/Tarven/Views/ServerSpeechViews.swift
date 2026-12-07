@@ -9,6 +9,7 @@ struct ServerSpeechEditor: View {
   @State private var choice = "large-v3-turbo-q5_0"
   @State private var message: String?
   @State private var confirmRemove = false
+  @State private var working = false
 
   var body: some View {
     Group {
@@ -41,6 +42,7 @@ struct ServerSpeechEditor: View {
                 )
               }
               Button("Stop Download") { Task { await remove() } }
+                .disabled(working)
                 .help("Stops the download and removes what was downloaded.")
             } else if let current = settings.model {
               LabeledContent(
@@ -49,6 +51,7 @@ struct ServerSpeechEditor: View {
                   "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
               )
               Button("Remove Model…", role: .destructive) { confirmRemove = true }
+                .disabled(working)
                 .help(
                   "Deletes the model from the server's data folder. Subtitles already written stay."
                 )
@@ -60,6 +63,7 @@ struct ServerSpeechEditor: View {
               }
               .pickerStyle(.radioGroup)
               Button("Download Model") { Task { await download() } }
+                .disabled(working)
                 .help(
                   "Downloads the chosen model once from whisper.cpp's model page into the server's data folder."
                 )
@@ -85,7 +89,7 @@ struct ServerSpeechEditor: View {
               }
             }
             ForEach(settings.jobs.filter(\.isRunning), id: \.mediaId) { job in
-              ServerSpeechJobRow(job: job) { Task { await cancel(job) } }
+              ServerSpeechJobRow(job: job, disabled: working) { Task { await cancel(job) } }
             }
             if let message { ErrorBanner(message: message, inline: true) }
           }
@@ -140,6 +144,9 @@ struct ServerSpeechEditor: View {
   }
 
   private func cancel(_ job: ServerSpeechJob) async {
+    guard !working else { return }
+    working = true
+    defer { working = false }
     do {
       try await model.currentAdministration {
         try await client.cancelServerSpeech(mediaId: job.mediaId)
@@ -151,6 +158,9 @@ struct ServerSpeechEditor: View {
   }
 
   private func act(_ action: @escaping @MainActor () async throws -> ServerSpeechSettings) async {
+    guard !working else { return }
+    working = true
+    defer { working = false }
     do {
       settings = try await model.currentAdministration { try await action() }
       message = nil
@@ -163,6 +173,7 @@ struct ServerSpeechEditor: View {
 /// One server job: what it does, how far it is, and Cancel.
 struct ServerSpeechJobRow: View {
   let job: ServerSpeechJob
+  var disabled = false
   let cancel: () -> Void
 
   var body: some View {
@@ -171,6 +182,7 @@ struct ServerSpeechJobRow: View {
         Text(job.kind == .sync ? "Syncing \(job.title)" : "Listening to \(job.title)").lineLimit(1)
         Spacer()
         Button("Cancel", action: cancel)
+          .disabled(disabled)
           .help("Stops listening; nothing is saved.")
       }
       ProgressView(value: job.progress)

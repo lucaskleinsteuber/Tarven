@@ -110,6 +110,8 @@ struct ProfilePickerView: View {
   private var profiles: some View {
     CenteredProfileLayout {
       ForEach(Array(model.watchingProfiles.enumerated()), id: \.element.id) { index, profile in
+        let asleep = ScreenTimeText.closedLabel(profile.closedUntil)
+        let unavailable = profile.needsPinSetup || asleep != nil
         Button {
           model.cancelWatchingProfileSelection()
           validationError = nil
@@ -120,8 +122,6 @@ struct ProfilePickerView: View {
             startUnlock(profile, submittedPIN: "")
           }
         } label: {
-          let asleep = ScreenTimeText.closedLabel(profile.closedUntil)
-          let unavailable = profile.needsPinSetup || asleep != nil
           VStack(spacing: 12) {
             VStack(spacing: 12) {
               ProfileAvatar(profile: profile)
@@ -154,7 +154,7 @@ struct ProfilePickerView: View {
           .tarvenRiseIn(index + 1)
         }
         .buttonStyle(ProfileAvatarButtonStyle(dimWhenDisabled: false))
-        .disabled(profile.needsPinSetup || profile.closedUntil != nil || isSubmitting)
+        .disabled(profile.needsPinSetup || asleep != nil || isSubmitting)
         .accessibilityLabel(profile.name)
         .accessibilityValue(
           ScreenTimeText.closedLabel(profile.closedUntil)
@@ -290,7 +290,7 @@ struct ProfilePickerView: View {
 
   /// High-contrast status pill kept at full opacity even when its profile card is dimmed.
   private func profileStatusBadge(text: String, systemImage: String? = nil) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
     return Group {
       if let systemImage {
         Label(text, systemImage: systemImage)
@@ -352,7 +352,7 @@ struct ProfilePickerView: View {
       SecureField("Confirm owner PIN", text: $confirmation).textFieldStyle(.roundedBorder)
       PINRequirementNote(pin: pin, confirmation: confirmation)
       Text(
-        "Other profiles stay locked until the owner sets their PIN protection in Users & Access. Your library and paired devices stay unchanged."
+        "Other profiles stay locked until the owner sets their PIN protection in Settings › Profiles and Devices. Your library and paired devices stay unchanged."
       )
       .font(.caption).foregroundStyle(.secondary)
       Button("Set Up Profiles") {
@@ -624,8 +624,10 @@ struct ChangeProfilePINView: View {
           Text("This profile has no PIN. Add one to protect it on paired devices.")
             .font(.caption).foregroundStyle(.secondary)
         }
-        if let error { Text(error).foregroundStyle(.orange) }
-      }.padding(12).textFieldStyle(.roundedBorder)
+        if let error { ErrorBanner(message: error, inline: true) }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .textFieldStyle(.roundedBorder)
     }
     .onDisappear { clearSecrets() }
     .onChange(of: model.profile?.sessionId) { _, _ in clearSecrets() }

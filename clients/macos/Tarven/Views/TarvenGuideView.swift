@@ -114,19 +114,23 @@ struct TarvenGuideSheet: View {
           dismiss()
         }
         .buttonStyle(.link)
+        .keyboardShortcut(.cancelAction)
         Text("\(index + 1) of \(pages.count)").font(.caption).foregroundStyle(.secondary)
         Spacer()
-        Button("Back") { move(-1) }.disabled(index == 0)
+        Button("Back") { move(-1) }
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+          .disabled(index == 0)
         Button(index == pages.count - 1 ? "Start Watching" : "Next") {
           if index == pages.count - 1 { dismiss() } else { move(1) }
         }
         .keyboardShortcut(.defaultAction)
-        .buttonStyle(TarvenPrimaryActionButtonStyle())
+        .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .accessibilityIdentifier("guide-next")
       }
     }
     .padding(28)
-    .frame(width: 540)
+    .tarvenSheetFrame(minWidth: 480, idealWidth: 540, minHeight: 380, idealHeight: 440)
+    .background(TarvenBackdrop())
     .accessibilityIdentifier("tarven-guide")
   }
 

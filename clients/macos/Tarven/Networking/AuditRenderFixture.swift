@@ -35,7 +35,7 @@
     static let ownerUser = UserSummary(
       id: id(0, 2), username: "owner", role: .owner, createdAt: "2026-01-01T00:00:00Z",
       displayName: "Maximilian-Alexander Øhlenschläger von Hohenzollern-Sigmaringen",
-      pictureKey: "symbol:sparkles:violet")
+      pictureKey: "crown:purple")
     static let memberUser = UserSummary(
       id: id(0, 3), username: "zoe", role: .user, createdAt: "2026-01-02T00:00:00Z",
       displayName: "Zoë", ageLimit: 12)
@@ -54,13 +54,19 @@
 
     static let capabilities: Set<String> = [
       "watchlist-people-v1", "artwork-variants-v1", "server-readiness-v1",
-      "device-authorization-v1", "security-v1",
+      "device-authorization-v1", "security-v1", "web-app-v1", "library-state-v1",
       ServerFeatureNames.wishes, ServerFeatureNames.people,
       ServerFeatureNames.yearWrapped, ServerFeatureNames.monthlyWrapped,
       ServerFeatureNames.profilePersonalization, ServerFeatureNames.ageLimits,
       ServerFeatureNames.screenTime, ServerFeatureNames.mediaSegments,
-      ServerFeatureNames.serverSpeech, ServerFeatureNames.fileChecks,
+      ServerFeatureNames.serverSpeech, ServerFeatureNames.subtitleTranslation,
+      ServerFeatureNames.speechOwnModel, ServerFeatureNames.aiHelper,
+      ServerFeatureNames.aiTasks, ServerFeatureNames.fileChecks,
       ServerFeatureNames.convertedDownloads, ServerFeatureNames.suggestions,
+      ServerFeatureNames.deviceRequests, ServerFeatureNames.serverHardware,
+      ServerFeatureNames.householdLanguages, ServerFeatureNames.folderBrowser,
+      ServerFeatureNames.adaptiveStreaming, ServerFeatureNames.cinemaTrailers,
+      ServerFeatureNames.profileSessionsRenew,
     ]
 
     // MARK: Titles
@@ -269,7 +275,7 @@
       [
         WatchingProfile(
           id: ownerUser.id, name: ownerUser.displayName ?? "owner", role: .owner,
-          needsPinSetup: false, pictureKey: "symbol:sparkles:violet"),
+          needsPinSetup: false, pictureKey: "crown:purple"),
         WatchingProfile(
           id: memberUser.id, name: "Zoë", role: .user, needsPinSetup: false, ageLimit: 12),
         WatchingProfile(

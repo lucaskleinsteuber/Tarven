@@ -6,6 +6,8 @@ enum AIHelperModelError: LocalizedError, Equatable {
   case wrongSize(expected: Int64, actual: Int64)
   case wrongChecksum
   case unreadable
+  case invalidModelName
+  case notEnoughSpace
 
   var errorDescription: String? {
     switch self {
@@ -15,6 +17,10 @@ enum AIHelperModelError: LocalizedError, Equatable {
       "The downloaded file isn't the published model, so it was deleted. Try again."
     case .unreadable:
       "The downloaded model couldn't be read."
+    case .invalidModelName:
+      "The model name isn't valid."
+    case .notEnoughSpace:
+      "There isn’t enough free space on this Mac for this model."
     }
   }
 }
@@ -34,6 +40,7 @@ enum AIHelperModelVerifier {
     defer { try? handle.close() }
     var hash = SHA256()
     while true {
+      try Task.checkCancellation()
       let piece: Data?
       do { piece = try handle.read(upToCount: 4 * 1024 * 1024) } catch {
         throw AIHelperModelError.unreadable
@@ -41,6 +48,7 @@ enum AIHelperModelVerifier {
       guard let piece, !piece.isEmpty else { break }
       hash.update(data: piece)
     }
+    try Task.checkCancellation()
     let hex = hash.finalize().map { String(format: "%02x", $0) }.joined()
     guard hex.caseInsensitiveCompare(sha256) == .orderedSame else {
       throw AIHelperModelError.wrongChecksum
@@ -97,6 +105,16 @@ final class AIHelperDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unc
   }
 
   func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest,
+    completionHandler: @escaping @Sendable (URLRequest?) -> Void
+  ) {
+    // Refuse redirects that downgrade a pinned-hash HTTPS model download to plain HTTP.
+    completionHandler(request.url?.scheme?.lowercased() == "https" ? request : nil)
+  }
+
+  func urlSession(
     _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
   ) {
@@ -139,6 +157,7 @@ final class AIHelperModelStore: ObservableObject {
   @Published private(set) var problems: [String: String] = [:]
 
   let root: URL
+  var onFilesChanged: (@MainActor () -> Void)?
   private var tasks: [String: Task<Void, Never>] = [:]
 
   init(root: URL? = nil) {
@@ -158,11 +177,21 @@ final class AIHelperModelStore: ObservableObject {
         found[name] = size.int64Value
       }
     }
-    files = found
+    if files != found {
+      files = found
+      onFilesChanged?()
+    }
   }
 
   nonisolated static func isModelFile(_ name: String) -> Bool {
-    (name.hasPrefix("ggml-") && name.hasSuffix(".bin")) || name.hasSuffix(".gguf")
+    guard !name.contains("/"), !name.contains("\\"), !name.contains("..") else { return false }
+    if name.hasPrefix("ggml-"), name.hasSuffix(".bin") {
+      return AIHelperModel.isSafeName(String(name.dropFirst(5).dropLast(4)))
+    }
+    if name.hasSuffix(".gguf") {
+      return AIHelperModel.isSafeName(String(name.dropLast(5)))
+    }
+    return false
   }
 
   /// The names the server knows them by, for the heartbeat.
@@ -179,7 +208,9 @@ final class AIHelperModelStore: ObservableObject {
     }.sorted()
   }
 
-  func isInstalled(_ model: AIHelperModel) -> Bool { files[model.fileName] == model.bytes }
+  func isInstalled(_ model: AIHelperModel) -> Bool {
+    model.hasSafeName && files[model.fileName] == model.bytes
+  }
 
   func path(of model: AIHelperModel) -> URL { root.appendingPathComponent(model.fileName) }
 
@@ -189,15 +220,21 @@ final class AIHelperModelStore: ObservableObject {
   /// catalog lists them from smallest to best), or any it has before the catalog is known.
   func best(_ kind: AIHelperModel.Kind, catalog: [AIHelperModel]) -> URL? {
     let names = Set(names(kind))
-    if let model = catalog.filter({ $0.kind == kind && names.contains($0.name) }).last {
+    if let model = catalog.filter({ $0.kind == kind && $0.hasSafeName && names.contains($0.name) })
+      .last
+    {
       return path(of: model)
     }
-    guard let name = names.sorted().last else { return nil }
+    guard let name = names.sorted().last, AIHelperModel.isSafeName(name) else { return nil }
     return root.appendingPathComponent(kind == .speech ? "ggml-\(name).bin" : "\(name).gguf")
   }
 
   func download(_ model: AIHelperModel) {
     guard tasks[model.id] == nil, model.source.scheme?.lowercased() == "https" else { return }
+    guard model.hasSafeName else {
+      problems[model.id] = AIHelperModelError.invalidModelName.localizedDescription
+      return
+    }
     problems[model.id] = nil
     downloads[model.id] = 0
     let id = model.id
@@ -207,6 +244,7 @@ final class AIHelperModelStore: ObservableObject {
         try await self.fetch(model)
         self.problems[id] = nil
       } catch is CancellationError {
+      } catch let urlError as URLError where urlError.code == .cancelled {
       } catch {
         self.problems[id] = error.localizedDescription
       }
@@ -221,6 +259,7 @@ final class AIHelperModelStore: ObservableObject {
   }
 
   func remove(_ model: AIHelperModel) {
+    guard model.hasSafeName else { return }
     cancelDownload(model)
     try? FileManager.default.removeItem(at: path(of: model))
     problems[model.id] = nil
@@ -228,7 +267,14 @@ final class AIHelperModelStore: ObservableObject {
   }
 
   private func fetch(_ model: AIHelperModel) async throws {
+    guard model.hasSafeName else { throw AIHelperModelError.invalidModelName }
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let available =
+      (try? root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        .volumeAvailableCapacityForImportantUsage) ?? Int64.max
+    guard model.bytes <= 0 || model.bytes + 1_000_000_000 < available else {
+      throw AIHelperModelError.notEnoughSpace
+    }
     let partial = root.appendingPathComponent(".\(model.fileName).download")
     try? FileManager.default.removeItem(at: partial)
     let id = model.id

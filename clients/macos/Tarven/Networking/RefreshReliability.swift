@@ -60,11 +60,16 @@ struct ScanPollingBatch {
       } catch is CancellationError {
         throw CancellationError()
       } catch {
+        if let failure = error as? APIClientError, failure.httpStatus == 404 {
+          // A pruned or unknown scan will never reappear; stop polling it.
+          continue
+        }
         // A failed read is not a completed scan. Retain its last known state.
         result.active.append(scan)
         result.unavailable.insert(scan.id)
         if let failure = error as? APIClientError,
-          failure.isAuthenticationFailure || failure == .serverIdentityMismatch
+          failure.isAuthenticationFailure || failure.isManagementLocked
+            || failure.httpStatus == 403 || failure == .serverIdentityMismatch
         {
           result.definitiveFailure = failure
           result.active.append(

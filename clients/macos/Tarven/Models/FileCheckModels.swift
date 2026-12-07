@@ -191,14 +191,12 @@ enum FileWatchText {
   static func driveFacts(_ drive: DriveHealthSummary) -> String {
     var parts: [String] = []
     if let celsius = drive.temperatureCelsius { parts.append("\(Int(celsius.rounded())) °C") }
-    let grouped = NumberFormatter()
-    grouped.numberStyle = .decimal
-    grouped.locale = Locale(identifier: "en_US")
+    let format = IntegerFormatStyle<Int>.number.locale(Locale(identifier: "en_US"))
     if let hours = drive.powerOnHours {
-      parts.append("\(grouped.string(from: NSNumber(value: hours)) ?? "\(hours)") hours")
+      parts.append("\(hours.formatted(format)) hours")
     }
     if let bad = drive.badSectors, bad > 0 {
-      parts.append("\(grouped.string(from: NSNumber(value: bad)) ?? "\(bad)") bad sectors")
+      parts.append("\(bad.formatted(format)) bad sectors")
     }
     return parts.joined(separator: " · ")
   }

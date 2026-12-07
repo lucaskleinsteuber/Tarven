@@ -325,11 +325,7 @@ struct PairingCodeResponse: Codable, Equatable, Sendable {
 /// Server timestamps are ISO 8601, with or without fractional seconds.
 enum ServerDate {
   static func parse(_ value: String) -> Date? {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let date = formatter.date(from: value) { return date }
-    formatter.formatOptions = [.withInternetDateTime]
-    return formatter.date(from: value)
+    ISO8601DateFormatter.flexibleDate(value)
   }
 }
 
@@ -1608,19 +1604,11 @@ struct MetadataJobSummary: Codable, Identifiable, Equatable, Sendable {
       case "storage": "Waiting for writable storage"
       default: "Waiting"
       }
-    guard let nextAttemptAt else { return reason }
-    let iso = ISO8601DateFormatter()
-    iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    guard
-      let date = iso.date(from: nextAttemptAt)
-        ?? ISO8601DateFormatter().date(from: nextAttemptAt)
-    else { return reason }
-    let formatter = DateFormatter()
-    formatter.locale = locale
-    formatter.timeZone = timeZone
-    formatter.dateStyle = .none
-    formatter.timeStyle = .short
-    return "\(reason) · Retry at \(formatter.string(from: date))"
+    guard let nextAttemptAt, let date = ServerDate.parse(nextAttemptAt) else { return reason }
+    let formatted = date.formatted(
+      Date.FormatStyle(
+        date: .omitted, time: .shortened, locale: locale, calendar: .current, timeZone: timeZone))
+    return "\(reason) · Retry at \(formatted)"
   }
 }
 

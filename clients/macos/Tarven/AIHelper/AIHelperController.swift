@@ -107,6 +107,8 @@ final class AIHelperController: ObservableObject {
     var hours: HelperHours? = nil
     /// The hour of the day now, on this Mac's clock.
     var hourNow: Int = Calendar.current.component(.hour, from: Date())
+    var lowPowerMode: Bool = false
+    var thermalState: ProcessInfo.ThermalState = .nominal
   }
 
   /// The hours this Mac takes work; a window past midnight (22 to 7) works too.
@@ -149,6 +151,12 @@ final class AIHelperController: ObservableObject {
     if conditions.onlyWhilePluggedIn && conditions.power.onBattery {
       return "Paused while this Mac runs on its battery."
     }
+    if conditions.lowPowerMode {
+      return "Paused while Low Power Mode is on."
+    }
+    if conditions.thermalState == .serious || conditions.thermalState == .critical {
+      return "Paused while this Mac cools down."
+    }
     if let hours = conditions.hours, !hours.contains(conditions.hourNow) {
       return "Waiting for the hours you chose (\(hours.text))."
     }
@@ -168,6 +176,8 @@ final class AIHelperController: ObservableObject {
   private var lastBeat: Date?
   private var lastAccepting: Bool?
   private var chosen = false
+  private var wakeSleep: CheckedContinuation<Void, Never>?
+  private var activeWorkTask: Task<AIHelperResult, Error>?
 
   init(
     models: AIHelperModelStore? = nil, chat: any AIChatEngine = LlamaChatEngine(),
@@ -179,28 +189,89 @@ final class AIHelperController: ObservableObject {
     self.speech = speech
     self.acceleration = acceleration
     self.now = now
+    self.models.onFilesChanged = { [weak self] in
+      self?.requestImmediateHeartbeat()
+    }
+  }
+
+  /// Sends a fresh heartbeat right away (e.g. after downloading or removing a model).
+  func requestImmediateHeartbeat() {
+    lastBeat = nil
+    let waiting = wakeSleep
+    wakeSleep = nil
+    waiting?.resume()
+  }
+
+  /// Stops active AI helper work and terminates any bundled `llama-server` process cleanly.
+  func stopNow() async {
+    activeWorkTask?.cancel()
+    activeWorkTask = nil
+    let waiting = wakeSleep
+    wakeSleep = nil
+    waiting?.resume()
+    await chat.stop()
+    activity = .off
   }
 
   /// Works until cancelled: when the toggle goes off, the server changes or Tarven quits.
-  func run(transport: any AIHelperTransport, conditions: @MainActor () -> Conditions) async {
+  func run(
+    transport: any AIHelperTransport, conditions: @escaping @MainActor () -> Conditions
+  ) async {
     lastBeat = nil
     lastAccepting = nil
     activity = .starting
     defer {
+      activeWorkTask?.cancel()
+      activeWorkTask = nil
+      let waiting = wakeSleep
+      wakeSleep = nil
+      waiting?.resume()
       activity = .off
       let chat = self.chat
       Task { await chat.stop() }
     }
     while !Task.isCancelled {
-      let pause = await cycle(transport: transport, conditions: conditions())
-      guard pause > .zero else { continue }
-      do { try await Task.sleep(for: pause) } catch { return }
+      let pause = await cycle(
+        transport: transport, conditions: conditions(), liveConditions: conditions)
+      guard pause > .zero, !Task.isCancelled else { continue }
+      await interruptibleSleep(pause)
     }
+  }
+
+  private func interruptibleSleep(_ duration: Duration) async {
+    let sleeper = Task {
+      try? await Task.sleep(for: duration)
+      await MainActor.run {
+        let waiting = self.wakeSleep
+        self.wakeSleep = nil
+        waiting?.resume()
+      }
+    }
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        if Task.isCancelled {
+          continuation.resume()
+          return
+        }
+        self.wakeSleep = continuation
+      }
+    } onCancel: {
+      sleeper.cancel()
+      Task { @MainActor [weak self] in
+        let waiting = self?.wakeSleep
+        self?.wakeSleep = nil
+        waiting?.resume()
+      }
+    }
+    sleeper.cancel()
   }
 
   /// One round: a heartbeat when one is due, then one poll and its work. Returns how long to
   /// wait before the next round.
-  func cycle(transport: any AIHelperTransport, conditions: Conditions) async -> Duration {
+  func cycle(
+    transport: any AIHelperTransport, conditions: Conditions,
+    liveConditions: (@MainActor () -> Conditions)? = nil
+  ) async -> Duration {
     let accepting = Self.accepting(conditions)
     let beatDue = lastBeat.map { now().timeIntervalSince($0) >= Self.heartbeatInterval } ?? true
     let due = beatDue || lastAccepting != accepting
@@ -228,6 +299,7 @@ final class AIHelperController: ObservableObject {
       }
     }
     if let reason = Self.pauseReason(conditions) {
+      await chat.stop()
       activity = .paused(reason)
       return .seconds(10)
     }
@@ -258,7 +330,8 @@ final class AIHelperController: ObservableObject {
       activity = .waiting
       return .zero
     }
-    await handle(work, transport: transport)
+    await handle(work, transport: transport, liveConditions: liveConditions)
+    if case .paused = activity { return .seconds(5) }
     activity = .waiting
     return .zero
   }
@@ -276,8 +349,12 @@ final class AIHelperController: ObservableObject {
   }
 
   /// Does one piece of work and answers it; a failure is answered with a short reason. While it
-  /// works, heartbeats keep going so the server doesn't give the work to another computer.
-  func handle(_ work: AIHelperWork, transport: any AIHelperTransport) async {
+  /// works, heartbeats keep going so the server doesn't give the work to another computer, and
+  /// playback / battery / thermal changes pause work immediately.
+  func handle(
+    _ work: AIHelperWork, transport: any AIHelperTransport,
+    liveConditions: (@MainActor () -> Conditions)? = nil
+  ) async {
     let beat = beat(accepting: true)
     let keepAlive = Task {
       while !Task.isCancelled {
@@ -285,13 +362,45 @@ final class AIHelperController: ObservableObject {
         _ = try? await transport.heartbeat(beat)
       }
     }
-    defer { keepAlive.cancel() }
+    let workTask = Task<AIHelperResult, Error> {
+      try await self.answer(work, transport: transport)
+    }
+    activeWorkTask = workTask
+    var pausedReason: String?
+    let conditionWatcher: Task<Void, Never>? = liveConditions.map { check in
+      Task { [weak self] in
+        while !Task.isCancelled {
+          do { try await Task.sleep(for: .seconds(2)) } catch { return }
+          guard let self else { return }
+          if let reason = Self.pauseReason(check()) {
+            pausedReason = reason
+            workTask.cancel()
+            await self.chat.stop()
+            return
+          }
+        }
+      }
+    }
+    defer {
+      keepAlive.cancel()
+      conditionWatcher?.cancel()
+      activeWorkTask = nil
+    }
     let result: AIHelperResult
     do {
-      result = try await answer(work, transport: transport)
+      result = try await workTask.value
     } catch is CancellationError {
+      if let pausedReason {
+        activity = .paused(pausedReason)
+        lastBeat = nil
+      }
       return
     } catch {
+      if let pausedReason {
+        activity = .paused(pausedReason)
+        lastBeat = nil
+        return
+      }
       result = AIHelperResult(error: Self.shortReason(error))
     }
     try? await transport.submit(workId: work.id, result: result)

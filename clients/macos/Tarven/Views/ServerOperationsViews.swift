@@ -124,7 +124,12 @@ struct ServerNetworkEditor: View {
       VStack(alignment: .leading, spacing: 12) {
         LabeledContent("Active Name", value: configuration.active.serverName)
         LabeledContent("Connected Address", value: model.profile?.baseURL.absoluteString ?? "—")
-        TextField("Server Name", text: $draft.value.serverName)
+        LabeledContent("Server Name") {
+          TextField("Server Name", text: $draft.value.serverName)
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 320)
+        }
         Toggle("Allow Devices on Your Network or VPN", isOn: $draft.value.lanAccessEnabled)
           .disabled(!model.isLocalHost && configuration.active.lanAccessEnabled)
         caption(
@@ -132,8 +137,10 @@ struct ServerNetworkEditor: View {
             + "over an encrypted HTTPS connection. When this is off, only the server computer "
             + "itself can connect.")
         Stepper(
-          "HTTPS port: \(draft.value.lanHttpsPort)", value: $draft.value.lanHttpsPort,
-          in: 1024...65535)
+          "HTTPS port: \(String(draft.value.lanHttpsPort))", value: $draft.value.lanHttpsPort,
+          in: 1024...65535
+        )
+        .fixedSize()
         Toggle("Show the Server on Your Network (Bonjour)", isOn: $draft.value.bonjourEnabled)
         caption(
           "Devices on the same network find the server by themselves, without typing its address. "
@@ -262,7 +269,7 @@ struct ServerNetworkEditor: View {
           ).font(.caption).foregroundStyle(.secondary)
         }
         if let message { Text(message).font(.caption).textSelection(.enabled) }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
     .onChange(of: configuration.stored) { _, latest in
       let networksUnchanged = networks == Self.networkLines(draft.base)
@@ -475,13 +482,19 @@ struct ServerLibraryJobsEditor: View {
         caption(
           "A full check walks through every storage location to catch changes that were missed, "
             + "for example on a drive that was disconnected.")
-        HStack {
+        HStack(spacing: 16) {
           Stepper(
-            "Maintenance from \(draft.value.maintenanceStartHour):00",
-            value: $draft.value.maintenanceStartHour, in: 0...23)
+            "Maintenance from \(String(draft.value.maintenanceStartHour)):00",
+            value: $draft.value.maintenanceStartHour, in: 0...23
+          )
+          .fixedSize()
           Stepper(
-            "to \(draft.value.maintenanceEndHour):00", value: $draft.value.maintenanceEndHour,
-            in: 1...24)
+            "to \(String(draft.value.maintenanceEndHour)):00",
+            value: $draft.value.maintenanceEndHour,
+            in: 1...24
+          )
+          .fixedSize()
+          Spacer(minLength: 0)
         }
         caption(
           "Automatic full checks run only in these hours, in the server computer's local time. "
@@ -585,7 +598,7 @@ struct ServerLibraryJobsEditor: View {
         }
         Button("Refresh Queue") { run { scope in try await refresh(scope) } }.disabled(working)
         if let message { Text(message).font(.caption).textSelection(.enabled) }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10).disabled(working)
+      }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
     }
     .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
     .task(id: model.administrationGeneration) {
@@ -783,7 +796,7 @@ struct ServerBackupsEditor: View {
           }.disabled(!restoreConfirmed)
         }
         if let message { Text(message).font(.caption).textSelection(.enabled) }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10).disabled(working)
+      }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
       if working {
         HStack(spacing: 8) {
           TarvenDelayedProgress(controlSize: .small)
@@ -905,7 +918,7 @@ struct ServerDiagnosticsEditor: View {
           .help(event.code)
         }
         if let message { Text(message).font(.caption).textSelection(.enabled) }
-      }.frame(maxWidth: .infinity, alignment: .leading).padding(10).disabled(working)
+      }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
     }
     .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
     .task(id: model.administrationGeneration) {
@@ -944,11 +957,59 @@ enum ServerBackupHour {
   }
 }
 
+/// Copy button with a brief "Copied" checkmark confirmation so users know the pasteboard updated.
+struct TarvenCopyButton: View {
+  let value: String
+  var label: String = "Copy"
+  var iconOnly = false
+  var accessibilityLabelText: String?
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @State private var copied = false
+  @State private var resetTask: Task<Void, Never>?
+
+  var body: some View {
+    Button {
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(value, forType: .string)
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) {
+        copied = true
+      }
+      resetTask?.cancel()
+      resetTask = Task {
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+          copied = false
+        }
+      }
+    } label: {
+      if iconOnly {
+        if copied {
+          Label("Copied", systemImage: "checkmark")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.green)
+        } else {
+          Image(systemName: "doc.on.doc")
+        }
+      } else {
+        Label(
+          copied ? "Copied" : label,
+          systemImage: copied ? "checkmark" : "doc.on.doc"
+        )
+      }
+    }
+    .help(copied ? "Copied" : label)
+    .accessibilityLabel(copied ? "Copied" : (accessibilityLabelText ?? label))
+    .onDisappear { resetTask?.cancel() }
+  }
+}
+
 /// Settings › Network on a Linux server: every address devices reach it at, to copy.
 struct ServerAddressesBox: View {
   @EnvironmentObject private var model: AppModel
   let client: APIClient
   @State private var addresses: [String]?
+  @State private var loadError: String?
 
   var body: some View {
     TarvenSettingsSection(
@@ -956,7 +1017,9 @@ struct ServerAddressesBox: View {
       description: "Where devices at home, over Tailscale or by name reach the server."
     ) {
       VStack(alignment: .leading, spacing: 8) {
-        if let addresses {
+        if let loadError {
+          ErrorBanner(message: loadError, retry: { Task { await load() } }, inline: true)
+        } else if let addresses {
           if addresses.isEmpty {
             Text("Home network access is off, so only the server computer itself can connect.")
               .foregroundStyle(.secondary)
@@ -967,15 +1030,10 @@ struct ServerAddressesBox: View {
                 .frame(width: 110, alignment: .leading)
               Text(address).textSelection(.enabled).font(.callout.monospaced())
               Spacer()
-              Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(address, forType: .string)
-              } label: {
-                Image(systemName: "doc.on.doc")
-              }
+              TarvenCopyButton(
+                value: address, iconOnly: true, accessibilityLabelText: "Copy \(address)"
+              )
               .buttonStyle(.borderless)
-              .help("Copy")
-              .accessibilityLabel("Copy \(address)")
             }
           }
         } else {
@@ -985,7 +1043,18 @@ struct ServerAddressesBox: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .task(id: model.administrationGeneration) {
-      addresses = (try? await client.serverAddresses()) ?? []
+      await load()
+    }
+  }
+
+  private func load() async {
+    loadError = nil
+    do {
+      addresses = try await client.serverAddresses()
+    } catch {
+      if Task.isCancelled { return }
+      addresses = nil
+      loadError = error.localizedDescription
     }
   }
 }

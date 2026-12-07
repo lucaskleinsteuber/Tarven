@@ -6,6 +6,7 @@ struct ServerPowerNowSection: View {
   @EnvironmentObject private var model: AppModel
   @State private var actions: [String]?
   @State private var message: String?
+  @State private var actionError: String?
   @State private var problem: String?
   @State private var working = false
   @State private var confirmation: Confirmation?
@@ -55,6 +56,9 @@ struct ServerPowerNowSection: View {
           } else {
             TarvenDelayedProgress(controlSize: .small)
           }
+          if let actionError {
+            ErrorBanner(message: actionError, inline: true)
+          }
           if let message {
             Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
           }
@@ -96,6 +100,7 @@ struct ServerPowerNowSection: View {
   private func powerNow(_ action: String, force: Bool) async {
     guard let client else { return }
     working = true
+    actionError = nil
     defer { working = false }
     do {
       message = try await client.powerNow(action: action, force: force).message
@@ -107,7 +112,7 @@ struct ServerPowerNowSection: View {
     } catch let failure as APIClientError where failure.isManagementLocked {
       if await model.unlockManagementInteractively() { await powerNow(action, force: force) }
     } catch {
-      message = error.localizedDescription
+      actionError = error.localizedDescription
     }
   }
 }
