@@ -13,31 +13,18 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
-### Added
-
-- Apple TV: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
-
-### Changed
-
-- Apple TV: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
-- Apple TV: People moves into the Search header (matching iPhone & iPad) so the top tab bar stays within six tabs and fits comfortably on 1080p screens.
-
-### Fixed
-
-- Apple TV: Settings › Playback matches the Mac's name ("Playback"), places Show Time Left after Skip Back and Skip Forward, adds 45-second skip intervals, disables Offer Next Episode When Credits Begin when automatic next episode is off, moves Forget Audio & Subtitle Preferences to Subtitles & Intros with confirmation, and scopes Restore Defaults to the open page.
-- Apple TV: About Tarven styles Tarven Tour with the standard button style, Tarven Tour uses the opaque Tarven canvas and moves focus to Next when returning to the first page, device-request pairing focuses Enter a Code Instead reliably, the new-device sign-in alert waits until the setup tour finishes, Recent searches scroll horizontally, Watch History rows open title details, Statistics keeps a focusable anchor when no Wrapped or year controls exist and avoids duplicate Y-axis labels, Home prefers playable heroes and labels offline ones, Sleep Timer says "At End of Movie" for movies, Reduce Motion and Reduce Transparency are respected in the player and profile screens, and closed-LAN errors, percentages and Mac-only wording are fixed.
-
-## [Server 3.10.0 (191), Mac 3.7.0 (199), Linux app 2.22.0 (51) and iPhone & iPad 3.6.0 (50)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.0-191) - 08.12.2026
+## [Server 3.10.0 (191), Mac 3.7.0 (199), Linux app 2.22.0 (51), Apple TV 3.4.0 (55) and iPhone & iPad 3.6.0 (50)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.0-191) - 08.12.2026
 
 ### Added
 
 - Mac, Linux, browser (Server) and iPhone & iPad (with a keyboard): Return presses Play Now on the Up Next card (or Watch Now on a suggestion).
-- Linux and iPhone & iPad: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
+- Linux, iPhone & iPad and Apple TV: Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
 - iPhone & iPad: tapping a row in Watch History opens the movie's or series' detail page (with the watched episode selected).
 
 ### Changed
 
-- Linux and iPhone & iPad: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Linux, iPhone & iPad and Apple TV: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Apple TV: People moves into the Search header (matching iPhone & iPad) so the top tab bar stays within six tabs and fits comfortably on 1080p screens.
 - iPhone & iPad: non-owner administrators now see Settings › Security to manage their own Face ID or Touch ID key while owner-only security logs and device blocks stay hidden.
 
 ### Fixed
@@ -50,6 +37,8 @@ versioned commit, so their skipped numbers are preserved.
 - iPhone & iPad: the Family Wishes badge moves from the Settings tab to Home, switching profiles reloads admin permissions cleanly, Settings › Playback no longer duplicates the server audio block, Download Quality and Remove Watched Downloads move to Settings › Downloads, and Restore Defaults stays scoped to Playback or Subtitles & Intros with confirmation.
 - iPhone & iPad: the Tarven Tour scrolls cleanly at large Accessibility text sizes on iPhone SE, Settings › Home's Continue Watching duration picker stays readable at large text sizes, Settings › Storage Locations shows scan issues directly without a disclosure group, Settings › Network & Remote Access wraps IPv6 addresses without clipping, Settings › Power hides the immediate-action footnote when no actions are available, Increase Contrast keeps settings icons readable, and the Statistics weekly chart avoids duplicate rounded Y-axis labels.
 - iPhone & iPad: Home prefers a playable hero title and labels offline heroes, the Detail overview reveals More only when truncated or extra details exist, Sleep Timer says "At End of Movie" for movies, profile PIN locks sit inline with names, closed-LAN servers report LAN access disabled rather than an identity mismatch, percentages drop the extra space, Mac-only wording is replaced with server-computer wording, and invalid-frame warnings in profile screens are eliminated.
+- Apple TV: Settings › Playback matches the Mac's name ("Playback"), places Show Time Left after Skip Back and Skip Forward, adds 45-second skip intervals, disables Offer Next Episode When Credits Begin when automatic next episode is off, moves Forget Audio & Subtitle Preferences to Subtitles & Intros with confirmation, and scopes Restore Defaults to the open page.
+- Apple TV: About Tarven styles Tarven Tour with the standard button style, Tarven Tour uses the opaque Tarven canvas and moves focus to Next when returning to the first page, device-request pairing focuses Enter a Code Instead reliably, the new-device sign-in alert waits until the setup tour finishes, Recent searches scroll horizontally, Watch History rows open title details, Statistics keeps a focusable anchor when no Wrapped or year controls exist and avoids duplicate Y-axis labels, Home prefers playable heroes and labels offline ones, Sleep Timer says "At End of Movie" for movies, Reduce Motion and Reduce Transparency are respected in the player and profile screens, and closed-LAN errors, percentages and Mac-only wording are fixed.
 
 ## [Server 3.9.0 (190) and Mac 3.6.0 (198)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.9.0-190) - 07.12.2026
 
