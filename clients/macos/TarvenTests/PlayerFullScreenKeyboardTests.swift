@@ -32,6 +32,27 @@ import Testing
     #expect(decision("m", transitioning: true) == .passThrough)
   }
 
+  @Test func returnPressesPlayNowWhileUpNextShows() {
+    for keyCode: UInt16 in [36, 76] {
+      #expect(
+        PlayerKeyboardShortcutPolicy.action(
+          keyCode: keyCode, characters: "\r", isRepeat: false, showsSkipIntro: false,
+          showsUpNext: true) == .playUpNext)
+      #expect(
+        PlayerKeyboardShortcutPolicy.action(
+          keyCode: keyCode, characters: "\r", isRepeat: true, showsSkipIntro: false,
+          showsUpNext: true) == .consume)
+      #expect(
+        PlayerKeyboardShortcutPolicy.action(
+          keyCode: keyCode, characters: "\r", isRepeat: false, showsSkipIntro: false) == nil)
+    }
+    // Space still pauses while the card shows.
+    #expect(
+      PlayerKeyboardShortcutPolicy.action(
+        keyCode: 49, characters: " ", isRepeat: false, showsSkipIntro: false, showsUpNext: true)
+        == .togglePlayback)
+  }
+
   @Test func playbackAndMuteShortcutsUseLayoutIndependentCharacters() {
     #expect(
       PlayerKeyboardShortcutPolicy.action(

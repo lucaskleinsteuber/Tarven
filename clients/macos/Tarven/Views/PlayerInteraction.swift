@@ -63,6 +63,7 @@ struct PlayerKeyboardShortcutPolicy {
     case seekBackward
     case seekForward
     case escape
+    case playUpNext
     case consume
   }
 
@@ -70,7 +71,8 @@ struct PlayerKeyboardShortcutPolicy {
     keyCode: UInt16,
     characters: String?,
     isRepeat: Bool,
-    showsSkipIntro: Bool
+    showsSkipIntro: Bool,
+    showsUpNext: Bool = false
   ) -> Action? {
     let lowered = characters?.lowercased()
     if lowered == "z" { return isRepeat ? .consume : .toggleVideoFill }
@@ -80,6 +82,10 @@ struct PlayerKeyboardShortcutPolicy {
     if characters == "\\" { return isRepeat ? .consume : .subtitleReset }
     if showsSkipIntro, keyCode == 36 || keyCode == 76 || lowered == "s" {
       return isRepeat ? .consume : .skipIntro
+    }
+    // Return presses the Up Next card's first button (Play Now, or Watch Now for a suggestion).
+    if showsUpNext, keyCode == 36 || keyCode == 76 {
+      return isRepeat ? .consume : .playUpNext
     }
     if lowered == "k" || keyCode == 49 { return isRepeat ? .consume : .togglePlayback }
     if lowered == "m" { return isRepeat ? .consume : .toggleMute }

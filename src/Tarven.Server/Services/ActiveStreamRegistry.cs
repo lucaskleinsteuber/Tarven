@@ -23,22 +23,52 @@ public sealed class ActiveStreamRegistry(TimeProvider? clock = null)
     /// </summary>
     public DateTimeOffset? LastPlaybackActivity { get { lock (gate) return lastPlayback; } }
 
-    public Lease Enter(Guid userId, Guid sessionId, int globalLimit, int userLimit, CancellationToken request, bool preview = false)
+    /// <summary>
+    /// Reads of one playback: a player opens several range reads at once while it starts or seeks,
+    /// and they count as one stream, so the limit counts playbacks, not connections. A few are
+    /// allowed per playback so a broken player can't hold the server's connections.
+    /// </summary>
+    public const int ReadsPerPlayback = 16;
+
+    /// <summary>
+    /// Opens a read. <paramref name="playback"/> names the playback it belongs to (its ticket):
+    /// reads of the same playback count as one stream; a read without one counts on its own.
+    /// </summary>
+    public Lease Enter(Guid userId, Guid sessionId, int globalLimit, int userLimit, CancellationToken request, bool preview = false, string? playback = null)
     {
         lock (gate)
         {
-            var full = preview
-                ? streams.Count(stream => stream.IsPreview) >= PreviewStreamsGlobal
-                    || streams.Count(stream => stream.IsPreview && stream.SessionId == sessionId) >= PreviewStreamsPerSession
-                : streams.Count(stream => !stream.IsPreview) >= globalLimit
-                    || streams.Count(stream => !stream.IsPreview && stream.UserId == userId) >= userLimit;
+            bool full;
+            if (preview)
+            {
+                full = streams.Count(stream => stream.IsPreview) >= PreviewStreamsGlobal
+                    || streams.Count(stream => stream.IsPreview && stream.SessionId == sessionId) >= PreviewStreamsPerSession;
+            }
+            else
+            {
+                var open = streams.Where(stream => !stream.IsPreview).ToList();
+                var joins = playback is not null && open.Any(stream => stream.Playback == playback && stream.UserId == userId);
+                full = joins
+                    ? open.Count(stream => stream.Playback == playback) >= ReadsPerPlayback
+                    : Playbacks(open) >= globalLimit || Playbacks(open.Where(stream => stream.UserId == userId)) >= userLimit;
+            }
             if (full)
                 throw new AccountException("stream_limit", "Too many simultaneous stream requests. Try again shortly.", 429);
-            var lease = new Lease(this, userId, sessionId, preview, request);
+            var lease = new Lease(this, userId, sessionId, preview, request) { Playback = preview ? null : playback };
             streams.Add(lease);
             if (!preview) lastPlayback = clock.GetUtcNow();
             return lease;
         }
+    }
+
+    /// <summary>Open playbacks: each playback once, each read without one on its own.</summary>
+    private static int Playbacks(IEnumerable<Lease> reads)
+    {
+        var count = 0;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var read in reads)
+            if (read.Playback is null || seen.Add(read.Playback)) count++;
+        return count;
     }
 
     /// <summary>A playback read or a running conversion of this user is open now.</summary>
@@ -114,6 +144,8 @@ public sealed class ActiveStreamRegistry(TimeProvider? clock = null)
         public Guid UserId { get; }
         public Guid SessionId { get; }
         public bool IsPreview { get; }
+        /// <summary>The playback (ticket) this read belongs to, if known.</summary>
+        public string? Playback { get; init; }
         public Guid? MediaId { get; private set; }
         public void BindMedia(Guid id) { lock (registry.gate) MediaId = id; }
         /// <summary>The read sent data to the device.</summary>

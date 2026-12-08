@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 enum ServerConnectionStatus: Equatable {
   case connecting
@@ -19,7 +20,8 @@ struct ServerWakeUp {
   /// A server that power saving stopped drops the first connection while it starts again.
   var probe: Probe = { address in
     do {
-      _ = try await APIClient.inspect(baseURL: address, timeout: 3)
+      _ = try await APIClient.inspect(
+        baseURL: address, timeout: ServerWakeUp.probeTimeout(for: address))
       return true
     } catch let error as URLError where error.code == .secureConnectionFailed {
       return false
@@ -27,6 +29,15 @@ struct ServerWakeUp {
       return !ServerReconnectPolicy.isConnectivityFailure(error)
     }
   }
+  /// How long the quick check waits. An address is answered at once; a name such as tarven.local
+  /// is looked up first, and a Mac waits seconds for an IPv6 answer an older server never sends,
+  /// so 3 seconds took an awake server for asleep (08.12.2026).
+  nonisolated static func probeTimeout(for address: URL) -> TimeInterval {
+    guard let host = address.host(percentEncoded: false) else { return 3 }
+    let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+    return IPv4Address(bare) != nil || IPv6Address(bare) != nil ? 3 : 8
+  }
+
   var canWake: @MainActor (UUID) -> Bool = { !WakeOnLan.addresses(for: $0).isEmpty }
   var wake: Waker = { WakeOnLan.wake(serverId: $0, lastKnown: $1) }
   var delay: Delay = { try await Task.sleep(for: .seconds($0)) }

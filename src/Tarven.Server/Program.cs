@@ -549,7 +549,8 @@ app.Use(async (context, next) =>
             var limits = context.RequestServices.GetRequiredService<ServerConfigurationStore>().Current;
             using var lease = context.RequestServices.GetRequiredService<ActiveStreamRegistry>().Enter(
                 context.User.RequireUserId(), context.User.RequireProfileSessionId(), limits.GlobalStreamLimit, limits.UserStreamLimit, context.RequestAborted,
-                preview: ServerRequestGuard.IsPreviewStream(context.Request));
+                preview: ServerRequestGuard.IsPreviewStream(context.Request),
+                playback: ServerRequestGuard.StreamTicket(context.Request));
             context.RequestAborted = lease.Token;
             context.Items["Tarven.StreamLease"] = lease;
             await next(context);

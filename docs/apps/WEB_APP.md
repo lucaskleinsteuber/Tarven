@@ -201,7 +201,7 @@ in the middle, title, volume, Picture in Picture and full screen at the bottom, 
 with scene notes and "Ends at". Hovering or scrubbing along the timeline shows preview
 stills above the playhead. While an episode's intro plays, **Skip Intro** jumps past it
 (Return or S does too), and when its credits begin *Up Next* counts down to the next one with
-**Watch Credits**; without known credits it appears in the last 20 seconds. Settings › Playback ›
+**Play Now** (Return does too) and **Watch Credits**; without known credits it appears in the last 20 seconds. Settings › Playback ›
 Intros chooses Don’t Offer, Show Skip Intro or Skip Automatically, and Offer Next Episode When
 Credits Begin can be turned off. After two episodes that started by themselves without anyone
 touching the player, **Still watching?** waits for Continue Watching or Stop. The subtitle menu's

@@ -172,9 +172,11 @@ struct IOSAuditRegressionTests {
   @Test func watchHistoryNavigationResolvesMoviesAndEpisodes() throws {
     let movieID = UUID()
     let movie = IOSCatalogItem(
-      id: movieID, kind: .movie, title: "Invented Film", overview: nil, year: 2026,
-      genres: [], runtimeSeconds: 5_400, poster: nil, backdrop: nil, availability: .available,
-      isFavorite: false, progress: nil, createdAt: "2026-12-01T00:00:00Z")
+      id: movieID, kind: .movie, title: "Invented Film", originalTitle: nil, year: 2026,
+      overview: nil, genres: [], poster: nil, backdrop: nil, availability: .available,
+      isFavorite: false, progress: nil, addedAt: "2026-12-01T00:00:00Z", parentTitle: nil,
+      seasonNumber: nil, episodeNumber: nil, parentId: nil, watchState: nil,
+      libraryAvailability: nil)
     let moviePlan = IOSPlaybackPlan(
       target: movie, seriesId: nil, queue: [], action: .play, continueWatchingEligible: true)
     let movieDest = try #require(IOSHistoryNavigation.destination(from: moviePlan))
@@ -184,10 +186,11 @@ struct IOSAuditRegressionTests {
     let seriesID = UUID()
     let episodeID = UUID()
     let episode = IOSCatalogItem(
-      id: episodeID, kind: .episode, title: "Pilot", overview: nil, year: 2026,
-      genres: [], runtimeSeconds: 2_700, poster: nil, backdrop: nil, availability: .available,
-      isFavorite: false, progress: nil, createdAt: "2026-12-01T00:00:00Z", parentId: seriesID,
-      parentTitle: "Invented Series", seasonNumber: 1, episodeNumber: 1)
+      id: episodeID, kind: .episode, title: "Pilot", originalTitle: nil, year: 2026,
+      overview: nil, genres: [], poster: nil, backdrop: nil, availability: .available,
+      isFavorite: false, progress: nil, addedAt: "2026-12-01T00:00:00Z",
+      parentTitle: "Invented Series", seasonNumber: 1, episodeNumber: 1, parentId: seriesID,
+      watchState: nil, libraryAvailability: nil)
     let episodePlan = IOSPlaybackPlan(
       target: episode, seriesId: seriesID, queue: [], action: .resume,
       continueWatchingEligible: true)

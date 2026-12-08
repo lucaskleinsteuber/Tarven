@@ -769,3 +769,18 @@ test("intro landing lead, skip delay, soft skip and sleep timer label follow the
   assert.equal(logic.sleepEndOfTitleLabel({ kind: "movie" }), "At End of Movie");
   assert.equal(logic.sleepEndOfTitleLabel({ kind: "episode" }), "At End of Episode");
 });
+
+test("Return presses Play Now while Up Next shows, like the Mac app", () => {
+  const target = logic.playerEnterTarget;
+  assert.equal(target({ key: "Enter", upNext: true }), "playNext");
+  assert.equal(target({ key: "Enter", suggestion: true }), "watchSuggestion");
+  assert.equal(target({ key: "Enter" }), null);
+  assert.equal(target({ key: "Enter", upNext: true, repeat: true }), null);
+  // Return on a focused button clicks that button instead.
+  assert.equal(target({ key: "Enter", upNext: true, onButton: true }), null);
+  // Skip Intro keeps Return and S while it is offered; S never plays the next episode.
+  assert.equal(target({ key: "Enter", skipIntro: true, upNext: true }), "skipIntro");
+  assert.equal(target({ key: "s", skipIntro: true, onButton: true }), "skipIntro");
+  assert.equal(target({ key: "s", upNext: true }), null);
+  assert.equal(target({ key: " ", upNext: true }), null);
+});

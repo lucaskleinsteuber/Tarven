@@ -107,6 +107,21 @@ public sealed class ServerEfficiencyTests
     }
 
     [Fact]
+    public void StreamRequestsNameTheirPlayback()
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        foreach (var (path, ticket) in new (string Path, string? Ticket)[]
+        {
+            ("/api/v1/streams/abc", "abc"), ("/api/v1/streams/abc/", "abc"), ("/api/v1/streams/abc/hls/720p/0.m4s", "abc"),
+            ("/api/v1/streams/abc/live", "abc"), ("/api/v1/streams", null), ("/api/v1/catalog/items", null),
+        })
+        {
+            context.Request.Path = path;
+            Assert.Equal(ticket, Tarven.Server.Services.ServerRequestGuard.StreamTicket(context.Request));
+        }
+    }
+
+    [Fact]
     public void PreviewBurstsCountApartAndStillHaveALimit()
     {
         var guard = new Tarven.Server.Services.ServerRequestGuard();

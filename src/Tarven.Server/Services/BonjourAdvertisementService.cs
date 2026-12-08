@@ -34,6 +34,7 @@ public sealed class BonjourAdvertisementService(
             "Bonjour discovery could not start. Manual server addresses remain available.");
 
     private readonly List<MdnsAdvertiser> advertisers = [];
+    private LocalNameNoIpv6Answer? noIpv6Answer;
     private readonly object lifecycleGate = new();
     private readonly Channel<bool> renewals = Channel.CreateBounded<bool>(new BoundedChannelOptions(1)
     {
@@ -54,8 +55,9 @@ public sealed class BonjourAdvertisementService(
         lock (lifecycleGate)
         {
             if (stopped) return;
+            // Address changes only: .NET's availability timer could end the server when it met an
+            // interface address it couldn't read (an unhandled exception on its own thread, 05.12.2026).
             NetworkChange.NetworkAddressChanged += NetworkChanged;
-            NetworkChange.NetworkAvailabilityChanged += NetworkAvailabilityChanged;
             // A server that moved to another computer stops offering itself, and offers itself
             // again when the move is undone (docs/server/SERVER_MOVE.md).
             moves.Changed += MoveChanged;
@@ -124,6 +126,7 @@ public sealed class BonjourAdvertisementService(
                         var advertiser = new MdnsAdvertiser(CreateWebProfile(runtime, serverId, webName));
                         advertisers.Add(advertiser);
                         advertiser.Start();
+                        noIpv6Answer = LocalNameNoIpv6Answer.TryStart($"{webName}.local");
                     }
                 }
                 DiscoveryStarted(logger, serverId, null);
@@ -162,8 +165,6 @@ public sealed class BonjourAdvertisementService(
 
     private void NetworkChanged(object? sender, EventArgs arguments) => renewals.Writer.TryWrite(true);
     private void MoveChanged() => renewals.Writer.TryWrite(true);
-    private void NetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs arguments)
-        => renewals.Writer.TryWrite(true);
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -193,7 +194,6 @@ public sealed class BonjourAdvertisementService(
             stopped = true;
             if (!observingNetwork) return;
             NetworkChange.NetworkAddressChanged -= NetworkChanged;
-            NetworkChange.NetworkAvailabilityChanged -= NetworkAvailabilityChanged;
             moves.Changed -= MoveChanged;
             observingNetwork = false;
         }
@@ -278,6 +278,8 @@ public sealed class BonjourAdvertisementService(
     {
         var owned = advertisers.ToArray();
         advertisers.Clear();
+        noIpv6Answer?.Dispose();
+        noIpv6Answer = null;
         foreach (var advertiser in owned) advertiser.Dispose();
     }
 }

@@ -224,7 +224,7 @@ public sealed class PlayerView : UserControl, IDisposable
 
         var playNow = new Button { Content = "Play Now", Classes = { "primary" } };
         playNow.Click += (_, _) => _ = controller.NextAsync();
-        ToolTip.SetTip(playNow, "Starts the next episode now");
+        ToolTip.SetTip(playNow, "Starts the next episode now. Enter does the same.");
         var cancel = upNextSecond;
         cancel.Click += (_, _) => controller.DismissUpNext();
         skipIntro.Content = new StackPanel
@@ -627,12 +627,21 @@ public sealed class PlayerView : UserControl, IDisposable
             return;
         }
         var handled = true;
-        // Enter or S skips the intro while Skip Intro is offered.
-        if (controller.ShowsSkipIntro && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Return or Key.S)
+        var suggestion = suggestionCard.IsVisible && controller.Suggestions.Count > 0 ? controller.Suggestions[0] : null;
+        switch (PlayerConfirmKey.For(e.Key, e.KeyModifiers, controller.ShowsSkipIntro, controller.UpNext is not null, suggestion is not null))
         {
-            controller.SkipIntro();
-            e.Handled = true;
-            return;
+            case PlayerConfirmKey.Target.SkipIntro:
+                controller.SkipIntro();
+                e.Handled = true;
+                return;
+            case PlayerConfirmKey.Target.PlayUpNext:
+                _ = controller.NextAsync();
+                e.Handled = true;
+                return;
+            case PlayerConfirmKey.Target.WatchSuggestion when suggestion is not null:
+                _ = controller.PlaySuggestionAsync(suggestion.Item);
+                e.Handled = true;
+                return;
         }
         switch (e.Key)
         {

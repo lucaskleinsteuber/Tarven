@@ -877,7 +877,9 @@ In addition to the flows detailed above, clients use these routes:
 ### Server administration and user access (owner unless noted)
 
 - `GET/PUT /api/v1/server/settings` reads or updates host policy settings (device session lifetime,
-  global and per-user stream limits).
+  global and per-user stream limits). The limits count playbacks: the reads of one stream ticket
+  (`/api/v1/streams/{ticket}/…`) count once, up to 16 at a time, so a player that opens several
+  range reads while it starts or seeks is not refused.
 - `GET /api/v1/server/hosting` reports background and login hosting status when Tarven for Mac or
   Tarven for Linux hosts the server.
 - `GET /api/v1/server/users` lists household profiles with their roles and storage grants.

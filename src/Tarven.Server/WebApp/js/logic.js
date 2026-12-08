@@ -1318,6 +1318,21 @@ export function showsUpNext({ position, duration, hasNext, autoplay, stopsAtEnd,
 }
 
 /** Seconds until the next episode starts: to the end, or `lead` seconds from where the card appeared in the credits. */
+/**
+ * What Return (or S for the intro) presses in the player, like the Mac app: Skip Intro while it is
+ * offered, otherwise the Up Next card's first button (Play Now, or Watch Now for a suggestion).
+ * Return on a focused button clicks that button instead.
+ */
+export function playerEnterTarget({ key, repeat = false, onButton = false, skipIntro = false, upNext = false, suggestion = false }) {
+  if (repeat) return null;
+  const enter = key === "Enter";
+  if (enter && onButton) return null;
+  if (skipIntro && (enter || key === "s" || key === "S")) return "skipIntro";
+  if (!enter) return null;
+  if (upNext) return "playNext";
+  return suggestion ? "watchSuggestion" : null;
+}
+
 export function upNextSeconds(position, duration, creditsAnchor = null, lead = UP_NEXT_LEAD) {
   const deadline = creditsAnchor != null ? Math.min(duration, creditsAnchor + lead) : duration;
   return Math.max(0, Math.ceil(deadline - position));

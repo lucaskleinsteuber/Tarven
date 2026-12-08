@@ -24,6 +24,7 @@ enum TarvenKeyboardShortcuts {
         Entry(label: "Previous Episode", keys: ["P", "⇧⌘←"]),
         Entry(label: "Next Episode", keys: ["N", "⇧⌘→"]),
         Entry(label: "Skip Intro", keys: ["S", "Return"]),
+        Entry(label: "Play Now (Up Next)", keys: ["Return"]),
         Entry(label: "Mute or Unmute", keys: ["M"]),
         Entry(label: "Subtitle Timing Earlier / Later", keys: ["[", "]"]),
         Entry(label: "Reset Subtitle Timing", keys: ["\\"]),

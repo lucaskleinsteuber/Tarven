@@ -26,6 +26,15 @@ public sealed record ReachedServer(StoredServer Server, Tarven.Contracts.ServerI
 public sealed class ServerWakeUp(TarvenApi api, IWakeOnLan wakeOnLan, Func<IReadOnlyList<DiscoveredServer>> discovered, TimeProvider time)
 {
     public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(3);
+    /// <summary>
+    /// A name such as tarven.local is looked up first, and a resolver may wait seconds for an
+    /// IPv6 answer an older server never sends: 3 seconds took an awake server for asleep.
+    /// </summary>
+    public static readonly TimeSpan NameProbeTimeout = TimeSpan.FromSeconds(8);
+
+    /// <summary>How long the quick check waits at an address: longer for a name than for an IP address.</summary>
+    public static TimeSpan ProbeTimeoutFor(Uri address) =>
+        address.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 ? ProbeTimeout : NameProbeTimeout;
     public static readonly TimeSpan WakeInterval = TimeSpan.FromSeconds(10);
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan WakeLimit = TimeSpan.FromSeconds(120);
@@ -83,7 +92,7 @@ public sealed class ServerWakeUp(TarvenApi api, IWakeOnLan wakeOnLan, Func<IRead
             try
             {
                 var at = server with { Address = address };
-                var answer = await api.ProbeAsync(at, cancellation, ProbeTimeout);
+                var answer = await api.ProbeAsync(at, cancellation, ProbeTimeoutFor(address));
                 if (answer.Moved is { } target)
                 {
                     moved ??= target;

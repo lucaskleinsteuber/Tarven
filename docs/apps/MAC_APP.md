@@ -226,7 +226,8 @@ pages and full-window layers. Reduce Motion turns each into a short fade.
 With a server from 2.8.0, the player offers **Skip Intro** while an episode's intro plays
 (Return or S skips too). Settings › Playback › **Intros** chooses Don't Offer, Show Skip Intro or
 Skip Automatically (once per episode, and not when you move into the intro yourself). When the
-credits begin, Up Next appears with its countdown; **Watch Credits** plays them to the end, and
+credits begin, Up Next appears with its countdown; **Play Now** (or Return) starts the next
+episode at once, **Watch Credits** plays them to the end, and
 then the next episode starts as usual. **Offer Next Episode When Credits Begin** turned off keeps
 Up Next to the last seconds. The server settings show how far detection is, with a progress bar,
 the episode it is on and each series' results. The server finds the times

@@ -11,7 +11,7 @@ import { h, icon, clear } from "./dom.js";
 import { ApiError } from "./api.js";
 import {
   ProgressSaver, SLEEP_MINUTES, PLAYBACK_RATES, clock, endsAt, normalizePreferences,
-  playerSubtitle, rateLabel, playbackStartSeconds, sessionRefused, scrubPreviewFrameUrl, showsUpNext, upNextSeconds,
+  playerSubtitle, rateLabel, playbackStartSeconds, sessionRefused, scrubPreviewFrameUrl, showsUpNext, upNextSeconds, playerEnterTarget,
   wantsSuggestions, showsSuggestion, suggestionCaption, artworkUrl,
   introRange, showsSkipIntro, skipsIntroAutomatically, introLanding, showsSkipIntroAfterSkip, sleepEndOfTitleLabel, creditsStart, nextFinishesCurrent,
   timelineValueText, trackForLanguage, volumeValueText, audioProfile, decibels, DIALOGUE_BOOST_CHOICES, VOLUME_LEVELING_CHOICES,
@@ -680,11 +680,17 @@ export class Player {
     if (target === this.volume && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
     const seconds = this.preferences.seekInterval;
     const back = this.preferences.seekBackInterval;
-    // Return or S skips the intro while Skip Intro is offered.
-    if (this.skipIntroButton?.hidden === false && !event.repeat && (event.key === "Enter" || event.key === "s" || event.key === "S")
-      && !(event.key === "Enter" && target instanceof HTMLButtonElement)) {
+    // Return or S skips the intro while Skip Intro is offered; Return presses Play Now (Up Next).
+    const enterTarget = playerEnterTarget({
+      key: event.key, repeat: event.repeat, onButton: target instanceof HTMLButtonElement,
+      skipIntro: this.skipIntroButton?.hidden === false, upNext: this.upNext?.hidden === false && Boolean(this.upNextItem),
+      suggestion: this.suggestionCard?.hidden === false && Boolean(this.suggestionList?.[0]),
+    });
+    if (enterTarget) {
       event.preventDefault();
-      this.skipIntro();
+      if (enterTarget === "skipIntro") this.skipIntro();
+      else if (enterTarget === "playNext") this.playNextNow();
+      else this.playSuggestion(this.suggestionList[0].item);
       return;
     }
     switch (event.key) {

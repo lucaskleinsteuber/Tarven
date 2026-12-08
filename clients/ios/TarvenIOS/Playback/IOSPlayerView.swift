@@ -643,6 +643,8 @@ struct IOSPlayerView: View {
           Label("Watch Now", systemImage: "play.fill")
         }
         .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+        // Return on a keyboard presses it, like Play Now in the Mac app.
+        .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("player-suggestion-play")
         Button("Credits") { controller.dismissSuggestion() }
           .buttonStyle(.glass)
@@ -824,6 +826,8 @@ struct IOSPlayerView: View {
           Label("Play · \(upNext.seconds)", systemImage: "play.fill").monospacedDigit()
         }
         .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+        // Return on a keyboard presses it, like Play Now in the Mac app.
+        .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("player-up-next-play")
         Button(upNext.duringCredits ? "Watch Credits" : "Cancel") { controller.dismissUpNext() }
           .buttonStyle(.glass)

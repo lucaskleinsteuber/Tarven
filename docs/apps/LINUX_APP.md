@@ -437,7 +437,8 @@ server's playlists and segments. Server management shows the server's **Video Co
   film, Escape closes the player.
 - **Skip Intro** (also Enter or S) appears while an episode's intro plays, above the controls
   while they show. Settings › Playback › Intros chooses Don't Offer, Show Skip Intro or Skip
-  Automatically; Offer Next Episode When Credits Begin can be turned off.
+  Automatically; Offer Next Episode When Credits Begin can be turned off. Enter presses Play Now
+  on the Up Next card.
 - The sleep timer runs for a number of minutes or until the end of the episode and tells the
   server when it ends.
 - The ticket is renewed five minutes before it expires.

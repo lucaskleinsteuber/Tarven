@@ -207,6 +207,34 @@ public sealed class ServerAccessFoundationTests
     }
 
     [Fact]
+    public void ReadsOfOnePlaybackCountAsOneStream()
+    {
+        // A player opens several range reads while it starts, and the previous title's reads may
+        // still be closing: with a limit of 4 the next episode must not be refused.
+        var registry = new ActiveStreamRegistry();
+        var user = Guid.NewGuid();
+        var session = Guid.NewGuid();
+        var previous = Enumerable.Range(0, 3)
+            .Select(_ => registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-1")).ToList();
+        var next = Enumerable.Range(0, 6)
+            .Select(_ => registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-2")).ToList();
+        Assert.Equal(9, registry.PlaybackCount);
+
+        // Other playbacks still count up to the limit, and one playback can't hold endless reads.
+        using var third = registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-3");
+        using var fourth = registry.Enter(user, session, 32, 4, CancellationToken.None);
+        Assert.Throws<AccountException>(() => registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-5"));
+        var more = Enumerable.Range(next.Count, ActiveStreamRegistry.ReadsPerPlayback - next.Count)
+            .Select(_ => registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-2")).ToList();
+        Assert.Throws<AccountException>(() => registry.Enter(user, session, 32, 4, CancellationToken.None, playback: "ticket-2"));
+
+        // Another user's read never joins this user's playback.
+        // Four playbacks are open server-wide; with a global limit of 4 it is refused.
+        Assert.Throws<AccountException>(() => registry.Enter(Guid.NewGuid(), Guid.NewGuid(), 4, 4, CancellationToken.None, playback: "ticket-2"));
+        previous.Concat(next).Concat(more).ToList().ForEach(lease => lease.Dispose());
+    }
+
+    [Fact]
     public void PreviewStreamsHaveTheirOwnBudgetAndNeverTakePlaybackSlots()
     {
         var registry = new ActiveStreamRegistry();

@@ -149,6 +149,19 @@ public sealed class ServerRequestGuard
     /// <summary>Maximum byte span allowed for a client-marked timeline preview range read (4 MiB).</summary>
     public const long MaximumPreviewRangeBytes = 4L * 1024 * 1024;
 
+    /// <summary>
+    /// The playback ticket a stream request names (/api/v1/streams/{ticket}/…), so the stream
+    /// limit counts the reads of one playback once. Null when the path names none.
+    /// </summary>
+    public static string? StreamTicket(HttpRequest request)
+    {
+        if (!request.Path.StartsWithSegments("/api/v1/streams", out var remaining)) return null;
+        var path = (remaining.Value ?? string.Empty).TrimStart('/');
+        var end = path.IndexOf('/', StringComparison.Ordinal);
+        var ticket = end < 0 ? path : path[..end];
+        return ticket.Length is > 0 and <= 128 ? ticket : null;
+    }
+
     /// <summary>A bounded direct file-stream read (or HEAD) or scrub-preview read marked as a timeline preview.</summary>
     public static bool IsPreviewStream(HttpRequest request)
     {

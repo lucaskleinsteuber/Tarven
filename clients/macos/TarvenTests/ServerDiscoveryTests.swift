@@ -162,6 +162,13 @@ struct ServerDiscoveryTests {
     #expect(Array(packet[96..<102]) == [0x02, 0x00, 0x5E, 0x10, 0x00, 0x01])
   }
 
+  @Test func aServerNameGetsLongerThanAnAddressBeforeItCountsAsAsleep() {
+    #expect(ServerWakeUp.probeTimeout(for: URL(string: "https://192.168.178.88:43111")!) == 3)
+    #expect(ServerWakeUp.probeTimeout(for: URL(string: "https://[fd00::1]:43111")!) == 3)
+    #expect(ServerWakeUp.probeTimeout(for: URL(string: "https://tarven.local:43111")!) == 8)
+    #expect(ServerWakeUp.probeTimeout(for: URL(string: "https://media.example.org")!) == 8)
+  }
+
   @Test func openingTarvenWakesASleepingServerAndWaitsForIt() async {
     let serverId = UUID()
     let address = URL(string: "https://192.0.2.10:43111")!

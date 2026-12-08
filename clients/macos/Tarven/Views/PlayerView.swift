@@ -1463,7 +1463,11 @@ struct PlayerView: View {
     guard
       let action = PlayerKeyboardShortcutPolicy.action(
         keyCode: event.keyCode, characters: event.charactersIgnoringModifiers,
-        isRepeat: event.isARepeat, showsSkipIntro: controller.showsSkipIntro)
+        isRepeat: event.isARepeat, showsSkipIntro: controller.showsSkipIntro,
+        showsUpNext: controller.errorMessage == nil
+          && (controller.upNext != nil
+            || (controller.showsSuggestionCard && !controller.suggestions.isEmpty))
+      )
     else { return false }
     switch action {
     case .togglePlayback:
@@ -1481,6 +1485,13 @@ struct PlayerView: View {
       return true
     case .skipIntro:
       controller.skipIntro()
+      return true
+    case .playUpNext:
+      if controller.upNext != nil {
+        controller.playNextNow()
+      } else if let first = controller.suggestions.first {
+        playSuggestion(first.item)
+      }
       return true
     case .subtitleEarlier:
       nudgeSubtitles(by: -SubtitleTimingNudge.step)
