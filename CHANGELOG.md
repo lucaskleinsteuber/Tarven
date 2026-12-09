@@ -13,6 +13,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Server 3.10.1 (192) and Mac 3.7.1 (200)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.1-192) - 09.12.2026
+
 ### Fixed
 
 - Server: `tarven.local`, the server's Bonjour hostname (`Tarven-<id>.local`) and Bonjour `SRV`/`TXT` lookups now answer direct mDNS queries (`A`, `AAAA` via `NSEC`, `SRV`, `TXT`, `ANY`) over IPv4 and IPv6 (including immediate `QU` unicast replies and per-interface IPv4 addresses), so name resolution no longer stops working once the initial 120-second announcement cache expires.
