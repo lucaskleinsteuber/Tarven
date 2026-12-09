@@ -125,9 +125,10 @@ subtitles. See [the browser app](../apps/WEB_APP.md#setting-up-a-new-server).
 
 - **tarven.local**: the server announces this name over Bonjour (mDNS). A second Tarven server in
   the same network takes `tarven-2.local`, and so on; the installer shows the one in use. A Mac or
-  Linux PC that hosts Tarven in its app doesn't announce it. The name has only an IPv4 address,
-  and the server says so at once when asked for IPv6 (an mDNS NSEC answer), so devices don't wait
-  seconds for one.
+  Linux PC that hosts Tarven in its app doesn't announce it. The server answers IPv4 (`A`), IPv6
+  (an mDNS `NSEC` reply naming only `A`, so devices don't wait seconds for IPv6), `SRV` and `TXT`
+  queries directly over IPv4 and IPv6 multicast and unicast (`QU`), so `tarven.local` and Bonjour
+  service resolution stay fast even long after startup.
 - **Without a port**: systemd holds port 80 (`tarven-http.socket`) and passes it through
   `systemd-socket-proxyd`, which runs with no rights, to a page that only explains the browser's
   certificate warning and links to `https://tarven.local:43111`. Port 80 shows no sign-in and no

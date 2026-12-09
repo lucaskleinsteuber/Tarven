@@ -244,7 +244,7 @@ final class AppModel: ObservableObject {
     TarvenUseClock.shared.secondsWithoutUse
   }
   private var restWatchTask: Task<Void, Never>?
-  private var serverWakeTask: Task<Bool, Never>?
+  private var serverWakeTask: Task<ServerWakeResult, Never>?
   /// When Tarven last had to wake the server and it answered. Right after waking, the first
   /// library requests can still fail while its network settles, so they are tried again.
   private var serverWokeAt: Date?
@@ -502,6 +502,10 @@ final class AppModel: ObservableObject {
     self.profile = initialProfile
     self.serverPowerSavingEnabled = initialProfile?.powerSavingEnabled ?? false
     self.libraryCapabilities = initialLibraryCapabilities
+    #if DEBUG
+      // Unit tests inject synthetic discovery when testing Bonjour wake-up; never browse the LAN.
+      if Self.isTestProcess { self.serverWakeUp.makeDiscovery = nil }
+    #endif
     self.macDeviceId = Self.loadOrCreateMacDeviceId(
       defaults: Self.isTestProcess
         ? (UserDefaults(suiteName: "TarvenTestDeviceId") ?? .standard) : .standard)
@@ -872,6 +876,7 @@ final class AppModel: ObservableObject {
       }
     #endif
 
+    var attemptedWake = false
     do {
       profile = try store.load()
       deviceConnection = profile
@@ -888,6 +893,7 @@ final class AppModel: ObservableObject {
       if operatingMode == .host {
         await startNativeHost()
       } else if let profile {
+        attemptedWake = true
         await wakeServerIfAsleep(profile)
         try await refreshSettlingAfterWake()
         syncOfflineProgress()
@@ -897,7 +903,7 @@ final class AppModel: ObservableObject {
       if !handleSessionFailure(error) {
         serverUnreachable = ServerReconnectPolicy.isConnectivityFailure(error)
         errorMessage = failureMessage(error)
-        beginReconnectIfNeeded(after: error)
+        beginReconnectIfNeeded(after: error, skipWake: attemptedWake)
       }
     }
     connectionStatus = nil
@@ -998,18 +1004,45 @@ final class AppModel: ObservableObject {
   /// Wakes a sleeping server before the first request, so opening Tarven shows its progress
   /// instead of waiting for a request to time out. Opening the app counts as someone present.
   private func wakeServerIfAsleep(_ profile: StoredServerProfile) async {
+    let generation = connectionGeneration
     connectionStatus = .connecting
     let wakeUp = serverWakeUp
     let attempt = Task { @MainActor in
-      await wakeUp.run(serverId: profile.serverId, address: profile.baseURL) {
+      await wakeUp.run(profile: profile) {
         self.connectionStatus = .waking(since: Date())
       }
     }
     serverWakeTask = attempt
-    let answers = await attempt.value
+    let result = await attempt.value
     serverWakeTask = nil
-    noteWake(answers: answers)
-    connectionStatus = answers ? .loading : nil
+    guard isCurrent(generation) else {
+      connectionStatus = nil
+      return
+    }
+    if case .relocated(let inspected) = result {
+      applyRelocatedServer(inspected, for: profile)
+    }
+    noteWake(answers: result.answered)
+    connectionStatus = result.answered ? .loading : nil
+  }
+
+  /// Updates the saved server address after Bonjour wake-up verified the same server ID and key.
+  private func applyRelocatedServer(
+    _ inspected: InspectedServer, for current: StoredServerProfile
+  ) {
+    let device = deviceConnection ?? current
+    guard !device.isViewingSession else { return }
+    let powerSaving = inspected.info.powerSavingEnabled ?? serverPowerSavingEnabled
+    let paired = device.changingAddress(inspected.baseURL, name: inspected.info.name)
+      .changingPowerSaving(powerSaving)
+    try? store.save(paired)
+    deviceConnection = paired
+    if let active = profile, active.serverId == paired.serverId {
+      profile = active.changingAddress(inspected.baseURL, name: inspected.info.name)
+        .changingPowerSaving(powerSaving)
+    }
+    serverPowerSavingEnabled = powerSaving
+    PinnedSessionPool.shared.removeAll()
   }
 
   /// After a wake, connections opened before the server slept are dead; new ones are made.
@@ -1052,19 +1085,27 @@ final class AppModel: ObservableObject {
     guard operatingMode != .host, connectionStatus == nil, serverWakeTask == nil else {
       return true
     }
+    let generation = connectionGeneration
     let wakeUp = serverWakeUp
     let attempt = Task { @MainActor in
-      await wakeUp.run(serverId: device.serverId, address: device.baseURL) {
+      await wakeUp.run(profile: device) {
         self.connectionStatus = .waking(since: Date())
       }
     }
     serverWakeTask = attempt
-    let answers = await attempt.value
+    let result = await attempt.value
     serverWakeTask = nil
-    noteWake(answers: answers)
+    guard isCurrent(generation) else {
+      connectionStatus = nil
+      return false
+    }
+    if case .relocated(let inspected) = result {
+      applyRelocatedServer(inspected, for: device)
+    }
+    noteWake(answers: result.answered)
     connectionStatus = nil
-    if answers { serverUnreachable = false }
-    return answers
+    if result.answered { serverUnreachable = false }
+    return result.answered
   }
 
   /// Stop Waiting while a server is woken: Tarven continues at once and shows that the server
@@ -1087,9 +1128,9 @@ final class AppModel: ObservableObject {
     await wakeServerIfAsleep(device)
     defer { connectionStatus = nil }
     if requiresProfileSelection {
-      await reloadWatchingProfiles()
+      await reloadWatchingProfiles(skipWakeOnReconnect: true)
     } else {
-      await refreshFromUI()
+      await refreshFromUI(skipWakeOnReconnect: true)
     }
   }
 
@@ -3041,7 +3082,7 @@ final class AppModel: ObservableObject {
     try await refresh()
   }
 
-  func refreshFromUI() async {
+  func refreshFromUI(skipWakeOnReconnect: Bool = false) async {
     let generation = connectionGeneration
     let selection = profileSelectionGeneration
     let viewingSession = profile?.isViewingSession == true ? profile : nil
@@ -3070,7 +3111,7 @@ final class AppModel: ObservableObject {
       else { return }
       if !handleSessionFailure(error) {
         errorMessage = failureMessage(error)
-        beginReconnectIfNeeded(after: error)
+        beginReconnectIfNeeded(after: error, skipWake: skipWakeOnReconnect)
       }
     }
   }
@@ -3710,7 +3751,7 @@ final class AppModel: ObservableObject {
     serverUnreachable = false
   }
 
-  func reloadWatchingProfiles() async {
+  func reloadWatchingProfiles(skipWakeOnReconnect: Bool = false) async {
     guard !isResting else { return }
     let selection = profileSelectionGeneration
     do { try await loadWatchingProfiles() } catch is CancellationError {} catch {
@@ -3719,7 +3760,9 @@ final class AppModel: ObservableObject {
       }
       serverUnreachable = ServerReconnectPolicy.isConnectivityFailure(error)
       profileSelectionError = error.localizedDescription
-      if !handleSessionFailure(error) { beginReconnectIfNeeded(after: error) }
+      if !handleSessionFailure(error) {
+        beginReconnectIfNeeded(after: error, skipWake: skipWakeOnReconnect)
+      }
     }
   }
 
@@ -3795,26 +3838,33 @@ final class AppModel: ObservableObject {
     #endif
     // The server may have gone to sleep while the profiles were showing.
     let awake = await ensureServerAwake(device)
-    guard expected == profileSelectionGeneration, profile == device, !Task.isCancelled else {
+    guard expected == profileSelectionGeneration,
+      let activeDevice = profile,
+      activeDevice.serverId == device.serverId,
+      activeDevice.sessionId == device.sessionId,
+      !activeDevice.isViewingSession,
+      !Task.isCancelled
+    else {
       return false
     }
     guard awake else {
       serverUnreachable = true
       profileSelectionError =
-        "\(device.name) isn’t answering. Check that it is switched on, then try again."
+        "\(activeDevice.name) isn’t answering. Check that it is switched on, then try again."
       return false
     }
     var acceptedProfile: StoredServerProfile?
     do {
       let response: ProfileSessionResponse
       if let profileUnlocker {
-        response = try await profileUnlocker(device, choice.id, pin)
+        response = try await profileUnlocker(activeDevice, choice.id, pin)
       } else {
-        response = try await APIClient(profile: device).unlockProfile(id: choice.id, pin: pin)
+        response = try await APIClient(profile: activeDevice).unlockProfile(id: choice.id, pin: pin)
       }
       guard response.user.id == choice.id else { throw APIClientError.invalidResponse }
-      guard expected == profileSelectionGeneration, profile == device, !Task.isCancelled else {
-        let abandoned = viewingProfile(response, device: device)
+      guard expected == profileSelectionGeneration, profile == activeDevice, !Task.isCancelled
+      else {
+        let abandoned = viewingProfile(response, device: activeDevice)
         let sessionEnder = profileSessionEnder
         // A new task keeps cleanup usable after the caller's URLSession work was cancelled.
         await Task { @MainActor in
@@ -3828,10 +3878,10 @@ final class AppModel: ObservableObject {
       }
       clearPersonalViewState()
       wishPosterCache.clear()
-      let active = viewingProfile(response, device: device)
+      let active = viewingProfile(response, device: activeDevice)
       acceptedProfile = active
-      rememberForOffline(choice, pin: pin, serverId: device.serverId)
-      if deviceConnection == nil { deviceConnection = device }
+      rememberForOffline(choice, pin: pin, serverId: activeDevice.serverId)
+      if deviceConnection == nil { deviceConnection = activeDevice }
       profile = active
       profileSelectionError = nil
       errorMessage = nil
@@ -3864,7 +3914,7 @@ final class AppModel: ObservableObject {
         }
         errorMessage = failureMessage(error)
         beginReconnectIfNeeded(after: error)
-      } else if profile == device {
+      } else if profile == activeDevice {
         profileSelectionError =
           (error as? APIClientError)?.problemCode == "invalid_profile_pin"
           ? ProfilePIN.incorrect : error.localizedDescription
@@ -4552,7 +4602,7 @@ final class AppModel: ObservableObject {
       : "\(name) isn’t answering. Check that it is switched on, then try again."
   }
 
-  private func beginReconnectIfNeeded(after error: Error) {
+  private func beginReconnectIfNeeded(after error: Error, skipWake: Bool = false) {
     guard operatingMode != .host, !hasPendingNetworkConfirmation, !isResting,
       offlineMode == nil,
       ServerReconnectPolicy.isConnectivityFailure(error) || ServerReconnectPolicy.isMoved(error),
@@ -4564,7 +4614,8 @@ final class AppModel: ObservableObject {
       do {
         // A server that went to sleep while Tarven was open is woken only while the user is
         // actively present, so a background sync after a sleep timer never wakes a sleeping server.
-        if WakeOnLan.userIsPresent,
+        // Skip waking when startup or Try Again already just completed a wake attempt.
+        if !skipWake, WakeOnLan.userIsPresent,
           let wakeTarget = self.flatMap({
             $0.canWakeCurrentServer ? ($0.deviceConnection ?? current) : nil
           })

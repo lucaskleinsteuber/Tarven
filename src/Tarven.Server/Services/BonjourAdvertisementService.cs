@@ -34,7 +34,7 @@ public sealed class BonjourAdvertisementService(
             "Bonjour discovery could not start. Manual server addresses remain available.");
 
     private readonly List<MdnsAdvertiser> advertisers = [];
-    private LocalNameNoIpv6Answer? noIpv6Answer;
+    private MdnsQueryResponder? queryResponder;
     private readonly object lifecycleGate = new();
     private readonly Channel<bool> renewals = Channel.CreateBounded<bool>(new BoundedChannelOptions(1)
     {
@@ -114,20 +114,25 @@ public sealed class BonjourAdvertisementService(
                     if (stopped) return;
                     DisposeAdvertisersUnderLock();
                     if (moves.IsMoved) return;
+                    var profiles = new List<ServiceProfile>(ServiceTypes.Length + 1);
                     foreach (var serviceType in ServiceTypes)
                     {
-                        var advertiser = new MdnsAdvertiser(CreateProfile(runtime, serverId, serviceType));
+                        var profile = CreateProfile(runtime, serverId, serviceType);
+                        profiles.Add(profile);
+                        var advertiser = new MdnsAdvertiser(profile);
                         advertisers.Add(advertiser);
                         advertiser.Start();
                     }
                     if (webName is not null)
                     {
                         // Answers "tarven.local" with this computer's addresses (docs/server/LINUX_SERVER.md).
-                        var advertiser = new MdnsAdvertiser(CreateWebProfile(runtime, serverId, webName));
+                        var webProfile = CreateWebProfile(runtime, serverId, webName);
+                        profiles.Add(webProfile);
+                        var advertiser = new MdnsAdvertiser(webProfile);
                         advertisers.Add(advertiser);
                         advertiser.Start();
-                        noIpv6Answer = LocalNameNoIpv6Answer.TryStart($"{webName}.local");
                     }
+                    queryResponder = MdnsQueryResponder.TryStart(profiles);
                 }
                 DiscoveryStarted(logger, serverId, null);
                 return;
@@ -278,8 +283,8 @@ public sealed class BonjourAdvertisementService(
     {
         var owned = advertisers.ToArray();
         advertisers.Clear();
-        noIpv6Answer?.Dispose();
-        noIpv6Answer = null;
+        queryResponder?.Dispose();
+        queryResponder = null;
         foreach (var advertiser in owned) advertiser.Dispose();
     }
 }

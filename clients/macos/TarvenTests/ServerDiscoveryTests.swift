@@ -251,6 +251,136 @@ struct ServerDiscoveryTests {
     #expect(!(await attempt.value))
   }
 
+  @Test func wakeUpFindsAnAwakeServerViaBonjourWhenSavedAddressFails() async {
+    let stored = profile()
+    let discoveredURL = URL(string: "https://192.0.2.88:43111")!
+    let browser = SyntheticDiscovery(servers: [discovered(stored, discoveredURL)])
+    var clock = Date(timeIntervalSince1970: 0)
+    var discoveryCreations = 0
+    var wakeUp = ServerWakeUp()
+    wakeUp.probe = { _ in false }
+    wakeUp.canWake = { _ in true }
+    wakeUp.wake = { _, _ in }
+    wakeUp.delay = { clock += $0 }
+    wakeUp.now = { clock }
+    wakeUp.makeDiscovery = {
+      discoveryCreations += 1
+      return browser
+    }
+    wakeUp.inspectCandidate = { url in
+      inspected(stored, at: url)
+    }
+
+    let result = await wakeUp.run(profile: stored) {}
+    #expect(result == .relocated(inspected(stored, at: discoveredURL)))
+    #expect(clock.timeIntervalSince1970 == wakeUp.pollInterval)
+    #expect(discoveryCreations == 1)
+    #expect(browser.starts == 1)
+    #expect(browser.stops == 1)
+  }
+
+  @Test func wakeUpIgnoresSpoofedBonjourEntriesAndSkipsDiscoveryWhenSavedAddressAnswers() async {
+    let stored = profile()
+    let spoofedKey = URL(string: "https://192.0.2.90:43111")!
+    let wrongID = URL(string: "https://192.0.2.91:43111")!
+    let browser = SyntheticDiscovery(servers: [
+      discovered(stored, spoofedKey),
+      discovered(stored, wrongID),
+    ])
+    var clock = Date(timeIntervalSince1970: 0)
+    var wakeUp = ServerWakeUp()
+    wakeUp.probe = { _ in false }
+    wakeUp.canWake = { _ in false }
+    wakeUp.delay = { clock += $0 }
+    wakeUp.now = { clock }
+    wakeUp.makeDiscovery = { browser }
+    wakeUp.inspectCandidate = { url in
+      if url == spoofedKey { return inspected(stored, at: url, fingerprint: "wrong-key") }
+      return inspected(stored, at: url, serverID: UUID())
+    }
+
+    let result = await wakeUp.run(profile: stored) {}
+    #expect(result == .unreachable)
+    #expect(browser.stops == 1)
+
+    // When the saved address answers on the first check, discovery is never started.
+    var fastWakeUp = ServerWakeUp()
+    fastWakeUp.probe = { _ in true }
+    fastWakeUp.makeDiscovery = {
+      Issue.record("Discovery must not start when the saved address answers immediately.")
+      return SyntheticDiscovery(servers: [])
+    }
+    #expect(await fastWakeUp.run(profile: stored) {} == .reached)
+  }
+
+  @Test func bonjourWakeUpRelocatesOnProfileOpenAndRetryAvoidsSecondWakePass() async throws {
+    let stored = profile()
+    let relocatedURL = URL(string: "https://192.0.2.88:43111")!
+    let store = InMemoryServerProfileStore()
+    try store.save(stored)
+    let userID = UUID()
+    let choice = WatchingProfile(
+      id: userID, name: "Viewer", role: .user, needsPinSetup: false)
+    let pending = PendingInspection()
+    let coordinator = ServerReconnectCoordinator(
+      browser: SyntheticDiscovery(servers: []), inspect: pending.inspect, delay: { _ in })
+    var unlockedURLs: [URL] = []
+    var refreshedURLs: [URL] = []
+    let model = AppModel(
+      store: store,
+      initialProfile: stored,
+      profileSelectionEnabled: true,
+      profileUnlocker: { active, _, _ in
+        unlockedURLs.append(active.baseURL)
+        return ProfileSessionResponse(
+          user: UserSummary(
+            id: userID, username: "Viewer", role: .user, createdAt: "2026-01-01T00:00:00Z"),
+          sessionId: UUID(), token: "synthetic-viewing-token", expiresAt: "2099-01-01T00:00:00Z")
+      },
+      profileSnapshotRefresher: { active in
+        refreshedURLs.append(active.baseURL)
+        if refreshedURLs.count > 1 { throw URLError(.cannotFindHost) }
+      },
+      reconnectCoordinator: coordinator)
+    var clock = Date(timeIntervalSince1970: 0)
+    model.serverWakeUp.probe = { _ in false }
+    model.serverWakeUp.canWake = { _ in true }
+    model.serverWakeUp.wake = { _, _ in }
+    model.serverWakeUp.delay = { clock += $0 }
+    model.serverWakeUp.now = { clock }
+    model.serverWakeUp.makeDiscovery = {
+      SyntheticDiscovery(servers: [discovered(stored, relocatedURL)])
+    }
+    model.serverWakeUp.inspectCandidate = { url in
+      inspected(stored, at: url)
+    }
+
+    let opened = await model.selectWatchingProfile(choice, pin: "1234")
+    #expect(opened)
+    #expect(model.profile?.baseURL == relocatedURL)
+    #expect(try store.load()?.baseURL == relocatedURL)
+    #expect(unlockedURLs == [relocatedURL])
+    #expect(refreshedURLs == [relocatedURL])
+
+    // When retryConnection's wake-up fails, reconnect must not run a second wake loop before Bonjour.
+    var wakeStarts = 0
+    var failingClock = Date(timeIntervalSince1970: 0)
+    model.serverWakeUp.probe = { _ in false }
+    model.serverWakeUp.canWake = { _ in true }
+    model.serverWakeUp.wake = { _, _ in
+      if failingClock.timeIntervalSince1970 == 0 { wakeStarts += 1 }
+    }
+    model.serverWakeUp.delay = { failingClock += $0 }
+    model.serverWakeUp.now = { failingClock }
+    model.serverWakeUp.makeDiscovery = nil
+
+    await model.retryConnection()
+    await pending.waitUntilStarted()
+    #expect(wakeStarts == 1)
+    coordinator.cancel()
+    pending.complete(inspected(stored, at: relocatedURL))
+  }
+
   @Test func closingTheWindowQuitsUnlessTurnedOff() throws {
     let suite = "TarvenWindowCloseTests-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
@@ -419,9 +549,10 @@ struct ServerDiscoveryTests {
 @MainActor
 private final class SyntheticDiscovery: ServerDiscovery {
   let servers: [DiscoveredServer]
+  var starts = 0
   var stops = 0
   init(servers: [DiscoveredServer]) { self.servers = servers }
-  func start() {}
+  func start() { starts += 1 }
   func stop() { stops += 1 }
 }
 

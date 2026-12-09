@@ -13,6 +13,11 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+### Fixed
+
+- Server: `tarven.local`, the server's Bonjour hostname (`Tarven-<id>.local`) and Bonjour `SRV`/`TXT` lookups now answer direct mDNS queries (`A`, `AAAA` via `NSEC`, `SRV`, `TXT`, `ANY`) over IPv4 and IPv6 (including immediate `QU` unicast replies and per-interface IPv4 addresses), so name resolution no longer stops working once the initial 120-second announcement cache expires.
+- Mac: opening Tarven or choosing Try Again now checks Bonjour-discovered addresses (verified by server ID and public key fingerprint) during wake-up when the saved address does not answer, and skips a duplicate two-minute wake pass before automatic reconnection.
+
 ## [Server 3.10.0 (191), Mac 3.7.0 (199), Linux app 2.22.0 (51), Apple TV 3.4.0 (55) and iPhone & iPad 3.6.0 (50)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.0-191) - 08.12.2026
 
 ### Added
