@@ -148,6 +148,9 @@ earlier habit suggests:
 
 ## Native client design contract
 
+- `DESIGN.md` is the design specification for every client, the website and the icons (owner,
+  12.12.2026). Read it before any interface, icon, artwork, copy or branding work; where it and
+  older code disagree, `DESIGN.md` wins.
 - Maintain one coherent native macOS visual language.
 - The sidebar is a dark, blurred panel like the Apple TV app's: hero artwork
   and rails may pass beneath it softly, its labels stay legible, and Reduce
