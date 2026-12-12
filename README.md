@@ -6,7 +6,7 @@
 
 **Your own movies and TV shows, in a library that feels like a streaming service, on your own hardware.**
 
-A free, self-hosted media server for Mac, Linux or a NAS, with native apps for
+A free, self-hosted media server for Mac, Linux or a Homeserver, with native apps for
 Mac, Linux, Apple TV, iPhone and iPad, and a player in any web browser.
 
 [![Latest release](https://img.shields.io/github/v/release/lucaskleinsteuber/Tarven?label=release&color=5B4FE0)](../../releases/latest)
