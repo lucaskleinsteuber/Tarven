@@ -10,7 +10,7 @@ struct TVRootView: View {
 
   private var guide: TVSetupGuide { model.setupGuide }
 
-  /// Settings › Interface › Start Screen.
+  /// Settings › Interface › Start screen.
   private var startTab: TVLibraryTab {
     switch model.interface.startScreen {
     case .home: .home
@@ -44,7 +44,7 @@ struct TVRootView: View {
     }
     .onChange(of: model.session?.sessionId) { _, _ in tab = startTab }
     .alert(
-      "Playback Progress",
+      "Playback progress",
       isPresented: Binding(
         get: { model.progressWarning != nil }, set: { if !$0 { model.progressWarning = nil } }
       )
@@ -55,7 +55,7 @@ struct TVRootView: View {
     }
   }
 
-  /// Above the page, not over it: as an overlay it covered the Tarven symbol on Connect.
+  /// Above the page, not over it: as an overlay it covered the Tarven mark on Connect.
   @ViewBuilder
   private func stepBar(_ step: TVSetupStep) -> some View {
     if guide.isGuiding {
@@ -87,8 +87,8 @@ struct TVRootView: View {
             TVLibraryTab.home)
           NavigationStack { TVLibraryGrid(listing: model.movies, title: "Movies") }
             .tabItem { Label("Movies", systemImage: "film") }.tag(TVLibraryTab.movies)
-          NavigationStack { TVLibraryGrid(listing: model.shows, title: "TV Shows") }
-            .tabItem { Label("TV Shows", systemImage: "tv.fill") }.tag(TVLibraryTab.shows)
+          NavigationStack { TVLibraryGrid(listing: model.shows, title: "TV shows") }
+            .tabItem { Label("TV shows", systemImage: "tv.fill") }.tag(TVLibraryTab.shows)
           NavigationStack { TVBrowseDestination(section: .search) }.tabItem {
             Label("Search", systemImage: "magnifyingglass")
           }.tag(TVLibraryTab.search)
@@ -112,7 +112,7 @@ struct TVRootView: View {
           }
         }
         .alert(
-          "A New Device Signed In",
+          "A new device signed in",
           isPresented: Binding(
             get: {
               securityAlerts.device != nil && !model.playerPresented && !guide.tourPending
@@ -121,7 +121,7 @@ struct TVRootView: View {
             set: { if !$0, let id = securityAlerts.device?.id { securityAlerts.handled(id) } })
         ) {
           if let device = securityAlerts.device {
-            Button("That Was Me") {
+            Button("That was me") {
               securityAlerts.handled(device.id)
               Task { try? await model.client?.acknowledgeDevice(id: device.id) }
             }
@@ -193,10 +193,16 @@ struct TVConnectionView: View {
   private var connectionForm: some View {
     ScrollView {
       VStack(spacing: 30) {
-        Image(systemName: "play.rectangle.fill").font(.system(size: 64)).foregroundStyle(
-          .secondary)
-        Text("Tarven").font(.system(size: 54, weight: .bold))
-        Text("Connect to your server").font(.title2)
+        TVMarkShape()
+          .fill(.tarvenText, style: FillStyle(eoFill: true))
+          .frame(width: 68, height: 68)
+          .accessibilityHidden(true)
+        Text("Tarven")
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
+        Text("Connect to your server")
+          .font(TVType.section)
+          .foregroundStyle(.tarvenTextMuted)
         if let error = model.error { TVErrorText(message: error) }
         if let saved = model.connection {
           Button("Reconnect to \(saved.name)") {
@@ -210,14 +216,16 @@ struct TVConnectionView: View {
           Button {
             model.inspect(address: server.baseURL.absoluteString)
           } label: {
-            Label(server.name, systemImage: "desktopcomputer").frame(minWidth: 400)
+            Label(server.name, tarvenIcon: "desktopcomputer").frame(minWidth: 400)
           }
           .buttonStyle(TVButtonStyle())
           .focused($focusedServer, equals: server.id)
           .disabled(model.isBusy)
         }
         if browser.servers.isEmpty {
-          Text(browser.errorMessage ?? "Looking for Tarven servers…").foregroundStyle(.secondary)
+          Text(browser.errorMessage ?? "Looking for Tarven servers…")
+            .font(TVType.body)
+            .foregroundStyle(.tarvenTextMuted)
         }
         VStack(spacing: 18) {
           TextField("HTTPS server address", text: $address)
@@ -251,38 +259,45 @@ struct TVSavedServerView: View {
   var body: some View {
     VStack(spacing: 34) {
       if model.savedServerUnreachable {
-        Image(systemName: "power").font(.system(size: 72, weight: .medium))
-          .foregroundStyle(.secondary)
+        TarvenIcon("power", size: 72)
+          .foregroundStyle(.tarvenTextMuted)
         TimelineView(.periodic(from: .now, by: 1)) { context in
           if let sent = model.wakeSignalSentAt,
             TVWakeOnLan.Waking.isWaking(since: sent, now: context.date)
           {
             // Like the Mac: this Apple TV woke the server, how long that takes, the seconds so far.
             VStack(spacing: 18) {
-              Text("Waking “\(name)”…").font(.system(size: 56, weight: .bold))
+              Text("Waking “\(name)”…")
+                .font(TVType.pageTitle)
+                .foregroundStyle(.tarvenText)
                 .multilineTextAlignment(.center)
               Text(TVWakeOnLan.Waking.hint)
-                .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(TVType.body).foregroundStyle(.tarvenTextMuted)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: 1100)
               Text(TVWakeOnLan.Waking.elapsed(since: sent, now: context.date))
-                .font(.title3).monospacedDigit().foregroundStyle(.tertiary)
+                .font(TVType.body).monospacedDigit().foregroundStyle(.tarvenTextMuted)
             }
           } else {
             VStack(spacing: 18) {
               Text(
-                model.savedServerAppHost.map { "Start Tarven on Your \($0)" }
-                  ?? "The Server Is Off"
-              ).font(.system(size: 56, weight: .bold))
+                model.savedServerAppHost.map { "Start Tarven on your \($0)" }
+                  ?? "The server is off"
+              )
+              .font(TVType.pageTitle)
+              .foregroundStyle(.tarvenText)
               Text(
                 model.savedServerAppHost.map {
                   "“\(name)” runs inside the Tarven app on a \($0). Open Tarven there, or wake the \($0), and this Apple TV connects by itself."
                 }
                   ?? "“\(name)” isn’t answering. Turn on the computer the server runs on, or open Tarven there to wake it."
               )
-              .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+              .font(TVType.body).foregroundStyle(.tarvenTextMuted)
+              .multilineTextAlignment(.center)
               .frame(maxWidth: 1100)
               Text("This Apple TV connects by itself as soon as the server is on.")
-                .font(.title3).foregroundStyle(.tertiary).multilineTextAlignment(.center)
+                .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+                .multilineTextAlignment(.center)
             }
           }
         }
@@ -290,22 +305,24 @@ struct TVSavedServerView: View {
           if model.isBusy {
             ProgressView("Waiting for the server…")
           } else {
-            Button("Try Again") { Task { await model.reconnect(userInitiated: true) } }
+            Button("Try again") { Task { await model.reconnect(userInitiated: true) } }
               .buttonStyle(TVButtonStyle(kind: .primary))
               .accessibilityIdentifier("tv-server-retry")
           }
         }.frame(minHeight: 110)
       } else {
-        ProgressView().scaleEffect(1.6).frame(height: 90)
-        Text("Connecting to \(name)…").font(.system(size: 40, weight: .semibold))
+        ProgressView().frame(height: 90)
+        Text("Connecting to \(name)…")
+          .font(TVType.section)
+          .foregroundStyle(.tarvenText)
       }
       HStack(spacing: 30) {
-        Button("Connect to Another Server", action: chooseOtherServer)
+        Button("Connect to another server", action: chooseOtherServer)
           .buttonStyle(TVButtonStyle())
           .accessibilityIdentifier("tv-other-server")
-      }.font(.system(size: 24)).padding(.top, 20)
+      }.padding(.top, 20)
     }
-    .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(TVDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
     .accessibilityIdentifier("tv-server-asleep")
     .task(id: model.savedServerUnreachable) {
       // Tries again every 20 seconds while the hint is shown.
@@ -320,28 +337,34 @@ struct TVSavedServerView: View {
 
 struct TVServerTrustView: View {
   @EnvironmentObject private var model: TVAppModel
-  /// Trust and Continue takes the focus first, as the main action does on iPhone and iPad.
+  /// Trust and continue takes the focus first, as the main action does on iPhone and iPad.
   @FocusState private var trustFocused: Bool
 
   var body: some View {
     VStack(spacing: 30) {
-      Text(model.inspected?.info.name ?? "Tarven Server").font(.largeTitle.bold())
+      Text(model.inspected?.info.name ?? "Tarven server")
+        .font(TVType.pageTitle)
+        .foregroundStyle(.tarvenText)
       Text(
         "Compare it with the fingerprint on the server's setup page (tarven.local in a browser) or in its install output."
       )
-      .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 1100)
+      .font(TVType.body).foregroundStyle(.tarvenTextMuted)
+      .multilineTextAlignment(.center).frame(maxWidth: 1100)
       Text(TVServerIdentity.display(model.inspected?.fingerprint ?? ""))
-        .font(.system(size: 23, weight: .medium, design: .monospaced))
+        .font(TVType.mono(size: 25))
+        .foregroundStyle(.tarvenText)
         .multilineTextAlignment(.center).frame(maxWidth: 980)
-      Text(model.inspected?.baseURL.host ?? "").foregroundStyle(.secondary)
+      Text(model.inspected?.baseURL.host ?? "")
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
       if let error = model.error { TVErrorText(message: error) }
       HStack(spacing: 32) {
-        Button("Trust and Continue") { model.beginPairing() }
+        Button("Trust and continue") { model.beginPairing() }
           .buttonStyle(TVButtonStyle(kind: .primary))
           .focused($trustFocused)
         Button("Back") { model.cancelPairing() }.buttonStyle(TVButtonStyle())
       }.disabled(model.isBusy)
-    }.padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }.padding(TVDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
       .defaultFocus($trustFocused, true)
       .onExitCommand { model.cancelPairing() }
   }
@@ -355,19 +378,24 @@ struct TVPairingView: View {
 
   var body: some View {
     VStack(spacing: 28) {
-      Text("Enter the Code").font(.largeTitle.bold())
-      Text("Another Tarven app or the browser shows the code; you type it here.").font(.title3)
+      Text("Enter the code")
+        .font(TVType.pageTitle)
+        .foregroundStyle(.tarvenText)
+      Text("Another Tarven app or the browser shows the code; you type it here.")
+        .font(TVType.body)
+        .foregroundStyle(.tarvenTextMuted)
       VStack(alignment: .leading, spacing: 10) {
         Text(
-          "1. In another Tarven app or the browser, open Settings › Profiles and Devices › Add a Device."
+          "1. In another Tarven app or the browser, open Settings › Profiles and devices › Add a device."
         )
         Text("2. Create a code there. On a server without a screen, run tarven pair.")
         Text("3. Type the 8 digits here. A code works once and for five minutes.")
       }
-      .font(.callout).foregroundStyle(.secondary).frame(maxWidth: 1100, alignment: .leading)
+      .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+      .frame(maxWidth: 1100, alignment: .leading)
       TextField("8-digit code", text: $code)
         .keyboardType(.numberPad)
-        .font(.system(size: 48, weight: .semibold, design: .monospaced))
+        .font(TVType.mono(size: 48))
         .multilineTextAlignment(.center)
         .frame(maxWidth: 560)
         .onChange(of: code) { _, value in
@@ -384,12 +412,12 @@ struct TVPairingView: View {
         Button {
           model.pair(code: code)
         } label: {
-          if model.isBusy { ProgressView() } else { Text("Pair This Apple TV") }
+          if model.isBusy { ProgressView() } else { Text("Pair this Apple TV") }
         }
         .buttonStyle(TVButtonStyle(kind: .primary))
         .disabled(code.count != 8 || model.isBusy)
       }
-    }.padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }.padding(TVDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
       .defaultFocus($codeFocused, true)
       // A text field does not take the default focus on tvOS; ask for it once the page is shown.
       .task { codeFocused = true }
@@ -402,7 +430,7 @@ struct TVPairingView: View {
 struct TVDeviceRequestView: View {
   @EnvironmentObject private var model: TVAppModel
   @ObservedObject var controller: TVDeviceRequestController
-  /// "Enter a Code Instead" takes the focus first; nothing else here needs the remote.
+  /// "Enter a code instead" takes the focus first; nothing else here needs the remote.
   @FocusState private var codeInsteadFocused: Bool
 
   var body: some View {
@@ -411,7 +439,7 @@ struct TVDeviceRequestView: View {
       if let error = model.error { TVErrorText(message: error) }
       HStack(spacing: 32) {
         if controller.phase != .approved {
-          Button("Enter a Code Instead") { model.enterCodeInstead() }
+          Button("Enter a code instead") { model.enterCodeInstead() }
             .buttonStyle(TVButtonStyle())
             .focused($codeInsteadFocused)
             .accessibilityIdentifier("device-request-enter-code")
@@ -419,7 +447,7 @@ struct TVDeviceRequestView: View {
         Button("Cancel") { model.cancelPairing() }.buttonStyle(TVButtonStyle())
       }
     }
-    .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(TVDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
     .defaultFocus($codeInsteadFocused, true)
     .onChange(of: controller.phase, initial: true) { _, phase in
       if case .waiting = phase { codeInsteadFocused = true }
@@ -439,26 +467,32 @@ struct TVDeviceRequestView: View {
     case .requesting:
       ProgressView("Asking \(model.inspected?.info.name ?? "the server")…")
     case .waiting(let code, _):
+      let shape = RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
       VStack(spacing: 26) {
-        Text("Allow This Apple TV").font(.largeTitle.bold())
-        Text("Allow this Apple TV on tarven.local or in another Tarven app.").font(.title3)
+        Text("Allow this Apple TV")
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
+        Text("Allow this Apple TV on tarven.local or in another Tarven app.")
+          .font(TVType.body)
+          .foregroundStyle(.tarvenTextMuted)
         Text(TVDeviceCodeText.grouped(code))
-          .font(.system(size: 120, weight: .bold, design: .monospaced))
+          .font(TVType.mono(size: 120))
+          .foregroundStyle(.tarvenText)
           .minimumScaleFactor(0.5).lineLimit(1)
           .padding(.vertical, 24).padding(.horizontal, 60)
-          .background(
-            .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-          )
+          .background(.tarvenField, in: shape)
+          .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .accessibilityLabel("Code \(TVDeviceCodeText.spoken(code))")
           .accessibilityIdentifier("device-request-code")
         Text(
           "Open tarven.local in a browser, or Tarven on another device signed in as the owner. “\(model.deviceName)” asks to connect there; allow it if it shows this code. A new code follows every five minutes."
         )
-        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+        .multilineTextAlignment(.center)
         .frame(maxWidth: 1100)
         HStack(spacing: 16) {
           ProgressView()
-          Text("Waiting for the owner…").font(.callout).foregroundStyle(.secondary)
+          Text("Waiting for the owner…").font(TVType.caption).foregroundStyle(.tarvenTextMuted)
         }
         .accessibilityElement(children: .combine)
       }
@@ -475,9 +509,10 @@ struct TVDeviceRequestView: View {
 
   private func outcome(_ text: String, symbol: String) -> some View {
     VStack(spacing: 26) {
-      Label(text, systemImage: symbol)
-        .font(.title3.weight(.semibold)).foregroundStyle(.orange).multilineTextAlignment(.center)
-      Button("Ask Again") { model.retryDeviceRequest() }
+      Label(text, tarvenIcon: symbol)
+        .font(TVType.bodyEmphasis).foregroundStyle(.tarvenWarningText)
+        .multilineTextAlignment(.center)
+      Button("Ask again") { model.retryDeviceRequest() }
         .buttonStyle(TVButtonStyle(kind: .primary))
         .accessibilityIdentifier("device-request-retry")
     }
@@ -496,9 +531,12 @@ struct TVConnectionMenu: View {
             id: model.session?.user.id, name: model.session?.user.shownName ?? "Profile", size: 150,
             pictureKey: model.session?.user.pictureKey,
             pictureRevision: model.session?.user.pictureRevision ?? 0)
-          Text(model.session?.user.shownName ?? "Profile").font(.system(size: 48, weight: .bold))
-          Text(model.connection?.name ?? "Tarven Server").font(.system(size: 24))
-            .foregroundStyle(.secondary)
+          Text(model.session?.user.shownName ?? "Profile")
+            .font(TVType.pageTitle)
+            .foregroundStyle(.tarvenText)
+          Text(model.connection?.name ?? "Tarven server")
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         // Only what the remote needs (owner, 01.12.2026): playback, subtitles, switching profiles
         // and disconnecting. Home, the sidebar, the PIN and the server are set in the other apps.
@@ -506,37 +544,37 @@ struct TVConnectionMenu: View {
           NavigationLink {
             TVPlaybackSettingsView()
           } label: {
-            Label("Playback", systemImage: "play.rectangle").frame(width: 560)
+            Label("Playback", tarvenIcon: "play.rectangle").frame(width: 560)
           }.accessibilityIdentifier("profile-playback-settings")
           NavigationLink {
             TVPlaybackSettingsView(part: .subtitles)
           } label: {
-            Label("Subtitles & Intros", systemImage: "captions.bubble").frame(width: 560)
+            Label("Subtitles & intros", tarvenIcon: "captions.bubble").frame(width: 560)
           }.accessibilityIdentifier("profile-subtitle-settings")
           NavigationLink {
             TVWatchHistoryView()
           } label: {
-            Label("Watch History", systemImage: "clock.arrow.circlepath").frame(width: 560)
+            Label("Watch history", tarvenIcon: "clock.arrow.circlepath").frame(width: 560)
           }.accessibilityIdentifier("profile-history")
           NavigationLink {
             TVStatisticsView()
           } label: {
-            Label("Statistics and Wrapped", systemImage: "chart.bar").frame(width: 560)
+            Label("Statistics and Wrapped", tarvenIcon: "chart.bar").frame(width: 560)
           }.accessibilityIdentifier("profile-statistics")
           NavigationLink {
             TVAboutView()
           } label: {
-            Label("About Tarven", systemImage: "info.circle").frame(width: 560)
+            Label("About Tarven", tarvenIcon: "info.circle").frame(width: 560)
           }.accessibilityIdentifier("profile-about")
           Button {
             Task { await model.switchProfile() }
           } label: {
-            Label("Switch Profile", systemImage: "person.2").frame(width: 560)
+            Label("Switch profile", tarvenIcon: "person.2").frame(width: 560)
           }
           Button(role: .destructive) {
             confirmingDisconnect = true
           } label: {
-            Label("Disconnect Apple TV", systemImage: "xmark.circle").frame(width: 560)
+            Label("Disconnect Apple TV", tarvenIcon: "xmark.circle").frame(width: 560)
           }
         }.buttonStyle(TVButtonStyle()).focusSection()
         if TVTestEdition.isActive {
@@ -544,7 +582,9 @@ struct TVConnectionMenu: View {
         }
         Text(
           "Tarven \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))"
-        ).font(.system(size: 20)).foregroundStyle(.tertiary)
+        )
+        .font(TVType.size(23))
+        .foregroundStyle(.tarvenTextMuted)
       }.padding(.vertical, 40).frame(maxWidth: .infinity)
     }
     .background(TVDesign.canvas.ignoresSafeArea())
@@ -563,7 +603,11 @@ struct TVConnectionMenu: View {
 struct TVErrorText: View {
   let message: String
   var body: some View {
-    Text(message).font(.callout).foregroundStyle(.orange).multilineTextAlignment(.center)
-      .frame(maxWidth: 1000).accessibilityAddTraits(.updatesFrequently)
+    Text(message)
+      .font(TVType.caption)
+      .foregroundStyle(.tarvenDangerText)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: 1000)
+      .accessibilityAddTraits(.updatesFrequently)
   }
 }

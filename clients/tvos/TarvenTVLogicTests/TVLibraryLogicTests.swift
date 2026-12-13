@@ -296,14 +296,14 @@ struct TVLibraryLogicTests {
     #expect(TVCollectionPresentation.cleanedOverview(detail.overview) == "Every chapter in order.")
     #expect(TVCollectionPresentation.providerLabel(for: detail.summary) == "TMDB")
     #expect(
-      TVCollectionPresentation.statsLine(detail) == "2020–2026 · 3 titles · 1h 30m · 1 of 3 watched"
+      TVCollectionPresentation.statsLine(detail) == "2020–2026, 3 titles, 1h 30m, 1 of 3 watched"
     )
     #expect(TVCollectionPresentation.playLabel(for: detail) == "Resume S01 E02")
     #expect(
       TVCollectionPresentation.playableItems(in: detail).map(\.id) == [movie1.id, ep1.id, ep2.id])
     #expect(
       TVCollectionPresentation.playbackQueue(in: detail, startingAt: ep1.id).map(\.id) == [ep2.id])
-    #expect(TVCollectionPresentation.cardSubtitle(franchise) == "1 of 3 watched · 2020–2026")
+    #expect(TVCollectionPresentation.cardSubtitle(franchise) == "1 of 3 watched, 2020–2026")
     #expect(loadedFranchises.map(\.name) == ["Sci-Fi Universe"])
 
     let requests = await transport.requests

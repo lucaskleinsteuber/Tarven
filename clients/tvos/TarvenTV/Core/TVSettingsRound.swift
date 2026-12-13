@@ -30,7 +30,7 @@ enum TVStartScreen: String, Codable, CaseIterable, Identifiable, Sendable {
     switch self {
     case .home: "Home"
     case .movies: "Movies"
-    case .shows: "TV Shows"
+    case .shows: "TV shows"
     case .search: "Search"
     }
   }
@@ -65,13 +65,13 @@ enum TVHomeRow: String, Codable, CaseIterable, Identifiable, Sendable {
   var id: String { rawValue }
   var title: String {
     switch self {
-    case .continueWatching: "Continue Watching"
-    case .becauseYouWatched: "Because You Watched"
+    case .continueWatching: "Continue watching"
+    case .becauseYouWatched: "Because you watched"
     case .watchlist: "Watchlist"
     case .genres: "Genres"
     case .favorites: "Favorites"
     case .collections: "Collections"
-    case .recentlyAdded: "Recently Added"
+    case .recentlyAdded: "Recently added"
     }
   }
 }

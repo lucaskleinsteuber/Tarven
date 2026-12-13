@@ -15,7 +15,7 @@ struct TVSubtitleCandidate: Codable, Identifiable, Equatable, Sendable {
   let fromTrusted: Bool
   var id: String { fileId }
 
-  /// "Matches this file · SDH · 1,204 downloads", the facts that help choose one.
+  /// "Matches this file, SDH, 1,204 downloads", the facts that help choose one.
   var details: String {
     var parts: [String] = []
     if hashMatch { parts.append("Matches this file") }
@@ -24,7 +24,7 @@ struct TVSubtitleCandidate: Codable, Identifiable, Equatable, Sendable {
     if machineTranslated { parts.append("Machine translated") }
     if fromTrusted { parts.append("Trusted") }
     parts.append("\(downloadCount.formatted()) downloads")
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   var download: TVDownloadSubtitleRequest {

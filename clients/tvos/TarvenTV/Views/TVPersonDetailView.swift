@@ -17,23 +17,27 @@ struct TVPersonDetailView: View {
         if let person {
           HStack(spacing: 36) {
             if let profile = person.profile {
-              TVArtworkView(artwork: profile, width: 240, symbol: "person.fill")
-                .frame(width: 240, height: 240)
-                .clipShape(Circle())
+              TVArtworkView(
+                artwork: profile, width: 240, symbol: "person.fill", placeholderTitle: person.name
+              )
+              .frame(width: 240, height: 240)
+              .clipShape(Circle())
+              .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
             }
             VStack(alignment: .leading, spacing: 10) {
               Text(person.name)
-                .font(.system(size: 56, weight: .bold))
+                .font(TVType.pageTitle)
+                .foregroundStyle(.tarvenText)
               if let subtitle = person.subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                  .font(.system(size: 26, weight: .medium))
-                  .foregroundStyle(.secondary)
+                  .font(TVType.bodyEmphasis)
+                  .foregroundStyle(.tarvenTextMuted)
               }
               if let life = TVPeoplePresentation.life(profile?.about) {
-                Text(life).font(.system(size: 24)).foregroundStyle(.secondary)
+                Text(life).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
               }
               if let biography = profile?.about?.biography, !biography.isEmpty {
-                Text(biography).font(.system(size: 22)).foregroundStyle(.secondary)
+                Text(biography).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
                   .lineLimit(4).frame(maxWidth: 1200, alignment: .leading)
               }
             }
@@ -43,29 +47,29 @@ struct TVPersonDetailView: View {
 
           if !person.items.isEmpty {
             VStack(alignment: .leading, spacing: 24) {
-              TVSectionHeader(title: "Appears In", count: person.items.count)
+              TVSectionHeader(title: "Appears in", count: person.items.count)
                 .padding(.horizontal, TVDesign.pagePadding)
               ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 48) {
+                LazyHStack(alignment: .top, spacing: 40) {
                   ForEach(person.items) { item in
                     NavigationLink {
                       TVDetailView(id: item.detailID, initial: item)
                     } label: {
                       TVPosterLabel(item: item).frame(width: TVDesign.posterWidth)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(TVContentButtonStyle())
                     .accessibilityIdentifier("person-work-\(item.id)")
                   }
                 }
                 .padding(.horizontal, TVDesign.pagePadding)
-                .padding(.vertical, 16)
+                .padding(.vertical, 20)
               }
               .scrollIndicators(.hidden)
               .scrollClipDisabled()
               .focusSection()
             }
           } else {
-            ContentUnavailableView("No Titles Found", systemImage: "film")
+            ContentUnavailableView("No titles found", systemImage: "film")
               .padding(.top, 60)
           }
           if let knownFor = profile?.knownFor, !knownFor.isEmpty {
@@ -78,7 +82,7 @@ struct TVPersonDetailView: View {
         } else if let error {
           VStack(alignment: .leading, spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") {
+            Button("Try again") {
               Task { await load() }
             }
             .buttonStyle(TVButtonStyle())
@@ -96,37 +100,26 @@ struct TVPersonDetailView: View {
   /// Titles TMDB knows this person for that the library doesn't have, each to wish for.
   private func knownForRow(_ hits: [TVWishSearchHit]) -> some View {
     VStack(alignment: .leading, spacing: 24) {
-      TVSectionHeader(title: "Known For", count: hits.count)
+      TVSectionHeader(title: "Known for", count: hits.count)
         .padding(.horizontal, TVDesign.pagePadding)
       if let wishMessage {
         TVErrorText(message: wishMessage).padding(.horizontal, TVDesign.pagePadding)
       }
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 48) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(hits) { hit in
             Button {
               Task { await wish(hit) }
             } label: {
-              VStack(alignment: .leading, spacing: 10) {
-                TVWishPosterThumbnail(posterPath: hit.posterPath, kind: hit.kind)
-                  .frame(width: TVDesign.posterWidth, height: TVDesign.posterWidth * 1.5)
-                  .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                Text(hit.title).font(.system(size: 22, weight: .semibold)).lineLimit(1)
-                Label(
-                  wishing == hit.id ? "Wishing…" : TVWishActions.label(hit),
-                  systemImage: hit.alreadyWished && hit.supportedByCaller ? "checkmark" : "gift"
-                )
-                .font(.system(size: 20, weight: .semibold)).foregroundStyle(.secondary)
-              }
-              .frame(width: TVDesign.posterWidth)
+              TVKnownForCard(hit: hit, isWishing: wishing == hit.id)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TVContentButtonStyle())
             .disabled(wishing != nil || (hit.alreadyWished && hit.supportedByCaller))
             .accessibilityIdentifier("known-for-\(hit.id)")
           }
         }
         .padding(.horizontal, TVDesign.pagePadding)
-        .padding(.vertical, 16)
+        .padding(.vertical, 20)
       }
       .scrollIndicators(.hidden)
       .scrollClipDisabled()
@@ -174,5 +167,48 @@ struct TVPersonDetailView: View {
     } catch {
       if !(error is CancellationError) { wishMessage = error.localizedDescription }
     }
+  }
+}
+
+private struct TVKnownForCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let hit: TVWishSearchHit
+  let isWishing: Bool
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 14) {
+      TVWishPosterThumbnail(posterPath: hit.posterPath, kind: hit.kind)
+        .frame(width: TVDesign.posterWidth, height: TVDesign.posterWidth * 1.5)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .overlay {
+          if focused {
+            RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+              .strokeBorder(.tarvenAccentText, lineWidth: 4)
+              .padding(-6)
+              .allowsHitTesting(false)
+          }
+        }
+        .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+        .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(hit.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Label(
+          isWishing ? "Wishing…" : TVWishActions.label(hit),
+          tarvenIcon: hit.alreadyWished && hit.supportedByCaller ? "checkmark" : "gift"
+        )
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      }
+      .offset(y: (!reduceMotion && focused) ? 16 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+    .frame(width: TVDesign.posterWidth, alignment: .leading)
   }
 }

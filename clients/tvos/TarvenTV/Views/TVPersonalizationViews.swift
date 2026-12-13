@@ -42,11 +42,10 @@ struct TVProfileSymbol: View {
         TVRocketShape().fill(.white, style: FillStyle(eoFill: true))
           .frame(width: size * 0.5, height: size * 0.5)
       } else {
-        Image(systemName: TVProfilePictures.systemImage(for: symbol))
-          .font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(.white)
+        TarvenIcon(TVProfilePictures.systemImage(for: symbol), size: size * 0.42)
+          .foregroundStyle(.white)
       }
     }
-    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
   }
 }
 
@@ -96,35 +95,39 @@ struct TVAboutView: View {
     ScrollView {
       VStack(spacing: 40) {
         VStack(spacing: 12) {
-          Image(systemName: "play.rectangle.fill").font(.system(size: 80))
-            .foregroundStyle(.white.opacity(0.85))
-          Text("Tarven for Apple TV").font(.system(size: 44, weight: .bold))
-          Text(version).font(.system(size: 26)).foregroundStyle(.secondary)
+          TVMarkShape()
+            .fill(.tarvenText, style: FillStyle(eoFill: true))
+            .frame(width: 72, height: 72)
+            .accessibilityHidden(true)
+          Text("Tarven for Apple TV").font(TVType.pageTitle).foregroundStyle(.tarvenText)
+          Text(version).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
             .accessibilityIdentifier("about-version")
         }
         NavigationLink {
           TVGuideView()
         } label: {
-          Label("Tarven Tour", systemImage: "sparkles").frame(width: 560)
+          Label("Tarven tour", tarvenIcon: "sparkles").frame(width: 560)
         }
         .buttonStyle(TVButtonStyle())
+        .focusEffectDisabled()
         .accessibilityIdentifier("about-tour")
         // Seeing the introduction again is for trying it out in the test edition; the real app
         // shows it once, at setup.
         if TVTestEdition.isActive {
           VStack(spacing: 18) {
             Text("See again how Tarven works, or take the short tour.")
-              .font(.callout).foregroundStyle(.secondary)
+              .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
             HStack(spacing: 22) {
-              Button("Show Introduction") {
+              Button("Show introduction") {
                 NotificationCenter.default.post(name: .tvShowIntroduction, object: nil)
               }
-              Button("Show Tour") {
+              .buttonStyle(TVButtonStyle()).focusEffectDisabled()
+              Button("Show tour") {
                 model.setupGuide.requestTour()
                 dismiss()
               }
+              .buttonStyle(TVButtonStyle()).focusEffectDisabled()
             }
-            .buttonStyle(TVButtonStyle())
           }
           .focusSection()
         }
@@ -132,45 +135,48 @@ struct TVAboutView: View {
           if let image = TVQRCode.image(for: "https://\(Self.repository)") {
             Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
               .frame(width: 180, height: 180).padding(14)
-              .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+              .background(
+                .white, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous))
           }
           VStack(alignment: .leading, spacing: 12) {
-            Text("Source Code").font(.headline)
+            Text("Source code").font(TVType.bodyEmphasis).foregroundStyle(.tarvenText)
             Text("Tarven is open source. Its code, releases and full change history are at")
-              .foregroundStyle(.secondary)
-            Text(Self.repository).font(.headline)
+              .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+            Text(Self.repository).font(TVType.mono).foregroundStyle(.tarvenText)
           }
           .frame(maxWidth: 760, alignment: .leading)
         }
         VStack(spacing: 18) {
-          Text("© 2026 Lucas Kleinsteuber").font(.callout)
+          Text("© 2026 Lucas Kleinsteuber").font(TVType.caption).foregroundStyle(.tarvenTextMuted)
           HStack(spacing: 22) {
-            NavigationLink("Tarven License (MIT)") {
+            NavigationLink("Tarven license (MIT)") {
               TVLicenseView(title: "Tarven", resource: "LICENSE", source: nil)
             }
+            .buttonStyle(TVButtonStyle()).focusEffectDisabled()
             NavigationLink("TVVLCKit (LGPL 2.1 or later)") {
               TVLicenseView(
                 title: "TVVLCKit", resource: "TVVLCKit-COPYING.txt",
                 source: "code.videolan.org/videolan/VLCKit")
             }
-            NavigationLink("Privacy Policy") {
+            .buttonStyle(TVButtonStyle()).focusEffectDisabled()
+            NavigationLink("Privacy policy") {
               TVLicenseView(
-                title: "Privacy Policy", resource: "PRIVACY.md",
+                title: "Privacy policy", resource: "PRIVACY.md",
                 source: "github.com/lucaskleinsteuber/Tarven/blob/main/docs/PRIVACY.md",
                 sourceTitle: "Online", prose: true)
             }
+            .buttonStyle(TVButtonStyle()).focusEffectDisabled()
           }
-          .buttonStyle(TVButtonStyle())
           .accessibilityIdentifier("about-licenses")
           Text(
             "Movie and series details and pictures can come from TMDB when the server's owner turns it on; subtitles can come from OpenSubtitles. This product uses the TMDB API but is not endorsed or certified by TMDB, and Tarven is not endorsed by OpenSubtitles."
           )
-          .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(TVType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         }
         .frame(maxWidth: 1200)
         .focusSection()
       }
-      .padding(80)
+      .padding(TVDesign.pagePadding)
       .frame(maxWidth: .infinity)
     }
     .background(TVDesign.canvas.ignoresSafeArea())
@@ -184,7 +190,7 @@ private struct TVLicenseView: View {
   let resource: String
   let source: String?
   /// What the QR code leads to: the component's source, or the same text online.
-  var sourceTitle = "Source Code"
+  var sourceTitle = "Source code"
   /// Markdown (the privacy policy) rather than a plain license text.
   var prose = false
 
@@ -201,17 +207,18 @@ private struct TVLicenseView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
-        Text(title).font(.system(size: 48, weight: .bold))
+        Text(title).font(TVType.pageTitle).foregroundStyle(.tarvenText)
         if let source {
           HStack(spacing: 30) {
             if let image = TVQRCode.image(for: "https://\(source)") {
               Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
                 .frame(width: 150, height: 150).padding(12)
-                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(
+                  .white, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 8) {
-              Text(sourceTitle).font(.headline)
-              Text(source).font(.callout).foregroundStyle(.secondary)
+              Text(sourceTitle).font(TVType.bodyEmphasis).foregroundStyle(.tarvenText)
+              Text(source).font(TVType.mono).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -219,7 +226,7 @@ private struct TVLicenseView: View {
           TVLicenseParagraph(text: paragraph, prose: prose)
         }
       }
-      .padding(80)
+      .padding(TVDesign.pagePadding)
       .frame(maxWidth: 1500, alignment: .leading)
     }
     .background(TVDesign.canvas.ignoresSafeArea())
@@ -233,7 +240,7 @@ private struct TVLicenseParagraph: View {
 
   var body: some View {
     content
-      .foregroundStyle(focused ? .primary : .secondary)
+      .foregroundStyle(focused ? AnyShapeStyle(.tarvenText) : AnyShapeStyle(.tarvenTextMuted))
       .frame(maxWidth: .infinity, alignment: .leading)
       .focusable()
       .focused($focused)
@@ -241,17 +248,17 @@ private struct TVLicenseParagraph: View {
 
   @ViewBuilder private var content: some View {
     if !prose {
-      Text(text).font(.system(size: 24, design: .monospaced))
+      Text(text).font(TVType.mono)
     } else if text.hasPrefix("#") {
       Text(text.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces))
-        .font(.system(size: 32, weight: .semibold))
+        .font(TVType.section)
     } else {
       Text(
         (try? AttributedString(
           markdown: text,
           options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
           ?? AttributedString(text)
-      ).font(.system(size: 26))
+      ).font(TVType.body)
     }
   }
 }
@@ -306,8 +313,10 @@ struct TVSetupIntroductionView: View {
 
   private var welcome: some View {
     VStack(spacing: 40) {
-      Image(systemName: "play.rectangle.fill").font(.system(size: 96))
-        .foregroundStyle(.white.opacity(0.85))
+      TVMarkShape()
+        .fill(.tarvenText, style: FillStyle(eoFill: true))
+        .frame(width: 84, height: 84)
+        .accessibilityHidden(true)
       heading(
         "Welcome to Tarven",
         "Your movies and shows from your own server, on this Apple TV. New here? A few steps set everything up."
@@ -321,16 +330,17 @@ struct TVSetupIntroductionView: View {
   private var howItWorks: some View {
     VStack(spacing: 50) {
       heading(
-        "How Tarven Works", "One computer serves your library. Everything else just watches.")
+        "How Tarven works", "One computer serves your library. Everything else just watches.")
       HStack(alignment: .top, spacing: 40) {
-        station("externaldrive.fill", "Your Files", "Movies and shows stay where they are.")
-        station("server.rack", "Tarven Server", "Runs on a Mac or Linux computer at home.")
+        station("externaldrive.fill", "Your files", "Movies and shows stay where they are.")
+        station("server.rack", "Tarven server", "Runs on a Mac or Linux computer at home.")
         station("appletv.fill", "This Apple TV", "Plays from the server on your home network.")
       }
       Button(replay ? "Done" : "Continue") {
         if replay { closed?() } else { page = .server }
       }
-      .buttonStyle(TVButtonStyle())
+      .buttonStyle(TVButtonStyle(kind: .primary))
+      .focusEffectDisabled()
       .focused($primaryFocused)
       .accessibilityIdentifier("setup-continue")
     }
@@ -339,16 +349,19 @@ struct TVSetupIntroductionView: View {
   private var server: some View {
     VStack(spacing: 44) {
       heading(
-        "Do You Have a Tarven Server?",
+        "Do you have a Tarven server?",
         "It runs in Tarven on a Mac, or on a Linux computer at home.")
       HStack(spacing: 30) {
-        Button("Yes, Connect to It") { guide.start() }
+        Button("Yes, connect to it") { guide.start() }
+          .buttonStyle(TVButtonStyle(kind: .primary))
+          .focusEffectDisabled()
           .focused($primaryFocused)
           .accessibilityIdentifier("setup-has-server")
-        Button("Not Yet") { page = .noServer }
+        Button("Not yet") { page = .noServer }
+          .buttonStyle(TVButtonStyle())
+          .focusEffectDisabled()
           .accessibilityIdentifier("setup-no-server")
       }
-      .buttonStyle(TVButtonStyle())
     }
   }
 
@@ -357,26 +370,29 @@ struct TVSetupIntroductionView: View {
       if let image = TVQRCode.image(for: TVQRCode.downloadPage.absoluteString, scale: 14) {
         Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
           .frame(width: 320, height: 320).padding(20)
-          .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+          .background(
+            .white, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          )
           .accessibilityLabel("QR code for the Tarven download page")
       }
       VStack(alignment: .leading, spacing: 30) {
-        Text("Set Up a Server First").font(.system(size: 52, weight: .bold))
+        Text("Set up a server first").font(TVType.pageTitle).foregroundStyle(.tarvenText)
         Text(
           "Install Tarven on the Mac or Linux computer whose drives hold your movies and shows, and choose to use it as the server."
         )
-        .font(.system(size: 28)).foregroundStyle(.secondary)
+        .font(TVType.body).foregroundStyle(.tarvenTextMuted)
         // Apple TV has no browser, so the GitHub page is reached by the code or its address.
         VStack(alignment: .leading, spacing: 8) {
           Text("Scan the code with your iPhone or iPad, or open on the computer:")
-            .font(.system(size: 24)).foregroundStyle(.secondary)
-          Text(TVAboutView.repository).font(.system(size: 30, weight: .semibold))
+            .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+          Text(TVAboutView.repository).font(TVType.mono).foregroundStyle(.tarvenText)
             .accessibilityIdentifier("setup-no-server-github")
         }
-        Text("When the server runs, go back and choose Yes, Connect to It.")
-          .font(.system(size: 24)).foregroundStyle(.secondary)
+        Text("When the server runs, go back and choose Yes, connect to it.")
+          .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
         Button("Back") { page = .server }
           .buttonStyle(TVButtonStyle())
+          .focusEffectDisabled()
           .focused($primaryFocused)
           .accessibilityIdentifier("setup-no-server-back")
       }
@@ -386,18 +402,28 @@ struct TVSetupIntroductionView: View {
 
   private func heading(_ title: String, _ detail: String) -> some View {
     VStack(spacing: 16) {
-      Text(title).font(.system(size: 60, weight: .bold)).multilineTextAlignment(.center)
-      Text(detail).font(.system(size: 28)).foregroundStyle(.secondary)
+      Text(title).font(TVType.pageTitle).foregroundStyle(.tarvenText).multilineTextAlignment(
+        .center)
+      Text(detail).font(TVType.body).foregroundStyle(.tarvenTextMuted)
         .multilineTextAlignment(.center).frame(maxWidth: 1200)
     }
   }
 
   private func station(_ symbol: String, _ title: String, _ detail: String) -> some View {
     VStack(spacing: 18) {
-      Image(systemName: symbol).font(.system(size: 52)).frame(width: 130, height: 130)
-        .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-      Text(title).font(.headline)
-      Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      TarvenIcon(symbol, size: 52)
+        .foregroundStyle(.tarvenAccentText)
+        .frame(width: 130, height: 130)
+        .background(
+          .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        )
+        .overlay {
+          RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
+      Text(title).font(TVType.bodyEmphasis).foregroundStyle(.tarvenText)
+      Text(detail).font(TVType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+        .center)
     }
     .frame(width: 380)
     .accessibilityElement(children: .combine)
@@ -419,8 +445,8 @@ private struct TVWelcomeActions: View {
     VStack(spacing: 40) {
       if let headline = found.headline {
         VStack(spacing: 24) {
-          Label(headline, systemImage: "server.rack")
-            .font(.system(size: 30, weight: .semibold)).multilineTextAlignment(.center)
+          Label(headline, tarvenIcon: "server.rack")
+            .font(TVType.bodyEmphasis).foregroundStyle(.tarvenText).multilineTextAlignment(.center)
           HStack(spacing: 30) {
             ForEach(Array(found.servers.enumerated()), id: \.element.id) { position, server in
               Button(found.servers.count == 1 ? "Connect" : "Connect to \(server.name)") {
@@ -429,6 +455,7 @@ private struct TVWelcomeActions: View {
                 model.inspect(address: server.baseURL.absoluteString)
               }
               .buttonStyle(TVButtonStyle(kind: .primary))
+              .focusEffectDisabled()
               .modifier(TVPrimaryFocus(active: position == 0, focus: primaryFocused))
               .disabled(model.isBusy)
               .accessibilityIdentifier("setup-found-server")
@@ -436,18 +463,27 @@ private struct TVWelcomeActions: View {
           }
         }
         .padding(36)
-        .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .background(
+          .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        )
+        .overlay {
+          RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
         .focusSection()
         .accessibilityIdentifier("setup-found-servers")
       }
       HStack(spacing: 30) {
         Button(found.otherServerTitle) { guide.start() }
+          .buttonStyle(TVButtonStyle(kind: found == .none ? .primary : .action))
+          .focusEffectDisabled()
           .modifier(TVPrimaryFocus(active: found == .none, focus: primaryFocused))
           .accessibilityIdentifier("setup-connect")
-        Button("I'm New to Tarven", action: showAround)
+        Button("I'm new to Tarven", action: showAround)
+          .buttonStyle(TVButtonStyle())
+          .focusEffectDisabled()
           .accessibilityIdentifier("setup-show-me-around")
       }
-      .buttonStyle(TVButtonStyle())
       .focusSection()
     }
     .onChange(of: found.servers.first?.id) { before, first in
@@ -475,53 +511,71 @@ struct TVSetupStepBar: View {
   var body: some View {
     let steps = TVSetupStep.allCases
     let index = steps.firstIndex(of: current) ?? 0
-    HStack(spacing: 18) {
+    HStack(spacing: 22) {
       ForEach(Array(steps.enumerated()), id: \.element) { position, step in
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
           ZStack {
-            // Blue as on iPhone and iPad: the Apple TV's accent color is white, which hid the
-            // current step's number.
-            Circle().fill(position <= index ? Color.blue : Color.white.opacity(0.2))
+            Circle().fill(
+              position <= index ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(.tarvenLine))
             if position < index {
-              Image(systemName: "checkmark").font(.system(size: 16, weight: .bold))
+              TarvenIcon("checkmark", size: 18).foregroundStyle(.tarvenOnAccent)
             } else {
-              Text("\(position + 1)").font(.system(size: 18, weight: .semibold))
+              Text("\(position + 1)")
+                .font(TVType.captionEmphasis)
+                .foregroundStyle(
+                  position <= index
+                    ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted))
             }
           }
-          .foregroundStyle(.white).frame(width: 36, height: 36)
-          Text(step.title).font(.system(size: 22, weight: position == index ? .semibold : .regular))
-            .opacity(position == index ? 1 : 0.65)
+          .frame(width: 40, height: 40)
+          Text(step.title)
+            .font(position == index ? TVType.captionEmphasis : TVType.caption)
+            .foregroundStyle(
+              position == index ? AnyShapeStyle(.tarvenText) : AnyShapeStyle(.tarvenTextMuted))
         }
       }
     }
-    .padding(.horizontal, 26).padding(.vertical, 12)
-    .background(.ultraThinMaterial, in: Capsule())
+    .padding(.horizontal, 26).padding(.vertical, 14)
+    .background(
+      .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
     .accessibilityIdentifier("setup-step-bar")
   }
 }
 
-/// "You're All Set" after the guided connection, then the tour.
+/// "You're all set" after the guided connection, then the tour.
 struct TVSetupDoneView: View {
   @EnvironmentObject private var model: TVAppModel
   @ObservedObject var guide: TVSetupGuide
 
   var body: some View {
     VStack(spacing: 44) {
-      Image(systemName: "checkmark").font(.system(size: 90, weight: .semibold))
-        .foregroundStyle(Color.blue)
-      Text("You're All Set").font(.system(size: 60, weight: .bold))
+      TarvenIcon("checkmark", size: 80)
+        .foregroundStyle(.tarvenAccentText)
+      Text("You're all set").font(TVType.pageTitle).foregroundStyle(.tarvenText)
       VStack(alignment: .leading, spacing: 18) {
         check("This Apple TV is connected to \(model.connection?.name ?? "your server").")
         if let user = model.session?.user { check("You watch as \(user.shownName).") }
         check("Progress, favorites and your watchlist follow you to every device.")
       }
       .padding(36)
-      .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-      Button("Start Watching") { guide.finish() }
-        .buttonStyle(TVButtonStyle())
+      .background(
+        .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
+      Button("Start watching") { guide.finish() }
+        .buttonStyle(TVButtonStyle(kind: .primary))
+        .focusEffectDisabled()
         .accessibilityIdentifier("setup-start-watching")
     }
-    .padding(80)
+    .padding(TVDesign.pagePadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(TVDesign.canvas.ignoresSafeArea())
     .accessibilityIdentifier("setup-done")
@@ -529,8 +583,8 @@ struct TVSetupDoneView: View {
 
   private func check(_ text: String) -> some View {
     HStack(spacing: 16) {
-      Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.blue)
-      Text(text).font(.system(size: 28))
+      TarvenIcon("checkmark.circle.fill", size: 28).foregroundStyle(.tarvenAccentText)
+      Text(text).font(TVType.body).foregroundStyle(.tarvenText)
     }
   }
 }
@@ -546,13 +600,13 @@ struct TVLibraryTour: View {
   static let stops: [Stop] = [
     Stop(
       tab: 0, title: "Home",
-      text: "Continue Watching, new titles and your favorites. Select a poster to see its details."),
+      text: "Continue watching, new titles and your favorites. Select a poster to see its details."),
     Stop(
-      tab: 1, title: "Movies and TV Shows",
+      tab: 1, title: "Movies and TV shows",
       text: "Your whole library. Press and hold a poster for more actions."),
     Stop(tab: 3, title: "Search", text: "Find titles, people and genres in your library."),
     Stop(
-      tab: 4, title: "Your Profile",
+      tab: 4, title: "Your profile",
       text: "Playback, watch history, statistics, switching profiles and About Tarven."),
   ]
 
@@ -563,28 +617,35 @@ struct TVLibraryTour: View {
 
   var body: some View {
     ZStack(alignment: .bottom) {
-      Color.black.opacity(0.5).ignoresSafeArea()
+      TVPalette.darkScrim.opacity(0.6).ignoresSafeArea()
       VStack(alignment: .leading, spacing: 18) {
-        Text(Self.stops[index].title).font(.system(size: 40, weight: .bold))
-        Text(Self.stops[index].text).font(.system(size: 28)).foregroundStyle(.secondary)
+        Text(Self.stops[index].title).font(TVType.section).foregroundStyle(.tarvenText)
+        Text(Self.stops[index].text).font(TVType.body).foregroundStyle(.tarvenTextMuted)
         HStack(spacing: 24) {
-          Text("\(index + 1) of \(Self.stops.count)").font(.system(size: 22))
-            .foregroundStyle(.secondary)
+          Text("\(index + 1) of \(Self.stops.count)").font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
           Spacer()
-          Button("Skip Tour") { finished() }
+          Button("Skip tour") { finished() }
+            .buttonStyle(TVButtonStyle())
+            .focusEffectDisabled()
             .accessibilityIdentifier("tour-skip")
           Button(index == Self.stops.count - 1 ? "Done" : "Next") { advance() }
+            .buttonStyle(TVButtonStyle(kind: .primary))
+            .focusEffectDisabled()
             .focused($nextFocused)
             .accessibilityIdentifier("tour-next")
         }
-        .buttonStyle(TVButtonStyle())
       }
       .padding(44)
       .frame(width: 1100)
       .background(
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-          .fill(Color(red: 0.14, green: 0.15, blue: 0.17).opacity(0.97))
+        .tarvenWindow,
+        in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
       )
+      .overlay {
+        RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
       .padding(.bottom, 80)
       .focusSection()
     }

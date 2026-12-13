@@ -32,12 +32,12 @@ struct TVLibraryGrid: View {
   private var querySummary: String {
     var labels = [query.summary]
     if listing.section.fixedKind == nil, let kind = query.kind {
-      labels.insert(kind == .movie ? "Movies" : "TV Shows", at: 0)
+      labels.insert(kind == .movie ? "Movies" : "TV shows", at: 0)
     }
     if let sort = query.sort {
-      labels.append("\(sort.title) · \(query.descending ? "Descending" : "Ascending")")
+      labels.append("\(sort.title), \(query.descending ? "descending" : "ascending")")
     }
-    return labels.filter { !$0.isEmpty }.joined(separator: " · ")
+    return labels.filter { !$0.isEmpty }.joined(separator: "  ")
   }
   private var key: TVBrowseLoadKey {
     TVBrowseLoadKey(
@@ -50,40 +50,44 @@ struct TVLibraryGrid: View {
       VStack(alignment: .leading, spacing: 30) {
         HStack(spacing: 24) {
           HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text(title).font(.system(size: 56, weight: .bold))
+            Text(title)
+              .font(TVType.pageTitle)
+              .foregroundStyle(.tarvenText)
             if !listing.items.isEmpty {
-              Text("\(listing.total)").font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.tertiary)
+              Text("\(listing.total)")
+                .font(TVType.caption)
+                .monospacedDigit()
+                .foregroundStyle(.tarvenTextMuted)
             }
           }
           Spacer()
-          // Beside Filter & Sort in the header's focus section, so Left reaches it; below the
+          // Beside Filter & sort in the header's focus section, so Left reaches it; below the
           // header no Up or Down press could land on it.
           // People ("people-v1") opens from Search so the top tab bar stays within six tabs.
           if listing.section == .search && model.supportsPeople {
             NavigationLink {
               TVPeopleView()
             } label: {
-              Label("People", systemImage: "person.2")
+              Label("People", tarvenIcon: "person.2")
             }
             .buttonStyle(TVButtonStyle()).accessibilityIdentifier("browse-people")
           }
           if !querySummary.isEmpty {
-            Button("Clear Filters") { query = listing.section.defaultQuery }
+            Button("Clear filters") { query = listing.section.defaultQuery }
               .buttonStyle(TVButtonStyle()).accessibilityIdentifier("browse-clear")
           }
           Button {
             filters = true
           } label: {
-            Label("Filter & Sort", systemImage: "line.3.horizontal.decrease")
+            Label("Filter & sort", tarvenIcon: "line.3.horizontal.decrease")
           }
           .buttonStyle(TVButtonStyle()).accessibilityIdentifier("browse-filters")
         }
-        // Its own section, so Up from any title reaches Filter & Sort even when no title sits
+        // Its own section, so Up from any title reaches Filter & sort even when no title sits
         // below it (a row with fewer than six titles, or a short search result).
         .focusSection()
         if listing.section == .search {
-          TextField("Search Library", text: $search).submitLabel(.search)
+          TextField("Search library", text: $search).submitLabel(.search)
             .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier(
               "library-search"
             )
@@ -91,12 +95,12 @@ struct TVLibraryGrid: View {
           if search.isEmpty, !recentSearches.isEmpty {
             ScrollView(.horizontal) {
               HStack(spacing: 20) {
-                Text("Recent").font(.system(size: 24)).foregroundStyle(.secondary)
+                Text("Recent").font(TVType.caption).foregroundStyle(.tarvenTextMuted)
                 ForEach(recentSearches, id: \.self) { recent in
                   Button {
                     search = recent
                   } label: {
-                    Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+                    Label(recent, tarvenIcon: "clock.arrow.circlepath").lineLimit(1)
                   }
                   .buttonStyle(TVButtonStyle())
                 }
@@ -107,7 +111,7 @@ struct TVLibraryGrid: View {
                 .buttonStyle(TVButtonStyle())
                 .accessibilityIdentifier("library-recent-searches-clear")
               }
-              .padding(.vertical, 8)
+              .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
@@ -116,14 +120,15 @@ struct TVLibraryGrid: View {
           }
         }
         if !querySummary.isEmpty {
-          Text(querySummary).font(.system(size: 22)).foregroundStyle(.secondary)
+          Text(querySummary).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
         }
         if listing.items.isEmpty && !listing.loading && listing.error == nil {
           Text(search.isEmpty ? "No titles match this view." : "No matching titles.")
-            .foregroundStyle(.secondary)
+            .font(TVType.body)
+            .foregroundStyle(.tarvenTextMuted)
         }
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: 48), count: 6), spacing: 56
+          columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 6), spacing: 56
         ) {
           ForEach(listing.items) { original in
             let item = model.overlay(original)
@@ -135,7 +140,7 @@ struct TVLibraryGrid: View {
             } label: {
               TVPosterLabel(item: item)
             }
-            .buttonStyle(.borderless).focused(
+            .buttonStyle(TVContentButtonStyle()).focused(
               $focusedItem, equals: item.id
             ).id(item.id).accessibilityIdentifier("catalog-\(item.id)")
             .contextMenu {
@@ -153,7 +158,7 @@ struct TVLibraryGrid: View {
         }
         if let error = listing.error {
           TVErrorText(message: error)
-          Button("Try Again") { loadNext() }.buttonStyle(TVButtonStyle())
+          Button("Try again") { loadNext() }.buttonStyle(TVButtonStyle())
         }
       }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 40)
     }.scrollPosition(id: $scrollAnchor, anchor: .top).background(TVDesign.canvas.ignoresSafeArea())
@@ -223,7 +228,7 @@ struct TVLibraryGrid: View {
   }
 }
 
-/// Filter & Sort as a full page in the row style of Playback Settings. The system form in a
+/// Filter & sort as a full page in the row style of Playback settings. The system form in a
 /// sheet drew the focused row unreadable on tvOS 26 and let rows slide under its title.
 private struct TVBrowseFilters: View {
   @Environment(\.dismiss) private var dismiss
@@ -232,11 +237,14 @@ private struct TVBrowseFilters: View {
   var body: some View {
     HStack(alignment: .top, spacing: 90) {
       VStack(spacing: 26) {
-        Image(systemName: "line.3.horizontal.decrease.circle.fill").font(.system(size: 150))
-          .symbolRenderingMode(.hierarchical).foregroundStyle(.white.opacity(0.85))
-        Text("Filter & Sort").font(.system(size: 48, weight: .bold))
+        TarvenIcon("line.3.horizontal.decrease", size: 120)
+          .foregroundStyle(.tarvenTextMuted)
+        Text("Filter & sort")
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
         Text("Select a row to change it. Menu or Done returns to the titles.")
-          .font(.system(size: 24)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+          .multilineTextAlignment(.center)
       }.frame(width: 560).padding(.top, 140)
       ScrollView {
         VStack(spacing: 14) {
@@ -247,7 +255,7 @@ private struct TVBrowseFilters: View {
           }
           if section != .favorites {
             row(
-              "Favorites Only", value: query.favoritesOnly ? "On" : "Off", id: "filter-favorites"
+              "Favorites only", value: query.favoritesOnly ? "On" : "Off", id: "filter-favorites"
             ) { query.favoritesOnly.toggle() }
           }
           field(
@@ -255,10 +263,10 @@ private struct TVBrowseFilters: View {
             text: Binding(
               get: { query.genre ?? "" }, set: { query.genre = $0.isEmpty ? nil : $0 }),
             id: "filter-genre", numbers: false)
-          field("Year From", prompt: "Any", text: year(\.yearFrom), id: "filter-year-from")
-          field("Year To", prompt: "Any", text: year(\.yearTo), id: "filter-year-to")
+          field("Year from", prompt: "Any", text: year(\.yearFrom), id: "filter-year-from")
+          field("Year to", prompt: "Any", text: year(\.yearTo), id: "filter-year-to")
           if section != .continueWatching {
-            row("Watch Status", value: query.watchState.title, id: "filter-watch-status") {
+            row("Watch status", value: query.watchState.title, id: "filter-watch-status") {
               query.watchState = Self.next(after: query.watchState, in: TVWatchFilter.allCases)
             }
           }
@@ -272,7 +280,7 @@ private struct TVBrowseFilters: View {
             }
           }
           Spacer().frame(height: 18)
-          row("Reset Filters & Sort", value: nil, id: "filter-reset") {
+          row("Reset filters & sort", value: nil, id: "filter-reset") {
             query = section.defaultQuery
           }
           row("Done", value: nil, id: "filters-done") { dismiss() }
@@ -287,7 +295,7 @@ private struct TVBrowseFilters: View {
   private var mediaTitle: String {
     switch query.kind {
     case .movie: "Movies"
-    case .series: "TV Shows"
+    case .series: "TV shows"
     default: "All"
     }
   }
@@ -297,9 +305,11 @@ private struct TVBrowseFilters: View {
   {
     Button(action: action) {
       HStack(spacing: 20) {
-        Text(title)
+        Text(title).foregroundStyle(.tarvenText)
         Spacer(minLength: 20)
-        if let value { Text(value).opacity(0.7).monospacedDigit() }
+        if let value {
+          Text(value).foregroundStyle(.tarvenTextMuted).monospacedDigit()
+        }
       }.padding(.horizontal, 30).frame(maxWidth: .infinity, minHeight: 72)
     }
     .buttonStyle(TVButtonStyle(kind: .row)).accessibilityIdentifier(id)
@@ -310,7 +320,8 @@ private struct TVBrowseFilters: View {
     _ title: String, prompt: String, text: Binding<String>, id: String, numbers: Bool = true
   ) -> some View {
     HStack(spacing: 20) {
-      Text(title).frame(width: 220, alignment: .leading).padding(.leading, 30)
+      Text(title).font(TVType.bodyEmphasis).foregroundStyle(.tarvenText)
+        .frame(width: 220, alignment: .leading).padding(.leading, 30)
       TextField(prompt, text: text).keyboardType(numbers ? .numberPad : .default)
         .accessibilityLabel(title).accessibilityIdentifier(id)
     }.frame(maxWidth: .infinity, minHeight: 72)

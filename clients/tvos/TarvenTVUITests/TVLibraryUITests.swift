@@ -17,7 +17,7 @@ final class TVLibraryUITests: XCTestCase {
     XCTAssertEqual(app.buttons.matching(identifier: "home-continueWatching-\(resumeID)").count, 1)
     XCTAssertFalse(app.buttons["home-continueWatching-\(seriesID)"].exists)
     XCTAssertEqual(
-      app.buttons.matching(NSPredicate(format: "label == %@", "See All")).count, 0,
+      app.buttons.matching(NSPredicate(format: "label == %@", "See all")).count, 0,
       "Home rows must not carry header buttons.")
     XCTAssertTrue(app.buttons["home-hero"].exists)
     capture(app, "Home - Hero and Continue Watching")
@@ -102,23 +102,23 @@ final class TVLibraryUITests: XCTestCase {
     defer { app.terminate() }
     openMovie(app)
     let favorite = app.buttons["detail-favorite"]
-    XCTAssertEqual(favorite.label, "Add to Favorites")
+    XCTAssertEqual(favorite.label, "Add to favorites")
     select(favorite, in: app)
     let favorited = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "label == %@", "Remove from Favorites"), object: favorite)
+      predicate: NSPredicate(format: "label == %@", "Remove from favorites"), object: favorite)
     XCTAssertEqual(XCTWaiter.wait(for: [favorited], timeout: 8), .completed)
     openMore(app)
-    XCTAssertFalse(app.buttons["Add to Favorites"].exists, "Favorite has its own button.")
-    select(app.buttons["Mark as Watched"], in: app)
+    XCTAssertFalse(app.buttons["Add to favorites"].exists, "Favorite has its own button.")
+    select(app.buttons["Mark as watched"], in: app)
     XCTAssertTrue(app.buttons["detail-more"].waitForExistence(timeout: 5))
     openMore(app)
-    XCTAssertTrue(app.buttons["Mark as Unwatched"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["Mark as unwatched"].waitForExistence(timeout: 8))
     capture(app, "Details - Favorite and Watched Actions")
-    select(app.buttons["Mark as Unwatched"], in: app)
+    select(app.buttons["Mark as unwatched"], in: app)
     openMore(app)
-    XCTAssertTrue(app.buttons["Mark as Watched"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["Mark as watched"].waitForExistence(timeout: 8))
     remote.press(.menu)
-    XCTAssertTrue(app.buttons["Mark as Watched"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Mark as watched"].waitForNonExistence(timeout: 5))
     expectFocus(app.buttons["detail-more"])
     selectTab(app, title: "Home")
     XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.waitForExistence(timeout: 8))
@@ -131,13 +131,13 @@ final class TVLibraryUITests: XCTestCase {
     defer { app.terminate() }
     openSeries(app)
     openMore(app)
-    select(app.buttons["Mark as Watched"], in: app)
+    select(app.buttons["Mark as watched"], in: app)
     XCTAssertTrue(dialogText(app, "Mark 16 episodes as watched?").waitForExistence(timeout: 8))
     capture(app, "Series - Confirm Watched Count")
     select(app.buttons["Cancel"].firstMatch, in: app)
     XCTAssertTrue(app.buttons["detail-more"].waitForExistence(timeout: 5))
     openMore(app)
-    select(app.buttons["Mark Season 2 as Unwatched"], in: app)
+    select(app.buttons["Mark Season 2 as unwatched"], in: app)
     XCTAssertTrue(dialogText(app, "Mark 8 episodes as unwatched?").waitForExistence(timeout: 8))
     XCTAssertTrue(
       app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Playback positions"))
@@ -378,7 +378,7 @@ final class TVLibraryUITests: XCTestCase {
 
   @MainActor
   private func openSeries(_ app: XCUIApplication) {
-    selectTab(app, title: "TV Shows")
+    selectTab(app, title: "TV shows")
     select(app.buttons["catalog-\(seriesID)"], in: app)
     expectFocus(app.buttons["detail-play"])
     let resume = XCTNSPredicateExpectation(
@@ -390,7 +390,7 @@ final class TVLibraryUITests: XCTestCase {
   @MainActor
   private func openMore(_ app: XCUIApplication) {
     select(app.buttons["detail-more"], in: app)
-    XCTAssertTrue(app.buttons["Mark as Watched"].exists || app.buttons["Mark as Unwatched"].exists)
+    XCTAssertTrue(app.buttons["Mark as watched"].exists || app.buttons["Mark as unwatched"].exists)
   }
 
   @MainActor
@@ -400,8 +400,8 @@ final class TVLibraryUITests: XCTestCase {
       .filter { !$0.isEmpty }
     if titles.isEmpty {
       let profileTab =
-        ["Home", "Movies", "TV Shows", "Search", "Wishes"].contains(title) ? "Test Viewer" : title
-      titles = ["Home", "Movies", "TV Shows", "Search", profileTab]
+        ["Home", "Movies", "TV shows", "Search", "Wishes"].contains(title) ? "Test Viewer" : title
+      titles = ["Home", "Movies", "TV shows", "Search", profileTab]
     }
     for _ in 0..<14 {
       if titles.contains(where: { app.buttons[$0].firstMatch.hasFocus }) { break }

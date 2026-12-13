@@ -52,32 +52,34 @@ struct TVTestToolsSection: View {
 
   var body: some View {
     VStack(spacing: 22) {
-      Text("Test Tools").font(.headline).foregroundStyle(.orange)
+      Text("Test tools").font(TVType.bodyEmphasis).foregroundStyle(.tarvenWarningText)
       Button {
         NotificationCenter.default.post(name: .tvShowIntroduction, object: nil)
       } label: {
-        Label("Show Introduction", systemImage: "sparkles").frame(width: 560)
+        Label("Show introduction", tarvenIcon: "sparkles").frame(width: 560)
       }
+      .buttonStyle(TVButtonStyle()).focusEffectDisabled()
       Button {
         model.setupGuide.requestTour()
       } label: {
-        Label("Show Tour", systemImage: "hand.point.up.left").frame(width: 560)
+        Label("Show tour", tarvenIcon: "hand.point.up.left").frame(width: 560)
       }
+      .buttonStyle(TVButtonStyle()).focusEffectDisabled()
       Button(role: .destructive) {
         confirmingReset = true
       } label: {
-        Label("Reset App Data", systemImage: "trash").frame(width: 560)
+        Label("Reset app data", tarvenIcon: "trash").frame(width: 560)
       }
+      .buttonStyle(TVButtonStyle(kind: .destructive)).focusEffectDisabled()
       .accessibilityIdentifier("test-reset-app-data")
       Text("Only in Tarven Test. The real Tarven app and your media stay untouched.")
-        .font(.system(size: 20)).foregroundStyle(.secondary)
+        .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
     }
-    .buttonStyle(TVButtonStyle())
     .focusSection()
     .confirmationDialog(
       "Erase Tarven Test's data?", isPresented: $confirmingReset, titleVisibility: .visible
     ) {
-      Button("Reset App Data", role: .destructive) { TVTestEdition.resetAppData() }
+      Button("Reset app data", role: .destructive) { TVTestEdition.resetAppData() }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("The app closes afterwards. Open it again to set it up from the beginning.")

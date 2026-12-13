@@ -13,13 +13,13 @@ struct TVPlaybackSettingsView: View {
   var body: some View {
     HStack(alignment: .top, spacing: 90) {
       VStack(spacing: 26) {
-        Image(systemName: part == .playback ? "play.rectangle.fill" : "captions.bubble.fill")
-          .font(.system(size: 150))
-          .symbolRenderingMode(.hierarchical).foregroundStyle(.white.opacity(0.85))
-        Text(part == .playback ? "Playback" : "Subtitles & Intros").font(
-          .system(size: 48, weight: .bold))
+        TarvenIcon(part == .playback ? "play.rectangle.fill" : "captions.bubble.fill", size: 120)
+          .foregroundStyle(.tarvenAccentText)
+        Text(part == .playback ? "Playback" : "Subtitles & intros")
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
         Text("These settings apply to this profile on this Apple TV.")
-          .font(.system(size: 24)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(TVType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       }.frame(width: 560).padding(.top, 140)
       // One row style for every setting, like the player menus: Select toggles a
       // switch or moves to the next value. No nested system form styling.
@@ -27,28 +27,28 @@ struct TVPlaybackSettingsView: View {
         VStack(spacing: 14) {
           if part == .playback {
             row(
-              "Automatic Resume", value: value.automaticResume ? "On" : "Off", id: "settings-resume"
+              "Automatic resume", value: value.automaticResume ? "On" : "Off", id: "settings-resume"
             ) { value.automaticResume.toggle() }
             row(
-              "Automatically Play Next Episode",
+              "Automatically play next episode",
               value: value.automaticallyPlayNextEpisode ? "On" : "Off",
               id: "settings-next"
             ) { value.automaticallyPlayNextEpisode.toggle() }
             row(
-              "Show Good Night When the Sleep Timer Ends",
+              "Show Good night when the sleep timer ends",
               value: value.showGoodNightOnSleepTimer ? "On" : "Off",
               id: "settings-sleep-good-night"
             ) { value.showGoodNightOnSleepTimer.toggle() }
             if model.capabilities?.supportsSuggestions == true {
               row(
-                "Play Suggestions Automatically",
+                "Play suggestions automatically",
                 value: value.playSuggestionsAutomatically ? "On" : "Off",
                 id: "settings-play-suggestions"
               ) { value.playSuggestionsAutomatically.toggle() }
             }
             if model.capabilities?.supportsCinema == true {
               Spacer().frame(height: 18)
-              row("Cinema Mode", value: value.cinemaMode ? "On" : "Off", id: "settings-cinema") {
+              row("Cinema mode", value: value.cinemaMode ? "On" : "Off", id: "settings-cinema") {
                 value.cinemaMode.toggle()
               }
               if value.cinemaMode {
@@ -59,22 +59,22 @@ struct TVPlaybackSettingsView: View {
                   "Trailers",
                   value: value.cinemaTrailers == 0
                     ? "None"
-                    : value.cinemaTrailers == 1 ? "1 Trailer" : "\(value.cinemaTrailers) Trailers",
+                    : value.cinemaTrailers == 1 ? "1 trailer" : "\(value.cinemaTrailers) trailers",
                   id: "settings-cinema-trailers"
                 ) { value.cinemaTrailers = (value.cinemaTrailers + 1) % 4 }
                 Text(
                   "Before a film that starts from the beginning: one of Tarven's made-up ads (nothing is for sale), trailers of films nobody has watched yet, and the curtain."
                 )
-                .font(.system(size: 22)).foregroundStyle(.secondary)
+                .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
               }
             }
-            row("Dialogue Boost", value: value.dialogueBoost.title, id: "settings-dialogue-boost") {
+            row("Dialogue boost", value: value.dialogueBoost.title, id: "settings-dialogue-boost") {
               value.dialogueBoost = Self.next(
                 after: value.dialogueBoost, in: DialogueBoost.allCases)
             }
             row(
-              "Night Sound at Set Hours",
+              "Night sound at set hours",
               value: value.nightSoundAtHours
                 ? String(format: "%02d:00–%02d:00", value.nightSoundFrom, value.nightSoundUntil)
                 : "Off",
@@ -82,23 +82,23 @@ struct TVPlaybackSettingsView: View {
             ) { value.nightSoundAtHours.toggle() }
             if value.nightSoundAtHours {
               row(
-                "Night Sound From", value: String(format: "%02d:00", value.nightSoundFrom),
+                "Night sound from", value: String(format: "%02d:00", value.nightSoundFrom),
                 id: "settings-night-sound-from"
               ) { value.nightSoundFrom = (value.nightSoundFrom + 1) % 24 }
               row(
-                "Night Sound Until", value: String(format: "%02d:00", value.nightSoundUntil),
+                "Night sound until", value: String(format: "%02d:00", value.nightSoundUntil),
                 id: "settings-night-sound-until"
               ) { value.nightSoundUntil = (value.nightSoundUntil + 1) % 24 }
             }
             row(
-              "Volume Leveling", value: value.volumeLeveling.title, id: "settings-volume-leveling"
+              "Volume leveling", value: value.volumeLeveling.title, id: "settings-volume-leveling"
             ) {
               value.volumeLeveling = Self.next(
                 after: value.volumeLeveling, in: VolumeLeveling.allCases)
             }
             if model.supportsAdaptiveStreaming {
               row(
-                "Streaming Quality", value: value.streamingQuality.title,
+                "Streaming quality", value: value.streamingQuality.title,
                 id: "settings-streaming-quality"
               ) {
                 value.streamingQuality = Self.next(
@@ -107,32 +107,32 @@ struct TVPlaybackSettingsView: View {
             }
             Spacer().frame(height: 18)
             row(
-              "Default Playback Rate", value: String(format: "%gx", value.defaultPlaybackRate),
+              "Default playback rate", value: String(format: "%gx", value.defaultPlaybackRate),
               id: "settings-rate"
             ) {
               value.defaultPlaybackRate = Self.next(
                 after: value.defaultPlaybackRate, in: TVPlaybackPreferences.supportedRates)
             }
             row(
-              "Controls Auto-Hide Delay", value: "\(Int(value.controlsDelay)) seconds",
+              "Controls auto-hide delay", value: "\(Int(value.controlsDelay)) seconds",
               id: "settings-delay"
             ) { value.controlsDelay = Self.next(after: value.controlsDelay, in: [2.0, 4, 6, 8]) }
-            row("Skip Back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
+            row("Skip back", value: "\(value.seekBackInterval) seconds", id: "settings-seek-back") {
               value.seekBackInterval = Self.next(
                 after: value.seekBackInterval, in: [5, 10, 15, 30, 45, 60])
             }
-            row("Skip Forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
+            row("Skip forward", value: "\(value.seekInterval) seconds", id: "settings-seek") {
               value.seekInterval = Self.next(
                 after: value.seekInterval, in: [5, 10, 15, 30, 45, 60])
             }
             row(
-              "Show Time Left", value: value.showRemainingTime ? "On" : "Off",
+              "Show time left", value: value.showRemainingTime ? "On" : "Off",
               id: "settings-show-remaining-time"
             ) { value.showRemainingTime.toggle() }
           }
           if part == .subtitles {
             row(
-              "Default Audio Language", value: TVPlaybackLanguage.title(value.defaultAudioLanguage),
+              "Default audio language", value: TVPlaybackLanguage.title(value.defaultAudioLanguage),
               id: "settings-audio-language"
             ) {
               value.defaultAudioLanguage = Self.next(
@@ -140,7 +140,7 @@ struct TVPlaybackSettingsView: View {
                 in: [TVPlaybackLanguage.original] + TVPlaybackLanguage.choices)
             }
             row(
-              "Default Subtitle Language",
+              "Default subtitle language",
               value: TVPlaybackLanguage.title(value.defaultSubtitleLanguage),
               id: "settings-subtitle-language"
             ) {
@@ -148,25 +148,25 @@ struct TVPlaybackSettingsView: View {
                 after: value.defaultSubtitleLanguage,
                 in: [TVPlaybackLanguage.off] + TVPlaybackLanguage.choices)
             }
-            row("Subtitle Size", value: value.subtitleSize.title, id: "settings-subtitle-size") {
+            row("Subtitle size", value: value.subtitleSize.title, id: "settings-subtitle-size") {
               value.subtitleSize = Self.next(after: value.subtitleSize, in: TVSubtitleSize.allCases)
             }
             row(
-              "Subtitle Background", value: value.subtitleBackground.title,
+              "Subtitle background", value: value.subtitleBackground.title,
               id: "settings-subtitle-background"
             ) {
               value.subtitleBackground = Self.next(
                 after: value.subtitleBackground, in: TVSubtitleBackground.allCases)
             }
-            row("Subtitle Color", value: value.subtitleColor.title, id: "settings-subtitle-color") {
+            row("Subtitle color", value: value.subtitleColor.title, id: "settings-subtitle-color") {
               value.subtitleColor = Self.next(
                 after: value.subtitleColor, in: TVSubtitleColor.allCases)
             }
-            row("Subtitle Edge", value: value.subtitleEdge.title, id: "settings-subtitle-edge") {
+            row("Subtitle edge", value: value.subtitleEdge.title, id: "settings-subtitle-edge") {
               value.subtitleEdge = Self.next(after: value.subtitleEdge, in: TVSubtitleEdge.allCases)
             }
             row(
-              "Subtitle Position", value: value.subtitlePosition.title,
+              "Subtitle position", value: value.subtitlePosition.title,
               id: "settings-subtitle-position"
             ) {
               value.subtitlePosition = Self.next(
@@ -175,7 +175,7 @@ struct TVPlaybackSettingsView: View {
             Text(
               "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title; Raised keeps subtitles clear of text in the picture."
             )
-            .font(.system(size: 22)).foregroundStyle(.secondary)
+            .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
             Spacer().frame(height: 18)
             row("Intros", value: value.introSkipping.title, id: "settings-intros") {
@@ -184,7 +184,7 @@ struct TVPlaybackSettingsView: View {
             }
             if value.introSkipping != .off {
               row(
-                "Land Before the Intro Ends",
+                "Land before the intro ends",
                 value: TVPlaybackPreferences.introLandingLabel(value.introLandingLead),
                 id: "settings-intro-landing"
               ) {
@@ -194,7 +194,7 @@ struct TVPlaybackSettingsView: View {
               }
               if value.introSkipping == .automatic {
                 row(
-                  "Skip Automatically After",
+                  "Skip automatically after",
                   value: TVPlaybackPreferences.introDelayLabel(value.introSkipDelay),
                   id: "settings-intro-delay"
                 ) {
@@ -204,24 +204,24 @@ struct TVPlaybackSettingsView: View {
                 }
               }
               row(
-                "Soft Skip", value: value.softIntroSkip ? "On" : "Off", id: "settings-intro-soft"
+                "Soft skip", value: value.softIntroSkip ? "On" : "Off", id: "settings-intro-soft"
               ) { value.softIntroSkip.toggle() }
             }
             row(
-              "Offer Next Episode When Credits Begin", value: value.upNextAtCredits ? "On" : "Off",
+              "Offer next episode when credits begin", value: value.upNextAtCredits ? "On" : "Off",
               id: "settings-up-next-credits"
             ) { value.upNextAtCredits.toggle() }
             .disabled(!value.automaticallyPlayNextEpisode)
             .opacity(value.automaticallyPlayNextEpisode ? 1 : 0.45)
             Text(
-              "Your server finds where an episode's intro and credits are. Soft Skip fades the sound down before jumping and back up after."
+              "Your server finds where an episode's intro and credits are. Soft skip fades the sound down before jumping and back up after."
             )
-            .font(.system(size: 22)).foregroundStyle(.secondary)
+            .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
           }
           Spacer().frame(height: 18)
           if part == .subtitles {
-            row("Forget Audio & Subtitle Preferences", value: nil, id: "settings-forget-tracks") {
+            row("Forget audio & subtitle preferences", value: nil, id: "settings-forget-tracks") {
               value.preferredAudioTrack = nil
               value.preferredSubtitleTrack = nil
               value.subtitleTrackChosen = false
@@ -233,7 +233,7 @@ struct TVPlaybackSettingsView: View {
             }
           }
           row(
-            part == .playback ? "Restore Playback Defaults" : "Restore Subtitle Defaults",
+            part == .playback ? "Restore playback defaults" : "Restore subtitle defaults",
             value: nil, id: "settings-defaults"
           ) {
             value =
@@ -247,7 +247,7 @@ struct TVPlaybackSettingsView: View {
           }
           if let statusMessage {
             Text(statusMessage)
-              .font(.system(size: 22)).foregroundStyle(.secondary)
+              .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
               .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
               .accessibilityIdentifier("settings-status")
           }
@@ -280,12 +280,14 @@ struct TVPlaybackSettingsView: View {
   {
     Button(action: action) {
       HStack(spacing: 20) {
-        Text(title)
+        Text(title).font(TVType.body).foregroundStyle(.tarvenText)
         Spacer(minLength: 20)
-        if let value { Text(value).opacity(0.7).monospacedDigit() }
+        if let value {
+          Text(value).font(TVType.body).foregroundStyle(.tarvenTextMuted).monospacedDigit()
+        }
       }.padding(.horizontal, 30).frame(maxWidth: .infinity, minHeight: 72)
     }
-    .buttonStyle(TVButtonStyle(kind: .row)).accessibilityIdentifier(id)
+    .buttonStyle(TVButtonStyle(kind: .row)).focusEffectDisabled().accessibilityIdentifier(id)
     .accessibilityValue(value ?? "")
   }
 

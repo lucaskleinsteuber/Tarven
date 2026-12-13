@@ -14,14 +14,14 @@ struct TVPeopleView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 34) {
-        TextField("Search People", text: $query)
+        TextField("Search people", text: $query)
           .frame(width: 900)
           .padding(.horizontal, TVDesign.pagePadding)
           .accessibilityIdentifier("people-search")
         if let error { TVErrorText(message: error).padding(.horizontal, TVDesign.pagePadding) }
         if people.isEmpty, !loading, error == nil {
           ContentUnavailableView(
-            query.isEmpty ? "No People Yet" : "No One Found", systemImage: "person.2",
+            query.isEmpty ? "No people yet" : "No one found", systemImage: "person.2",
             description: Text(
               query.isEmpty
                 ? "People appear once TMDB identified the cast and crew of the library."
@@ -32,16 +32,9 @@ struct TVPeopleView: View {
             NavigationLink {
               TVPersonDetailView(name: person.name, personKey: person.personKey)
             } label: {
-              VStack(spacing: 12) {
-                TVArtworkView(artwork: person.profile, width: 320, symbol: "person.fill")
-                  .frame(width: 170, height: 170).clipShape(Circle())
-                Text(person.name).font(.system(size: 22, weight: .semibold)).lineLimit(1)
-                Text(TVPeoplePresentation.role(person)).font(.system(size: 18))
-                  .foregroundStyle(.secondary).lineLimit(1)
-              }
-              .frame(width: 220)
+              TVPeopleCard(person: person)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TVContentButtonStyle())
             .accessibilityIdentifier("people-\(person.personKey)")
             .onAppear {
               if person.id == people.last?.id, people.count < total { Task { await more() } }
@@ -82,5 +75,46 @@ struct TVPeopleView: View {
     } catch {
       if !(error is CancellationError) { self.error = error.localizedDescription }
     }
+  }
+}
+
+private struct TVPeopleCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let person: TVPersonSummary
+
+  var body: some View {
+    VStack(spacing: 14) {
+      TVArtworkView(
+        artwork: person.profile, width: 320, symbol: "person.fill", placeholderTitle: person.name
+      )
+      .frame(width: 170, height: 170)
+      .clipShape(Circle())
+      .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
+      .overlay {
+        if focused {
+          Circle()
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(spacing: 4) {
+        Text(person.name)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(TVPeoplePresentation.role(person))
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+          .lineLimit(1)
+      }
+      .offset(y: (!reduceMotion && focused) ? 12 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+    .frame(width: 220)
   }
 }

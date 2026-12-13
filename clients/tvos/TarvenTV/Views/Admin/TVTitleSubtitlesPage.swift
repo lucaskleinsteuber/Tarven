@@ -54,13 +54,17 @@ struct TVTitleSubtitlesPage: View {
             Task { await download(candidate) }
           } label: {
             VStack(alignment: .leading, spacing: 6) {
-              Text(candidate.release ?? TVSubtitleLanguages.name(candidate.language)).lineLimit(2)
-              Text(candidate.details).font(.system(size: 20)).opacity(0.65)
+              Text(candidate.release ?? TVSubtitleLanguages.name(candidate.language))
+                .font(TVType.body)
+                .foregroundStyle(.tarvenText)
+                .lineLimit(2)
+              Text(candidate.details).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
             }
             .padding(.horizontal, 30).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
           }
           .buttonStyle(TVButtonStyle(kind: .row))
+          .focusEffectDisabled()
           .disabled(working)
         }
       }
@@ -75,7 +79,7 @@ struct TVTitleSubtitlesPage: View {
         language = TVSubtitleLanguages.first(provider)
         if !provider.enabled {
           message =
-            "The owner sets up OpenSubtitles in Settings › Library Maintenance › Movie & TV Info first."
+            "The owner sets up OpenSubtitles in Settings › Library maintenance › Movie & TV info first."
         }
       }
     }

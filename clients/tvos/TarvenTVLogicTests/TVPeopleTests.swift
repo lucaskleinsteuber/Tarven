@@ -24,7 +24,7 @@ struct TVPeopleTests {
     #expect(
       TVPeoplePresentation.life(
         about(born: "1931-02-08", died: "1955-09-30", place: "Invented Town"), today: today)
-        == "February 8, 1931 – September 30, 1955 (aged 24) · Invented Town")
+        == "February 8, 1931 – September 30, 1955 (aged 24), Invented Town")
     #expect(
       TVPeoplePresentation.life(about(born: nil, died: "2001-03-04"), today: today)
         == "Died March 4, 2001")
@@ -40,7 +40,7 @@ struct TVPeopleTests {
       name: "Theo Brandt", personKey: "tmdb:person:18", profile: nil, titleCount: 1,
       department: "Director")
     #expect(TVPeoplePresentation.role(actor) == "3 titles")
-    #expect(TVPeoplePresentation.role(director) == "Director · 1 title")
+    #expect(TVPeoplePresentation.role(director) == "Director, 1 title")
     #expect(TVPeoplePresentation.hasProfile("tmdb:person:17"))
     #expect(!TVPeoplePresentation.hasProfile("unidentified:3"))
     #expect(!TVPeoplePresentation.hasProfile(nil))

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Home follows the Mac layout: a full-bleed hero, then quiet section headers and
-/// horizontal shelves. Focus moves only through the native focus engine.
+/// Home follows the Mac layout (DESIGN.md): a full-bleed hero with a functional scrim, then quiet
+/// section headers and horizontal shelves. Focus moves only through the native focus engine.
 struct TVHomeView: View {
   @EnvironmentObject private var model: TVAppModel
   @StateObject private var actions = TVLibraryActions()
@@ -19,12 +19,15 @@ struct TVHomeView: View {
       TVWishesView()
     } label: {
       HStack(spacing: 24) {
-        Image(systemName: "sparkles").font(.system(size: 40))
+        TarvenIcon("sparkles", size: 36)
+          .foregroundStyle(.tarvenAccentText)
         VStack(alignment: .leading, spacing: 4) {
           Text(count == 1 ? "Your wish is here" : "\(count) of your wishes are here")
-            .font(.system(size: 30, weight: .bold))
-          Text("Now in the library. Open Wishes to see them.").font(.system(size: 22))
-            .opacity(0.7)
+            .font(TVType.bodyEmphasis)
+            .foregroundStyle(.tarvenText)
+          Text("Now in the library. Open Wishes to see them.")
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
       }
@@ -42,7 +45,9 @@ struct TVHomeView: View {
           if let hero = hero(home) {
             TVHomeHero(item: model.overlay(hero), launching: launching) { play($0) }
           } else {
-            Text("Home").font(.system(size: 52, weight: .bold))
+            Text("Home")
+              .font(TVType.pageTitle)
+              .foregroundStyle(.tarvenText)
               .padding(.horizontal, TVDesign.pagePadding).padding(.top, 170)
           }
           if let newly = model.wishSummary?.newlyFulfilledCount, newly > 0 { wishHere(newly) }
@@ -64,7 +69,7 @@ struct TVHomeView: View {
         if let error = model.homeError {
           VStack(alignment: .leading, spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") { Task { await model.loadHome() } }.buttonStyle(TVButtonStyle())
+            Button("Try again") { Task { await model.loadHome() } }.buttonStyle(TVButtonStyle())
           }.padding(.horizontal, TVDesign.pagePadding)
         }
       }
@@ -134,11 +139,11 @@ struct TVHomeView: View {
       }
     }
     .alert(
-      "Not Available",
+      "Not available",
       isPresented: Binding(get: { unavailable != nil }, set: { if !$0 { unavailable = nil } }),
       presenting: unavailable
     ) { item in
-      Button("Show Details") {
+      Button("Show details") {
         detailItem = TVHomeDetail(item: item)
         unavailable = nil
       }
@@ -150,11 +155,11 @@ struct TVHomeView: View {
     }
   }
 
-  /// Continue Watching starts playback right away from the server's resume target.
+  /// Continue watching starts playback right away from the server's resume target.
   /// `viaPlan` plays a show from its plan (a suggestion): a show itself is not playable; its plan
   /// picks the episode.
   private func play(_ item: TVCatalogItem, viaPlan: Bool = false) {
-    // Offline titles stay reachable in Continue Watching; selecting one explains why. A suggested
+    // Offline titles stay reachable in Continue watching; selecting one explains why. A suggested
     // show is not playable itself; its plan picks the episode.
     guard item.isPlayable || (viaPlan && item.kind == .series) else {
       unavailable = item
@@ -177,7 +182,7 @@ struct TVHomeView: View {
           return
         }
         let series = target.parentTitle ?? item.parentTitle
-        let title = target.episodeLabel.map { "\(series ?? target.title) · \($0)" } ?? target.title
+        let title = target.episodeLabel.map { "\(series ?? target.title)  \($0)" } ?? target.title
         model.playerPresented = true
         playback = TVHomePlayback(target: target, queue: plan.queue, title: title)
       } catch {
@@ -200,7 +205,7 @@ struct TVHomeView: View {
     switch row {
     case .continueWatching:
       shelf(
-        "Continue Watching",
+        "Continue watching",
         items: TVHomeFilter.recentlyContinued(
           home.continueWatching, months: model.interface.continueWatchingMonths),
         section: .continueWatching)
@@ -208,7 +213,7 @@ struct TVHomeView: View {
       ForEach(home.becauseYouWatched ?? []) { rail in
         genreShelf(
           TVHomeGenreRow(
-            genre: "Because You Watched \(rail.sourceTitle)",
+            genre: "Because you watched \(rail.sourceTitle)",
             items: TVHomeFilter.visible(rail.suggestions.map(\.item), showWatched: showWatched)))
       }
     case .watchlist:
@@ -229,13 +234,13 @@ struct TVHomeView: View {
       if !home.collections.isEmpty { collections(home.collections) }
     case .recentlyAdded:
       shelf(
-        "Recently Added",
+        "Recently added",
         items: TVHomeFilter.visible(home.recentlyAdded, showWatched: showWatched),
         section: .recentlyAdded)
     }
   }
 
-  /// Settings › Interface › Poster Size.
+  /// Settings › Interface › Poster size.
   private var posterWidth: CGFloat { TVDesign.posterWidth * model.interface.posterSize.scale }
 
   @ViewBuilder
@@ -247,7 +252,7 @@ struct TVHomeView: View {
         TVSectionHeader(title: title, count: items.count).padding(
           .horizontal, TVDesign.pagePadding)
         ScrollView(.horizontal) {
-          LazyHStack(alignment: .top, spacing: 48) {
+          LazyHStack(alignment: .top, spacing: 40) {
             ForEach(items) { original in
               let item = model.overlay(original)
               Group {
@@ -265,11 +270,11 @@ struct TVHomeView: View {
                   }
                 }
               }
-              .buttonStyle(.borderless)
+              .buttonStyle(TVContentButtonStyle())
               .accessibilityIdentifier("home-\(section.rawValue)-\(item.id)")
               .contextMenu {
                 if section == .continueWatching {
-                  Button("Show Details") { detailItem = TVHomeDetail(item: item) }
+                  Button("Show details") { detailItem = TVHomeDetail(item: item) }
                 }
                 TVMediaContextActions(
                   item: item, actions: actions, continuation: section == .continueWatching)
@@ -280,9 +285,10 @@ struct TVHomeView: View {
                 TVBrowseDestination(section: section)
               } label: {
                 TVShowAllTile()
-              }.buttonStyle(.borderless).accessibilityIdentifier("home-all-\(section.rawValue)")
+              }.buttonStyle(TVCardButtonStyle()).accessibilityIdentifier(
+                "home-all-\(section.rawValue)")
             }
-          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
         }.scrollIndicators(.hidden).scrollClipDisabled().focusSection()
       }
     }
@@ -293,18 +299,18 @@ struct TVHomeView: View {
       TVSectionHeader(title: row.genre, count: row.items.count).padding(
         .horizontal, TVDesign.pagePadding)
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 48) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(row.items) { original in
             let item = model.overlay(original)
             NavigationLink {
               TVDetailView(id: item.detailID, initial: item)
             } label: {
               TVPosterLabel(item: item).frame(width: posterWidth)
-            }.buttonStyle(.borderless)
+            }.buttonStyle(TVContentButtonStyle())
               .accessibilityIdentifier("home-genre-\(row.genre)-\(item.id)")
               .contextMenu { TVMediaContextActions(item: item, actions: actions) }
           }
-        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
       }.scrollIndicators(.hidden).scrollClipDisabled().focusSection()
     }
   }
@@ -314,70 +320,79 @@ struct TVHomeView: View {
       TVSectionHeader(title: "Collections", count: values.count).padding(
         .horizontal, TVDesign.pagePadding)
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 48) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(values) { collection in
             NavigationLink {
               TVCollectionView(collection: collection)
             } label: {
               TVCollectionCard(collection: collection).frame(width: TVDesign.posterWidth)
-            }.buttonStyle(.borderless).accessibilityIdentifier("collection-\(collection.id)")
+            }.buttonStyle(TVContentButtonStyle()).accessibilityIdentifier(
+              "collection-\(collection.id)")
           }
           if values.count >= Self.shelfLimit {
             NavigationLink {
               TVCollectionsView()
             } label: {
               TVShowAllTile()
-            }.buttonStyle(.borderless).accessibilityIdentifier("home-all-collections")
+            }.buttonStyle(TVCardButtonStyle()).accessibilityIdentifier("home-all-collections")
           }
-        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
       }.scrollIndicators(.hidden).scrollClipDisabled().focusSection()
     }
   }
 }
 
-/// Full-bleed artwork with the Mac hero gradients and one primary action.
+/// Full-bleed artwork with the DESIGN.md functional scrim and one primary action.
 private struct TVHomeHero: View {
   let item: TVCatalogItem
   let launching: Bool
   let play: (TVCatalogItem) -> Void
+
+  private var metadataParts: [String] {
+    var parts: [String] =
+      (item.kind == .episode
+      ? ["TV show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
+      .compactMap { $0 }
+    if !item.genres.isEmpty {
+      parts.append(item.genres.prefix(3).joined(separator: ", "))
+    }
+    return parts
+  }
+
   var body: some View {
     ZStack(alignment: .bottomLeading) {
       TVHeroBackdrop(artwork: item.backdrop ?? item.poster)
       VStack(alignment: .leading, spacing: 18) {
-        TVMetadataLine(
-          parts: (item.kind == .episode
-            ? ["TV show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
-            .compactMap { $0 }, onArtwork: true)
-        Text(item.parentTitle ?? item.title).font(.system(size: 72, weight: .bold))
-          .tracking(-0.8).lineLimit(2)
-        if !item.genres.isEmpty {
-          Text(item.genres.prefix(3).joined(separator: " · ")).font(
-            .system(size: 24, weight: .semibold))
-        }
+        TVMetadataLine(parts: metadataParts, onArtwork: true)
+        Text(item.parentTitle ?? item.title)
+          .font(TVType.hero)
+          .foregroundStyle(TVPalette.heroText)
+          .lineLimit(2)
         if let availability = item.availabilityMessage {
-          Label(availability, systemImage: "externaldrive.badge.xmark")
-            .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(.orange)
+          Label(availability, tarvenIcon: "externaldrive.badge.xmark")
+            .font(TVType.captionEmphasis)
+            .foregroundStyle(.tarvenWarningText)
             .accessibilityIdentifier("home-hero-offline")
         }
         if let overview = item.overview {
-          Text(overview).font(.system(size: 26)).lineLimit(3).frame(
-            maxWidth: 1000, alignment: .leading
-          )
-          .foregroundStyle(.white.opacity(0.88))
+          Text(overview)
+            .font(TVType.body)
+            .lineLimit(3)
+            .frame(maxWidth: 1000, alignment: .leading)
+            .foregroundStyle(TVPalette.heroMetadata)
         }
         Group {
           if item.progressFraction != nil {
             Button {
               play(item)
             } label: {
-              Label("Continue", systemImage: "play.fill")
+              Label("Continue", tarvenIcon: "play.fill")
             }.disabled(launching)
           } else {
             NavigationLink {
               TVDetailView(id: item.detailID, initial: item)
             } label: {
-              Label("Open", systemImage: "arrow.right")
+              Label("Open", tarvenIcon: "arrow.right")
             }
           }
         }.buttonStyle(TVButtonStyle(kind: .primary)).padding(.top, 10)
@@ -387,26 +402,30 @@ private struct TVHomeHero: View {
   }
 }
 
-/// Backdrop with the Mac's left-to-right and bottom fades into the canvas.
+/// Functional scrim over hero artwork (DESIGN.md › Artwork): leading `scrim` fade and bottom fade
+/// into `window`.
 struct TVHeroBackdrop: View {
+  @Environment(\.tarvenPalette) private var palette
   let artwork: TVArtwork?
+
   var body: some View {
     TVArtworkView(artwork: artwork, width: 1920, symbol: nil)
       .overlay {
         LinearGradient(
           stops: [
-            .init(color: .black.opacity(0.82), location: 0),
-            .init(color: .black.opacity(0.5), location: 0.36),
-            .init(color: .clear, location: 0.74),
+            .init(color: TVPalette.darkScrim.opacity(0.82), location: 0),
+            .init(color: TVPalette.darkScrim.opacity(0.50), location: 0.38),
+            .init(color: .clear, location: 0.70),
           ], startPoint: .leading, endPoint: .trailing)
       }
-      .overlay {
+      .overlay(alignment: .bottom) {
         LinearGradient(
           stops: [
-            .init(color: .clear, location: 0.45),
-            .init(color: TVDesign.canvas.opacity(0.4), location: 0.74),
-            .init(color: TVDesign.canvas, location: 1),
-          ], startPoint: .top, endPoint: .bottom)
+            .init(color: .clear, location: 0),
+            .init(color: palette.color(.window), location: 1),
+          ], startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: 160)
       }
       .ignoresSafeArea()
       .accessibilityHidden(true)
@@ -472,47 +491,77 @@ struct TVContinueCard: View {
 }
 
 struct TVCollectionCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let collection: TVCollection
   private var previewArtwork: TVArtwork? {
     collection.poster ?? collection.backdrop ?? collection.items.lazy.compactMap(\.poster).first
   }
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 16) {
       ZStack(alignment: .top) {
-        RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous)
-          .fill(Color.white.opacity(0.08))
+        shape
+          .fill(.tarvenField)
+          .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .padding(.horizontal, 18)
           .offset(y: -12)
-        RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous)
-          .fill(Color.white.opacity(0.14))
+        shape
+          .fill(.tarvenField)
+          .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .padding(.horizontal, 9)
           .offset(y: -6)
         ZStack(alignment: .topLeading) {
-          TVArtworkView(artwork: previewArtwork, width: 640, symbol: "rectangle.stack")
-            .aspectRatio(2 / 3, contentMode: .fit)
-            .overlay(alignment: .bottom) {
-              if let fraction = collection.progressFraction, fraction < 1 {
-                TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
-              }
+          TVArtworkView(
+            artwork: previewArtwork, width: 640, symbol: "rectangle.stack",
+            placeholderTitle: collection.name
+          )
+          .aspectRatio(2 / 3, contentMode: .fit)
+          .overlay(alignment: .bottom) {
+            if let fraction = collection.progressFraction, fraction < 1 {
+              TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
             }
-            .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-            .hoverEffect(.highlight)
+          }
+          .clipShape(shape)
+          .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
           if let badge = TVCollectionPresentation.providerLabel(for: collection) {
             Text(badge)
-              .font(.system(size: 16, weight: .bold))
+              .font(TVType.size(23, emphasized: true))
+              .foregroundStyle(TVPalette.heroText)
               .padding(.horizontal, 10)
               .padding(.vertical, 4)
-              .background(.ultraThinMaterial, in: Capsule())
+              .background(
+                .tarvenScrim.opacity(0.8),
+                in: RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+              )
               .padding(12)
           }
         }
       }
-      .padding(.top, 12)
-      VStack(alignment: .leading, spacing: 6) {
-        Text(collection.name).font(.system(size: 24, weight: .semibold)).lineLimit(1)
-        Text(TVCollectionPresentation.cardSubtitle(collection))
-          .font(.system(size: 20)).foregroundStyle(.secondary).lineLimit(1)
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
       }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .padding(.top, 12)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(collection.name)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(TVCollectionPresentation.cardSubtitle(collection))
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+          .lineLimit(1)
+      }
+      .offset(y: (!reduceMotion && focused) ? 16 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
     }
   }
 }
@@ -520,13 +569,17 @@ struct TVCollectionCard: View {
 /// A single end-of-shelf tile instead of header buttons on every row.
 struct TVShowAllTile: View {
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
     VStack(spacing: 18) {
-      Image(systemName: "chevron.right").font(.system(size: 34, weight: .semibold))
-      Text("Show All").font(.system(size: 24, weight: .semibold))
+      TarvenIcon("chevron.right", size: 34)
+        .foregroundStyle(.tarvenAccentText)
+      Text("Show all")
+        .font(TVType.bodyEmphasis)
+        .foregroundStyle(.tarvenText)
     }
     .frame(width: TVDesign.posterWidth, height: TVDesign.posterWidth * 3 / 2)
-    .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: TVDesign.cardRadius))
-    .hoverEffect(.highlight)
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 }
 
@@ -545,14 +598,15 @@ struct TVCollectionsView: View {
       LazyVStack(alignment: .leading, spacing: 36) {
         TVSectionHeader(title: "Collections", count: collections.isEmpty ? nil : collections.count)
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: 48), count: 6), spacing: 56
+          columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 6), spacing: 56
         ) {
           ForEach(collections) { collection in
             NavigationLink {
               TVCollectionView(collection: collection)
             } label: {
               TVCollectionCard(collection: collection)
-            }.buttonStyle(.borderless).focused($focused, equals: collection.id).onAppear {
+            }.buttonStyle(TVContentButtonStyle()).focused($focused, equals: collection.id).onAppear
+            {
               if collection.id == collections.last?.id { Task { await next() } }
             }
           }
@@ -560,24 +614,26 @@ struct TVCollectionsView: View {
         if !franchises.isEmpty {
           TVSectionHeader(title: "Universes", count: franchises.count).padding(.top, 12)
           LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: 48), count: 6), spacing: 56
+            columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 6), spacing: 56
           ) {
             ForEach(franchises) { franchise in
               NavigationLink {
                 TVCollectionView(collection: franchise)
               } label: {
                 TVCollectionCard(collection: franchise)
-              }.buttonStyle(.borderless).focused($focused, equals: franchise.id)
+              }.buttonStyle(TVContentButtonStyle()).focused($focused, equals: franchise.id)
             }
           }.focusSection()
         }
         if loading { ProgressView() }
         if let error {
           TVErrorText(message: error)
-          Button("Try Again") { Task { await next() } }.buttonStyle(TVButtonStyle())
+          Button("Try again") { Task { await next() } }.buttonStyle(TVButtonStyle())
         }
         if complete && collections.isEmpty && franchises.isEmpty {
-          Text("No collections available.").foregroundStyle(.secondary)
+          Text("No collections available.")
+            .font(TVType.body)
+            .foregroundStyle(.tarvenTextMuted)
         }
       }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 40)
     }.background(TVDesign.canvas.ignoresSafeArea())
@@ -673,7 +729,8 @@ struct TVCollectionView: View {
           }
         } else {
           Text(collection.name)
-            .font(.system(size: 52, weight: .bold))
+            .font(TVType.pageTitle)
+            .foregroundStyle(.tarvenText)
             .padding(.horizontal, TVDesign.pagePadding)
             .padding(.top, 120)
         }
@@ -683,13 +740,13 @@ struct TVCollectionView: View {
             .accessibilityIdentifier("collection-loading")
         }
         if unavailable {
-          ContentUnavailableView("Collection Unavailable", systemImage: "rectangle.stack")
+          ContentUnavailableView("Collection unavailable", systemImage: "rectangle.stack")
             .accessibilityIdentifier("collection-unavailable")
         }
         if let error {
           VStack(alignment: .leading, spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") { Task { await reload() } }.buttonStyle(TVButtonStyle())
+            Button("Try again") { Task { await reload() } }.buttonStyle(TVButtonStyle())
           }
           .padding(.horizontal, TVDesign.pagePadding)
         }
@@ -739,7 +796,7 @@ struct TVCollectionView: View {
       }
     )
     .alert(
-      "Not Available",
+      "Not available",
       isPresented: Binding(
         get: { unavailableItem != nil }, set: { if !$0 { unavailableItem = nil } }),
       presenting: unavailableItem
@@ -762,48 +819,49 @@ struct TVCollectionView: View {
     let firstItem = members.compactMap { $0.item ?? $0.episodes?.first }.first ?? detail.items.first
     let heroArtwork = detail.backdrop ?? detail.poster ?? firstItem?.backdrop ?? firstItem?.poster
     let coverArtwork = detail.poster ?? detail.backdrop ?? firstItem?.poster ?? firstItem?.backdrop
+    let coverShape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
     return ZStack(alignment: .bottomLeading) {
       TVHeroBackdrop(artwork: heroArtwork)
       HStack(alignment: .bottom, spacing: 42) {
-        TVArtworkView(artwork: coverArtwork, width: 640, symbol: "rectangle.stack")
-          .frame(width: 210, height: 315)
-          .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-          .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
+        TVArtworkView(
+          artwork: coverArtwork, width: 640, symbol: "rectangle.stack",
+          placeholderTitle: detail.name
+        )
+        .frame(width: 210, height: 315)
+        .clipShape(coverShape)
+        .overlay { coverShape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         VStack(alignment: .leading, spacing: 16) {
           TVMetadataLine(
             parts: [
               TVCollectionPresentation.providerLabel(for: summary) ?? "Collection",
               detail.yearRange,
+              detail.genres.flatMap { $0.isEmpty ? nil : $0.prefix(4).joined(separator: ", ") },
             ].compactMap { $0 }, onArtwork: true)
           Text(detail.name)
-            .font(.system(size: 68, weight: .bold))
-            .tracking(-0.8)
+            .font(TVType.hero)
+            .foregroundStyle(TVPalette.heroText)
             .lineLimit(2)
-          if let genres = detail.genres, !genres.isEmpty {
-            Text(genres.prefix(4).joined(separator: " · "))
-              .font(.system(size: 24, weight: .semibold))
-          }
           if let stats = TVCollectionPresentation.statsLine(detail) {
             Text(stats)
-              .font(.system(size: 22, weight: .semibold))
-              .foregroundStyle(.white.opacity(0.8))
+              .font(TVType.caption)
+              .foregroundStyle(TVPalette.heroMetadata)
           }
           if let fraction = summary.progressFraction, fraction < 1 {
             TVProgressBar(fraction: fraction).frame(maxWidth: 420)
           }
           if let overview = TVCollectionPresentation.cleanedOverview(detail.overview) {
             Text(overview)
-              .font(.system(size: 25))
+              .font(TVType.body)
               .lineLimit(3)
               .frame(maxWidth: 1020, alignment: .leading)
-              .foregroundStyle(.white.opacity(0.88))
+              .foregroundStyle(TVPalette.heroMetadata)
           }
           if !playableItems.isEmpty {
             HStack(spacing: 22) {
               Button {
                 playBoxSet(detail)
               } label: {
-                Label(TVCollectionPresentation.playLabel(for: detail), systemImage: "play.fill")
+                Label(TVCollectionPresentation.playLabel(for: detail), tarvenIcon: "play.fill")
               }
               .buttonStyle(TVButtonStyle(kind: .primary))
               .disabled(launching)
@@ -829,11 +887,11 @@ struct TVCollectionView: View {
       )
       .padding(.horizontal, TVDesign.pagePadding)
       if members.isEmpty {
-        ContentUnavailableView("No Titles Available", systemImage: "rectangle.stack")
+        ContentUnavailableView("No titles available", systemImage: "rectangle.stack")
           .padding(.horizontal, TVDesign.pagePadding)
       } else {
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: 48), count: 6), spacing: 56
+          columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 6), spacing: 56
         ) {
           ForEach(Array(members.enumerated()), id: \.element.id) { index, member in
             memberCard(member, index: index)
@@ -854,10 +912,10 @@ struct TVCollectionView: View {
       Button {
         selectedSeasonMemberID = member.id
       } label: {
-        memberCardLabel(
+        TVCollectionMemberCard(
           member: member, index: index, item: rawItem, fallback: firstEpisode, selected: isSelected)
       }
-      .buttonStyle(.borderless)
+      .buttonStyle(TVContentButtonStyle())
       .focused($focused, equals: .member(member.id))
       .accessibilityIdentifier("collection-item-\(member.mediaId)")
     } else if let target = rawItem ?? firstEpisode {
@@ -866,70 +924,13 @@ struct TVCollectionView: View {
           id: target.detailID, initial: target,
           selectedEpisodeID: member.kind == .episode ? target.id : nil)
       } label: {
-        memberCardLabel(member: member, index: index, item: rawItem, fallback: firstEpisode)
+        TVCollectionMemberCard(member: member, index: index, item: rawItem, fallback: firstEpisode)
       }
-      .buttonStyle(.borderless)
+      .buttonStyle(TVContentButtonStyle())
       .focused($focused, equals: .member(member.id))
       .accessibilityIdentifier("collection-item-\(member.mediaId)")
       .contextMenu { TVMediaContextActions(item: target, actions: actions) }
     }
-  }
-
-  private func memberCardLabel(
-    member: TVCollectionMember, index: Int, item: TVCatalogItem?, fallback: TVCatalogItem?,
-    selected: Bool = false
-  ) -> some View {
-    let artwork = item?.poster ?? fallback?.poster ?? fallback?.backdrop
-    let fraction: Double? = {
-      if let f = item?.progressFraction { return f }
-      if let wc = member.watchedCount, let ic = member.itemCount, ic > 1, wc > 0, wc < ic {
-        return Double(wc) / Double(ic)
-      }
-      return nil
-    }()
-    return VStack(alignment: .leading, spacing: 14) {
-      TVArtworkView(artwork: artwork, width: 640, symbol: member.kind == .movie ? "film" : "tv")
-        .aspectRatio(2 / 3, contentMode: .fit)
-        .overlay(alignment: .topTrailing) {
-          if let item { TVItemBadges(item: item).padding(10) }
-        }
-        .overlay(alignment: .bottom) {
-          if let fraction {
-            TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
-          }
-        }
-        .overlay {
-          if selected {
-            RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous)
-              .stroke(Color.white.opacity(0.9), lineWidth: 3)
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-        .hoverEffect(.highlight)
-      VStack(alignment: .leading, spacing: 4) {
-        Text("\(index + 1). \(member.displayTitle)")
-          .font(.system(size: 24, weight: .semibold))
-          .lineLimit(2)
-        if let subtitle = memberSubtitle(member, item: item) {
-          Text(subtitle).font(.system(size: 20)).foregroundStyle(.secondary).lineLimit(1)
-        }
-      }
-    }
-  }
-
-  private func memberSubtitle(_ member: TVCollectionMember, item: TVCatalogItem?) -> String? {
-    var parts: [String] = []
-    if member.kind == .episode, let label = item?.episodeLabel {
-      parts.append(label)
-    } else if let year = item?.year {
-      parts.append(String(year))
-    }
-    if let wc = member.watchedCount, let ic = member.itemCount, ic > 1 {
-      parts.append("\(wc) of \(ic) watched")
-    } else if (member.watchedCount ?? 0) > 0 {
-      parts.append("Watched")
-    }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 
   private func seasonEpisodesShelf(_ member: TVCollectionMember, in detail: TVCollectionDetail)
@@ -943,7 +944,7 @@ struct TVCollectionView: View {
           NavigationLink {
             TVDetailView(id: show.detailID, initial: show)
           } label: {
-            Label("Open Show", systemImage: "tv")
+            Label("Open show", tarvenIcon: "tv")
           }
           .buttonStyle(TVButtonStyle())
           .focused($focused, equals: .openShow(member.id))
@@ -951,21 +952,21 @@ struct TVCollectionView: View {
       }
       .padding(.horizontal, TVDesign.pagePadding)
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 44) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(episodes) { episode in
             Button {
               playEpisode(episode, in: detail)
             } label: {
               TVCollectionEpisodeCard(episode: episode)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TVContentButtonStyle())
             .disabled(launching)
             .focused($focused, equals: .episode(episode.id))
             .contextMenu { TVMediaContextActions(item: episode, actions: actions) }
           }
         }
         .padding(.horizontal, TVDesign.pagePadding)
-        .padding(.vertical, 16)
+        .padding(.vertical, 20)
       }
       .scrollIndicators(.hidden)
       .scrollClipDisabled()
@@ -1011,7 +1012,7 @@ struct TVCollectionView: View {
   ) {
     let title: String = {
       if let label = target.episodeLabel {
-        return "\(target.parentTitle ?? fallbackTitle) · \(label)"
+        return "\(target.parentTitle ?? fallbackTitle)  \(label)"
       }
       return target.title
     }()
@@ -1078,34 +1079,152 @@ struct TVCollectionView: View {
   }
 }
 
-private struct TVCollectionEpisodeCard: View {
-  let episode: TVCatalogItem
-  private let width: CGFloat = 420
+private struct TVCollectionMemberCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let member: TVCollectionMember
+  let index: Int
+  let item: TVCatalogItem?
+  let fallback: TVCatalogItem?
+  var selected = false
+
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    let artwork = item?.poster ?? fallback?.poster ?? fallback?.backdrop
+    let fraction: Double? = {
+      if let f = item?.progressFraction { return f }
+      if let wc = member.watchedCount, let ic = member.itemCount, ic > 1, wc > 0, wc < ic {
+        return Double(wc) / Double(ic)
+      }
+      return nil
+    }()
     VStack(alignment: .leading, spacing: 14) {
-      TVArtworkView(
-        artwork: episode.backdrop ?? episode.poster, width: 1280, symbol: "play.rectangle"
-      )
-      .frame(width: width, height: width * 9 / 16)
-      .overlay(alignment: .topTrailing) { TVItemBadges(item: episode).padding(10) }
-      .overlay(alignment: .bottom) {
-        if let fraction = episode.progressFraction {
-          TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
+      ZStack(alignment: .bottom) {
+        TVArtworkView(
+          artwork: artwork, width: 640, symbol: member.kind == .movie ? "film" : "tv",
+          placeholderTitle: member.displayTitle)
+        if item?.isWatched == true {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
+        }
+        if let fraction {
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-      .hoverEffect(.highlight)
-      Text("\(episode.episodeLabel ?? "Episode") · \(episode.title)")
-        .font(.system(size: 23, weight: .semibold))
-        .lineLimit(2)
-      if let message = episode.availabilityMessage {
-        Text(message).font(.system(size: 19, weight: .semibold)).foregroundStyle(.orange)
-      } else if let overview = episode.overview {
-        Text(overview).font(.system(size: 19)).foregroundStyle(.secondary).lineLimit(2)
+      .aspectRatio(2 / 3, contentMode: .fit)
+      .overlay(alignment: .topTrailing) {
+        if let item { TVItemBadges(item: item).padding(10) }
       }
+      .clipShape(shape)
+      .overlay {
+        shape.strokeBorder(
+          selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(Color.white.opacity(0.06)),
+          lineWidth: selected ? 3 : 1)
+      }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text("\(index + 1). \(member.displayTitle)")
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(2)
+        if let subtitle = memberSubtitle {
+          Text(subtitle)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+            .lineLimit(1)
+        }
+      }
+      .offset(y: (!reduceMotion && focused) ? 16 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+  }
+
+  private var memberSubtitle: String? {
+    var parts: [String] = []
+    if member.kind == .episode, let label = item?.episodeLabel {
+      parts.append(label)
+    } else if let year = item?.year {
+      parts.append(String(year))
+    }
+    if let wc = member.watchedCount, let ic = member.itemCount, ic > 1 {
+      parts.append("\(wc) of \(ic) watched")
+    } else if (member.watchedCount ?? 0) > 0 {
+      parts.append("Watched")
+    }
+    return parts.isEmpty ? nil : parts.joined(separator: "  ")
+  }
+}
+
+private struct TVCollectionEpisodeCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let episode: TVCatalogItem
+  private let width: CGFloat = 420
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 14) {
+      ZStack(alignment: .bottom) {
+        TVArtworkView(
+          artwork: episode.backdrop ?? episode.poster, width: 1280, symbol: "play.rectangle",
+          placeholderTitle: episode.title)
+        if episode.isWatched {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
+        }
+        if let fraction = episode.progressFraction {
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
+        }
+      }
+      .frame(width: width, height: width * 9 / 16)
+      .overlay(alignment: .topTrailing) { TVItemBadges(item: episode).padding(10) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        if let label = episode.episodeLabel {
+          Text(label)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+        }
+        Text(episode.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(2)
+        if let message = episode.availabilityMessage {
+          Text(message)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenWarningText)
+        } else if let overview = episode.overview {
+          Text(overview)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+            .lineLimit(2)
+        }
+      }
+      .offset(y: (!reduceMotion && focused) ? 14 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
     }
     .frame(width: width, alignment: .leading)
-    .opacity(episode.isPlayable ? 1 : 0.55)
+    .opacity(episode.isPlayable ? 1 : 0.45)
   }
 }
 
@@ -1119,6 +1238,6 @@ private struct TVHomePlayback: Identifiable {
   let target: TVCatalogItem
   let queue: [TVCatalogItem]
   let title: String
-  var startOver: Bool = false
+  var startOver = false
   var id: UUID { target.id }
 }

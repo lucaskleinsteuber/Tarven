@@ -53,7 +53,7 @@ struct TVBrowseQuery: Codable, Equatable, Sendable {
     if let yearFrom { labels.append("From \(yearFrom)") }
     if let yearTo { labels.append("To \(yearTo)") }
     if watchState != .all { labels.append(watchState.title) }
-    return labels.joined(separator: " · ")
+    return labels.joined(separator: ", ")
   }
   func queryItems(search: String) throws -> [URLQueryItem] {
     let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -93,11 +93,11 @@ enum TVBrowseSection: String, Codable, Sendable {
   var title: String {
     switch self {
     case .movies: "Movies"
-    case .shows: "TV Shows"
+    case .shows: "TV shows"
     case .search: "Search"
     case .favorites: "Favorites"
-    case .recentlyAdded: "Recently Added"
-    case .continueWatching: "Continue Watching"
+    case .recentlyAdded: "Recently added"
+    case .continueWatching: "Continue watching"
     case .watchlist: "Watchlist"
     }
   }
@@ -316,7 +316,7 @@ struct TVCollectionMember: Codable, Identifiable, Equatable, Sendable {
   var displayTitle: String {
     guard let seasonNumber else { return title }
     let label = seasonNumber == 0 ? "Specials" : "Season \(seasonNumber)"
-    if let base = item?.title, !base.isEmpty { return "\(base) · \(label)" }
+    if let base = item?.title, !base.isEmpty { return "\(base), \(label)" }
     return title.isEmpty ? label : title
   }
 }
@@ -454,7 +454,7 @@ enum TVCollectionPresentation {
       parts.append(countText)
     }
     if let range = collection.yearRange, !range.isEmpty { parts.append(range) }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func statsLine(_ detail: TVCollectionDetail) -> String? {
@@ -467,25 +467,25 @@ enum TVCollectionPresentation {
     }
     let watched = detail.summary.effectiveWatchedCount
     if total > 0 && watched > 0 { parts.append("\(watched) of \(total) watched") }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 
   static func playLabel(for detail: TVCollectionDetail) -> String {
     if let next = detail.nextItem, let item = next.item {
       if next.resume {
         if let label = item.episodeLabel { return "Resume \(label)" }
-        return "Resume Box Set"
+        return "Resume box set"
       }
       if let label = item.episodeLabel { return "Play \(label)" }
-      return "Play Box Set"
+      return "Play box set"
     }
     let items = playableItems(in: detail)
     if let first = items.first,
       let progress = first.progress, progress.positionMilliseconds > 0, !progress.isCompleted
     {
-      return "Resume Box Set"
+      return "Resume box set"
     }
-    return "Play Box Set"
+    return "Play box set"
   }
 
   static func playableItems(in detail: TVCollectionDetail) -> [TVCatalogItem] {

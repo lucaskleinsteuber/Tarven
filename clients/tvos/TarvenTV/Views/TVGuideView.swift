@@ -14,41 +14,44 @@ struct TVGuideView: View {
   var body: some View {
     let page = pages[min(index, pages.count - 1)]
     VStack(spacing: 34) {
-      Image(systemName: page.symbol)
-        .font(.system(size: 96, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: 200, height: 200)
+      TarvenIcon(page.symbol, size: 84)
+        .foregroundStyle(.tarvenAccentText)
+        .frame(width: 180, height: 180)
         .background(
-          LinearGradient(
-            colors: [
-              Color(red: 0.2, green: 0.26, blue: 0.62), Color(red: 0.05, green: 0.38, blue: 0.44),
-            ],
-            startPoint: .topLeading, endPoint: .bottomTrailing),
-          in: RoundedRectangle(cornerRadius: 48, style: .continuous)
+          .tarvenField,
+          in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
         )
+        .overlay {
+          RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
         .accessibilityHidden(true)
-      Text(page.title).font(.system(size: 48, weight: .bold)).multilineTextAlignment(.center)
-      Text(page.text).font(.system(size: 28)).foregroundStyle(.secondary)
+      Text(page.title).font(TVType.pageTitle).foregroundStyle(.tarvenText).multilineTextAlignment(
+        .center)
+      Text(page.text).font(TVType.body).foregroundStyle(.tarvenTextMuted)
         .multilineTextAlignment(.center).frame(maxWidth: 1100)
-      Text("\(index + 1) of \(pages.count)").font(.system(size: 24)).foregroundStyle(.secondary)
+      Text("\(index + 1) of \(pages.count)").font(TVType.caption).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 30) {
         Button("Back") {
           index = max(0, index - 1)
           if index == 0 { focusedButton = .next }
         }
+        .buttonStyle(TVButtonStyle())
+        .focusEffectDisabled()
         .disabled(index == 0)
         .focused($focusedButton, equals: .back)
         .accessibilityIdentifier("guide-back")
         Button(index == pages.count - 1 ? "Done" : "Next") {
           if index == pages.count - 1 { dismiss() } else { index += 1 }
         }
+        .buttonStyle(TVButtonStyle(kind: .primary))
+        .focusEffectDisabled()
         .focused($focusedButton, equals: .next)
         .accessibilityIdentifier("guide-next")
       }
-      .buttonStyle(TVButtonStyle())
       .focusSection()
     }
-    .padding(80)
+    .padding(TVDesign.pagePadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(TVDesign.canvas.ignoresSafeArea())
     .defaultFocus($focusedButton, .next)

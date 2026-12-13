@@ -1024,7 +1024,7 @@ final class TVPlaybackController: ObservableObject {
     let card = next.flatMap { next in
       shown
         ? TVUpNext(
-          title: next.episodeLabel.map { "\($0) · \(next.title)" } ?? next.title,
+          title: next.episodeLabel.map { "\($0), \(next.title)" } ?? next.title,
           seconds: TVPlayerPolicy.upNextSeconds(
             position: position, duration: duration, creditsAnchor: creditsAnchor),
           duringCredits: duringCredits)
@@ -1335,7 +1335,7 @@ final class TVPlaybackController: ObservableObject {
     movedIntoIntro = false
     introDeclined = false
     showsSkipIntro = false
-    title = next.parentTitle.map { "\($0) · \(next.episodeLabel ?? next.title)" } ?? next.title
+    title = next.parentTitle.map { "\($0), \(next.episodeLabel ?? next.title)" } ?? next.title
     baselineRevision = nil
     position = 0
     duration = 0

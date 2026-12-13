@@ -38,7 +38,7 @@ struct TVScrubAndUpNextTests {
       """.utf8)
     let home = try JSONDecoder().decode(TVHome.self, from: json)
     let suggestion = try #require(home.becauseYouWatched?.first?.suggestions.first)
-    #expect(TVPlayerPolicy.suggestionCaption(suggestion) == "Next in Toy Tale Collection · 1999")
+    #expect(TVPlayerPolicy.suggestionCaption(suggestion) == "Next in Toy Tale Collection, 1999")
     #expect(!TVPlaybackPreferences().playSuggestionsAutomatically)
   }
 

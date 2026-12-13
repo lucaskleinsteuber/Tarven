@@ -55,7 +55,7 @@ struct TVDetailView: View {
           if let error {
             VStack(alignment: .leading, spacing: 18) {
               TVErrorText(message: error)
-              Button("Try Again") { Task { await load() } }.buttonStyle(TVButtonStyle())
+              Button("Try again") { Task { await load() } }.buttonStyle(TVButtonStyle())
             }.padding(.horizontal, TVDesign.pagePadding)
           }
           if item.kind == .series && !seasons.isEmpty {
@@ -100,13 +100,13 @@ struct TVDetailView: View {
       .fullScreenCover(item: $subtitlesFor) { target in
         TVTitleSubtitlesPage(
           mediaID: target.id,
-          title: target.episodeLabel.map { "\(item.title) · \($0)" } ?? target.title)
+          title: target.episodeLabel.map { "\(item.title)  \($0)" } ?? target.title)
       }
       .sheet(isPresented: $showingAbout) {
         if let detail { TVAboutSheet(detail: detail) }
       }
       .alert(
-        "Not Available",
+        "Not available",
         isPresented: Binding(get: { unavailable != nil }, set: { if !$0 { unavailable = nil } }),
         presenting: unavailable
       ) { _ in
@@ -125,13 +125,13 @@ struct TVDetailView: View {
         item: $playing, onDismiss: playerDismissed,
         content: { request in
           // Everything the player needs travels with the request, so the cover never
-          // reads a stale view state (such as Start Over) when it is created.
+          // reads a stale view state (such as Start over) when it is created.
           let target = request.item
           if let connection = model.connection, let session = model.session {
             TVPlayerView(makeController: {
               TVPlaybackController(
                 connection: connection, session: session, mediaID: target.id,
-                title: target.episodeLabel.map { "\(item.title) · \($0)" } ?? target.title,
+                title: target.episodeLabel.map { "\(item.title)  \($0)" } ?? target.title,
                 outbox: model.environment.outbox,
                 api: model.makeClient(connection: connection, session: session),
                 runtime: model.environment.makePlaybackRuntime(),
@@ -158,34 +158,37 @@ struct TVDetailView: View {
     }
   }
 
-  /// Full-bleed artwork with the title block and one compact action row.
+  /// Full-bleed artwork with the DESIGN.md hero metadata line, title, overview and action row.
   private var hero: some View {
     ZStack(alignment: .bottomLeading) {
       TVHeroBackdrop(artwork: item.backdrop ?? item.poster)
       VStack(alignment: .leading, spacing: 18) {
-        TVMetadataLine(
-          parts: eyebrow.split(separator: "·").map { $0.trimmingCharacters(in: .whitespaces) },
-          onArtwork: true)
-        Text(item.title).font(.system(size: 72, weight: .bold)).tracking(-0.8).lineLimit(2)
-        if !item.genres.isEmpty {
-          Text(item.genres.joined(separator: " · ")).font(.system(size: 24, weight: .semibold))
-        }
+        TVMetadataLine(parts: metadataParts, onArtwork: true)
+        Text(item.title)
+          .font(TVType.hero)
+          .foregroundStyle(TVPalette.heroText)
+          .lineLimit(2)
         if let overview = detail?.metadata.overview ?? item.overview {
-          Text(overview).font(.system(size: 26)).lineLimit(4)
-            .frame(maxWidth: 1100, alignment: .leading).foregroundStyle(.white.opacity(0.88))
+          Text(overview)
+            .font(TVType.body)
+            .lineLimit(4)
+            .frame(maxWidth: 1100, alignment: .leading)
+            .foregroundStyle(TVPalette.heroMetadata)
         }
         if let target = plan?.target, let unavailable = target.availabilityMessage {
-          Label(unavailable, systemImage: "exclamationmark.triangle.fill").font(
-            .system(size: 22, weight: .semibold)
-          ).foregroundStyle(.orange)
+          Label(unavailable, tarvenIcon: "exclamationmark.triangle.fill")
+            .font(TVType.captionEmphasis)
+            .foregroundStyle(.tarvenWarningText)
         } else if !loading, plan?.target == nil {
-          Text("No playable media available.").foregroundStyle(.secondary)
+          Text("No playable media available.")
+            .font(TVType.caption)
+            .foregroundStyle(TVPalette.heroMetadata)
         }
         HStack(spacing: 26) {
           Button {
             playTarget()
           } label: {
-            Label(playLabel, systemImage: "play.fill")
+            Label(playLabel, tarvenIcon: "play.fill")
           }.buttonStyle(TVButtonStyle(kind: .primary))
             // Always focusable: loading never moves focus later, and an unavailable
             // target is explained when pressed instead of leaving a gap.
@@ -195,14 +198,16 @@ struct TVDetailView: View {
             Button {
               Task { await actions.favorite(item, model: model) }
             } label: {
-              Image(systemName: item.isFavorite ? "star.fill" : "star")
+              TarvenIcon(item.isFavorite ? "star.fill" : "star", size: TVDesign.iconButtonGlyphSize)
+                .foregroundStyle(
+                  item.isFavorite ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white))
             }.buttonStyle(TVButtonStyle(kind: .icon))
               .accessibilityIdentifier("detail-favorite")
-              .accessibilityLabel(item.isFavorite ? "Remove from Favorites" : "Add to Favorites")
+              .accessibilityLabel(item.isFavorite ? "Remove from favorites" : "Add to favorites")
           }
           Menu {
             if plan?.action == .resume, plan?.target?.isPlayable == true {
-              Button("Start Over", systemImage: "arrow.counterclockwise") {
+              Button("Start over", systemImage: "arrow.counterclockwise") {
                 playTarget(startOver: true)
               }
             }
@@ -212,11 +217,11 @@ struct TVDetailView: View {
             }
             if item.kind == .series, let selectedSeason {
               let name = selectedSeason == 0 ? "Specials" : "Season \(selectedSeason)"
-              Button("Mark \(name) as Watched") { seasonWatch(true) }
-              Button("Mark \(name) as Unwatched", role: .destructive) { seasonWatch(false) }
+              Button("Mark \(name) as watched") { seasonWatch(true) }
+              Button("Mark \(name) as unwatched", role: .destructive) { seasonWatch(false) }
             }
           } label: {
-            Image(systemName: "ellipsis")
+            TarvenIcon("ellipsis", size: TVDesign.iconButtonGlyphSize)
           }.buttonStyle(TVButtonStyle(kind: .icon))
             .accessibilityIdentifier("detail-more").accessibilityLabel("More")
           if loading { ProgressView().accessibilityIdentifier("detail-loading") }
@@ -244,17 +249,18 @@ struct TVDetailView: View {
             .accessibilityAddTraits(value.number == selectedSeason ? .isSelected : [])
           }
           if let count = season?.episodes.count {
-            Text(count == 1 ? "1 episode" : "\(count) episodes").font(
-              .system(size: 22, weight: .semibold)
-            )
-            .foregroundStyle(.tertiary).padding(.leading, 12)
+            Text(count == 1 ? "1 episode" : "\(count) episodes")
+              .font(TVType.caption)
+              .monospacedDigit()
+              .foregroundStyle(.tarvenTextMuted)
+              .padding(.leading, 12)
           }
-        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 10)
+        }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 12)
       }.scrollIndicators(.hidden).scrollClipDisabled()
         .defaultFocus($focused, .season(selectedSeason ?? 1), priority: .userInitiated)
         .focusSection()
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 44) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(season?.episodes ?? [], id: \.item.id) { value in
             let episode = model.overlay(value.item)
             Button {
@@ -262,14 +268,14 @@ struct TVDetailView: View {
               launchTask = Task { await openEpisode(episode) }
             } label: {
               TVEpisodeCard(item: episode)
-            }.buttonStyle(.borderless)
+            }.buttonStyle(TVContentButtonStyle())
               .contextMenu { TVMediaContextActions(item: episode, actions: actions) }
               .disabled(launching)
               .focused($focused, equals: .episode(episode.id))
               .id(Focus.episode(episode.id))
               .accessibilityIdentifier("detail-episode-\(episode.id)")
           }
-        }.scrollTargetLayout().padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+        }.scrollTargetLayout().padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
       }.scrollIndicators(.hidden).scrollClipDisabled()
         .scrollPosition(id: $shelfAnchor, anchor: .leading)
         // Entering the shelf from above starts at the resume or first episode.
@@ -277,7 +283,7 @@ struct TVDetailView: View {
     }.id("detail-episodes")
   }
 
-  /// Trailers and Extras as landscape shelves; each card plays its supplement.
+  /// Trailers and extras as landscape shelves; each card plays its supplement.
   @ViewBuilder
   private func supplementRails(_ supplements: [TVSupplement], prefix: String) -> some View {
     ForEach(TVDetailPresentation.supplementGroups(supplements), id: \.title) { group in
@@ -285,18 +291,18 @@ struct TVDetailView: View {
         TVSectionHeader(title: prefix + group.title, count: group.items.count)
           .padding(.horizontal, TVDesign.pagePadding)
         ScrollView(.horizontal) {
-          LazyHStack(alignment: .top, spacing: 44) {
+          LazyHStack(alignment: .top, spacing: 40) {
             ForEach(group.items, id: \.item.id) { supplement in
               let value = model.overlay(supplement.item)
               Button {
                 playSupplement(value)
               } label: {
                 TVSupplementCard(item: value, category: supplement.category)
-              }.buttonStyle(.borderless).disabled(launching)
+              }.buttonStyle(TVContentButtonStyle()).disabled(launching)
                 .focused($focused, equals: .supplement(value.id))
                 .accessibilityIdentifier("supplement-\(value.id)")
             }
-          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
         }.scrollIndicators(.hidden).scrollClipDisabled()
           // Moving into a shelf from above or below starts at its first card.
           .defaultFocus(
@@ -313,7 +319,7 @@ struct TVDetailView: View {
       TVSectionHeader(title: "Part of the \(franchise.name)", count: franchise.items.count)
         .padding(.horizontal, TVDesign.pagePadding)
       ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 44) {
+        LazyHStack(alignment: .top, spacing: 40) {
           ForEach(franchise.items, id: \.id) { film in
             let value = model.overlay(film)
             NavigationLink {
@@ -321,11 +327,11 @@ struct TVDetailView: View {
             } label: {
               TVPosterLabel(item: value).frame(width: TVDesign.posterWidth)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TVContentButtonStyle())
           }
         }
         .padding(.horizontal, TVDesign.pagePadding)
-        .padding(.vertical, 16)
+        .padding(.vertical, 20)
       }
       .scrollIndicators(.hidden)
       .scrollClipDisabled()
@@ -338,7 +344,7 @@ struct TVDetailView: View {
     let people = TVDetailPresentation.people(credits)
     if !people.isEmpty {
       VStack(alignment: .leading, spacing: 24) {
-        TVSectionHeader(title: "Cast & Crew", count: people.count)
+        TVSectionHeader(title: "Cast & crew", count: people.count)
           .padding(.horizontal, TVDesign.pagePadding)
         ScrollView(.horizontal) {
           LazyHStack(alignment: .top, spacing: 40) {
@@ -362,7 +368,7 @@ struct TVDetailView: View {
                   .accessibilityIdentifier("person-\(person.id)")
               }
             }
-          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 16)
+          }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 20)
         }.scrollIndicators(.hidden).scrollClipDisabled()
           .defaultFocus($focused, people.first.map { .person($0.id) }, priority: .userInitiated)
           .focusSection()
@@ -370,7 +376,7 @@ struct TVDetailView: View {
     }
   }
 
-  /// A focusable About card keeps the bottom of the page reachable with the remote;
+  /// A focusable About row keeps the bottom of the page reachable with the remote;
   /// selecting it shows the full text and every information field.
   private func about(_ detail: TVCatalogDetail) -> some View {
     let fields = TVDetailPresentation.information(detail)
@@ -381,16 +387,25 @@ struct TVDetailView: View {
       } label: {
         HStack(alignment: .top, spacing: 60) {
           VStack(alignment: .leading, spacing: 12) {
-            Text(detail.metadata.title).font(.system(size: 28, weight: .bold))
+            Text(detail.metadata.title)
+              .font(TVType.bodyEmphasis)
+              .foregroundStyle(.tarvenText)
             Text(detail.metadata.overview ?? detail.item.overview ?? "No description available.")
-              .font(.system(size: 22)).lineLimit(4).multilineTextAlignment(.leading)
+              .font(TVType.caption)
+              .foregroundStyle(.tarvenTextMuted)
+              .lineLimit(4)
+              .multilineTextAlignment(.leading)
           }.frame(maxWidth: 860, alignment: .leading)
           VStack(alignment: .leading, spacing: 14) {
             ForEach(fields.prefix(4), id: \.title) { field in
               VStack(alignment: .leading, spacing: 2) {
-                Text(field.title.uppercased()).font(.system(size: 16, weight: .bold)).tracking(1.2)
-                  .opacity(0.6)
-                Text(field.value).font(.system(size: 22, weight: .semibold)).lineLimit(1)
+                Text(field.title)
+                  .font(TVType.caption)
+                  .foregroundStyle(.tarvenTextMuted)
+                Text(field.value)
+                  .font(TVType.bodyEmphasis)
+                  .foregroundStyle(.tarvenText)
+                  .lineLimit(1)
               }
             }
           }.frame(maxWidth: .infinity, alignment: .leading)
@@ -406,11 +421,17 @@ struct TVDetailView: View {
     return target.map { .episode($0.id) }
   }
 
-  private var eyebrow: String {
-    [
-      item.kindLabel, item.year.map(String.init),
-      detail?.metadata.runtimeMinutes.map { "\($0) min" }, detail?.metadata.contentRating,
-    ].compactMap { $0 }.joined(separator: " · ")
+  private var metadataParts: [String] {
+    var parts: [String] = [
+      item.kindLabel,
+      item.year.map(String.init),
+      detail?.metadata.runtimeMinutes.map { "\($0) min" },
+      detail?.metadata.contentRating,
+    ].compactMap { $0 }
+    if !item.genres.isEmpty {
+      parts.append(item.genres.joined(separator: ", "))
+    }
+    return parts
   }
 
   private func requestFocus(_ target: Focus) { focusRequest = FocusRequest(target: target) }
@@ -446,7 +467,7 @@ struct TVDetailView: View {
       } ?? true
     switch plan?.action {
     case .resume: action = resumeEnabled ? "Resume" : "Play"
-    case .playAgain: action = "Play Again"
+    case .playAgain: action = "Play again"
     default: action = "Play"
     }
     return plan?.target?.episodeLabel.map { "\(action) \($0)" } ?? action
@@ -570,97 +591,194 @@ struct TVDetailView: View {
   }
 }
 
-/// Episode thumbnail with the title, progress and badges below the artwork.
+/// Episode tile (DESIGN.md › Title pages): picture, then episode label in muted caption, title in
+/// weight 500, and a two-line overview.
 private struct TVEpisodeCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let item: TVCatalogItem
   private let width: CGFloat = 420
+
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
     VStack(alignment: .leading, spacing: 14) {
-      TVArtworkView(artwork: item.backdrop ?? item.poster, width: 1280, symbol: "play.rectangle")
-        .frame(width: width, height: width * 9 / 16)
-        .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(10) }
-        .overlay(alignment: .bottom) {
-          if let fraction = item.progressFraction {
-            TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
-          }
+      ZStack(alignment: .bottom) {
+        TVArtworkView(
+          artwork: item.backdrop ?? item.poster, width: 1280, symbol: "play.rectangle",
+          placeholderTitle: item.title)
+        if item.isWatched {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
         }
-        .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-        .hoverEffect(.highlight)
-      Text("\(item.episodeLabel ?? "Episode") · \(item.title)").font(
-        .system(size: 23, weight: .semibold)
-      )
-      .lineLimit(2)
-      if let message = item.availabilityMessage {
-        Text(message).font(.system(size: 19, weight: .semibold)).foregroundStyle(.orange)
-      } else if let overview = item.overview {
-        Text(overview).font(.system(size: 19)).foregroundStyle(.secondary).lineLimit(2)
+        if let fraction = item.progressFraction {
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
+        }
       }
-    }.frame(width: width, alignment: .leading).opacity(item.isPlayable ? 1 : 0.55)
+      .frame(width: width, height: width * 9 / 16)
+      .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(10) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(episodeSubtitle)
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+        Text(item.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(2)
+        if let message = item.availabilityMessage {
+          Text(message)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenWarningText)
+        } else if let overview = item.overview {
+          Text(overview)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+            .lineLimit(2)
+        }
+      }
+      .offset(y: (!reduceMotion && focused) ? 14 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+    .frame(width: width, alignment: .leading)
+    .opacity(item.isPlayable ? 1 : 0.45)
+  }
+
+  private var episodeSubtitle: String {
+    if let number = item.episodeNumber { return "Episode \(number)" }
+    return item.episodeLabel ?? "Episode"
   }
 }
 
-/// Season bar chip: the current season stays highlighted, focus turns it white.
+/// Season bar chip: `accent` fill when chosen, `field` + `line` otherwise; 107 % lift and 4 px
+/// `accentText` outline when focused.
 private struct TVSeasonChipStyle: ButtonStyle {
   let selected: Bool
   @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
     configuration.label
-      .font(.system(size: 24, weight: selected || focused ? .bold : .semibold))
-      .padding(.horizontal, 26).frame(minHeight: 58)
-      .foregroundStyle(focused ? Color.black : .white.opacity(selected ? 1 : 0.7))
-      .background(
-        Capsule().fill(focused ? Color.white : .white.opacity(selected ? 0.24 : 0.08))
-      )
-      .shadow(color: .black.opacity(focused ? 0.4 : 0), radius: 14, y: 8)
-      .scaleEffect(configuration.isPressed ? 0.97 : focused ? 1.06 : 1)
-      .animation(.easeOut(duration: 0.12), value: focused)
+      .font(TVType.bodyEmphasis)
+      .padding(.horizontal, 26)
+      .frame(minHeight: 60)
+      .foregroundStyle(selected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
+      .background {
+        if selected {
+          shape.fill(.tarvenAccent)
+        } else {
+          shape.fill(.tarvenField)
+            .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+        }
+      }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.control + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .opacity(configuration.isPressed ? 0.85 : 1)
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 
-/// Landscape card for trailers and extras with a play glyph over the artwork.
+/// Landscape card for trailers and extras with a quiet play circle over the artwork.
 private struct TVSupplementCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let item: TVCatalogItem
   let category: String
   private let width: CGFloat = 420
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 14) {
       ZStack {
-        TVArtworkView(artwork: item.backdrop ?? item.poster, width: 1280, symbol: "film.stack")
-        Image(systemName: "play.fill").font(.system(size: 26, weight: .bold))
-          .frame(width: 64, height: 64).background(.ultraThinMaterial, in: Circle())
+        TVArtworkView(
+          artwork: item.backdrop ?? item.poster, width: 1280, symbol: "film.stack",
+          placeholderTitle: item.title)
+        TarvenIcon("play.fill", size: 24)
+          .foregroundStyle(.white)
+          .frame(width: 60, height: 60)
+          .background(.tarvenScrim.opacity(0.6), in: Circle())
+          .overlay { Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
       }
       .frame(width: width, height: width * 9 / 16)
       .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(10) }
       .overlay(alignment: .bottom) {
         if let fraction = item.progressFraction {
-          TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-      .hoverEffect(.highlight)
-      Text(category)
-        .font(TVType.caption)
-        .foregroundStyle(.tarvenTextMuted)
-      Text(item.title).font(.system(size: 23, weight: .semibold)).lineLimit(2)
-      if let message = item.availabilityMessage {
-        Text(message).font(.system(size: 19, weight: .semibold)).foregroundStyle(.orange)
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
       }
-    }.frame(width: width, alignment: .leading).opacity(item.isPlayable ? 1 : 0.55)
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(category)
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+        Text(item.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(2)
+        if let message = item.availabilityMessage {
+          Text(message)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenWarningText)
+        }
+      }
+      .offset(y: (!reduceMotion && focused) ? 14 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+    .frame(width: width, alignment: .leading)
+    .opacity(item.isPlayable ? 1 : 0.45)
   }
 }
 
-/// Round portrait with name and role. The surrounding button makes the row
-/// browsable and grows on focus instead of showing a rectangular platter.
+/// Round portrait with name and role.
 private struct TVPersonLabel: View {
   let person: TVPersonCard
   var body: some View {
     VStack(spacing: 14) {
-      TVArtworkView(artwork: person.profile, width: 320, symbol: "person.fill")
-        .frame(width: 150, height: 150).clipShape(Circle())
-        .overlay(Circle().stroke(.white.opacity(0.1), lineWidth: 1))
-      Text(person.name).font(.system(size: 22, weight: .semibold)).lineLimit(1)
+      TVArtworkView(
+        artwork: person.profile, width: 320, symbol: "person.fill", placeholderTitle: person.name
+      )
+      .frame(width: 150, height: 150).clipShape(Circle())
+      .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
+      Text(person.name)
+        .font(TVType.bodyEmphasis)
+        .foregroundStyle(.tarvenText)
+        .lineLimit(1)
       if let subtitle = person.subtitle {
-        Text(subtitle).font(.system(size: 18)).foregroundStyle(.secondary).lineLimit(2)
+        Text(subtitle)
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+          .lineLimit(2)
           .multilineTextAlignment(.center)
       }
     }.frame(width: 190)
@@ -669,12 +787,23 @@ private struct TVPersonLabel: View {
 
 private struct TVPortraitButtonStyle: ButtonStyle {
   @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(focused ? 1 : 0.8)
-      .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 20, y: 12)
-      .scaleEffect(focused ? 1.1 : 1)
-      .animation(.easeOut(duration: 0.14), value: focused)
+      .overlay(alignment: .top) {
+        if focused {
+          Circle()
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .frame(width: 162, height: 162)
+            .offset(y: -6)
+            .allowsHitTesting(false)
+        }
+      }
+      .opacity(configuration.isPressed ? 0.85 : (focused ? 1 : 0.85))
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 
@@ -685,27 +814,36 @@ private struct TVAboutSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 34) {
-        Text(detail.metadata.title).font(.system(size: 52, weight: .bold))
+        Text(detail.metadata.title)
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
         if let original = detail.metadata.originalTitle, original != detail.metadata.title {
-          Text(original).font(.system(size: 24)).foregroundStyle(.secondary)
+          Text(original)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         Text(detail.metadata.overview ?? detail.item.overview ?? "No description available.")
-          .font(.system(size: 26)).frame(maxWidth: 1200, alignment: .leading)
+          .font(TVType.body)
+          .foregroundStyle(.tarvenText)
+          .frame(maxWidth: 1200, alignment: .leading)
         LazyVGrid(
           columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3),
           alignment: .leading, spacing: 30
         ) {
           ForEach(TVDetailPresentation.information(detail), id: \.title) { field in
             VStack(alignment: .leading, spacing: 6) {
-              Text(field.title.uppercased()).font(.system(size: 18, weight: .bold)).tracking(1.2)
-                .foregroundStyle(.secondary)
-              Text(field.value).font(.system(size: 24, weight: .semibold))
+              Text(field.title)
+                .font(TVType.caption)
+                .foregroundStyle(.tarvenTextMuted)
+              Text(field.value)
+                .font(TVType.bodyEmphasis)
+                .foregroundStyle(.tarvenText)
             }
           }
         }
         Button("Done") { dismiss() }.buttonStyle(TVButtonStyle(kind: .primary))
           .accessibilityIdentifier("about-done")
-      }.padding(80).frame(maxWidth: .infinity, alignment: .leading)
+      }.padding(TVDesign.pagePadding).frame(maxWidth: .infinity, alignment: .leading)
     }.background(TVDesign.canvas.ignoresSafeArea())
   }
 }

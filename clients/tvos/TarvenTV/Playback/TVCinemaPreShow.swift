@@ -473,7 +473,7 @@ enum TVCinemaPhones {
     Notification(time: 2.9, sender: "Pizza", text: "Your driver is 2 minutes away"),
     Notification(time: 4.4, sender: "Group Chat (148)", text: "did anyone see what happened"),
     Notification(time: 5.6, sender: "Photos", text: "You have a new memory: Tuesday"),
-    Notification(time: 6.6, sender: "Calendar", text: "Watch the film · now"),
+    Notification(time: 6.6, sender: "Calendar", text: "Watch the film, now"),
   ]
 
   /// When the phone switches itself off.

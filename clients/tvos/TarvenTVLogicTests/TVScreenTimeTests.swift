@@ -40,7 +40,7 @@ struct TVScreenTimeTests {
     #expect(!bedtime.endsSession)
     #expect(
       TVScreenTimeText.closedLabel("2027-11-10T07:30:00Z", timeZone: utc)
-        == "Good night · back at 07:30")
+        == "Good night, back at 07:30")
     #expect(TVScreenTimeText.closedLabel(nil) == nil)
   }
 

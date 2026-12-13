@@ -48,9 +48,9 @@ enum TVIntroSkipping: String, Codable, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .off: "Don't Offer"
-    case .button: "Show Skip Intro"
-    case .automatic: "Skip Automatically"
+    case .off: "Don't offer"
+    case .button: "Show skip intro"
+    case .automatic: "Skip automatically"
     }
   }
 }
@@ -58,26 +58,26 @@ enum TVIntroSkipping: String, Codable, CaseIterable, Identifiable, Sendable {
 struct TVPlaybackPreferences: Codable, Equatable, Sendable {
   static let supportedRates: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2]
   static let introLandingChoices: [(seconds: Double, label: String)] = [
-    (0, "Right at the End"),
-    (0.5, "½ Second Before"),
-    (1, "1 Second Before"),
-    (2, "2 Seconds Before"),
-    (3, "3 Seconds Before"),
+    (0, "Right at the end"),
+    (0.5, "½ second before"),
+    (1, "1 second before"),
+    (2, "2 seconds before"),
+    (3, "3 seconds before"),
   ]
   static let introDelayChoices: [(seconds: Int, label: String)] = [
-    (0, "The Intro Begins"),
-    (1, "1 Second of It"),
-    (2, "2 Seconds of It"),
-    (3, "3 Seconds of It"),
-    (5, "5 Seconds of It"),
+    (0, "The intro begins"),
+    (1, "1 second of it"),
+    (2, "2 seconds of it"),
+    (3, "3 seconds of it"),
+    (5, "5 seconds of it"),
   ]
   static func introLandingLabel(_ seconds: Double) -> String {
     introLandingChoices.first(where: { $0.seconds == seconds })?.label
-      ?? "\(seconds.formatted()) Seconds Before"
+      ?? "\(seconds.formatted()) seconds before"
   }
   static func introDelayLabel(_ seconds: Int) -> String {
     introDelayChoices.first(where: { $0.seconds == seconds })?.label
-      ?? "\(seconds) Seconds of It"
+      ?? "\(seconds) seconds of it"
   }
   static let defaultValue = Self()
 

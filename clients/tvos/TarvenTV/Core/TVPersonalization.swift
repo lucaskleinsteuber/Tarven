@@ -46,11 +46,11 @@ enum TVProfilePictures {
   static func paletteIndex(named name: String) -> Int { palettes.firstIndex(of: name) ?? 0 }
 }
 
-/// "Children's profile · up to FSK 6" for a profile with an age limit.
+/// "Children's profile, up to FSK 6" for a profile with an age limit.
 enum TVAgeLimit {
   static func summary(for limit: Int?) -> String? {
     guard let limit else { return nil }
-    return limit == 0 ? "Children's profile · FSK 0" : "Children's profile · up to FSK \(limit)"
+    return limit == 0 ? "Children's profile, FSK 0" : "Children's profile, up to FSK \(limit)"
   }
 }
 

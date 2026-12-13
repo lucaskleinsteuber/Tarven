@@ -45,10 +45,19 @@ struct TVPlayerView: View {
         "player-surface")
       if let note = controller.currentSceneNote, controller.trackMenu == nil {
         VStack {
-          Label(note.text, systemImage: "bookmark.fill")
-            .font(.system(size: 26, weight: .semibold)).lineLimit(3)
+          Label(note.text, tarvenIcon: "bookmark.fill")
+            .font(TVType.bodyEmphasis)
+            .foregroundStyle(.tarvenText)
+            .lineLimit(3)
             .padding(.horizontal, 28).padding(.vertical, 16)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+            .background(
+              TVPalette.darkWindowColor.opacity(0.92),
+              in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            )
+            .overlay {
+              RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+                .strokeBorder(.tarvenLine, lineWidth: 1)
+            }
             .frame(maxWidth: 1100)
           Spacer()
         }
@@ -84,7 +93,7 @@ struct TVPlayerView: View {
       if controller.isLoading && controller.errorMessage == nil && !controller.controlsVisible
         && !controller.isStarting
       {
-        ProgressView().tint(.white).scaleEffect(1.4).accessibilityIdentifier("player-loading")
+        TVStartRing().frame(width: 56, height: 56).accessibilityIdentifier("player-loading")
       }
       if let upNext = controller.upNext, !controller.controlsVisible, controller.trackMenu == nil {
         upNextCard(upNext)
@@ -240,8 +249,10 @@ struct TVPlayerView: View {
   private var controls: some View {
     ZStack {
       LinearGradient(
-        colors: [.black.opacity(0.60), .clear, .black.opacity(0.85)], startPoint: .top,
-        endPoint: .bottom
+        colors: [
+          TVPalette.darkScrim.opacity(0.65), .clear, TVPalette.darkScrim.opacity(0.88),
+        ],
+        startPoint: .top, endPoint: .bottom
       ).ignoresSafeArea()
       VStack(spacing: 0) {
         HStack(spacing: 18) {
@@ -252,8 +263,9 @@ struct TVPlayerView: View {
           } label: {
             Text(rateTitle(controller.playbackRate)).monospacedDigit()
           }
-          .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused($focus, equals: .rate)
-          .accessibilityIdentifier("player-rate").accessibilityLabel("Playback Rate")
+          .buttonStyle(TVButtonStyle(kind: .onArtwork)).focusEffectDisabled()
+          .focused($focus, equals: .rate)
+          .accessibilityIdentifier("player-rate").accessibilityLabel("Playback rate")
           icon("Audio", symbol: "waveform", id: .audio) { controller.trackMenu = .audio }.disabled(
             controller.audioTracks.isEmpty)
           icon(
@@ -262,7 +274,7 @@ struct TVPlayerView: View {
             id: .subtitles
           ) { controller.trackMenu = .subtitles }.disabled(controller.subtitleTracks.isEmpty)
           icon(
-            "Sleep Timer", symbol: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill",
+            "Sleep timer", symbol: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill",
             id: .sleep
           ) { controller.trackMenu = .sleep }
           if !controller.chapters.isEmpty {
@@ -271,7 +283,7 @@ struct TVPlayerView: View {
             }
           }
           if !controller.sceneNotes.isEmpty {
-            icon("Scene Notes", symbol: "bookmark", id: .notes) { controller.trackMenu = .notes }
+            icon("Scene notes", symbol: "bookmark", id: .notes) { controller.trackMenu = .notes }
           }
         }
         // Up from the transport row always lands on the speed, the first of the track controls.
@@ -279,7 +291,7 @@ struct TVPlayerView: View {
         Spacer()
         HStack(spacing: 22) {
           icon(
-            "Back \(controller.seekBackInterval / 1_000) Seconds", symbol: "gobackward",
+            "Back \(controller.seekBackInterval / 1_000) seconds", symbol: "gobackward",
             id: .backward
           ) { controller.seek(by: -controller.seekBackInterval) }.disabled(!controller.canSeek)
           Button {
@@ -289,8 +301,7 @@ struct TVPlayerView: View {
               if controller.isLoading && controller.errorMessage == nil {
                 ProgressView().tint(.black).accessibilityIdentifier("player-loading")
               } else {
-                Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill").font(
-                  .system(size: 30, weight: .bold))
+                TarvenIcon(controller.isPlaying ? "pause.fill" : "play.fill", size: 30)
               }
             }.frame(width: 78, height: 78)
           }.buttonStyle(TVPlayerPrimaryStyle()).focusEffectDisabled().focused($focus, equals: .play)
@@ -299,40 +310,56 @@ struct TVPlayerView: View {
             .accessibilityIdentifier("player-play")
             .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
           icon(
-            "Forward \(controller.seekInterval / 1_000) Seconds", symbol: "goforward", id: .forward
+            "Forward \(controller.seekInterval / 1_000) seconds", symbol: "goforward", id: .forward
           ) { controller.seek(by: controller.seekInterval) }.disabled(!controller.canSeek)
         }.padding(.horizontal, 24).padding(.vertical, 16)
-          .background(.ultraThinMaterial, in: Capsule())
+          .background(
+            TVPalette.darkScrim.opacity(0.65),
+            in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          )
+          .overlay {
+            RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+              .strokeBorder(.tarvenLine, lineWidth: 1)
+          }
           // The focus sections lead up and down; moving focus here as well made it jump twice.
           // Coming back to this row returns to the button used last.
           .defaultFocus($focus, lastTransport, priority: .userInitiated).focusSection()
         Spacer()
         VStack(alignment: .leading, spacing: 18) {
-          Text(controller.title).font(.system(size: 30, weight: .semibold)).lineLimit(2)
+          Text(controller.title)
+            .font(TVType.section)
+            .foregroundStyle(.tarvenText)
+            .lineLimit(2)
           if let error = controller.errorMessage {
-            Text(error).font(.system(size: 24)).foregroundStyle(.secondary)
+            Text(error).font(TVType.body).foregroundStyle(.tarvenTextMuted)
             HStack(spacing: 20) {
               if controller.canRetry {
-                Button("Try Again") { controller.retry() }.focused($focus, equals: .retry)
+                Button("Try again") { controller.retry() }
+                  .buttonStyle(TVButtonStyle(kind: .primary))
+                  .focusEffectDisabled()
+                  .focused($focus, equals: .retry)
               }
-              Button("Back to Library") { controller.close() }.focused($focus, equals: .close)
-            }.buttonStyle(TVButtonStyle())
+              Button("Back to library") { controller.close() }
+                .buttonStyle(TVButtonStyle())
+                .focusEffectDisabled()
+                .focused($focus, equals: .close)
+            }
           } else {
             timeline
           }
           if controller.audioSelectionPending || controller.subtitleSelectionPending {
             Label(
               controller.audioSelectionPending ? "Switching audio…" : "Switching subtitles…",
-              systemImage: "arrow.triangle.2.circlepath"
-            ).font(.system(size: 20)).foregroundStyle(.secondary).accessibilityIdentifier(
+              tarvenIcon: "arrow.triangle.2.circlepath"
+            ).font(TVType.caption).foregroundStyle(.tarvenTextMuted).accessibilityIdentifier(
               "player-track-pending")
           }
           if let message = controller.progressMessage {
-            Text(message).font(.system(size: 20)).foregroundStyle(.secondary)
+            Text(message).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
               .accessibilityIdentifier("player-progress-status")
           }
         }.focusSection()
-      }.padding(.horizontal, 80).padding(.vertical, 54)
+      }.padding(.horizontal, TVDesign.pagePadding).padding(.vertical, 54)
     }.defaultFocus($focus, .play, priority: .userInitiated).disabled(
       controller.trackMenu != nil || controller.isClosing)
   }
@@ -353,23 +380,30 @@ struct TVPlayerView: View {
     VStack(alignment: .leading, spacing: 12) {
       Label(
         "\(indicator.offset > 0 ? "+" : "−")\(abs(indicator.offset) / 1_000) s",
-        systemImage: indicator.offset > 0 ? "goforward" : "gobackward"
-      ).font(.system(size: 26, weight: .semibold))
+        tarvenIcon: indicator.offset > 0 ? "goforward" : "gobackward"
+      ).font(TVType.bodyEmphasis).foregroundStyle(.tarvenText)
       GeometryReader { geometry in
         ZStack(alignment: .leading) {
-          Capsule().fill(.white.opacity(0.25))
-          Capsule().fill(.white).frame(width: geometry.size.width * fraction)
+          Capsule().fill(Color.white.opacity(0.28))
+          Capsule().fill(.tarvenAccentText).frame(width: geometry.size.width * fraction)
         }
       }.frame(height: 6)
       HStack {
         Text(TVPlayerPolicy.timeLabel(milliseconds: controller.position))
         Spacer()
         Text(TVPlayerPolicy.timeLabel(milliseconds: controller.duration))
-      }.font(.system(size: 22).monospacedDigit()).foregroundStyle(.secondary)
+      }.font(TVType.caption.monospacedDigit()).foregroundStyle(.tarvenTextMuted)
     }
     .padding(.horizontal, 30).padding(.vertical, 22)
-    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    .padding(.horizontal, 80).padding(.bottom, 60)
+    .background(
+      TVPalette.darkWindowColor.opacity(0.92),
+      in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
+    .padding(.horizontal, TVDesign.pagePadding).padding(.bottom, 60)
     .frame(maxHeight: .infinity, alignment: .bottom)
     .accessibilityElement(children: .ignore).accessibilityIdentifier("player-skip")
     .accessibilityValue(
@@ -386,21 +420,22 @@ struct TVPlayerView: View {
       VStack(spacing: 12) {
         GeometryReader { geometry in
           ZStack(alignment: .leading) {
-            Capsule().fill(.white.opacity(0.25))
-            Capsule().fill(.white.opacity(focus == .timeline ? 1 : 0.75)).frame(
-              width: geometry.size.width * fraction)
+            Capsule().fill(Color.white.opacity(0.28))
+            Capsule().fill(.tarvenAccentText)
+              .opacity(focus == .timeline ? 1 : 0.85)
+              .frame(width: geometry.size.width * fraction)
             // Where each chapter begins.
             ForEach(
               Array(
                 TVChapterPolicy.markers(controller.chapters, duration: controller.duration)
                   .enumerated()), id: \.offset
             ) { _, mark in
-              Rectangle().fill(.black.opacity(0.6)).frame(width: 3)
+              Rectangle().fill(TVPalette.darkScrim.opacity(0.8)).frame(width: 3)
                 .offset(x: geometry.size.width * mark - 1.5)
             }
             if controller.scrubPosition != nil {
               // Where playback is now, while the bar shows where Select would jump.
-              Capsule().fill(.white.opacity(0.45))
+              Capsule().fill(Color.white.opacity(0.45))
                 .frame(width: 4, height: 18)
                 .offset(x: geometry.size.width * playedFraction - 2)
             }
@@ -422,12 +457,12 @@ struct TVPlayerView: View {
             Text(endsAt).accessibilityIdentifier("player-ends-at")
             Spacer()
           }
-          // The length, or what is left (Settings › Playback › Show Time Left).
+          // The length, or what is left (Settings › Playback › Show time left).
           Text(
             TVHomeFilter.endLabel(
               position: controller.scrubPosition ?? controller.position,
               duration: controller.duration, remaining: controller.showsRemainingTime))
-        }.font(.system(size: 22).monospacedDigit()).foregroundStyle(.secondary)
+        }.font(TVType.caption.monospacedDigit()).foregroundStyle(.tarvenTextMuted)
       }.padding(.vertical, 16).contentShape(Rectangle())
     }.buttonStyle(TVContentButtonStyle()).focusEffectDisabled().focused($focus, equals: .timeline)
       .disabled(!controller.canSeek)
@@ -497,14 +532,14 @@ struct TVPlayerView: View {
         }
       }
       .frame(width: size.width, height: size.height)
-      .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(
-          .white.opacity(0.35), lineWidth: 2)
+        RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous).strokeBorder(
+          .tarvenLine, lineWidth: 1)
       }
-      .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
       Text(TVPlayerPolicy.timeLabel(milliseconds: position))
-        .font(.system(size: 24, weight: .semibold).monospacedDigit())
+        .font(TVType.captionEmphasis.monospacedDigit())
+        .foregroundStyle(.tarvenText)
     }
     .offset(x: x, y: -40)
     .allowsHitTesting(false)
@@ -520,7 +555,7 @@ struct TVPlayerView: View {
       VStack(spacing: 28) {
         TVStartRing().frame(width: 72, height: 72)
         if let message = controller.progressMessage {
-          Text(message).font(.system(size: 24)).foregroundStyle(.secondary)
+          Text(message).font(TVType.body).foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -551,13 +586,12 @@ struct TVPlayerView: View {
     Button {
       controller.skipIntro()
     } label: {
-      Label("Skip Intro", systemImage: "forward.end.fill")
-        .font(.system(size: 30, weight: .semibold))
+      Label("Skip intro", tarvenIcon: "forward.end.fill")
     }
     .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused($focus, equals: .skipIntro)
     .accessibilityHint("Jumps to the end of the intro")
     .accessibilityIdentifier("player-skip-intro")
-    .padding(.trailing, 80).padding(.bottom, 70)
+    .padding(.trailing, TVDesign.pagePadding).padding(.bottom, 70)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     .focusSection()
   }
@@ -566,20 +600,27 @@ struct TVPlayerView: View {
   /// without a countdown.
   private func suggestionCard(_ suggestion: TVMediaSuggestion) -> some View {
     VStack(alignment: .leading, spacing: 18) {
-      Text("UP NEXT").font(.system(size: 20, weight: .bold)).tracking(1.2)
-        .foregroundStyle(.secondary)
-      Text(suggestion.item.title).font(.system(size: 28, weight: .semibold)).lineLimit(2)
-      Text(TVPlayerPolicy.suggestionCaption(suggestion)).font(.system(size: 22))
-        .foregroundStyle(.secondary).lineLimit(2)
+      Text("Up next")
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(suggestion.item.title)
+        .font(TVType.section)
+        .foregroundStyle(.tarvenText)
+        .lineLimit(2)
+      Text(TVPlayerPolicy.suggestionCaption(suggestion))
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+        .lineLimit(2)
       HStack(spacing: 18) {
         Button {
           controller.playSuggestion(suggestion.item)
         } label: {
-          Label("Watch Now", systemImage: "play.fill")
+          Label("Watch now", tarvenIcon: "play.fill")
         }
-        .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused($focus, equals: .suggestionPlay)
+        .buttonStyle(TVButtonStyle(kind: .primary)).focusEffectDisabled()
+        .focused($focus, equals: .suggestionPlay)
         .accessibilityIdentifier("player-suggestion-play")
-        Button("Watch Credits") { controller.dismissSuggestion() }
+        Button("Watch credits") { controller.dismissSuggestion() }
           .buttonStyle(TVButtonStyle()).focusEffectDisabled()
           .focused($focus, equals: .suggestionCredits)
           .accessibilityHint("Keeps playing the credits")
@@ -593,17 +634,24 @@ struct TVPlayerView: View {
       }
     }
     .padding(30)
-    .frame(width: 760, alignment: .leading)
-    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .padding(.trailing, 80).padding(.bottom, 70)
+    .frame(width: 780, alignment: .leading)
+    .background(
+      TVPalette.darkWindowColor.opacity(0.94),
+      in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
+    .padding(.trailing, TVDesign.pagePadding).padding(.bottom, 70)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     .focusSection()
     .accessibilityIdentifier("player-suggestion")
   }
 
-  /// When the file ended: the suggestion and two more, and Done.
-  /// Screen time is over (docs/server/SCREEN_TIME.md): a calm moon, the profile's name and when Tarven
-  /// opens again. Done closes the player; a whole-profile lock then returns to "Who's watching?".
+  /// Screen time is over (docs/server/SCREEN_TIME.md): a calm slate screen, the profile's name
+  /// and when Tarven opens again. Done closes the player; a whole-profile lock then returns to
+  /// "Who's watching?".
   private var goodNightScreen: some View {
     let words: (title: String, text: String) =
       controller.showsSleepTimerGoodNight
@@ -613,25 +661,17 @@ struct TVPlayerView: View {
       : TVScreenTimeText.goodNight(
         controller.screenTime, name: model.session?.user.shownName ?? "")
     return ZStack {
-      RadialGradient(
-        colors: [
-          Color(red: 0.16, green: 0.2, blue: 0.38), Color(red: 0.02, green: 0.02, blue: 0.06),
-        ],
-        center: .init(x: 0.5, y: 0.35), startRadius: 20, endRadius: 600
-      )
-      .ignoresSafeArea()
-      VStack(spacing: 16) {
-        Image(systemName: "moon.stars.fill")
-          .font(.system(size: 110))
-          .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
-          .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 20)
+      TVPalette.darkWindowColor.ignoresSafeArea()
+      VStack(spacing: 18) {
+        TarvenIcon("moon.stars.fill", size: 88)
+          .foregroundStyle(.tarvenAccentText)
           .accessibilityHidden(true)
-        Text(words.title).font(.largeTitle.weight(.bold)).foregroundStyle(.white)
+        Text(words.title).font(TVType.pageTitle).foregroundStyle(.tarvenText)
         if !words.text.isEmpty {
-          Text(words.text).font(.title3).foregroundStyle(.white.opacity(0.75))
+          Text(words.text).font(TVType.body).foregroundStyle(.tarvenTextMuted)
         }
         Button("Done") { goodNightDone() }
-          .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused(
+          .buttonStyle(TVButtonStyle(kind: .primary)).focusEffectDisabled().focused(
             $focus, equals: .goodNightDone
           )
           .padding(.top, 8)
@@ -644,12 +684,12 @@ struct TVPlayerView: View {
     .accessibilityIdentifier("player-good-night")
   }
 
-  /// "Still watching?" after two titles nobody touched the remote: Continue Watching or Stop.
+  /// "Still watching?" after two titles nobody touched the remote: Continue watching or Stop.
   private var stillWatchingCard: some View {
     VStack(spacing: 18) {
-      Text("Still watching?").font(.system(size: 48, weight: .bold)).foregroundStyle(.white)
+      Text("Still watching?").font(TVType.pageTitle).foregroundStyle(.tarvenText)
       Text("Two episodes played without anyone touching the remote, so Tarven waits here.")
-        .font(.title3).foregroundStyle(.white.opacity(0.78))
+        .font(TVType.body).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 24) {
         Button("Stop") { controller.close() }
           .buttonStyle(TVButtonStyle()).focusEffectDisabled()
@@ -658,9 +698,9 @@ struct TVPlayerView: View {
         Button {
           controller.continueWatching()
         } label: {
-          Label("Continue Watching", systemImage: "play.fill")
+          Label("Continue watching", tarvenIcon: "play.fill")
         }
-        .buttonStyle(TVButtonStyle()).focusEffectDisabled()
+        .buttonStyle(TVButtonStyle(kind: .primary)).focusEffectDisabled()
         .focused($focus, equals: .stillWatchingContinue)
         .accessibilityIdentifier("still-watching-continue")
       }
@@ -669,7 +709,14 @@ struct TVPlayerView: View {
     .multilineTextAlignment(.center)
     .padding(48)
     .frame(maxWidth: 900)
-    .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+    .background(
+      TVPalette.darkWindowColor.opacity(0.96),
+      in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("still-watching")
@@ -684,10 +731,17 @@ struct TVPlayerView: View {
   }
 
   private func lastTitleNote(_ note: String) -> some View {
-    Label(note, systemImage: "moon.fill")
-      .font(.callout.weight(.medium)).foregroundStyle(.white)
-      .padding(.horizontal, 14).padding(.vertical, 8)
-      .background(.black.opacity(0.55), in: Capsule())
+    Label(note, tarvenIcon: "moon.fill")
+      .font(TVType.captionEmphasis).foregroundStyle(.tarvenText)
+      .padding(.horizontal, 18).padding(.vertical, 10)
+      .background(
+        TVPalette.darkWindowColor.opacity(0.9),
+        in: RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
       .frame(maxHeight: .infinity, alignment: .top)
       .padding(.top, 90)
       .allowsHitTesting(false)
@@ -697,9 +751,9 @@ struct TVPlayerView: View {
   private var suggestionEndScreen: some View {
     let list = Array(controller.suggestions.prefix(3))
     return ZStack {
-      Color.black.opacity(0.82).ignoresSafeArea()
+      TVPalette.darkScrim.opacity(0.9).ignoresSafeArea()
       VStack(spacing: 40) {
-        Text("What's Next").font(.system(size: 52, weight: .bold))
+        Text("What's next").font(TVType.pageTitle).foregroundStyle(.tarvenText)
         HStack(alignment: .top, spacing: 60) {
           ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
             Button {
@@ -707,12 +761,13 @@ struct TVPlayerView: View {
             } label: {
               VStack(alignment: .leading, spacing: 10) {
                 TVPosterLabel(item: suggestion.item)
-                Text(TVPlayerPolicy.suggestionCaption(suggestion)).font(.system(size: 20))
-                  .foregroundStyle(.secondary).lineLimit(2)
+                Text(TVPlayerPolicy.suggestionCaption(suggestion)).font(TVType.caption)
+                  .foregroundStyle(.tarvenTextMuted).lineLimit(2)
               }
               .frame(width: TVDesign.posterWidth)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TVCardButtonStyle())
+            .focusEffectDisabled()
             .focused($focus, equals: .endSuggestion(index))
             .accessibilityHint("Watch now")
             .accessibilityIdentifier("player-end-suggestion-\(index)")
@@ -729,18 +784,20 @@ struct TVPlayerView: View {
 
   private func upNextCard(_ upNext: TVUpNext) -> some View {
     VStack(alignment: .leading, spacing: 18) {
-      Text("UP NEXT").font(.system(size: 20, weight: .bold)).tracking(1.2)
-        .foregroundStyle(.secondary)
-      Text(upNext.title).font(.system(size: 28, weight: .semibold)).lineLimit(2)
+      Text("Up next")
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(upNext.title).font(TVType.section).foregroundStyle(.tarvenText).lineLimit(2)
       HStack(spacing: 18) {
         Button {
           controller.playNextNow()
         } label: {
-          Label("Play Now · \(upNext.seconds)", systemImage: "play.fill").monospacedDigit()
+          Label("Play now, \(upNext.seconds)", tarvenIcon: "play.fill").monospacedDigit()
         }
-        .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused($focus, equals: .upNextPlay)
+        .buttonStyle(TVButtonStyle(kind: .primary)).focusEffectDisabled()
+        .focused($focus, equals: .upNextPlay)
         .accessibilityIdentifier("player-up-next-play")
-        Button(upNext.duringCredits ? "Watch Credits" : "Cancel") { controller.dismissUpNext() }
+        Button(upNext.duringCredits ? "Watch credits" : "Cancel") { controller.dismissUpNext() }
           .buttonStyle(TVButtonStyle()).focusEffectDisabled().focused($focus, equals: .upNextCancel)
           .accessibilityHint(
             upNext.duringCredits
@@ -751,9 +808,16 @@ struct TVPlayerView: View {
       }
     }
     .padding(30)
-    .frame(width: 620, alignment: .leading)
-    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .padding(.trailing, 80).padding(.bottom, 70)
+    .frame(width: 640, alignment: .leading)
+    .background(
+      TVPalette.darkWindowColor.opacity(0.94),
+      in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
+    .padding(.trailing, TVDesign.pagePadding).padding(.bottom, 70)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     .focusSection()
     .accessibilityIdentifier("player-up-next")
@@ -774,7 +838,7 @@ struct TVPlayerView: View {
       controller.userInteracted()
       action()
     } label: {
-      Image(systemName: symbol).font(.system(size: 24, weight: .semibold))
+      TarvenIcon(symbol, size: TVDesign.iconButtonGlyphSize)
     }
     .buttonStyle(TVButtonStyle(kind: .icon)).focusEffectDisabled().focused($focus, equals: id)
     .accessibilityLabel(title).accessibilityIdentifier("player-\(id)")
@@ -782,12 +846,12 @@ struct TVPlayerView: View {
 
   private func menuView(_ menu: TVPlaybackController.TrackMenu) -> some View {
     ZStack {
-      Color.black.opacity(0.55).ignoresSafeArea()
+      TVPalette.darkScrim.opacity(0.7).ignoresSafeArea()
       VStack(alignment: .leading, spacing: 22) {
-        Text(menuTitle(menu)).font(.title2.weight(.semibold))
+        Text(menuTitle(menu)).font(TVType.section).foregroundStyle(.tarvenText)
         ScrollViewReader { proxy in
           ScrollView {
-            VStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 14) {
               switch menu {
               case .audio:
                 ForEach(controller.audioTracks) { track in
@@ -796,7 +860,9 @@ struct TVPlayerView: View {
                     id: .audioTrack(track.id)
                   ) { controller.selectAudio(track.id) }.id(track.id)
                 }
-                Text("Dialogue Boost").font(.headline).foregroundStyle(.secondary)
+                Text("Dialogue boost").font(TVType.captionEmphasis).foregroundStyle(
+                  .tarvenTextMuted
+                ).padding(.top, 8)
                 ForEach(DialogueBoost.allCases, id: \.self) { mode in
                   option(
                     mode.title, selected: controller.dialogueBoost == mode, id: .dialogueBoost(mode)
@@ -804,7 +870,9 @@ struct TVPlayerView: View {
                     controller.setDialogueBoost(mode)
                   }
                 }
-                Text("Volume Leveling").font(.headline).foregroundStyle(.secondary)
+                Text("Volume leveling").font(TVType.captionEmphasis).foregroundStyle(
+                  .tarvenTextMuted
+                ).padding(.top, 8)
                 ForEach(VolumeLeveling.allCases, id: \.self) { mode in
                   option(
                     mode.title, selected: controller.volumeLeveling == mode,
@@ -825,8 +893,9 @@ struct TVPlayerView: View {
                 }
                 if controller.selectedSubtitle >= 0 {
                   // Subtitles › Earlier or Later, kept on this Apple TV for this title.
-                  Text(TVSubtitleTiming.label(controller.subtitleTiming)).font(.headline)
-                    .foregroundStyle(.secondary)
+                  Text(TVSubtitleTiming.label(controller.subtitleTiming))
+                    .font(TVType.captionEmphasis).foregroundStyle(.tarvenTextMuted)
+                    .padding(.top, 8)
                   option("Earlier (−0.5 s)", selected: false, id: .subtitleEarlier) {
                     controller.moveSubtitles(by: -TVSubtitleTiming.step)
                   }
@@ -834,7 +903,7 @@ struct TVPlayerView: View {
                     controller.moveSubtitles(by: TVSubtitleTiming.step)
                   }
                   if controller.subtitleTiming != 0 {
-                    option("Reset Timing", selected: false, id: .subtitleTimingReset) {
+                    option("Reset timing", selected: false, id: .subtitleTimingReset) {
                       controller.moveSubtitles(by: 0)
                     }
                   }
@@ -842,7 +911,8 @@ struct TVPlayerView: View {
               case .rate:
                 ForEach(TVPlaybackPreferences.supportedRates, id: \.self) { rate in
                   option(
-                    rate == 1 ? "Standard · 1x" : rateTitle(rate),
+                    rate == 1 ? "Standard" : rateTitle(rate),
+                    detail: rate == 1 ? "1x" : nil,
                     selected: controller.playbackRate == rate, id: .rateOption(rate)
                   ) { controller.setPlaybackRate(rate) }.id(rate)
                 }
@@ -860,7 +930,8 @@ struct TVPlayerView: View {
                   controller.chapters, position: controller.position)
                 ForEach(controller.chapters) { chapter in
                   option(
-                    "\(chapter.title) · \(TVPlayerPolicy.timeLabel(milliseconds: chapter.timeOffsetMilliseconds))",
+                    chapter.title,
+                    detail: TVPlayerPolicy.timeLabel(milliseconds: chapter.timeOffsetMilliseconds),
                     selected: current?.index == chapter.index, id: .chapterOption(chapter.index)
                   ) { controller.selectChapter(chapter) }.id(chapter.index)
                 }
@@ -869,8 +940,9 @@ struct TVPlayerView: View {
                   controller.sceneNotes.sorted { $0.startMilliseconds < $1.startMilliseconds }
                 ) { note in
                   option(
-                    "\(TVSceneNotePolicy.label(note)) · \(note.text)", selected: false,
-                    id: .noteOption(note.id)
+                    note.text,
+                    detail: TVSceneNotePolicy.label(note),
+                    selected: false, id: .noteOption(note.id)
                   ) { controller.selectSceneNote(note) }.id(note.id)
                 }
               }
@@ -891,32 +963,42 @@ struct TVPlayerView: View {
               }
             }
         }
-        Button("Done") { controller.trackMenu = nil }.buttonStyle(TVButtonStyle()).focused(
-          $focus, equals: .closeMenu
-        ).accessibilityIdentifier("player-tracks-done")
+        Button("Done") { controller.trackMenu = nil }.buttonStyle(TVButtonStyle())
+          .focusEffectDisabled().focused($focus, equals: .closeMenu)
+          .accessibilityIdentifier("player-tracks-done")
       }.padding(36).frame(width: 740).background(
-        .regularMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous)
-      ).focusSection()
+        TVPalette.darkWindowColor,
+        in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
+      .focusSection()
     }.accessibilityIdentifier("player-tracks")
   }
   private func menuTitle(_ menu: TVPlaybackController.TrackMenu) -> String {
     switch menu {
     case .audio: "Audio"
     case .subtitles: "Subtitles"
-    case .rate: "Playback Rate"
-    case .sleep: "Sleep Timer"
+    case .rate: "Playback rate"
+    case .sleep: "Sleep timer"
     case .chapters: "Chapters"
-    case .notes: "Scene Notes"
+    case .notes: "Scene notes"
     }
   }
-  private func option(_ title: String, selected: Bool, id: Control, action: @escaping () -> Void)
-    -> some View
-  {
+  private func option(
+    _ title: String, detail: String? = nil, selected: Bool, id: Control,
+    action: @escaping () -> Void
+  ) -> some View {
     Button(action: action) {
       HStack(spacing: 16) {
-        Text(title).font(.system(size: 24)).lineLimit(2)
+        Text(title).font(TVType.body).foregroundStyle(.tarvenText).lineLimit(2)
         Spacer()
-        if selected { Image(systemName: "checkmark") }
+        if let detail {
+          Text(detail).font(TVType.caption.monospacedDigit()).foregroundStyle(.tarvenTextMuted)
+        }
+        if selected { TarvenIcon("checkmark", size: 22).foregroundStyle(.tarvenAccentText) }
       }.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 22)
         .padding(.vertical, 8)
     }.buttonStyle(TVButtonStyle(kind: .row)).focusEffectDisabled().focused($focus, equals: id)
@@ -926,10 +1008,23 @@ struct TVPlayerView: View {
 
 private struct TVPlayerPrimaryStyle: ButtonStyle {
   @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label.foregroundStyle(.black).background(.white, in: Circle())
-      .overlay(Circle().stroke(.white.opacity(focused ? 1 : 0), lineWidth: 3))
-      .scaleEffect(configuration.isPressed ? 0.97 : focused ? 1.025 : 1)
+    configuration.label
+      .foregroundStyle(.black)
+      .background(.white, in: Circle())
+      .overlay {
+        if focused {
+          Circle()
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .opacity(configuration.isPressed ? 0.85 : 1)
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 

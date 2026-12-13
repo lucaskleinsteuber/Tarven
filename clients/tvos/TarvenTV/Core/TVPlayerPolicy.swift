@@ -176,10 +176,10 @@ enum TVPlayerPolicy {
     return duration - position <= upNextLead
   }
 
-  /// "Next in the Toy Story Collection · 2010"
+  /// "Next in the Toy Story Collection, 2010"
   static func suggestionCaption(_ suggestion: TVMediaSuggestion) -> String {
     [suggestion.reason, suggestion.item.year.map(String.init)].compactMap { $0 }
-      .filter { !$0.isEmpty }.joined(separator: " · ")
+      .filter { !$0.isEmpty }.joined(separator: ", ")
   }
 
   /// "Skip Intro" appears a second before the intro and leaves two seconds before its end.

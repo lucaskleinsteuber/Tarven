@@ -27,11 +27,12 @@ struct TVWatchHistoryView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 34) {
         HStack {
-          Text("Watch History").font(.system(size: 52, weight: .bold))
+          Text("Watch history").font(TVType.pageTitle).foregroundStyle(.tarvenText)
           Spacer()
           if !items.isEmpty {
-            Button("Clear History", role: .destructive) { confirmClear = true }
-              .buttonStyle(TVButtonStyle())
+            Button("Clear history", role: .destructive) { confirmClear = true }
+              .buttonStyle(TVButtonStyle(kind: .destructive))
+              .focusEffectDisabled()
               .accessibilityIdentifier("history-clear")
           }
         }
@@ -40,12 +41,14 @@ struct TVWatchHistoryView: View {
         } else if let error, items.isEmpty {
           VStack(spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") { Task { await load() } }.buttonStyle(TVButtonStyle())
+            Button("Try again") { Task { await load() } }
+              .buttonStyle(TVButtonStyle(kind: .primary))
+              .focusEffectDisabled()
           }
           .frame(maxWidth: .infinity).padding(.top, 80)
         } else if items.isEmpty {
           Text("Titles you watch on any device appear here.")
-            .font(.system(size: 28)).foregroundStyle(.secondary)
+            .font(TVType.body).foregroundStyle(.tarvenTextMuted)
             .frame(maxWidth: .infinity).padding(.top, 120)
             // Something on the page must hold the focus; otherwise it falls to the tab bar and
             // Menu leaves the app instead of going back to the profile page.
@@ -53,7 +56,7 @@ struct TVWatchHistoryView: View {
         }
         ForEach(TVWatchTime.days(items), id: \.title) { day in
           VStack(alignment: .leading, spacing: 16) {
-            Text(day.title).font(.system(size: 30, weight: .semibold)).foregroundStyle(.secondary)
+            Text(day.title).font(TVType.section).foregroundStyle(.tarvenTextMuted)
             ForEach(day.items) { item in
               Button {
                 Task { await open(item) }
@@ -61,9 +64,10 @@ struct TVWatchHistoryView: View {
                 TVHistoryRow(item: item)
               }
               .buttonStyle(TVButtonStyle(kind: .row))
+              .focusEffectDisabled()
               .disabled(openingItemID != nil)
               .contextMenu {
-                Button("Remove from History", role: .destructive) { Task { await remove(item) } }
+                Button("Remove from history", role: .destructive) { Task { await remove(item) } }
               }
               .onAppear { if item.id == items.last?.id { Task { await loadMore() } } }
               .accessibilityHint("Opens details. Press and hold to remove it from the history.")
@@ -75,10 +79,11 @@ struct TVWatchHistoryView: View {
         if let error, !items.isEmpty {
           VStack(spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") {
+            Button("Try again") {
               Task { if items.count < total { await loadMore() } else { await load() } }
             }
-            .buttonStyle(TVButtonStyle())
+            .buttonStyle(TVButtonStyle(kind: .primary))
+            .focusEffectDisabled()
           }
           .frame(maxWidth: .infinity)
         }
@@ -90,7 +95,7 @@ struct TVWatchHistoryView: View {
       "Clear the whole watch history of this profile?", isPresented: $confirmClear,
       titleVisibility: .visible
     ) {
-      Button("Clear History", role: .destructive) { Task { await clear() } }
+      Button("Clear history", role: .destructive) { Task { await clear() } }
     } message: {
       Text("Progress and watched marks stay as they are.")
     }
@@ -202,27 +207,24 @@ private struct TVHistoryRow: View {
         artwork: item.poster, width: 320, symbol: item.kind == "episode" ? "tv" : "film"
       )
       .frame(width: 80, height: 120)
-      .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous))
       VStack(alignment: .leading, spacing: 6) {
-        Text(item.title).font(.system(size: 30, weight: .semibold)).lineLimit(1)
+        Text(item.title).font(TVType.bodyEmphasis).foregroundStyle(.tarvenText).lineLimit(1)
         if let eyebrow = item.eyebrow, !eyebrow.isEmpty {
-          Text(eyebrow).font(.system(size: 24)).foregroundStyle(.secondary).lineLimit(1)
+          Text(eyebrow).font(TVType.caption).foregroundStyle(.tarvenTextMuted).lineLimit(1)
         }
-        HStack(spacing: 10) {
+        HStack(spacing: 16) {
           if item.isCompleted {
-            Label("Finished", systemImage: "checkmark.circle.fill")
+            Label("Finished", tarvenIcon: "checkmark.circle.fill")
           } else {
-            Capsule().fill(.white.opacity(0.25)).frame(width: 90, height: 6)
-              .overlay(alignment: .leading) {
-                Capsule().fill(.white).frame(width: 90 * item.fraction, height: 6)
-              }
+            TVProgressBar(fraction: item.fraction).frame(width: 90)
           }
-          Text("· \(TVWatchTime.text(seconds: Int(item.secondsWatched)))")
+          Text(TVWatchTime.text(seconds: Int(item.secondsWatched)))
           if let date = item.watchedDate {
-            Text("· \(date.formatted(date: .omitted, time: .shortened))")
+            Text(date.formatted(date: .omitted, time: .shortened))
           }
         }
-        .font(.system(size: 22)).foregroundStyle(.secondary)
+        .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
       }
       Spacer()
     }
@@ -256,7 +258,7 @@ struct TVStatisticsView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 40) {
-        Text("Statistics").font(.system(size: 52, weight: .bold))
+        Text("Statistics").font(TVType.pageTitle).foregroundStyle(.tarvenText)
         if let stats {
           let showMonthlyBanner =
             model.capabilities?.supportsMonthlyWrapped == true
@@ -271,8 +273,8 @@ struct TVStatisticsView: View {
           HStack(spacing: 24) {
             tile("Total", TVWatchTime.text(hours: stats.totalHoursWatched), symbol: "clock")
             tile(
-              "Last 7 Days", TVWatchTime.text(hours: stats.hoursPast7Days ?? 0), symbol: "calendar")
-            tile("Current Streak", days(stats.currentStreakDays ?? 0), symbol: "flame")
+              "Last 7 days", TVWatchTime.text(hours: stats.hoursPast7Days ?? 0), symbol: "calendar")
+            tile("Current streak", days(stats.currentStreakDays ?? 0), symbol: "flame.fill")
             tile(
               "Finished", "\(Int((stats.completionRate ?? 0).rounded()))%",
               symbol: "checkmark.circle")
@@ -286,14 +288,16 @@ struct TVStatisticsView: View {
           }
           weeks(stats.hoursByWeek ?? [])
           HStack(alignment: .top, spacing: 40) {
-            ranking("Top Titles", stats.topTitles ?? [])
-            ranking("Top Genres", stats.topGenres ?? [])
+            ranking("Top titles", stats.topTitles ?? [])
+            ranking("Top genres", stats.topGenres ?? [])
           }
           yearInReview(stats.yearsAvailable ?? [])
         } else if let error {
           VStack(spacing: 20) {
             TVErrorText(message: error)
-            Button("Try Again") { Task { await load() } }.buttonStyle(TVButtonStyle())
+            Button("Try again") { Task { await load() } }
+              .buttonStyle(TVButtonStyle(kind: .primary))
+              .focusEffectDisabled()
           }
           .frame(maxWidth: .infinity).padding(.top, 80)
         } else {
@@ -312,13 +316,24 @@ struct TVStatisticsView: View {
 
   private func tile(_ title: String, _ value: String, symbol: String) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: symbol).font(.system(size: 22, weight: .semibold))
-        .foregroundStyle(.secondary)
-      Text(value).font(.system(size: 38, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+      Label(title, tarvenIcon: symbol)
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(value)
+        .font(TVType.section.monospacedDigit())
+        .foregroundStyle(.tarvenText)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(26)
-    .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    .background(
+      .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        .strokeBorder(.tarvenLine, lineWidth: 1)
+    }
     .accessibilityElement(children: .combine)
   }
 
@@ -329,14 +344,14 @@ struct TVStatisticsView: View {
       activityYears: activityYears, availableMonths: availableMonths)
     let shown = archiveYear.flatMap { years.contains($0) ? $0 : nil } ?? years.first ?? 0
     return VStack(alignment: .leading, spacing: 18) {
-      Text("Monthly Wrapped").font(.system(size: 32, weight: .bold))
+      Text("Monthly Wrapped").font(TVType.section).foregroundStyle(.tarvenText)
       if years.count > 1 {
         HStack(spacing: 16) {
           ForEach(years, id: \.self) { candidate in
             Button(String(candidate)) { archiveYear = candidate }
-              .buttonStyle(TVButtonStyle())
+              .buttonStyle(TVButtonStyle(kind: candidate == shown ? .primary : .action))
+              .focusEffectDisabled()
               .accessibilityAddTraits(candidate == shown ? .isSelected : [])
-              .opacity(candidate == shown ? 1 : 0.65)
           }
         }
         .focusSection()
@@ -350,22 +365,27 @@ struct TVStatisticsView: View {
             Button {
               wrappedYear = TVWrappedLaunch(year: shown, month: month)
             } label: {
-              VStack(alignment: .leading, spacing: 4) {
-                Text(String(TVWrapped.monthName(month).prefix(3))).font(
-                  .system(size: 40, weight: .black))
-                Text("\(TVWrapped.monthName(month)) \(String(shown))").font(
-                  .system(size: 22, weight: .semibold)
-                )
-                .opacity(0.85)
+              VStack(alignment: .leading, spacing: 6) {
+                Text(String(TVWrapped.monthName(month).prefix(3)))
+                  .font(TVType.section)
+                  .foregroundStyle(.tarvenAccentText)
+                Text("\(TVWrapped.monthName(month)) \(String(shown))")
+                  .font(TVType.caption)
+                  .foregroundStyle(.tarvenText)
               }
-              .foregroundStyle(Color(wrappedHex: 0x22000F))
-              .frame(width: 210, alignment: .leading)
+              .frame(width: 220, alignment: .leading)
               .padding(22)
               .background(
-                Color(wrappedHex: 0xFF4D88),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .tarvenField,
+                in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+              )
+              .overlay {
+                RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+                  .strokeBorder(.tarvenLine, lineWidth: 1)
+              }
             }
-            .buttonStyle(TVCardButtonStyle())
+            .buttonStyle(TVCardButtonStyle(cornerRadius: TVCorners.panel))
+            .focusEffectDisabled()
             .accessibilityLabel("Play \(TVWrapped.monthName(month)) \(String(shown)) Wrapped")
           }
         }
@@ -382,20 +402,31 @@ struct TVStatisticsView: View {
       wrappedYear = TVWrappedLaunch(year: ready.year, month: ready.month)
     } label: {
       HStack(spacing: 24) {
-        Text(String(ready.name.prefix(3))).font(.system(size: 40, weight: .black))
+        Text(String(ready.name.prefix(3)))
+          .font(TVType.section)
+          .foregroundStyle(.tarvenAccentText)
         VStack(alignment: .leading, spacing: 4) {
-          Text("Your \(ready.name) Wrapped is here").font(.system(size: 30, weight: .bold))
-          Text("Last month in slides. It's worse than you think.").font(.system(size: 22))
+          Text("Your \(ready.name) Wrapped is here")
+            .font(TVType.bodyEmphasis)
+            .foregroundStyle(.tarvenText)
+          Text("Last month in slides. It's worse than you think.")
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
-        Image(systemName: "play.fill")
+        TarvenIcon("play.fill", size: 24).foregroundStyle(.tarvenAccentText)
       }
-      .foregroundStyle(Color(wrappedHex: 0x22000F))
       .padding(24)
       .background(
-        Color(wrappedHex: 0xFF4D88), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
     }
-    .buttonStyle(TVCardButtonStyle())
+    .buttonStyle(TVCardButtonStyle(cornerRadius: TVCorners.panel, liftScale: 1.03))
+    .focusEffectDisabled()
     .accessibilityIdentifier("monthly-wrapped")
   }
 
@@ -409,27 +440,33 @@ struct TVStatisticsView: View {
       let axisValues = TVWatchTime.chartYAxisValues(maxHours: maxHours)
       let upperBound = max(axisValues.last ?? 0, maxHours, 1.0 / 60.0)
       VStack(alignment: .leading, spacing: 16) {
-        Text("Last Weeks").font(.system(size: 32, weight: .bold))
+        Text("Last weeks").font(TVType.section).foregroundStyle(.tarvenText)
         Chart(points, id: \.week) { point in
           BarMark(
             x: .value("Week", point.week, unit: .weekOfYear),
             y: .value("Hours", point.hours)
           )
-          .foregroundStyle(.white.opacity(0.85))
+          .foregroundStyle(.tarvenAccent)
           .cornerRadius(4)
         }
         .chartYScale(domain: 0...upperBound)
         .chartYAxis {
           AxisMarks(values: axisValues) { value in
-            AxisGridLine().foregroundStyle(.white.opacity(0.1))
+            AxisGridLine().foregroundStyle(.tarvenLine)
             AxisValueLabel {
-              if let hours = value.as(Double.self) { Text(TVWatchTime.text(hours: hours)) }
+              if let hours = value.as(Double.self) {
+                Text(TVWatchTime.text(hours: hours))
+                  .font(TVType.caption)
+                  .foregroundStyle(.tarvenTextMuted)
+              }
             }
           }
         }
         .chartXAxis {
           AxisMarks(values: .stride(by: .weekOfYear, count: 2)) {
             AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+              .font(TVType.caption)
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
         .frame(height: 260)
@@ -442,24 +479,33 @@ struct TVStatisticsView: View {
   private func ranking(_ title: String, _ entries: [TVNamedCount]) -> some View {
     if !entries.isEmpty {
       VStack(alignment: .leading, spacing: 14) {
-        Text(title).font(.system(size: 32, weight: .bold))
+        Text(title).font(TVType.section).foregroundStyle(.tarvenText)
         VStack(spacing: 0) {
           ForEach(Array(entries.prefix(5).enumerated()), id: \.offset) { index, entry in
             HStack(spacing: 18) {
-              Text("\(index + 1)").font(.system(size: 26, weight: .bold).monospacedDigit())
-                .foregroundStyle(.secondary).frame(width: 30)
-              Text(entry.name).font(.system(size: 26)).lineLimit(1)
+              Text("\(index + 1)").font(TVType.bodyEmphasis.monospacedDigit())
+                .foregroundStyle(.tarvenTextMuted).frame(width: 34)
+              Text(entry.name).font(TVType.body).foregroundStyle(.tarvenText).lineLimit(1)
               Spacer(minLength: 12)
               Text(
                 entry.hours.map { TVWatchTime.text(hours: $0) }
                   ?? (entry.count == 1 ? "1 time" : "\(entry.count) times")
               )
-              .font(.system(size: 24)).foregroundStyle(.secondary)
+              .font(TVType.caption.monospacedDigit()).foregroundStyle(.tarvenTextMuted)
             }
             .padding(.horizontal, 22).frame(minHeight: 66)
+            if index < min(entries.count, 5) - 1 {
+              Rectangle().fill(.tarvenLine).frame(height: 1).padding(.horizontal, 22)
+            }
           }
         }
-        .background(TVDesign.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(
+          .tarvenField, in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+        )
+        .overlay {
+          RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -469,13 +515,13 @@ struct TVStatisticsView: View {
   private func yearInReview(_ years: [Int]) -> some View {
     if !years.isEmpty {
       VStack(alignment: .leading, spacing: 18) {
-        Text("Year in Review").font(.system(size: 32, weight: .bold))
+        Text("Year in review").font(TVType.section).foregroundStyle(.tarvenText)
         HStack(spacing: 16) {
           ForEach(years.sorted(by: >), id: \.self) { candidate in
             Button(String(candidate)) { year = candidate }
-              .buttonStyle(TVButtonStyle())
+              .buttonStyle(TVButtonStyle(kind: candidate == year ? .primary : .action))
+              .focusEffectDisabled()
               .accessibilityAddTraits(candidate == year ? .isSelected : [])
-              .opacity(candidate == year ? 1 : 0.65)
           }
         }
         .focusSection()
@@ -484,23 +530,31 @@ struct TVStatisticsView: View {
             wrappedYear = TVWrappedLaunch(year: year)
           } label: {
             HStack(spacing: 24) {
-              Text(String(year)).font(.system(size: 44, weight: .black))
-                .foregroundStyle(Color(wrappedHex: 0xFFD84D))
+              Text(String(year)).font(TVType.section.monospacedDigit())
+                .foregroundStyle(.tarvenAccentText)
               VStack(alignment: .leading, spacing: 4) {
-                Text("Play your \(String(year)) Wrapped").font(.system(size: 30, weight: .bold))
-                Text("Your year in slides, with commentary nobody asked for.").font(
-                  .system(size: 22))
+                Text("Play your \(String(year)) Wrapped")
+                  .font(TVType.bodyEmphasis)
+                  .foregroundStyle(.tarvenText)
+                Text("Your year in slides, with commentary nobody asked for.")
+                  .font(TVType.caption)
+                  .foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              Image(systemName: "play.fill")
+              TarvenIcon("play.fill", size: 24).foregroundStyle(.tarvenAccentText)
             }
-            .foregroundStyle(.white)
             .padding(24)
             .background(
-              Color(wrappedHex: 0x6A4CFF),
-              in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+              .tarvenField,
+              in: RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+            )
+            .overlay {
+              RoundedRectangle(cornerRadius: TVCorners.panel, style: .continuous)
+                .strokeBorder(.tarvenLine, lineWidth: 1)
+            }
           }
-          .buttonStyle(TVCardButtonStyle())
+          .buttonStyle(TVCardButtonStyle(cornerRadius: TVCorners.panel, liftScale: 1.03))
+          .focusEffectDisabled()
           .accessibilityIdentifier("statistics-wrapped")
         }
         if let reviewError, reviewYear == year {
@@ -508,14 +562,14 @@ struct TVStatisticsView: View {
         } else if let review, reviewYear == year {
           HStack(spacing: 24) {
             tile(
-              "Watch Time", TVWatchTime.text(hours: review.totalHoursWatched ?? 0), symbol: "clock")
+              "Watch time", TVWatchTime.text(hours: review.totalHoursWatched ?? 0), symbol: "clock")
             tile("Titles", "\(review.titlesWatched ?? 0)", symbol: "film.stack")
             tile("Movies", "\(review.moviesWatched ?? 0)", symbol: "film")
             tile("Episodes", "\(review.episodesWatched ?? 0)", symbol: "tv")
           }
           if let top = review.topTitle {
-            Label("Most watched: \(top)", systemImage: "star").font(.system(size: 24))
-              .foregroundStyle(.secondary)
+            Label("Most watched: \(top)", tarvenIcon: "star").font(TVType.caption)
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -578,9 +632,11 @@ struct TVWrappedView: View {
         bars(count: wrapped?.slides.count ?? 0, accent: accent)
       } else if let error {
         VStack(spacing: 24) {
-          Text("Wrapped didn't load.").font(.system(size: 56, weight: .black))
-          Text(error).font(.system(size: 26)).multilineTextAlignment(.center)
-          Button("Close") { dismiss() }.buttonStyle(TVButtonStyle())
+          Text("Wrapped didn't load.").font(TVType.pageTitle)
+          Text(error).font(TVType.body).multilineTextAlignment(.center)
+          Button("Close") { dismiss() }
+            .buttonStyle(TVButtonStyle())
+            .focusEffectDisabled()
         }
       } else {
         ProgressView().tint(.white)
@@ -601,7 +657,7 @@ struct TVWrappedView: View {
     .onTapGesture { go(forward: true) }
     .onPlayPauseCommand { held.toggle() }
     .onExitCommand { dismiss() }
-    .animation(.easeInOut(duration: 0.3), value: index)
+    .animation(reduceMotion ? nil : TVMotion.page, value: index)
     .task { await load() }
     .task(id: "\(index)-\(held)-\(wrapped != nil)") { await run() }
     .accessibilityElement(children: .contain)
@@ -611,36 +667,38 @@ struct TVWrappedView: View {
   private func content(_ slide: TVWrappedSlide, accent: TVWrapped.Accent) -> some View {
     HStack(alignment: .center, spacing: 70) {
       VStack(alignment: .leading, spacing: 22) {
-        Text(slide.eyebrow).font(.system(size: 30, weight: .bold))
-        Text(slide.headline).font(.system(size: 72, weight: .black)).tracking(-2).lineLimit(3)
+        Text(slide.eyebrow).font(TVType.bodyEmphasis)
+        Text(slide.headline).font(TVType.size(72, emphasized: true)).lineLimit(3)
           .minimumScaleFactor(0.6)
         if let number = slide.bigNumber {
           VStack(alignment: .leading, spacing: 0) {
             Text(shownNumber ?? number)
-              .font(.system(size: 220, weight: .black).monospacedDigit())
-              .tracking(-10).minimumScaleFactor(0.4).lineLimit(1)
-            if let unit = slide.unit { Text(unit).font(.system(size: 48, weight: .heavy)) }
+              .font(TVType.size(220, emphasized: true).monospacedDigit())
+              .minimumScaleFactor(0.4).lineLimit(1)
+            if let unit = slide.unit { Text(unit).font(TVType.size(48, emphasized: true)) }
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel([number, slide.unit].compactMap { $0 }.joined(separator: " "))
         }
-        if let detail = slide.detail { Text(detail).font(.system(size: 30)) }
+        if let detail = slide.detail { Text(detail).font(TVType.body) }
         if let facts = slide.facts {
           Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 10) {
             ForEach(facts, id: \.label) { fact in
               GridRow {
-                Text(fact.label)
-                Text(fact.value).fontWeight(.heavy)
+                Text(fact.label).font(TVType.body)
+                Text(fact.value).font(TVType.bodyEmphasis)
               }
             }
           }
-          .font(.system(size: 28))
         }
         Text(slide.quip)
-          .font(.system(size: 30, weight: .heavy))
+          .font(TVType.bodyEmphasis)
           .foregroundStyle(Color(wrappedHex: accent.field))
           .padding(.horizontal, 24).padding(.vertical, 14)
-          .background(Color(wrappedHex: accent.sticker), in: RoundedRectangle(cornerRadius: 8))
+          .background(
+            Color(wrappedHex: accent.sticker),
+            in: RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+          )
           .rotationEffect(.degrees(-2.5))
           .padding(.top, 10)
       }
@@ -653,15 +711,14 @@ struct TVWrappedView: View {
           ForEach(Array(posters.prefix(4).enumerated()), id: \.offset) { _, poster in
             TVArtworkView(artwork: poster, width: 320)
               .frame(width: 200, height: 300)
-              .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous))
           }
         }
       } else if let poster = slide.poster {
         TVArtworkView(artwork: poster, width: 640)
           .frame(width: 340, height: 510)
-          .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous))
           .rotationEffect(.degrees(-3))
-          .shadow(color: .black.opacity(0.35), radius: 24, y: 16)
       }
     }
     .padding(.horizontal, 120)
@@ -687,8 +744,8 @@ struct TVWrappedView: View {
       .accessibilityHidden(true)
       Spacer()
       if held {
-        Label("Paused · Play/Pause continues", systemImage: "pause.fill")
-          .font(.system(size: 22, weight: .semibold)).padding(.bottom, 50)
+        Label("Paused — Play/Pause continues", tarvenIcon: "pause.fill")
+          .font(TVType.captionEmphasis).padding(.bottom, 50)
       }
     }
   }

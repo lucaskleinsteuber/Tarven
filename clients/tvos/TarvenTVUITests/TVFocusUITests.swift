@@ -301,8 +301,8 @@ final class TVFocusUITests: XCTestCase {
   func testHomeCollectionsAndFavoritesAction() {
     let app = launch()
     defer { app.terminate() }
-    XCTAssertTrue(app.staticTexts["Continue Watching"].firstMatch.waitForExistence(timeout: 8))
-    XCTAssertTrue(app.staticTexts["Recently Added"].firstMatch.exists)
+    XCTAssertTrue(app.staticTexts["Continue watching"].firstMatch.waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Recently added"].firstMatch.exists)
     XCTAssertTrue(app.buttons["collection-00000000-0000-4000-8000-000000000030"].exists)
     shot(app, "Home - Library Rows")
     selectTab(app, title: "Movies")
@@ -314,13 +314,13 @@ final class TVFocusUITests: XCTestCase {
     expectFocus(favorite)
     XCUIRemote.shared.press(.select)
     let favorited = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "label == %@", "Remove from Favorites"), object: favorite)
+      predicate: NSPredicate(format: "label == %@", "Remove from favorites"), object: favorite)
     XCTAssertEqual(XCTWaiter.wait(for: [favorited], timeout: 8), .completed)
     XCUIRemote.shared.press(.right)
     let more = app.buttons["detail-more"]
     expectFocus(more)
     XCUIRemote.shared.press(.select)
-    expectFocus(app.buttons["Mark as Watched"])
+    expectFocus(app.buttons["Mark as watched"])
     shot(app, "Details - Library Actions")
     XCUIRemote.shared.press(.menu)
     expectFocus(more)
@@ -485,7 +485,7 @@ final class TVFocusUITests: XCTestCase {
 
   @MainActor
   private func openSeries(_ app: XCUIApplication) {
-    selectTab(app, title: "TV Shows")
+    selectTab(app, title: "TV shows")
     focusPoster(app, id: seriesID)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(app.buttons["detail-play"].waitForExistence(timeout: 8))
@@ -494,7 +494,7 @@ final class TVFocusUITests: XCTestCase {
 
   @MainActor
   private func selectTab(_ app: XCUIApplication, title: String) {
-    let titles = ["Home", "Movies", "TV Shows", "Search", "Test Viewer"]
+    let titles = ["Home", "Movies", "TV shows", "Search", "Test Viewer"]
     for _ in 0..<12 {
       if titles.contains(where: { app.buttons[$0].firstMatch.hasFocus }) { break }
       XCUIRemote.shared.press(.up)

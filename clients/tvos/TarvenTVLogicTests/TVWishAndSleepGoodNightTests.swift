@@ -193,12 +193,11 @@ struct TVWishAndSleepGoodNightTests {
     #expect(decoded.wishes[0].supporters.count == 2)
     #expect(decoded.newlyFulfilledCount == 1)
     #expect(TVWishPresentation.kindLabel(.movie) == "Movie")
-    #expect(TVWishPresentation.kindLabel(.series) == "TV Series")
+    #expect(TVWishPresentation.kindLabel(.series) == "TV series")
     #expect(TVWishPresentation.stateLabel(.open) == "Waiting")
-    #expect(TVWishPresentation.stateLabel(.fulfilled) == "In Library")
+    #expect(TVWishPresentation.stateLabel(.fulfilled) == "In library")
     #expect(TVWishPresentation.stateLabel(.declined) == "Declined")
-    // One text, so the dots sit evenly ("Movie  · 2021" before).
-    #expect(TVWishPresentation.metaLine(decoded.wishes[0]) == "Movie · 2021 · PG-13")
+    #expect(TVWishPresentation.metaLine(decoded.wishes[0]) == "Movie, 2021, PG-13")
   }
 
   @Test func emptyHomeDoesNotCallALimitedProfilesLibraryEmpty() {

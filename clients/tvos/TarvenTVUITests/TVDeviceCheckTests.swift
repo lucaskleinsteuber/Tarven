@@ -295,7 +295,7 @@ final class TVDeviceCheckTests: XCTestCase {
   @MainActor
   private func selectTab(_ app: XCUIApplication, index: Int) throws {
     for _ in 0..<10 {
-      if ["Home", "Movies", "TV Shows", "Search"].contains(where: {
+      if ["Home", "Movies", "TV shows", "Search"].contains(where: {
         app.buttons[$0].firstMatch.hasFocus
       }) {
         break

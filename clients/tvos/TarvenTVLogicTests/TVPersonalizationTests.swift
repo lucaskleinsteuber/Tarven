@@ -68,7 +68,7 @@ struct TVPersonalizationTests {
     #expect(TVProfilePictures.parse("photo") == nil)
     #expect(TVProfilePictures.parse("moon:gold") == nil)
     #expect(TVProfilePictures.paletteIndex(named: "red") == 7)
-    #expect(TVAgeLimit.summary(for: 6) == "Children's profile · up to FSK 6")
+    #expect(TVAgeLimit.summary(for: 6) == "Children's profile, up to FSK 6")
     #expect(TVAgeLimit.summary(for: nil) == nil)
   }
 

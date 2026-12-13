@@ -13,22 +13,22 @@ enum TVGuide {
   static func pages(owner: Bool) -> [TVGuidePage] {
     var pages = [
       TVGuidePage(
-        id: "home", symbol: "house.fill", title: "Home and Continue Watching",
+        id: "home", symbol: "house.fill", title: "Home and continue watching",
         text:
-          "Home shows what you were watching, what is new and what Tarven suggests. Continue Watching picks up where you stopped, on every device."
+          "Home shows what you were watching, what is new and what Tarven suggests. Continue watching picks up where you stopped, on every device."
       ),
       TVGuidePage(
-        id: "library", symbol: "square.grid.2x2.fill", title: "Library, Collections and Wishes",
+        id: "library", symbol: "square.grid.2x2.fill", title: "Library, collections and wishes",
         text:
-          "Browse movies and shows, filter and sort them. Collections keep series of films together, and Wishes let everyone ask for what is missing."
+          "Browse movies and shows, filter and sort them. Collections keep series of films together, and wishes let everyone ask for what is missing."
       ),
       TVGuidePage(
         id: "playback", symbol: "play.rectangle.fill", title: "Playing",
         text:
-          "Skip Intro jumps past openings. Subtitles and sound are in the player's menu, Night Sound keeps voices clear at night, and after two episodes nobody touched Tarven asks “Still watching?”."
+          "Skip intro jumps past openings. Subtitles and sound are in the player's menu, night sound keeps voices clear at night, and after two episodes nobody touched Tarven asks “Still watching?”."
       ),
       TVGuidePage(
-        id: "profiles", symbol: "person.2.fill", title: "Profiles, PINs and Screen Time",
+        id: "profiles", symbol: "person.2.fill", title: "Profiles, PINs and screen time",
         text:
           "Everyone gets a profile with their own progress, favorites and watchlist. A PIN keeps a profile private, and children's profiles can have a bedtime and a daily limit."
       ),
@@ -40,9 +40,9 @@ enum TVGuide {
     if owner {
       pages.append(
         TVGuidePage(
-          id: "server", symbol: "server.rack", title: "Your Server",
+          id: "server", symbol: "server.rack", title: "Your server",
           text:
-            "As the owner you choose the Storage Locations Tarven reads, how it writes subtitles and finds intros, its Backups, and when it sleeps to save power."
+            "As the owner you choose the storage locations Tarven reads, how it writes subtitles and finds intros, its backups, and when it sleeps to save power."
         ))
     }
     return pages

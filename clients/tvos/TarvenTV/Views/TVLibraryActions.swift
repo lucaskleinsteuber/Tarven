@@ -115,7 +115,7 @@ struct TVLibraryActionPresentation: ViewModifier {
       titleVisibility: .visible, presenting: actions.pending
     ) { pending in
       Button(
-        pending.watched ? "Mark as Watched" : "Mark as Unwatched",
+        pending.watched ? "Mark as watched" : "Mark as unwatched",
         role: pending.watched ? nil : .destructive
       ) { Task { await actions.confirm(pending, model: model) } }
       Button("Cancel", role: .cancel) { actions.pending = nil }
@@ -126,7 +126,7 @@ struct TVLibraryActionPresentation: ViewModifier {
           : "The selected episodes will be marked as watched.")
     }
     .alert(
-      "Couldn't Update Title",
+      "Couldn't update title",
       isPresented: Binding(get: { actions.error != nil }, set: { if !$0 { actions.error = nil } })
     ) {
       Button("OK") { actions.error = nil }
@@ -148,12 +148,12 @@ struct TVMediaContextActions: View {
   var includeFavorite = true
   var body: some View {
     if includeFavorite, item.kind == .movie || item.kind == .series {
-      Button(item.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
+      Button(item.isFavorite ? "Remove from favorites" : "Add to favorites") {
         Task { await actions.favorite(item, model: model) }
       }.disabled(actions.busy)
     }
     let watched = item.watchState == "completed" || item.progress?.isCompleted == true
-    Button(watched ? "Mark as Unwatched" : "Mark as Watched") {
+    Button(watched ? "Mark as unwatched" : "Mark as watched") {
       Task {
         await actions.watch(
           item, scope: item.kind == .series ? .series : .title, watched: !watched, model: model)
@@ -161,13 +161,13 @@ struct TVMediaContextActions: View {
     }.disabled(actions.busy)
     if model.supportsWatchlist, item.kind == .movie || item.kind == .series {
       let watchlisted = model.isWatchlisted(item.id)
-      Button(watchlisted ? "Remove from Watchlist" : "Add to Watchlist") {
+      Button(watchlisted ? "Remove from watchlist" : "Add to watchlist") {
         Task { _ = await model.setWatchlist(mediaId: item.id, isWatchlisted: !watchlisted) }
       }.disabled(actions.busy)
     }
     if continuation || item.kind == .movie || item.kind == .series {
       let hidden = item.continueWatchingHidden == true
-      Button(hidden ? "Show in Continue Watching" : "Remove from Continue Watching") {
+      Button(hidden ? "Show in Continue watching" : "Remove from Continue watching") {
         Task { await actions.continuation(item, hidden: !hidden, model: model) }
       }.disabled(actions.busy)
     }

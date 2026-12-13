@@ -88,10 +88,10 @@ enum TVScreenTimeText {
       ? "This is the last title for today." : "This is the last episode before bedtime."
   }
 
-  /// "Good night · back at 07:00" for a closed profile in "Who's watching?".
+  /// "Good night, back at 07:00" for a closed profile in "Who's watching?".
   static func closedLabel(_ until: String?, timeZone: TimeZone = .current) -> String? {
     guard let until else { return nil }
     let opens = clock(until, timeZone: timeZone)
-    return opens.isEmpty ? "Good night" : "Good night · back at \(opens)"
+    return opens.isEmpty ? "Good night" : "Good night, back at \(opens)"
   }
 }

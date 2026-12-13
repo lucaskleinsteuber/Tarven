@@ -80,7 +80,7 @@ final class TVAdministrationModel: ObservableObject {
     if let failure = error as? TVCoreError {
       if failure.code == "passkey_required" {
         return
-          "This server asks for Face ID or Touch ID. Use Confirm on Another Device and confirm on an iPhone, iPad or Mac."
+          "This server asks for Face ID or Touch ID. Use Confirm on another device and confirm on an iPhone, iPad or Mac."
       }
       return failure.serverMessage ?? failure.localizedDescription
     }
@@ -126,21 +126,22 @@ struct TVManagementUnlockView: View {
 
   var body: some View {
     VStack(spacing: 36) {
-      Image(systemName: "lock.shield").font(.system(size: 90)).foregroundStyle(.secondary)
-      Text("Unlock Management").font(.system(size: 52, weight: .bold))
+      TarvenIcon("lock.shield", size: 80).foregroundStyle(.tarvenAccentText)
+      Text("Unlock management").font(TVType.pageTitle).foregroundStyle(.tarvenText)
       Text("Changes to \(serverName) need a confirmation. It lasts ten minutes.")
-        .font(.system(size: 26)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(TVType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       if let request, !usingPassword {
         VStack(spacing: 14) {
-          Text(request.code).font(.system(size: 110, weight: .bold, design: .monospaced))
+          Text(request.code).font(TVType.mono(size: 110)).foregroundStyle(.tarvenText)
             .accessibilityIdentifier("unlock-code")
           Text(status?.text ?? TVRemoteUnlockStatus.waitingText)
-            .font(.system(size: 26)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(TVType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
           Text("On the iPhone, iPad or Mac, check that it shows this code.")
-            .font(.system(size: 22)).foregroundStyle(.tertiary)
+            .font(TVType.caption).foregroundStyle(.tarvenTextMuted)
         }
       } else if usingPassword {
-        SecureField("Server Password", text: $password)
+        SecureField("Server password", text: $password)
+          .font(TVType.body)
           .frame(width: 760).accessibilityIdentifier("unlock-password")
           .onSubmit { Task { await unlockWithPassword() } }
       }
@@ -148,26 +149,31 @@ struct TVManagementUnlockView: View {
       HStack(spacing: 30) {
         if usingPassword {
           Button("Unlock") { Task { await unlockWithPassword() } }
+            .buttonStyle(TVButtonStyle(kind: .primary))
+            .focusEffectDisabled()
             .disabled(password.isEmpty || working)
-          Button("Confirm on Another Device") {
+          Button("Confirm on another device") {
             usingPassword = false
             Task { await askAnotherDevice() }
           }
+          .buttonStyle(TVButtonStyle()).focusEffectDisabled()
         } else {
-          Button("Use Server Password") {
+          Button("Use server password") {
             usingPassword = true
             error = nil
           }
+          .buttonStyle(TVButtonStyle()).focusEffectDisabled()
           .accessibilityIdentifier("unlock-use-password")
           if status?.isFinished == true, status?.unlocked != true {
-            Button("Ask Again") { Task { await askAnotherDevice() } }
+            Button("Ask again") { Task { await askAnotherDevice() } }
+              .buttonStyle(TVButtonStyle(kind: .primary)).focusEffectDisabled()
           }
         }
         Button("Cancel", role: .cancel) { admin.cancelUnlock() }
+          .buttonStyle(TVButtonStyle()).focusEffectDisabled()
       }
-      .buttonStyle(TVButtonStyle())
     }
-    .padding(80)
+    .padding(TVDesign.pagePadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(TVDesign.canvas.ignoresSafeArea())
     .task { await askAnotherDevice() }
@@ -235,10 +241,11 @@ struct TVSettingsPage<Content: View>: View {
   var body: some View {
     HStack(alignment: .top, spacing: 90) {
       VStack(spacing: 26) {
-        Image(systemName: symbol).font(.system(size: 130))
-          .symbolRenderingMode(.hierarchical).foregroundStyle(.white.opacity(0.85))
-        Text(title).font(.system(size: 46, weight: .bold)).multilineTextAlignment(.center)
-        Text(subtitle).font(.system(size: 24)).foregroundStyle(.secondary)
+        TarvenIcon(symbol, size: 120)
+          .foregroundStyle(.tarvenAccentText)
+        Text(title).font(TVType.pageTitle).foregroundStyle(.tarvenText).multilineTextAlignment(
+          .center)
+        Text(subtitle).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
           .multilineTextAlignment(.center)
       }
       .frame(width: 520).padding(.top, 120)
@@ -266,15 +273,17 @@ struct TVSettingsRow: View {
       action?()
     } label: {
       HStack(spacing: 20) {
-        Text(title).multilineTextAlignment(.leading)
+        Text(title).font(TVType.body).foregroundStyle(.tarvenText).multilineTextAlignment(.leading)
         Spacer(minLength: 20)
         if let value {
-          Text(value).opacity(0.7).monospacedDigit().multilineTextAlignment(.trailing)
+          Text(value).font(TVType.body).foregroundStyle(.tarvenTextMuted).monospacedDigit()
+            .multilineTextAlignment(.trailing)
         }
       }
       .padding(.horizontal, 30).frame(maxWidth: .infinity, minHeight: 72)
     }
     .buttonStyle(TVButtonStyle(kind: .row))
+    .focusEffectDisabled()
     .accessibilityIdentifier(id)
     .accessibilityValue(value ?? "")
   }
@@ -289,7 +298,7 @@ struct TVSettingsRow: View {
 struct TVSettingsHeader: View {
   let text: String
   var body: some View {
-    Text(text).font(.system(size: 24, weight: .semibold)).foregroundStyle(.secondary)
+    Text(text).font(TVType.captionEmphasis).foregroundStyle(.tarvenTextMuted)
       .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.horizontal, 10)
   }
 }
@@ -298,7 +307,7 @@ struct TVSettingsHeader: View {
 struct TVSettingsNote: View {
   let text: String
   var body: some View {
-    Text(text).font(.system(size: 22)).foregroundStyle(.secondary)
+    Text(text).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
       .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
   }
 }
