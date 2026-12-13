@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Tarven.Contracts;
 using Tarven.Server.Data;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,9 @@ public sealed partial class LibraryScanWorker(
     internal static readonly TimeSpan IdleFallback = TimeSpan.FromSeconds(30);
 
     private const int MaximumStoredIssues = 500;
+    private const int MaximumAddedTitles = 20;
     private const int RetainedScansPerLibrary = 25;
+    private static readonly JsonSerializerOptions ScanJson = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan LeaseDuration = TimeSpan.FromSeconds(30);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -379,7 +382,6 @@ public sealed partial class LibraryScanWorker(
             scanRoot,
             effectiveTarget,
             cancellationToken);
-        await RebuildLocalCollectionsAsync(database, library, cancellationToken);
         await PruneOldScansAsync(database, library.Id, scan.Id, cancellationToken);
         scrubPreviews?.NotifyScanCompleted();
         segmentDetection?.NotifyScanCompleted();
@@ -412,6 +414,16 @@ public sealed partial class LibraryScanWorker(
             .Where(item => item.LibraryRootId == library.Id
                 && (item.Kind == MediaKind.Movie || item.Kind == MediaKind.Series))
             .ToListAsync(cancellationToken);
+        var tmdbMemberSets = (await database.MediaCollections.AsNoTracking()
+            .Where(collection => collection.Provider == "tmdb")
+            .Select(collection => new
+            {
+                collection.Id,
+                MemberIds = collection.Members.Select(member => member.MediaItemId).ToList(),
+            })
+            .ToListAsync(cancellationToken))
+            .Select(collection => collection.MemberIds.ToHashSet())
+            .ToList();
         var groups = items.Select(item => new
         {
             Item = item,
@@ -420,10 +432,16 @@ public sealed partial class LibraryScanWorker(
             .Where(value => value.Container is not null)
             .GroupBy(value => value.Container!, StringComparer.Ordinal)
             .Where(group => group.Count() >= 2)
-            .ToDictionary(group => group.Key, group => group.Select(value => value.Item).ToList(), StringComparer.Ordinal);
+            .Select(group => new
+            {
+                group.Key,
+                Members = group.Select(value => value.Item).ToList(),
+            })
+            .Where(group => !tmdbMemberSets.Any(tmdbMembers => group.Members.All(item => tmdbMembers.Contains(item.Id))))
+            .ToDictionary(group => group.Key, group => group.Members, StringComparer.Ordinal);
 
         var existing = (await database.MediaCollections.Include(collection => collection.Members)
-            .Where(collection => collection.Provider == "local" && collection.SourceKey != null)
+            .Where(collection => collection.Provider == "local" && !collection.IsManual && collection.SourceKey != null)
             .ToListAsync(cancellationToken))
             .Where(collection => MediaPath.IsSameOrDescendant(collection.SourceKey!, root))
             .ToList();
@@ -519,6 +537,13 @@ public sealed partial class LibraryScanWorker(
             .ToDictionary(value => value.Path, value => seriesById[value.ParentIds[0]], StringComparer.Ordinal);
         var addedFiles = 0;
         var updatedFiles = 0;
+        var addedTitles = new List<ScanAddedTitle>();
+        var addedTitleIds = new HashSet<Guid>();
+        void RecordAddedTitle(MediaItem item, string title)
+        {
+            if (addedTitles.Count >= MaximumAddedTitles || !addedTitleIds.Add(item.Id)) return;
+            addedTitles.Add(new ScanAddedTitle(item.Id, title, item.Kind));
+        }
 
         await ReconcileDiscoveriesAsync(
             database,
@@ -549,6 +574,10 @@ public sealed partial class LibraryScanWorker(
                 out var wasAdded,
                 out var wasUpdated);
             parentsByPath[MediaPath.Normalize(candidate.SourcePath)] = item;
+            if (wasAdded)
+            {
+                RecordAddedTitle(item, item.OverrideTitle ?? item.DetectedTitle);
+            }
             if (candidate.IsFile && wasAdded)
             {
                 addedFiles += 1;
@@ -601,6 +630,14 @@ public sealed partial class LibraryScanWorker(
             if (wasAdded)
             {
                 addedFiles += 1;
+                if (item.Kind == MediaKind.Episode && parent is not null && !addedTitleIds.Contains(parent.Id))
+                {
+                    var parentTitle = parent.OverrideTitle ?? parent.DetectedTitle;
+                    var episodeLabel = item.SeasonNumber is { } s && item.EpisodeNumber is { } e
+                        ? $"{parentTitle} S{s:00}E{e:00}"
+                        : item.OverrideTitle ?? item.DetectedTitle;
+                    RecordAddedTitle(item, episodeLabel);
+                }
             }
             else if (wasUpdated)
             {
@@ -687,6 +724,7 @@ public sealed partial class LibraryScanWorker(
         scan.FilesDiscovered = discovery.FilesDiscovered;
         scan.FilesProcessed = discovery.FilesDiscovered;
         scan.AddedFiles = addedFiles;
+        scan.AddedTitlesJson = addedTitles.Count > 0 ? JsonSerializer.Serialize(addedTitles, ScanJson) : null;
         scan.UpdatedFiles = updatedFiles;
         scan.MissingFiles = missingFiles;
         scan.Phase = "Completed";
@@ -708,6 +746,7 @@ public sealed partial class LibraryScanWorker(
                 exception);
         }
 
+        await RebuildLocalCollectionsAsync(database, library, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 

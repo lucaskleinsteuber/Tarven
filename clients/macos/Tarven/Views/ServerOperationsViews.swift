@@ -453,7 +453,6 @@ struct ServerLibraryJobsEditor: View {
   let client: APIClient
   let saved: (ServerConfigurationResponse) -> Void
   @State private var draft: ServerSettingsDraft
-  @State private var libraries: [LibrarySummary] = []
   @State private var jobs: ServerJobHistory?
   @State private var working = false
   @State private var actionTask: Task<Void, Never>?
@@ -469,9 +468,9 @@ struct ServerLibraryJobsEditor: View {
   }
   var body: some View {
     TarvenSettingsSection(
-      "Library maintenance", symbol: "wrench.and.screwdriver",
+      "Automatic checks & maintenance", symbol: "wrench.and.screwdriver",
       description:
-        "When the server checks the library and tidies up, and how much work it may queue."
+        "When the server checks your folders on its own and how many background tasks may wait in line."
     ) {
       VStack(alignment: .leading, spacing: 12) {
         Toggle(
@@ -504,7 +503,7 @@ struct ServerLibraryJobsEditor: View {
           value: $draft.value.jobQueueLimit, in: 10...10000, step: 10)
         caption(
           "How many scans and information lookups may wait in line. When the line is full, new "
-            + "ones are turned away until it shrinks.")
+            + "ones wait until it shrinks.")
         caption("Media is read directly; Tarven never copies or changes videos.")
         Button("Save maintenance settings") {
           let settings = draft.merged(onto: configuration.stored)
@@ -513,55 +512,11 @@ struct ServerLibraryJobsEditor: View {
           }
         }
         .disabled(working || !draft.isDirty)
-        Divider()
-        ForEach(libraries) { library in
-          HStack {
-            Text(library.name)
-            Spacer()
-            Button(library.monitoringEnabled == true ? "Disable monitoring" : "Enable monitoring") {
-              run { scope in
-                _ = try await scope.request {
-                  try await client.updateLibraryMonitoring(
-                    id: library.id, enabled: library.monitoringEnabled != true)
-                }
-                try await refresh(scope)
-              }
-            }
-            Button("Scan") {
-              run { scope in
-                _ = try await scope.request { try await client.startLibraryScan(id: library.id) }
-                try await refresh(scope)
-              }
-            }
-          }
-        }
-        Button("Manage storage locations…") { model.showMediaManager() }
-        if let jobs {
-          ForEach(jobs.scans.prefix(12)) { scan in
-            HStack {
-              Text(
-                "Scan, \(ReadableState.text(scan.state.rawValue)), \(TarvenCountText.format(scan.filesDiscovered, singular: "file"))"
-              ).font(.tarven(.caption))
-              Spacer()
-              if [.queued, .running, .waitingForStorage].contains(scan.state) {
-                Button("Cancel") {
-                  run { scope in
-                    try await scope.request { try await client.cancelScan(id: scan.id) }
-                    try await refresh(scope)
-                  }
-                }
-              } else if [.failed, .interrupted, .cancelled].contains(scan.state) {
-                Button("Retry") {
-                  run { scope in
-                    _ = try await scope.request {
-                      try await client.startLibraryScan(id: scan.libraryId)
-                    }
-                    try await refresh(scope)
-                  }
-                }
-              }
-            }
-          }
+        if let jobs, !jobs.metadata.isEmpty {
+          Divider()
+          Text("Recent movie & TV info lookups")
+            .font(.tarven(.caption, emphasized: true))
+            .foregroundStyle(.tarvenTextMuted)
           ForEach(jobs.metadata.prefix(12)) { job in
             HStack {
               VStack(alignment: .leading, spacing: 3) {
@@ -597,7 +552,6 @@ struct ServerLibraryJobsEditor: View {
             }
           }
         }
-        Button("Refresh queue") { run { scope in try await refresh(scope) } }.disabled(working)
         if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
     }
@@ -622,11 +576,9 @@ struct ServerLibraryJobsEditor: View {
 
   private func refresh(_ scope: ServerAdministrationScope) async throws {
     try scope.check()
-    async let roots = client.libraries()
-    async let history = client.serverJobs()
-    let loaded = try await (roots, history)
+    let history = try await client.serverJobs()
     try scope.check()
-    (libraries, jobs) = loaded
+    jobs = history
   }
   private func run(_ action: @escaping @MainActor (ServerAdministrationScope) async throws -> Void)
   {
@@ -648,186 +600,663 @@ struct ServerLibraryJobsEditor: View {
   }
 }
 
+/// Plain-language copy for Settings › Backups & moving.
+enum BackupStatusText {
+  static func kindLabel(_ kind: String) -> String {
+    switch kind.lowercased() {
+    case "daily": "Daily"
+    case "weekly": "Weekly"
+    case "manual": "Manual"
+    case "preupdate", "pre-update", "pre_update": "Before update"
+    case "prerestore", "pre-restore", "pre_restore": "Before restore"
+    default: kind.capitalized
+    }
+  }
+
+  static func relativeDateTime(
+    _ iso: String,
+    now: Date = Date(),
+    calendar: Calendar = .current
+  ) -> String {
+    guard let date = ServerDate.parse(iso) else { return ServerDateText.display(iso) }
+    let time = date.formatted(date: .omitted, time: .shortened)
+    if calendar.isDate(date, inSameDayAs: now) {
+      return "today at \(time)"
+    }
+    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+      calendar.isDate(date, inSameDayAs: tomorrow)
+    {
+      return "tomorrow at \(time)"
+    }
+    if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+      calendar.isDate(date, inSameDayAs: yesterday)
+    {
+      return "yesterday at \(time)"
+    }
+    return date.formatted(date: .abbreviated, time: .shortened)
+  }
+
+  static func summaryLine(
+    overview: ServerBackupsOverview,
+    now: Date = Date(),
+    calendar: Calendar = .current
+  ) -> String {
+    var parts: [String] = []
+    if overview.lastAttemptFailed {
+      if let lastSucceeded = overview.lastSucceededAt {
+        parts.append(
+          "Last backup failed (last good backup \(relativeDateTime(lastSucceeded, now: now, calendar: calendar)))"
+        )
+      } else {
+        parts.append("Last backup failed")
+      }
+    } else if let lastSucceeded = overview.lastSucceededAt ?? overview.backups.first?.createdAt {
+      parts.append("Last backup \(relativeDateTime(lastSucceeded, now: now, calendar: calendar))")
+    } else {
+      parts.append("No backup yet")
+    }
+
+    if overview.automaticEnabled {
+      if let next = overview.nextScheduledAt {
+        parts.append("Next \(relativeDateTime(next, now: now, calendar: calendar))")
+      }
+    } else {
+      parts.append("Automatic backups off")
+    }
+
+    if !overview.backups.isEmpty {
+      let size = ByteCountFormatter.string(fromByteCount: overview.totalBytes, countStyle: .file)
+      parts.append("\(TarvenCountText.format(overview.backups.count, singular: "backup")), \(size)")
+    }
+    return parts.joined(separator: " · ")
+  }
+}
+
 struct ServerBackupsEditor: View {
   @EnvironmentObject private var model: AppModel
   let configuration: ServerConfigurationResponse
   let client: APIClient
-  let nativeHostAvailable: Bool
+  let canRestartHost: Bool
   let saved: (ServerConfigurationResponse) -> Void
-  @State private var draft: ServerSettingsDraft
-  @State private var backups: [ServerBackupSummary] = []
-  @State private var backupFolder: String?
-  private var backupHour: Binding<Int> {
-    Binding(get: { draft.value.backupHour ?? -1 }, set: { draft.value.backupHour = $0 })
-  }
+
+  @State private var settings: ServerPolicySettings
+  @State private var overview: ServerBackupsOverview?
+  @State private var loadingOverview = false
   @State private var passphrase = ""
   @State private var confirmation = ""
   @State private var restorePassphrase = ""
   @State private var prepared: PreparedServerRestore?
   @State private var restoreConfirmed = false
   @State private var acceptDifferentIdentity = false
+  @State private var backupToRestore: ServerBackupSummary?
   @State private var working = false
+  @State private var savingSettings = false
   @State private var actionTask: Task<Void, Never>?
+  @State private var saveTask: Task<Void, Never>?
   @State private var message: String?
+  @State private var errorMessage: String?
+
   init(
-    configuration: ServerConfigurationResponse, client: APIClient, nativeHostAvailable: Bool,
+    configuration: ServerConfigurationResponse, client: APIClient, canRestartHost: Bool,
     saved: @escaping (ServerConfigurationResponse) -> Void
   ) {
     self.configuration = configuration
     self.client = client
-    self.nativeHostAvailable = nativeHostAvailable
+    self.canRestartHost = canRestartHost
     self.saved = saved
-    _draft = State(initialValue: ServerSettingsDraft(configuration.stored))
+    _settings = State(initialValue: configuration.stored)
   }
+
+  private var canRestoreLocalBackup: Bool {
+    model.libraryCapabilities.contains(ServerFeatureNames.localBackupRestore)
+      && (overview?.canRestoreLocally ?? canRestartHost)
+  }
+
+  private var isDailySchedule: Bool {
+    (settings.backupHour ?? -1) >= 0
+  }
+
+  private var automaticBackupsBinding: Binding<Bool> {
+    Binding(
+      get: { settings.automaticBackupsEnabled },
+      set: { newValue in
+        settings.automaticBackupsEnabled = newValue
+        scheduleSave(delay: .zero)
+      })
+  }
+
+  private var scheduleModeBinding: Binding<Bool> {
+    Binding(
+      get: { isDailySchedule },
+      set: { daily in
+        settings.backupHour = daily ? max(settings.backupHour ?? 3, 0) : -1
+        scheduleSave(delay: .zero)
+      })
+  }
+
+  private var dailyHourBinding: Binding<Int> {
+    Binding(
+      get: { max(settings.backupHour ?? 3, 0) },
+      set: { hour in
+        settings.backupHour = hour
+        scheduleSave(delay: .zero)
+      })
+  }
+
+  private var intervalHoursBinding: Binding<Int> {
+    Binding(
+      get: { settings.backupIntervalHours },
+      set: { hours in
+        settings.backupIntervalHours = hours
+        scheduleSave(delay: .milliseconds(250))
+      })
+  }
+
+  private var dailyRetainedBinding: Binding<Int> {
+    Binding(
+      get: { settings.dailyBackupsRetained },
+      set: { count in
+        settings.dailyBackupsRetained = count
+        scheduleSave(delay: .milliseconds(250))
+      })
+  }
+
+  private var weeklyRetainedBinding: Binding<Int> {
+    Binding(
+      get: { settings.weeklyBackupsRetained },
+      set: { count in
+        settings.weeklyBackupsRetained = count
+        scheduleSave(delay: .milliseconds(250))
+      })
+  }
+
   var body: some View {
+    VStack(alignment: .leading, spacing: 20) {
+      statusAndScheduleSection
+      whatIsBackedUpSection
+      savedBackupsSection
+      exportEncryptedSection
+      restoreEncryptedSection
+    }
+    .onChange(of: configuration.stored) { _, latest in
+      if saveTask == nil {
+        settings = latest
+      }
+    }
+    .task(id: model.administrationGeneration) {
+      await loadOverview()
+    }
+    .onChange(of: model.administrationGeneration) { _, _ in clearSecrets() }
+    .onDisappear {
+      actionTask?.cancel()
+      saveTask?.cancel()
+      clearSecrets()
+    }
+    .confirmationDialog(
+      "Restore this backup?",
+      isPresented: Binding(
+        get: { backupToRestore != nil },
+        set: { if !$0 { backupToRestore = nil } }),
+      titleVisibility: .visible,
+      presenting: backupToRestore
+    ) { backup in
+      Button("Restore and restart server", role: .destructive) {
+        restoreLocal(backup)
+      }
+    } message: { backup in
+      Text(
+        "Tarven saves a safety copy of the current database first, restores the \(BackupStatusText.kindLabel(backup.kind).lowercased()) backup from \(BackupStatusText.relativeDateTime(backup.createdAt)), and restarts the server. Every device will need to sign in again. Your video files are never changed."
+      )
+    }
+  }
+
+  private var statusAndScheduleSection: some View {
     TarvenSettingsSection(
-      "Backup details", symbol: "externaldrive",
-      description: "Encrypted backups you keep yourself, and restoring from one."
+      "Automatic backups",
+      symbol: "externaldrive.badge.checkmark",
+      description: "Regular safety copies of your library database, checked automatically."
+    ) {
+      VStack(alignment: .leading, spacing: 14) {
+        HStack(alignment: .top, spacing: 12) {
+          VStack(alignment: .leading, spacing: 4) {
+            if let overview {
+              Text(BackupStatusText.summaryLine(overview: overview))
+                .font(.tarven(.body, emphasized: true))
+                .foregroundStyle(overview.lastAttemptFailed ? Color.orange : Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("backups-status-summary")
+              if overview.lastAttemptFailed, let lastError = overview.lastError, !lastError.isEmpty
+              {
+                Text(lastError)
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.orange)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+              if let folder = overview.folder, !folder.isEmpty {
+                Text("Stored in \(folder)")
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .textSelection(.enabled)
+              }
+            } else if loadingOverview {
+              HStack(spacing: 8) {
+                TarvenDelayedProgress(controlSize: .small)
+                Text("Checking backups…")
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
+              }
+            } else {
+              Text("Backup status unavailable.")
+                .font(.tarven(.callout))
+                .foregroundStyle(.tarvenTextMuted)
+            }
+          }
+          Spacer(minLength: 8)
+          Button("Back up now") {
+            run { scope in
+              try await scope.request { try await client.createDatabaseBackup() }
+              try await reloadOverview(scope)
+              message = "Backup created and verified."
+            }
+          }
+          .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
+          .disabled(working)
+          .accessibilityIdentifier("server-backup-now")
+        }
+
+        Divider()
+
+        ServerSwitchRow(
+          "Back up automatically",
+          detail:
+            "Runs in the server's local time and waits if someone is watching. Changes save automatically.",
+          isOn: automaticBackupsBinding,
+          identifier: "backups-automatic-toggle"
+        )
+        .disabled(working)
+
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 8) {
+            if configuration.stored.backupHour != nil {
+              Picker("Schedule", selection: scheduleModeBinding) {
+                Text("Every day at").tag(true)
+                Text("Every").tag(false)
+              }
+              .labelsHidden()
+              .pickerStyle(.menu)
+              .fixedSize()
+              .accessibilityIdentifier("backups-schedule-mode")
+
+              if isDailySchedule {
+                Picker("Time", selection: dailyHourBinding) {
+                  ForEach(0..<24, id: \.self) { hour in
+                    Text(ServerBackupHour.label(hour)).tag(hour)
+                  }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityIdentifier("backups-schedule-hour")
+              } else {
+                Stepper(
+                  "\(settings.backupIntervalHours) \(settings.backupIntervalHours == 1 ? "hour" : "hours")",
+                  value: intervalHoursBinding,
+                  in: 1...168
+                )
+                .fixedSize()
+                .accessibilityIdentifier("backups-schedule-interval")
+              }
+            } else {
+              Stepper(
+                "Every \(settings.backupIntervalHours) \(settings.backupIntervalHours == 1 ? "hour" : "hours")",
+                value: intervalHoursBinding,
+                in: 1...168
+              )
+              .fixedSize()
+            }
+            Spacer(minLength: 0)
+          }
+
+          HStack(spacing: 8) {
+            Text("Keep")
+              .font(.tarven(.callout))
+            Stepper(
+              "\(settings.dailyBackupsRetained) daily", value: dailyRetainedBinding, in: 1...30
+            )
+            .fixedSize()
+            .accessibilityIdentifier("backups-keep-daily")
+            Text("and")
+              .font(.tarven(.callout))
+            Stepper(
+              "\(settings.weeklyBackupsRetained) weekly", value: weeklyRetainedBinding, in: 1...12
+            )
+            .fixedSize()
+            .accessibilityIdentifier("backups-keep-weekly")
+            Text("backups")
+              .font(.tarven(.callout))
+            Spacer(minLength: 0)
+          }
+        }
+        .opacity(settings.automaticBackupsEnabled ? 1 : 0.6)
+        .disabled(working || !settings.automaticBackupsEnabled)
+
+        if savingSettings || working {
+          HStack(spacing: 8) {
+            TarvenDelayedProgress(controlSize: .small)
+            Text(savingSettings ? "Saving schedule…" : "Working on the server…")
+              .font(.tarven(.caption))
+              .foregroundStyle(.tarvenTextMuted)
+          }
+        }
+        if let errorMessage {
+          ErrorBanner(message: errorMessage, inline: true)
+        }
+        if let message {
+          Text(message)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .accessibilityIdentifier("backups-status-section")
+  }
+
+  private var whatIsBackedUpSection: some View {
+    TarvenSettingsSection(
+      "What is backed up",
+      symbol: "checklist",
+      description: "What a backup includes and what stays untouched."
+    ) {
+      VStack(alignment: .leading, spacing: 8) {
+        backupScopeRow(
+          included: true,
+          text:
+            "Library database — titles, watch progress, favorites, collections, profiles, paired devices and server settings"
+        )
+        backupScopeRow(
+          included: false,
+          text: "Video files — stay untouched in your storage folders"
+        )
+        backupScopeRow(
+          included: false,
+          text: "Downloaded posters and artwork — fetched again automatically when needed"
+        )
+        Text(
+          "Encrypted backups below also include your server certificate, keys and your own imported artwork."
+        )
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 4)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .accessibilityIdentifier("backups-scope-section")
+  }
+
+  private func backupScopeRow(included: Bool, text: String) -> some View {
+    HStack(alignment: .top, spacing: 8) {
+      TarvenIcon(included ? "checkmark.circle.fill" : "xmark.circle")
+        .foregroundStyle(included ? Color.green : Color.secondary)
+        .frame(width: 18)
+      Text(text)
+        .font(.tarven(.callout))
+        .foregroundStyle(included ? Color.primary : Color.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private var savedBackupsSection: some View {
+    TarvenSettingsSection(
+      "Saved backups",
+      symbol: "clock.arrow.circlepath",
+      description: "Automatic and manual copies kept on the server."
+    ) {
+      VStack(alignment: .leading, spacing: 0) {
+        let items = overview?.backups ?? []
+        if items.isEmpty {
+          Text(
+            loadingOverview
+              ? "Loading saved backups…"
+              : "No saved backups yet. Choose Back up now above to create the first one."
+          )
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
+        } else {
+          ForEach(items) { backup in
+            HStack(alignment: .center, spacing: 10) {
+              VStack(alignment: .leading, spacing: 2) {
+                Text(BackupStatusText.kindLabel(backup.kind))
+                  .font(.tarven(.body, emphasized: true))
+                Text(
+                  "\(BackupStatusText.relativeDateTime(backup.createdAt)) · \(ByteCountFormatter.string(fromByteCount: backup.bytes, countStyle: .file))"
+                )
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
+              }
+              Spacer(minLength: 8)
+              Button("Verify") {
+                run { scope in
+                  try await scope.request {
+                    try await client.verifyDatabaseBackup(name: backup.name)
+                  }
+                  message =
+                    "\(BackupStatusText.kindLabel(backup.kind)) backup from \(BackupStatusText.relativeDateTime(backup.createdAt)) verified."
+                }
+              }
+              .controlSize(.small)
+              .disabled(working)
+              Button("Restore…", role: .destructive) {
+                backupToRestore = backup
+              }
+              .controlSize(.small)
+              .disabled(working || !canRestoreLocalBackup)
+              .accessibilityIdentifier("backup-restore-\(backup.name)")
+            }
+            .padding(.vertical, 8)
+            if backup.id != items.last?.id { Divider() }
+          }
+          if !canRestoreLocalBackup {
+            Text(
+              "Restoring directly from a saved backup requires a server that can restart itself."
+            )
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 8)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .accessibilityIdentifier("backups-list-section")
+  }
+
+  private var exportEncryptedSection: some View {
+    TarvenSettingsSection(
+      "1. Back up to another drive",
+      symbol: "lock.doc",
+      description:
+        "Save a single encrypted file with your database, server certificate, keys and custom artwork. Keep it on another drive or in cloud storage in case this computer fails."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        if draft.value.backupHour != nil {
-          Picker("Back up at", selection: backupHour) {
-            Text("Any time").tag(-1)
-            ForEach(0..<24, id: \.self) { hour in Text(ServerBackupHour.label(hour)).tag(hour) }
-          }
-          Text(
-            "With a time, the server backs up once a day from then on, in its own local time; while someone watches, it waits until they finish."
-          )
-          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-          .fixedSize(horizontal: false, vertical: true)
-        }
-        if (draft.value.backupHour ?? -1) < 0 {
-          Stepper(
-            "Automatic backup every \(draft.value.backupIntervalHours) hours",
-            value: $draft.value.backupIntervalHours,
-            in: 1...168)
-        }
-        Stepper(
-          "Keep \(draft.value.dailyBackupsRetained) daily backups",
-          value: $draft.value.dailyBackupsRetained, in: 1...30)
-        Stepper(
-          "Keep \(draft.value.weeklyBackupsRetained) weekly backups",
-          value: $draft.value.weeklyBackupsRetained, in: 1...12)
-        Button("Save backup settings") {
-          let settings = draft.merged(onto: configuration.stored)
-          run { scope in
-            saved(try await scope.request { try await client.saveServerSettings(settings) })
-          }
-        }.disabled(!draft.isDirty)
-        Button("Refresh backups") {
-          run { scope in backups = try await scope.request { try await client.serverBackups() } }
-        }
-        if let backupFolder {
-          LabeledContent("Stored in") {
-            Text(backupFolder).font(.tarven(.caption)).textSelection(.enabled)
-          }
-        }
-        ForEach(backups.prefix(8)) { backup in
-          HStack {
-            Text(
-              "\(backup.kind.capitalized), \(ServerDateText.display(backup.createdAt)), \(ByteCountFormatter.string(fromByteCount: backup.bytes, countStyle: .file))"
-            ).font(.tarven(.caption))
-            Spacer()
-            Button("Verify") {
-              run { scope in
-                try await scope.request { try await client.verifyDatabaseBackup(name: backup.name) }
-                message = "Backup integrity and schema verified."
-              }
-            }
-          }
-        }
-        Divider()
-        Text("Encrypted full server backup").font(.tarven(.headline))
-        Text(
-          "Includes the database, configuration, TLS identity, server secrets, and your imported images and crops. Videos and downloadable artwork are excluded. Keep the passphrase safely; it cannot be recovered."
-        )
-        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-        .fixedSize(horizontal: false, vertical: true)
-        Text("Export a backup").font(.tarven(.subheadline, emphasized: true))
         SecureField("New backup passphrase (at least 12 characters)", text: $passphrase)
+          .textFieldStyle(.roundedBorder)
         SecureField("Repeat the new backup passphrase", text: $confirmation)
+          .textFieldStyle(.roundedBorder)
         if !confirmation.isEmpty, passphrase != confirmation {
-          Text("The passphrases don't match.").font(.tarven(.caption)).foregroundStyle(
-            .tarvenTextMuted)
+          Text("The passphrases don't match.")
+            .font(.tarven(.caption))
+            .foregroundStyle(.orange)
         }
-        Button("Export encrypted backup…") {
-          run { scope in
-            let panel = NSSavePanel()
-            panel.nameFieldStringValue = "Tarven-Server.tarvenbackup"
-            panel.canCreateDirectories = true
-            guard panel.runModal() == .OK, let file = panel.url else { return }
-            try await scope.request {
-              try await client.exportEncryptedServerBackup(passphrase: passphrase, to: file)
+        HStack {
+          Button("Save encrypted backup…") {
+            run { scope in
+              let panel = NSSavePanel()
+              panel.nameFieldStringValue = "Tarven-Server.tarvenbackup"
+              panel.canCreateDirectories = true
+              guard panel.runModal() == .OK, let file = panel.url else { return }
+              try await scope.request {
+                try await client.exportEncryptedServerBackup(passphrase: passphrase, to: file)
+              }
+              passphrase = ""
+              confirmation = ""
+              message = "Encrypted backup saved. No video files were copied."
             }
-            passphrase = ""
-            confirmation = ""
-            message = "Encrypted backup saved. No media files were copied."
           }
-        }.disabled(passphrase.count < 12 || passphrase != confirmation)
-        Divider()
-        Text("Restore a backup").font(.tarven(.subheadline, emphasized: true))
-        SecureField("Passphrase of the backup to restore", text: $restorePassphrase)
+          .disabled(working || passphrase.count < 12 || passphrase != confirmation)
+          .accessibilityIdentifier("backups-export-encrypted")
+          Spacer()
+        }
+        Text(
+          "Keep this passphrase somewhere safe — it can't be recovered. Video files are not included."
+        )
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .accessibilityIdentifier("backups-export-section")
+  }
+
+  private var restoreEncryptedSection: some View {
+    TarvenSettingsSection(
+      "2. Restore from a file",
+      symbol: "arrow.counterclockwise.circle",
+      description:
+        "Restore this server from an encrypted backup file saved earlier. Your current database is backed up first."
+    ) {
+      VStack(alignment: .leading, spacing: 12) {
+        SecureField("Passphrase of the backup file", text: $restorePassphrase)
+          .textFieldStyle(.roundedBorder)
         Toggle(
-          "Restoring signs out every device; I will sign in and review trust again",
+          "I understand every device will be signed out and must sign in again",
           isOn: $restoreConfirmed)
         Toggle(
           "Allow a backup from another server (changes server identity and trust)",
           isOn: $acceptDifferentIdentity)
-        Button("Choose backup & verify restore…") {
-          run { scope in
-            let panel = NSOpenPanel()
-            panel.canChooseDirectories = false
-            panel.allowsMultipleSelection = false
-            guard panel.runModal() == .OK, let file = panel.url else { return }
-            prepared = try await scope.request {
-              try await client.prepareServerRestore(
-                from: file, passphrase: restorePassphrase,
-                acceptDifferentIdentity: acceptDifferentIdentity)
-            }
-            restorePassphrase = ""
-            message = "Backup verified in a private staging area. Active data has not changed."
-          }
-        }.disabled(restorePassphrase.count < 12 || !restoreConfirmed || !nativeHostAvailable)
-        if let prepared {
-          Button("Restore verified backup & restart", role: .destructive) {
+        HStack(spacing: 10) {
+          Button("Choose backup file & verify…") {
             run { scope in
-              try await scope.request { try await client.applyServerRestore(id: prepared.id) }
-              self.prepared = nil
-              message = "Restore requested. Reconnect and sign in again after the host restarts."
+              let panel = NSOpenPanel()
+              panel.canChooseDirectories = false
+              panel.allowsMultipleSelection = false
+              guard panel.runModal() == .OK, let file = panel.url else { return }
+              prepared = try await scope.request {
+                try await client.prepareServerRestore(
+                  from: file, passphrase: restorePassphrase,
+                  acceptDifferentIdentity: acceptDifferentIdentity)
+              }
+              restorePassphrase = ""
+              message = "Backup file verified. Your active library hasn't changed yet."
             }
-          }.disabled(!restoreConfirmed)
+          }
+          .disabled(working || restorePassphrase.count < 12 || !restoreConfirmed || !canRestartHost)
+          .accessibilityIdentifier("backups-restore-choose-file")
+
+          if let prepared {
+            Button("Restore verified backup & restart", role: .destructive) {
+              run { scope in
+                try await scope.request { try await client.applyServerRestore(id: prepared.id) }
+                self.prepared = nil
+                message = "Restore started. Reconnect and sign in again after the server restarts."
+              }
+            }
+            .disabled(working || !restoreConfirmed)
+          }
         }
-        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
-      }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
-      if working {
-        HStack(spacing: 8) {
-          TarvenDelayedProgress(controlSize: .small)
-          Text("Working on the server…").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+        if !canRestartHost {
+          Text(
+            "This server can't restart itself from here, so restoring from a file is unavailable."
+          )
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
+          .fixedSize(horizontal: false, vertical: true)
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
-    .task(id: model.administrationGeneration) {
-      let scope = ServerAdministrationScope(
-        model: model, generation: model.administrationGeneration)
+    .accessibilityIdentifier("backups-restore-file-section")
+  }
+
+  private func scheduleSave(delay: Duration) {
+    saveTask?.cancel()
+    let desired = settings
+    let generation = model.administrationGeneration
+    saveTask = Task {
+      if delay > .zero {
+        try? await Task.sleep(for: delay)
+        guard !Task.isCancelled else { return }
+      }
+      savingSettings = true
+      errorMessage = nil
+      defer {
+        savingSettings = false
+        saveTask = nil
+      }
+      let scope = ServerAdministrationScope(model: model, generation: generation)
+      var merged = configuration.stored
+      merged.automaticBackupsEnabled = desired.automaticBackupsEnabled
+      merged.backupHour = desired.backupHour
+      merged.backupIntervalHours = desired.backupIntervalHours
+      merged.dailyBackupsRetained = desired.dailyBackupsRetained
+      merged.weeklyBackupsRetained = desired.weeklyBackupsRetained
+      guard merged != configuration.stored else { return }
       do {
-        backups = try await model.currentAdministration {
-          try await scope.request { try await client.serverBackups() }
+        let updated = try await model.currentAdministration {
+          try await scope.request { try await client.saveServerSettings(merged) }
         }
-        backupFolder = try? await model.currentAdministration {
-          try await scope.request { try await client.serverHealth() }
-        }.backup?.folder
-      } catch { if let failure = scope.message(for: error) { message = failure } }
-    }.onChange(of: model.administrationGeneration) { _, _ in clearSecrets() }
-    .onDisappear {
-      actionTask?.cancel()
-      clearSecrets()
+        saved(updated)
+        settings = updated.stored
+        try? await reloadOverview(scope)
+      } catch {
+        settings = configuration.stored
+        if let failure = scope.message(for: error) { errorMessage = failure }
+      }
     }
   }
+
+  private func restoreLocal(_ backup: ServerBackupSummary) {
+    run { scope in
+      do {
+        _ = try await scope.request { try await client.restoreDatabaseBackup(name: backup.name) }
+      } catch let failure as APIClientError where failure.isManagementLocked {
+        guard await model.unlockManagementInteractively() else { return }
+        _ = try await scope.request { try await client.restoreDatabaseBackup(name: backup.name) }
+      }
+      message = "Restore started. Wait a few seconds for the server to restart, then sign in again."
+    }
+  }
+
+  private func loadOverview() async {
+    let scope = ServerAdministrationScope(
+      model: model, generation: model.administrationGeneration)
+    loadingOverview = true
+    defer { loadingOverview = false }
+    do {
+      try await model.currentAdministration {
+        try await reloadOverview(scope)
+      }
+    } catch {
+      if let failure = scope.message(for: error) { errorMessage = failure }
+    }
+  }
+
+  private func reloadOverview(_ scope: ServerAdministrationScope) async throws {
+    let loaded = try await scope.request { try await client.serverBackupsOverview() }
+    overview = loaded
+  }
+
   private func run(_ action: @escaping @MainActor (ServerAdministrationScope) async throws -> Void)
   {
     let scope = ServerAdministrationScope(model: model, generation: model.administrationGeneration)
     working = true
+    errorMessage = nil
     actionTask = Task {
       defer {
         working = false
@@ -838,9 +1267,10 @@ struct ServerBackupsEditor: View {
           try scope.check()
           try await action(scope)
         }
-      } catch { if let failure = scope.message(for: error) { message = failure } }
+      } catch { if let failure = scope.message(for: error) { errorMessage = failure } }
     }
   }
+
   private func clearSecrets() {
     passphrase = ""
     confirmation = ""

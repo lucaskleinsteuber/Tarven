@@ -641,6 +641,10 @@ namespace Tarven.Server.Data.Migrations
                     b.Property<int>("AddedFiles")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AddedTitlesJson")
+                        .HasMaxLength(16384)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Attempt")
                         .HasColumnType("INTEGER");
 
@@ -946,7 +950,9 @@ namespace Tarven.Server.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("Provider", "ProviderCollectionId");
+                    b.HasIndex("Provider", "ProviderCollectionId")
+                        .IsUnique()
+                        .HasFilter("\"Provider\" IS NOT NULL AND \"ProviderCollectionId\" IS NOT NULL");
 
                     b.ToTable("MediaCollections");
                 });

@@ -218,6 +218,8 @@ public sealed class ServerRequestGuard
 
         // 2. Critical: Backup restore (overwrites database)
         if (path.StartsWith("/api/v1/server/backups/restore", StringComparison.Ordinal)) return true;
+        if (HttpMethods.IsPost(request.Method) && path.StartsWith("/api/v1/server/backups/", StringComparison.Ordinal)
+            && path.EndsWith("/restore", StringComparison.Ordinal)) return true;
         // Moving the server to another computer hands out its whole state; marking or undoing a
         // move decides which computer answers devices (docs/server/SERVER_MOVE.md).
         if (path is "/api/v1/server/move" or "/api/v1/server/move/mark-moved") return true;

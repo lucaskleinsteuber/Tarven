@@ -13,6 +13,25 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Server 3.11.0 (193) and Mac 3.10.0 (203)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.11.0-193) - 13.12.2026
+
+### Added
+
+- Server: scan summaries now report up to 20 newly added titles (`addedTitles`), storage locations report their pending review file count (`pendingReviewFiles`), `GET /api/v1/server/backups?details=true` returns backup status, next scheduled time, total size and folder, and `POST /api/v1/server/backups/{name}/restore` lets owners restore a saved automatic or manual database backup with an automatic pre-restore safety copy and server restart (`scan-summary-details-v1`, `local-backup-restore-v1`).
+- Mac: Settings adds a **Needs attention** page at the top of the Server section with a live sidebar badge, showing only items that need a decision or fix (failed scans or backups, files needing review with inline Assign…/Ignore, unmatched trailers, newly added titles, unmatched metadata, duplicates, offline titles and file problems).
+
+### Changed
+
+- Mac: Settings is reorganized from 24 pages into 13 clearer pages grouped into "This Mac & me" and "Server" while keeping every setting visible without disclosures, mapping legacy category links to the new pages and preserving all search keywords.
+- Mac: Settings › Library replaces the 6-tab Library Health sheet with inline Duplicates, Missing & offline titles, Excluded items, File problems and Drives sections and replaces raw scan counters with plain-language summaries (for example "Nothing new" or "2 new titles: …").
+- Mac: Settings › Backups & moving shows a top status summary with Back up now, a plain-language "What is backed up" checklist, one-sentence schedule and retention controls that save immediately, Verify and Restore… actions for saved backups, and separate numbered sections for exporting and restoring encrypted backup files.
+- Mac: Import preview opens directly on "Needs review" when files need a decision, makes the "need review" count clickable, avoids repeating the path when it matches the title, and aligns the header path with the sheet title.
+
+### Fixed
+
+- Server: prevents duplicate TMDB collections during concurrent metadata enrichment with a filtered unique `(Provider, ProviderCollectionId)` index, merges existing duplicate provider collections in a database migration, and omits or removes local folder collections already covered by a TMDB collection.
+- Mac: adds a CoreText font fallback cascade list for the bundled Schibsted Grotesk font so fullwidth and special Unicode punctuation in titles (such as `｜`, `⧸` and `：`) render properly instead of showing placeholder boxes.
+
 ## [Mac 3.9.0 (202)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.9.0-202) - 13.12.2026
 
 ### Changed

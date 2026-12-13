@@ -599,11 +599,17 @@ struct APIClient: Sendable {
     return try Self.decode(ImportPreviewSummary.self, from: data)
   }
 
-  func importPreviewItems(libraryId: UUID, previewId: UUID, offset: Int = 0, limit: Int = 200)
+  func importPreviewItems(
+    libraryId: UUID, previewId: UUID, offset: Int = 0, limit: Int = 200, filter: String? = nil
+  )
     async throws -> ImportPreviewPage
   {
-    try await get(
-      "/api/v1/libraries/\(libraryId.uuidString.lowercased())/import-preview/\(previewId.uuidString.lowercased())/items?offset=\(offset)&limit=\(limit)"
+    var query = "offset=\(offset)&limit=\(limit)"
+    if let filter, !filter.isEmpty {
+      query += "&filter=\(filter)"
+    }
+    return try await get(
+      "/api/v1/libraries/\(libraryId.uuidString.lowercased())/import-preview/\(previewId.uuidString.lowercased())/items?\(query)"
     )
   }
 
@@ -2314,6 +2320,28 @@ struct APIClient: Sendable {
   func serverBackups() async throws -> [ServerBackupSummary] {
     try Self.decode([ServerBackupSummary].self, from: await perform(path: "/api/v1/server/backups"))
   }
+
+  /// Fetches backup list, health status, and next scheduled backup time. Falls back smoothly when
+  /// connected to an older server that returns the legacy JSON array.
+  func serverBackupsOverview() async throws -> ServerBackupsOverview {
+    let data = try await perform(path: "/api/v1/server/backups?details=true")
+    if let overview = try? JSONDecoder().decode(ServerBackupsOverview.self, from: data) {
+      return overview
+    }
+    let list = try Self.decode([ServerBackupSummary].self, from: data)
+    let totalBytes = list.reduce(Int64(0)) { $0 + $1.bytes }
+    return ServerBackupsOverview(
+      backups: list,
+      automaticEnabled: true,
+      lastAttemptFailed: false,
+      lastSucceededAt: list.first?.createdAt,
+      lastFailedAt: nil,
+      lastError: nil,
+      nextScheduledAt: nil,
+      folder: nil,
+      totalBytes: totalBytes,
+      canRestoreLocally: false)
+  }
   func serverPower() async throws -> ServerPowerSettings { try await get("/api/v1/server/power") }
   func serverTranscoding() async throws -> TranscodingStatus {
     try await get("/api/v1/server/transcoding")
@@ -2450,6 +2478,13 @@ struct APIClient: Sendable {
       from: await perform(
         path: "/api/v1/server/backups/\(encoded)/verify", method: "POST", timeout: 120))
     guard result.isValid else { throw APIClientError.invalidResponse }
+  }
+  func restoreDatabaseBackup(name: String) async throws -> HostOperationStatus {
+    let encoded = try Self.pathSegment(name)
+    return try Self.decode(
+      HostOperationStatus.self,
+      from: await perform(
+        path: "/api/v1/server/backups/\(encoded)/restore", method: "POST", timeout: 120))
   }
   func serverJobs() async throws -> ServerJobHistory { try await get("/api/v1/server/jobs") }
   func retryMetadataJob(id: UUID) async throws {
@@ -2778,7 +2813,7 @@ struct APIClient: Sendable {
         "revision":1,"pairingEnabled":true,"deviceSessionDays":90,"globalStreamLimit":32,"userStreamLimit":4,
         "bonjourEnabled":true,"allowedNetworks":[],"monitoringEnabled":true,"reconciliationMinutes":360,
         "maintenanceStartHour":0,"maintenanceEndHour":24,"jobQueueLimit":1000,"automaticBackupsEnabled":true,
-        "backupIntervalHours":24,"dailyBackupsRetained":7,"weeklyBackupsRetained":4,"eventRetentionDays":30,"maximumEvents":10000},
+        "backupHour":3,"backupIntervalHours":24,"dailyBackupsRetained":7,"weeklyBackupsRetained":4,"eventRetentionDays":30,"maximumEvents":10000},
         "active":{"serverName":"Synthetic UI Server","lanAccessEnabled":true,"lanHttpsPort":43111},"restartRequired":false}
         """
       let response: String
@@ -2792,6 +2827,14 @@ struct APIClient: Sendable {
           {"state":"running","version":"\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2")","uptimeSeconds":3600,"activeStreams":0,"databaseBytes":1048576,
           "users":1,"libraries":0,"freeDiskBytes":10737418240,"certificateExpiresAt":"2036-10-01T12:00:00Z","networkAddresses":["192.168.1.10"],
           "readiness":{"state":"degraded","components":[{"id":"database","state":"ready"},{"id":"media","state":"degraded","reason":"media_drive_disconnected"}],"checkedAt":"2026-10-15T12:00:00Z"},"recentRecoveryEvents":[]}
+          """
+      case "/api/v1/server/backups?details=true":
+        response = """
+          {"backups":[{"name":"tarven-database-daily-20261213T030000000Z.db","kind":"daily",
+          "createdAt":"2026-12-13T03:00:00Z","bytes":4508876}],
+          "automaticEnabled":true,"lastAttemptFailed":false,"lastSucceededAt":"2026-12-13T03:00:00Z",
+          "lastFailedAt":null,"lastError":null,"nextScheduledAt":"2026-12-14T03:00:00Z",
+          "folder":"/var/lib/tarven/Backups","totalBytes":4508876,"canRestoreLocally":true}
           """
       case "/api/v1/server/users", "/api/v1/server/backups", "/api/v1/server/diagnostics",
         "/api/v1/libraries", "/api/v1/auth/sessions", "/api/v1/libraries/scans":
@@ -2850,6 +2893,41 @@ struct APIClient: Sendable {
         response = "[]"
       case let p where p.hasPrefix("/api/v1/library/health/unmatched"):
         response = "[]"
+      case let p where p.hasPrefix("/api/v1/library/health/files"):
+        response = "[]"
+      case "/api/v1/server/file-checks":
+        response = """
+          {"enabled":false,"depth":"container","recheckDays":90,"canInspect":true,"totalCount":0,
+          "checkedCount":0,"pendingCount":0,"problemCount":0,"running":false,"pausedForPlayback":false,
+          "estimatedSecondsRemaining":null,"currentTitle":null}
+          """
+      case "/api/v1/server/move":
+        response = """
+          {"state":"none","method":null,"expiresAt":null,"targetName":null,"targetAddresses":[]}
+          """
+      case "/api/v1/server/performance":
+        response = """
+          {"since":"2026-12-13T00:00:00Z","slowRequestMilliseconds":500,"slowQueryMilliseconds":100,
+          "requests":0,"p95Milliseconds":0,"endpoints":[],"slowQueries":[]}
+          """
+      case "/api/v1/server/transcoding":
+        response = """
+          {"available":true,"hardwareEncoding":true,"encoder":"VideoToolbox","sessions":[],"hint":null}
+          """
+      case "/api/v1/server/power":
+        response = """
+          {"available":false,"mode":"off","idleMinutes":30,"awakeFrom":null,"awakeUntil":null}
+          """
+      case "/api/v1/server/power/now":
+        response = "{\"actions\":[]}"
+      case "/api/v1/server/security/settings":
+        response = "{\"alertNewDevices\":true,\"lockoutThreshold\":5,\"lockoutMinutes\":15}"
+      case "/api/v1/server/security/log", "/api/v1/server/security/blocked",
+        "/api/v1/management/passkeys":
+        response = "[]"
+      case "/api/v1/server/media-segments":
+        response =
+          "{\"enabled\":false,\"usePictures\":false,\"analyzedCount\":0,\"pendingCount\":0}"
       case "/api/v1/catalog/franchises":
         response = "[]"
       case let p where p.hasPrefix("/api/v1/history"):

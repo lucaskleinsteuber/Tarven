@@ -4997,6 +4997,11 @@ final class AppModel: ObservableObject {
         baseURL: URL(string: "https://server-settings-preview.invalid")!,
         publicKeyFingerprint: original.publicKeyFingerprint, token: original.token,
         sessionId: original.sessionId, expiresAt: original.expiresAt, user: original.user)
+      model.libraryCapabilities = [
+        ServerFeatureNames.fileChecks,
+        ServerFeatureNames.scanSummaryDetails,
+        ServerFeatureNames.localBackupRestore,
+      ]
       model.isStarting = false
       return model
     }

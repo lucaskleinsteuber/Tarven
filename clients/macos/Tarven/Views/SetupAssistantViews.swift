@@ -866,7 +866,7 @@ struct SetupFinishView: View {
         if !guide.devices.isEmpty {
           Button("Open profiles and devices") {
             guide.finish()
-            model.openSettings(.profilesAndDevices)
+            model.openSettings(.peopleAndSecurity)
           }
           .accessibilityIdentifier("setup-open-devices")
         }

@@ -102,19 +102,64 @@ struct ProfilePreferenceSyncTests {
 
 struct SettingsPagesTests {
   @Test func everyPageSaysWhatItIsForAndSearchFindsItsSettings() {
-    for category in SettingsCategory.allCases {
+    let all = SettingsCategory.allCases
+    #expect(all.count == 13)
+    for category in all {
       #expect(!category.summary.isEmpty)
       #expect(!category.keywords.isEmpty)
     }
-    let all = SettingsCategory.allCases
-    #expect(SettingsSearch.matches("backup", in: all).contains(.backups))
-    #expect(SettingsSearch.matches("subtitle size", in: all) == [.subtitles])
-    #expect(SettingsSearch.matches("tailscale", in: all) == [.network])
+    #expect(SettingsSearch.matches("backup", in: all).contains(.backupsAndMoving))
+    #expect(SettingsSearch.matches("move", in: all).contains(.backupsAndMoving))
+    #expect(SettingsSearch.matches("subtitle size", in: all) == [.playback])
+    #expect(SettingsSearch.matches("opensubtitles", in: all) == [.subtitlesAndAI])
+    #expect(SettingsSearch.matches("whisper", in: all) == [.subtitlesAndAI])
+    #expect(SettingsSearch.matches("tailscale", in: all) == [.networkAndPower])
+    #expect(SettingsSearch.matches("sleep", in: all).contains(.networkAndPower))
+    #expect(SettingsSearch.matches("appearance", in: all) == [.general])
+    #expect(SettingsSearch.matches("sidebar", in: all).contains(.homeAndSidebar))
+    #expect(SettingsSearch.matches("history", in: all).contains(.profile))
+    #expect(SettingsSearch.matches("touch id", in: all) == [.peopleAndSecurity])
+    #expect(SettingsSearch.matches("diagnostics", in: all) == [.server])
+    #expect(SettingsSearch.matches("duplicates", in: all).contains(.library))
+    #expect(SettingsSearch.matches("attention", in: all) == [.needsAttention])
     #expect(SettingsSearch.matches("   ", in: all).isEmpty)
-    // The server's pages come after the personal ones.
+    // The server's pages come after the personal ones, starting with Needs attention.
     let firstServer = all.firstIndex { $0.isServerPage } ?? 0
+    #expect(firstServer == 6)
+    #expect(all[firstServer] == .needsAttention)
     let serverPagesFollow = all[firstServer...].allSatisfy { $0.isServerPage }
     #expect(serverPagesFollow)
+  }
+
+  @Test func legacySettingsCategoriesResolveToTheirNewPages() {
+    for category in SettingsCategory.allCases {
+      #expect(SettingsCategory.resolved(from: category.rawValue) == category)
+    }
+    let legacyMappings: [(String, SettingsCategory)] = [
+      ("Appearance", .general),
+      ("Home", .homeAndSidebar),
+      ("Sidebar", .homeAndSidebar),
+      ("Subtitles & intros", .playback),
+      ("Activity", .profile),
+      ("Updates", .updatesAndAbout),
+      ("About", .updatesAndAbout),
+      ("Storage locations", .library),
+      ("Library maintenance", .library),
+      ("AI subtitles", .subtitlesAndAI),
+      ("Profiles and devices", .peopleAndSecurity),
+      ("Security", .peopleAndSecurity),
+      ("Server updates", .server),
+      ("Performance", .server),
+      ("Diagnostics", .server),
+      ("Network & remote access", .networkAndPower),
+      ("Power", .networkAndPower),
+      ("Backups", .backupsAndMoving),
+      ("Move to a new server", .backupsAndMoving),
+    ]
+    for (legacy, expected) in legacyMappings {
+      #expect(SettingsCategory.resolved(from: legacy) == expected, "Failed mapping \(legacy)")
+    }
+    #expect(SettingsCategory.resolved(from: "UnknownPage") == nil)
   }
 }
 

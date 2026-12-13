@@ -1,3 +1,5 @@
+import AppKit
+import CoreText
 import Foundation
 import Testing
 
@@ -77,7 +79,7 @@ import Testing
         modelError: "Fallback error") == "The server could not be reached.")
     #expect(
       SettingsErrorBannerPolicy.topError(
-        category: .updates, administrationError: "The server could not be reached.",
+        category: .updatesAndAbout, administrationError: "The server could not be reached.",
         modelError: "Model error") == nil)
     #expect(
       SettingsErrorBannerPolicy.topError(
@@ -129,5 +131,185 @@ import Testing
     #expect(TarvenStateLabels.libraryAvailability(.available) == "Available")
     #expect(TarvenStateLabels.userRole(.admin) == "Administrator")
     #expect(TarvenStateLabels.userRole(.owner) == "Owner")
+  }
+
+  @Test func scanSummaryTextUsesPlainLanguageInsteadOfRawCounters() {
+    let libraryId = UUID()
+    func scan(
+      state: LibraryScanState = .completed,
+      discovered: Int = 873,
+      processed: Int = 873,
+      added: Int = 0,
+      updated: Int = 0,
+      missing: Int = 0,
+      pending: Int? = 0,
+      failed: Int? = 0,
+      addedTitles: [ScanAddedTitle]? = nil
+    ) -> LibraryScanSummary {
+      LibraryScanSummary(
+        id: UUID(), libraryId: libraryId, state: state,
+        createdAt: "2026-12-13T10:00:00Z", startedAt: "2026-12-13T10:00:01Z",
+        completedAt: "2026-12-13T10:00:05Z", filesDiscovered: discovered,
+        filesProcessed: processed, addedFiles: added, updatedFiles: updated,
+        missingFiles: missing, skippedFiles: 873, error: nil, issues: [],
+        pendingFiles: pending, failedFiles: failed, addedTitles: addedTitles)
+    }
+
+    #expect(ScanSummaryText.summary(for: scan()) == "Nothing new")
+    let twoAdded = scan(
+      added: 2,
+      addedTitles: [
+        ScanAddedTitle(id: UUID(), title: "Arrival", kind: .movie),
+        ScanAddedTitle(id: UUID(), title: "Blade Runner", kind: .movie),
+      ])
+    #expect(ScanSummaryText.summary(for: twoAdded) == "2 new titles: Arrival, Blade Runner")
+
+    let fourAdded = scan(
+      added: 4,
+      pending: 2,
+      addedTitles: [
+        ScanAddedTitle(id: UUID(), title: "One", kind: .movie),
+        ScanAddedTitle(id: UUID(), title: "Two", kind: .movie),
+        ScanAddedTitle(id: UUID(), title: "Three", kind: .movie),
+        ScanAddedTitle(id: UUID(), title: "Four", kind: .movie),
+      ])
+    #expect(
+      ScanSummaryText.summary(for: fourAdded)
+        == "4 new titles: One, Two, Three and 1 more · 2 need review")
+
+    let running = scan(state: .running, discovered: 100, processed: 42)
+    #expect(ScanSummaryText.summary(for: running) == "Checking 42 of 100 files…")
+    #expect(ScanSummaryText.summary(for: scan(state: .failed)) == "Scan failed.")
+  }
+
+  @Test func backupStatusTextFormatsKindRelativeDatesAndOverviewSummary() throws {
+    #expect(BackupStatusText.kindLabel("daily") == "Daily")
+    #expect(BackupStatusText.kindLabel("preUpdate") == "Before update")
+    #expect(BackupStatusText.kindLabel("preRestore") == "Before restore")
+
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let now = try #require(ServerDate.parse("2026-12-13T12:00:00Z"))
+
+    let todayText = BackupStatusText.relativeDateTime(
+      "2026-12-13T03:00:00Z", now: now, calendar: calendar)
+    let tomorrowText = BackupStatusText.relativeDateTime(
+      "2026-12-14T03:00:00Z", now: now, calendar: calendar)
+    #expect(todayText.hasPrefix("today at "))
+    #expect(tomorrowText.hasPrefix("tomorrow at "))
+
+    let overview = ServerBackupsOverview(
+      backups: [
+        ServerBackupSummary(
+          name: "tarven-database-daily-20261213T030000000Z.db",
+          kind: "daily", createdAt: "2026-12-13T03:00:00Z", bytes: 4_500_000)
+      ],
+      automaticEnabled: true,
+      lastAttemptFailed: false,
+      lastSucceededAt: "2026-12-13T03:00:00Z",
+      lastFailedAt: nil,
+      lastError: nil,
+      nextScheduledAt: "2026-12-14T03:00:00Z",
+      folder: "/var/lib/tarven/Backups",
+      totalBytes: 4_500_000,
+      canRestoreLocally: true)
+    let summary = BackupStatusText.summaryLine(overview: overview, now: now, calendar: calendar)
+    #expect(summary.contains("Last backup today at "))
+    #expect(summary.contains("Next tomorrow at "))
+    #expect(summary.contains("1 backup"))
+
+    let failed = ServerBackupsOverview(
+      backups: [], automaticEnabled: false, lastAttemptFailed: true,
+      lastSucceededAt: nil, lastFailedAt: "2026-12-13T03:00:00Z",
+      lastError: "Disk full", nextScheduledAt: nil, folder: nil, totalBytes: 0,
+      canRestoreLocally: false)
+    let failedSummary = BackupStatusText.summaryLine(overview: failed, now: now, calendar: calendar)
+    #expect(failedSummary == "Last backup failed · Automatic backups off")
+  }
+
+  @Test func importPreviewDisplayOpensOnNeedsReviewAndDeduplicatesMatchingSubtitle() {
+    let pendingCounts = ImportPreviewCounts(
+      files: 875, movies: 800, series: 20, episodes: 53, extras: 0, trailers: 0,
+      pending: 2, ignored: 0, errors: 0)
+    let cleanCounts = ImportPreviewCounts(
+      files: 875, movies: 800, series: 20, episodes: 55, extras: 0, trailers: 0,
+      pending: 0, ignored: 0, errors: 0)
+    #expect(ImportPreviewDisplay.initialFilter(for: pendingCounts) == .pending)
+    #expect(ImportPreviewDisplay.initialFilter(for: cleanCounts) == .all)
+
+    let samePath = ImportPreviewItem(
+      relativePath: "Home Alone (1990)", title: "Home Alone (1990)", kind: .movie,
+      parentRelativePath: nil, seasonNumber: nil, episodeNumber: nil, category: nil,
+      status: .recognized, reason: "Movie", isDirectory: true)
+    let nestedFile = ImportPreviewItem(
+      relativePath: "Home Alone (1990)/Home Alone.mkv", title: "Home Alone", kind: .movie,
+      parentRelativePath: nil, seasonNumber: nil, episodeNumber: nil, category: nil,
+      status: .recognized, reason: "Movie", isDirectory: false)
+    let rootItem = ImportPreviewItem(
+      relativePath: "", title: "Movies", kind: nil,
+      parentRelativePath: nil, seasonNumber: nil, episodeNumber: nil, category: nil,
+      status: .pending, reason: "Root", isDirectory: true)
+    #expect(ImportPreviewDisplay.subtitle(for: samePath) == nil)
+    #expect(ImportPreviewDisplay.subtitle(for: nestedFile) == "Home Alone (1990)/Home Alone.mkv")
+    #expect(ImportPreviewDisplay.subtitle(for: rootItem) == "Storage root")
+  }
+
+  @Test func needsAttentionLoaderTracksLatestFailuresAndDismissedAddedTitles() throws {
+    let defaults = try #require(
+      UserDefaults(suiteName: "NeedsAttentionTests-\(UUID().uuidString)"))
+    let libraryId = UUID()
+    let library = LibrarySummary(
+      id: libraryId, name: "Movies", path: "/media/Movies", kind: .movies,
+      availability: .available, createdAt: "2026-12-01T00:00:00Z",
+      lastScanStartedAt: nil, lastScanCompletedAt: nil, lastError: nil,
+      pendingReviewFiles: 2)
+    let failedOld = LibraryScanSummary(
+      id: UUID(), libraryId: libraryId, state: .failed,
+      createdAt: "2026-12-12T10:00:00Z", startedAt: nil, completedAt: nil,
+      filesDiscovered: 10, filesProcessed: 0, addedFiles: 0, updatedFiles: 0,
+      missingFiles: 0, skippedFiles: 0, error: "Disk busy", issues: [])
+    let titleId = UUID()
+    let succeededNew = LibraryScanSummary(
+      id: UUID(), libraryId: libraryId, state: .completed,
+      createdAt: "2026-12-13T10:00:00Z", startedAt: nil, completedAt: "2026-12-13T10:01:00Z",
+      filesDiscovered: 10, filesProcessed: 10, addedFiles: 1, updatedFiles: 0,
+      missingFiles: 0, skippedFiles: 9, error: nil, issues: [],
+      addedTitles: [ScanAddedTitle(id: titleId, title: "New Film", kind: .movie)])
+
+    // Because a newer scan succeeded for the same library, the old failed scan is ignored.
+    #expect(
+      NeedsAttentionLoader.problemScans(recentScans: [succeededNew, failedOld], activeScans: [])
+        .isEmpty)
+    #expect(
+      NeedsAttentionLoader.problemScans(recentScans: [failedOld], activeScans: []).map(\.id)
+        == [failedOld.id])
+    #expect(
+      NeedsAttentionLoader.pendingFileCount(for: library, recentScans: [succeededNew]) == 2)
+
+    let unseen = NeedsAttentionLoader.unseenAddedTitles(
+      recentScans: [succeededNew], libraries: [library],
+      dismissed: NeedsAttentionDismissal.dismissedIds(defaults: defaults))
+    #expect(unseen.map(\.title) == ["New Film"])
+
+    NeedsAttentionDismissal.dismiss([succeededNew.id], defaults: defaults)
+    let afterDismiss = NeedsAttentionLoader.unseenAddedTitles(
+      recentScans: [succeededNew], libraries: [library],
+      dismissed: NeedsAttentionDismissal.dismissedIds(defaults: defaults))
+    #expect(afterDismiss.isEmpty)
+  }
+
+  @Test func customFontCascadeListResolvesFullwidthAndUnicodePunctuationWithoutNotdef() {
+    let sample = "Leon Machère Payback ｜ MiiMii — Mr Robot⧸：／"
+    let font = TarvenFonts.nsFont(family: TarvenFonts.family, size: 15, weight: .regular)
+    let attributed = NSAttributedString(string: sample, attributes: [.font: font])
+    let line = CTLineCreateWithAttributedString(attributed)
+    let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+    #expect(!runs.isEmpty)
+    for run in runs {
+      let count = CTRunGetGlyphCount(run)
+      var glyphs = [CGGlyph](repeating: 0, count: count)
+      CTRunGetGlyphs(run, CFRangeMake(0, count), &glyphs)
+      #expect(glyphs.allSatisfy { $0 != 0 }, "Found .notdef glyph in run for \(sample)")
+    }
   }
 }

@@ -381,11 +381,25 @@ enum TarvenDynamicColor {
 
 /// Schibsted Grotesk for the interface and JetBrains Mono for technical text, both shipped in the
 /// app (SIL Open Font License, docs/licenses). Two weights only: regular and medium.
+/// Every font carries a CoreText cascade list so characters the bundled fonts omit (such as
+/// fullwidth punctuation ｜ ： ／ and mathematical solidus ⧸ used in filenames) fall back cleanly
+/// to macOS system fonts instead of rendering missing-glyph boxes.
 enum TarvenFonts {
   static let family = "Schibsted Grotesk"
   static let monoFamily = "JetBrains Mono"
 
+  private struct CacheKey: Hashable, Sendable {
+    let family: String
+    let size: Double
+    let weightRaw: Double
+  }
+
+  private struct CachedFont: @unchecked Sendable {
+    let font: NSFont
+  }
+
   private static let registration = OSAllocatedUnfairLock(initialState: false)
+  private static let fontCache = OSAllocatedUnfairLock(initialState: [CacheKey: CachedFont]())
 
   /// Registers the bundled fonts for this process; safe to call more than once.
   static func register(bundle: Bundle = .main) {
@@ -400,29 +414,77 @@ enum TarvenFonts {
       }
     }
   }
+
+  /// Resolves a bundled font with a full macOS system fallback cascade list.
+  static func nsFont(
+    family: String = TarvenFonts.family, size: CGFloat, weight: NSFont.Weight = .regular
+  ) -> NSFont {
+    register()
+    let clampedSize = max(13, size)
+    let key = CacheKey(
+      family: family, size: Double(clampedSize), weightRaw: Double(weight.rawValue))
+    if let cached = fontCache.withLock({ $0[key] }) {
+      return cached.font
+    }
+    let systemFont =
+      family == monoFamily
+      ? NSFont.monospacedSystemFont(ofSize: clampedSize, weight: weight)
+      : NSFont.systemFont(ofSize: clampedSize, weight: weight)
+    let systemCascade =
+      (CTFontCopyDefaultCascadeListForLanguages(systemFont as CTFont, nil) as? [CTFontDescriptor])
+      ?? []
+    var cascade: [NSFontDescriptor] = [systemFont.fontDescriptor]
+    cascade.reserveCapacity(systemCascade.count + 4)
+    for descriptor in systemCascade {
+      cascade.append(descriptor as NSFontDescriptor)
+    }
+    cascade.append(NSFontDescriptor(name: "Apple Symbols", size: clampedSize))
+    cascade.append(NSFontDescriptor(name: "PingFang SC", size: clampedSize))
+    cascade.append(NSFontDescriptor(name: "Hiragino Sans", size: clampedSize))
+
+    var attributes: [NSFontDescriptor.AttributeName: Any] = [
+      .family: family,
+      .cascadeList: cascade,
+    ]
+    if weight != .regular {
+      attributes[.traits] = [NSFontDescriptor.TraitKey.weight: weight]
+    }
+    let descriptor = NSFontDescriptor(fontAttributes: attributes)
+    let resolved = NSFont(descriptor: descriptor, size: clampedSize) ?? systemFont
+    let entry = CachedFont(font: resolved)
+    fontCache.withLock { $0[key] = entry }
+    return resolved
+  }
+
+  static func font(
+    family: String = TarvenFonts.family, size: CGFloat, weight: NSFont.Weight = .regular
+  ) -> Font {
+    Font(nsFont(family: family, size: size, weight: weight) as CTFont)
+  }
 }
 
 enum TarvenType {
   /// Title pages and the Home feature.
-  static let hero = Font.custom(TarvenFonts.family, fixedSize: 48).weight(.medium)
+  static var hero: Font { TarvenFonts.font(size: 48, weight: .medium) }
   /// Settings pages, library pages, sheets.
-  static let pageTitle = Font.custom(TarvenFonts.family, fixedSize: 24).weight(.medium)
+  static var pageTitle: Font { TarvenFonts.font(size: 24, weight: .medium) }
   /// Rows on Home, seasons, groups.
-  static let section = Font.custom(TarvenFonts.family, fixedSize: 20).weight(.medium)
+  static var section: Font { TarvenFonts.font(size: 20, weight: .medium) }
   /// Body text, list rows, buttons.
-  static let body = Font.custom(TarvenFonts.family, fixedSize: 15)
+  static var body: Font { TarvenFonts.font(size: 15, weight: .regular) }
   /// Titles of tiles and rows, button labels.
-  static let bodyEmphasis = Font.custom(TarvenFonts.family, fixedSize: 15).weight(.medium)
+  static var bodyEmphasis: Font { TarvenFonts.font(size: 15, weight: .medium) }
   /// Explanations, metadata, counts.
-  static let caption = Font.custom(TarvenFonts.family, fixedSize: 13)
-  static let captionEmphasis = Font.custom(TarvenFonts.family, fixedSize: 13).weight(.medium)
+  static var caption: Font { TarvenFonts.font(size: 13, weight: .regular) }
+  static var captionEmphasis: Font { TarvenFonts.font(size: 13, weight: .medium) }
   /// Logs, paths, codes and diagnostics.
-  static let mono = Font.custom(TarvenFonts.monoFamily, fixedSize: 13)
+  static var mono: Font {
+    TarvenFonts.font(family: TarvenFonts.monoFamily, size: 13, weight: .regular)
+  }
 
   /// A size the scale above does not name (the player, the cinema pre-show, Wrapped).
   static func size(_ size: CGFloat, emphasized: Bool = false) -> Font {
-    let font = Font.custom(TarvenFonts.family, fixedSize: max(13, size))
-    return emphasized ? font.weight(.medium) : font
+    TarvenFonts.font(size: max(13, size), weight: emphasized ? .medium : .regular)
   }
 
   /// Line spacing that gives each role its line height from DESIGN.md.

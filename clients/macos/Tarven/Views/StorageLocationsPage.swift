@@ -67,7 +67,7 @@ struct StorageLocationsPage: View {
             if !drafts.isEmpty {
               Button("Cancel") { drafts = [] }
                 .disabled(model.isWorking)
-              Button(drafts.count == 1 ? "Add and scan" : "Add \(drafts.count) and Scan") {
+              Button(drafts.count == 1 ? "Add and scan" : "Add \(drafts.count) and scan") {
                 let selected = drafts
                 Task {
                   if await model.addStorageLocations(selected) { drafts = [] }
@@ -119,7 +119,11 @@ struct StorageLocationsPage: View {
   private var scanActivity: some View {
     let scans = model.activeScans + model.recentScans
     if !scans.isEmpty {
-      TarvenSettingsSection("Scans", symbol: "arrow.triangle.2.circlepath") {
+      TarvenSettingsSection(
+        "Recent scans",
+        symbol: "arrow.triangle.2.circlepath",
+        description: "What Tarven found during its latest checks of your storage locations."
+      ) {
         VStack(spacing: 0) {
           ForEach(scans.prefix(10)) { scan in
             ScanStatusRow(scan: scan, library: model.libraries.first { $0.id == scan.libraryId })
@@ -179,7 +183,7 @@ struct StorageLocationsPage: View {
   }
 }
 
-private struct TrailerImportReviewRow: View {
+struct TrailerImportReviewRow: View {
   @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
@@ -306,6 +310,18 @@ struct LibraryLocationRow: View {
       }
       .layoutPriority(1)
       Spacer(minLength: 8)
+      if canEdit, let pending = library.pendingReviewFiles, pending > 0,
+        library.importPreviewRequired != true
+      {
+        Button(pending == 1 ? "1 needs review" : "\(pending) need review") {
+          model.importPreviewLibrary = library
+        }
+        .buttonStyle(.borderless)
+        .font(.tarven(.caption, emphasized: true))
+        .foregroundStyle(.orange)
+        .fixedSize()
+        .accessibilityIdentifier("library-pending-review-\(library.id.uuidString.lowercased())")
+      }
       Text(ReadableState.text(library.availability.rawValue))
         .font(.tarven(.caption))
         .foregroundStyle(library.availability == .available ? Color.secondary : Color.orange)
@@ -379,13 +395,75 @@ struct LibraryLocationRow: View {
   }
 }
 
+/// Turns raw scan counters into plain, beginner-friendly English.
+enum ScanSummaryText {
+  static func summary(for scan: LibraryScanSummary) -> String {
+    switch scan.state {
+    case .queued:
+      return "Waiting to start…"
+    case .running:
+      if scan.filesDiscovered > 0 {
+        return
+          "Checking \(scan.filesProcessed) of \(TarvenCountText.format(scan.filesDiscovered, singular: "file"))…"
+      }
+      return "Looking for new or changed files…"
+    case .waitingForStorage:
+      return "Waiting for the storage drive to come back online."
+    case .failed:
+      return "Scan failed."
+    case .interrupted:
+      return "Scan stopped before finishing."
+    case .cancelled:
+      return "Scan cancelled."
+    case .completed:
+      return completedSummary(for: scan)
+    }
+  }
+
+  private static func completedSummary(for scan: LibraryScanSummary) -> String {
+    var parts: [String] = []
+    let addedTitles = scan.addedTitles ?? []
+    if !addedTitles.isEmpty {
+      let count = addedTitles.count
+      let shown = addedTitles.prefix(3).map(\.title).joined(separator: ", ")
+      if count == 1 {
+        parts.append("1 new title: \(shown)")
+      } else if count <= 3 {
+        parts.append("\(count) new titles: \(shown)")
+      } else if count >= 20 && scan.addedFiles > count {
+        parts.append("20+ new titles: \(shown) and more")
+      } else {
+        parts.append("\(count) new titles: \(shown) and \(count - 3) more")
+      }
+    } else if scan.addedFiles > 0 {
+      parts.append(scan.addedFiles == 1 ? "1 new file" : "\(scan.addedFiles) new files")
+    }
+    if scan.updatedFiles > 0 {
+      parts.append(scan.updatedFiles == 1 ? "1 updated" : "\(scan.updatedFiles) updated")
+    }
+    if scan.missingFiles > 0 {
+      parts.append(scan.missingFiles == 1 ? "1 missing" : "\(scan.missingFiles) missing")
+    }
+    if let pending = scan.pendingFiles, pending > 0 {
+      parts.append(pending == 1 ? "1 needs review" : "\(pending) need review")
+    }
+    if let failed = scan.failedFiles, failed > 0 {
+      parts.append(failed == 1 ? "1 couldn't be read" : "\(failed) couldn't be read")
+    }
+    if parts.isEmpty {
+      return "Nothing new"
+    }
+    return parts.joined(separator: " · ")
+  }
+}
+
 private struct ScanStatusRow: View {
   @EnvironmentObject private var model: AppModel
   let scan: LibraryScanSummary
   let library: LibrarySummary?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: 6) {
       HStack {
         TarvenIcon(symbol)
           .foregroundStyle(color)
@@ -396,16 +474,16 @@ private struct ScanStatusRow: View {
             .font(.tarven(.caption))
             .foregroundStyle(.tarvenTextMuted)
         }
-        if let attempt = scan.attempt, attempt > 0 {
+        if let attempt = scan.attempt, attempt > 1 {
           Text("Attempt \(attempt)")
             .font(.tarven(.caption))
             .foregroundStyle(.tarvenTextMuted)
         }
         Text(
-          model.scanStatusUnavailable.contains(scan.id)
-            ? "Status unavailable" : ReadableState.text(scan.state.rawValue)
+          ServerDateText.display(scan.completedAt ?? scan.startedAt ?? scan.createdAt)
         )
-        .font(.tarven(.caption, emphasized: true))
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
         if scan.state == .queued || scan.state == .running || scan.state == .waitingForStorage {
           Button("Cancel") { Task { await model.cancelScan(id: scan.id) } }
             .disabled(model.isWorking)
@@ -414,39 +492,32 @@ private struct ScanStatusRow: View {
       }
       if model.scanStatusUnavailable.contains(scan.id) {
         Text("Keeping the last known progress. Status will update when the server is reachable.")
-          .font(.tarven(.caption)).foregroundStyle(.orange)
+          .font(.tarven(.caption))
+          .foregroundStyle(.orange)
+          .fixedSize(horizontal: false, vertical: true)
       }
       if scan.state == .queued || scan.state == .running {
-        if let phase = scan.phase {
-          Text(phase == "Completed" ? "Catalog complete; metadata runs separately." : phase)
-            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-        }
         ProgressView(
           value: Double(scan.filesProcessed), total: Double(max(scan.filesDiscovered, 1)))
       }
-      if scan.state == .waitingForStorage {
-        Text("Waiting for storage")
-          .font(.tarven(.caption, emphasized: true))
-          .foregroundStyle(.orange)
-      }
-      Text(
-        "Found \(scan.filesDiscovered), Added \(scan.addedFiles), Updated \(scan.updatedFiles), Missing \(scan.missingFiles), Skipped \(scan.skippedFiles)"
-      )
-      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      if let recognized = scan.recognizedFiles {
-        Text(
-          "Recognized \(recognized), Review \(scan.pendingFiles ?? 0), Ignored \(scan.ignoredFiles ?? 0), Failed \(scan.failedFiles ?? 0)"
-        )
-        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      }
+      Text(ScanSummaryText.summary(for: scan))
+        .font(.tarven(.caption))
+        .foregroundStyle(scan.state == .waitingForStorage ? Color.orange : Color.secondary)
+        .fixedSize(horizontal: false, vertical: true)
       if let error = scan.error, !error.isEmpty {
-        Text(error).font(.tarven(.caption)).foregroundStyle(.orange)
+        Text(error)
+          .font(.tarven(.caption))
+          .foregroundStyle(.orange)
+          .fixedSize(horizontal: false, vertical: true)
       }
       ForEach(Array(scan.issues.prefix(3).enumerated()), id: \.offset) { _, issue in
-        Text(issue.message).font(.tarven(.caption)).foregroundStyle(.orange).lineLimit(2)
+        Text(issue.message)
+          .font(.tarven(.caption))
+          .foregroundStyle(.orange)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .padding(10)
+    .padding(.vertical, 10)
   }
 
   private var symbol: String {

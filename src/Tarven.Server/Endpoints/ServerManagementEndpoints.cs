@@ -79,8 +79,15 @@ public static class ServerManagementEndpoints
         }).RequireAuthorization("Owner");
         server.MapGet("/diagnostics/export", (ServerDiagnosticsStore diagnostics, ServerConfigurationStore configuration, ServerPerformanceStore performance) => new
         { formatVersion = 1, version = ServerProductVersion.Current, policy = new { configuration.Current.DeviceSessionDays, configuration.Current.GlobalStreamLimit, configuration.Current.UserStreamLimit }, events = diagnostics.Read(), performance = performance.Read() });
-        server.MapGet("/backups", (DatabaseBackupService backups) => backups.ListBackups().OrderByDescending(value => value.CreatedAt).Select(value => new
-        { name = Path.GetFileName(value.Path), kind = value.Kind.ToString().ToLowerInvariant(), value.CreatedAt, bytes = new FileInfo(value.Path).Length }));
+        server.MapGet("/backups", (bool? details, DatabaseBackupService backups, NativeHostOperations operations, TimeProvider clock) =>
+        {
+            if (details == true)
+            {
+                return Results.Ok(backups.ReadOverview(clock.GetUtcNow(), operations.Available || LinuxPackage.IsInstalled));
+            }
+            return Results.Ok(backups.ListBackups().OrderByDescending(value => value.CreatedAt).Select(value => new
+            { name = Path.GetFileName(value.Path), kind = value.Kind.ToString().ToLowerInvariant(), value.CreatedAt, bytes = new FileInfo(value.Path).Length }));
+        });
         server.MapPost("/backups/database", async (DatabaseBackupService backups, CancellationToken token) =>
         {
             try
@@ -101,6 +108,43 @@ public static class ServerManagementEndpoints
             var backup = backups.ListBackups().SingleOrDefault(value => Path.GetFileName(value.Path) == name)
                 ?? throw new AccountException("backup_not_found", "The backup was not found.", 404);
             return await backups.VerifyAsync(backup.Path, token);
+        });
+        server.MapPost("/backups/{name}/restore", async (
+            HttpContext context,
+            string name,
+            DatabaseBackupService backups,
+            NativeHostOperations operations,
+            LinuxServiceRestart linux,
+            CancellationToken token) =>
+        {
+            var backup = backups.ListBackups().SingleOrDefault(value => Path.GetFileName(value.Path) == name)
+                ?? throw new AccountException("backup_not_found", "The backup was not found.", 404);
+            if (!operations.Available && !LinuxPackage.IsInstalled)
+                throw new AccountException("restore_restart_unavailable", "Restoring a backup from here requires a server hosted by Tarven for Mac or the Linux server package.", StatusCodes.Status409Conflict);
+            try
+            {
+                await backups.StageRestoreAsync(backup.Path, token);
+            }
+            catch (InvalidOperationException exception) when (exception.Message.Contains("already running", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AccountException("backup_busy", "Another database backup or restore operation is already running.", StatusCodes.Status409Conflict);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new AccountException("backup_invalid", exception.Message, StatusCodes.Status400BadRequest);
+            }
+            try
+            {
+                var status = operations.Available
+                    ? await operations.RestartAsync(context.User.RequireSessionId(), token)
+                    : linux.Request();
+                return Results.Ok(status with { Kind = "restore" });
+            }
+            catch
+            {
+                backups.CancelStagedRestore();
+                throw;
+            }
         });
         server.MapPost("/backups/export", (BackupExportRequest request, FullServerBackupService backups, CancellationToken token) => backups.ExportAsync(request.Passphrase, token));
         server.MapGet("/backups/transfers/{id:guid}", (Guid id, FullServerBackupService backups) =>

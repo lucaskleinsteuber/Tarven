@@ -313,8 +313,8 @@ final class TarvenUITests: XCTestCase {
     defer { app.terminate() }
 
     app.typeKey(",", modifierFlags: .command)
-    // Movie & TV information is on Settings › Library Maintenance.
-    let metadataTab = app.buttons["Library maintenance"]
+    // Movie & TV information is on Settings › Library.
+    let metadataTab = app.buttons["Library"]
     XCTAssertTrue(metadataTab.waitForExistence(timeout: 8))
     metadataTab.click()
     XCTAssertTrue(app.staticTexts["Movie & TV information"].waitForExistence(timeout: 8))
@@ -347,8 +347,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["playback-auto-hide-delay"].exists)
     XCTAssertTrue(app.descendants(matching: .any)["playback-seek-interval"].exists)
     XCTAssertTrue(app.buttons["playback-restore-defaults"].exists)
-    // Remembered sound and subtitle choices are forgotten under Subtitles & Intros.
-    app.buttons["Subtitles & intros"].click()
+    // Remembered sound and subtitle choices are forgotten right on Playback.
     XCTAssertTrue(app.buttons["playback-forget-tracks"].waitForExistence(timeout: 8))
     assertNoUnexpectedDialog(in: app)
   }
@@ -383,11 +382,20 @@ final class TarvenUITests: XCTestCase {
     everyday.name = "Server settings - everyday settings"
     everyday.lifetime = .keepAlways
     add(everyday)
-    // What used to be "advanced" has its own page, each with its sentence at the top.
+    // The redesigned server pages each carry their one-sentence summary at the top.
     let pages = [
-      ("Library maintenance", "Scans, movie and TV info, matches, previews and the file watch."),
-      ("Diagnostics", "What the server runs on, its event log, and a report for troubleshooting."),
-      ("Server updates", "Which version the server runs, and updating it."),
+      (
+        "Needs attention",
+        "New titles, files to review, unmatched entries and server problems that need a look."
+      ),
+      (
+        "Library",
+        "The folders Tarven reads, recent scans, movie info, health checks and drives."
+      ),
+      (
+        "Backups & moving",
+        "Automatic backups, encrypted copies, restoring and moving to a new server."
+      ),
     ]
     for (page, summary) in pages {
       let tab = app.buttons[page]
@@ -411,8 +419,8 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
     app.typeKey(",", modifierFlags: .command)
-    XCTAssertTrue(app.buttons["Library maintenance"].waitForExistence(timeout: 8))
-    app.buttons["Library maintenance"].click()
+    XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 8))
+    app.buttons["Library"].click()
     let status = app.staticTexts["metadata-wait-status"].firstMatch
     XCTAssertTrue(status.waitForExistence(timeout: 8))
     let displayedStatus = status.value as? String ?? status.label

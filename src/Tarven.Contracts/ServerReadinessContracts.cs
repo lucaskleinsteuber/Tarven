@@ -75,7 +75,9 @@ public sealed record ServerHealthBackupSummary(
     long TotalBackupBytes,
     DateTimeOffset? LatestDailyAt,
     DateTimeOffset? LatestWeeklyAt,
-    string? Folder = null);
+    string? Folder = null,
+    DateTimeOffset? NextScheduledAt = null,
+    string? LastError = null);
 
 public sealed record ServerHealthScanSummary(
     Guid ScanId,

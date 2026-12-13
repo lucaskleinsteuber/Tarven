@@ -11,7 +11,7 @@ struct ServerFileWatchEditor: View {
   @State private var loadError: String?
 
   private static let description =
-    "The server reads every file in the background, only while nobody watches, and tells you in Library Health when one is damaged, can't be read or changed by itself. Files are only read, never changed."
+    "The server reads every file in the background, only while nobody watches, and alerts you in Needs attention and Library when a file is damaged, unreadable or changed on its own. Files are only read, never modified."
 
   var body: some View {
     Group {
@@ -146,8 +146,8 @@ struct ServerFileWatchEditor: View {
   }
 }
 
-/// Library Health › File Problems: the files the watch found a problem in.
-struct FileProblemsPanel: View {
+/// Settings › Library › File problems: the files the file watch found a problem in.
+struct FileProblemsSection: View {
   @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @State private var showsSetAside = false
@@ -158,48 +158,51 @@ struct FileProblemsPanel: View {
   @State private var notice: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("File problems").font(.tarven(.headline))
-      Text(
-        "Files the file watch found a problem in. Play a title to check it, and replace a damaged file from a backup or a new copy; then choose Examine Again. Tarven never changes files."
-      )
-      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      Picker("Show", selection: $showsSetAside) {
-        Text("Open problems").tag(false)
-        Text("Set aside").tag(true)
-      }
-      .pickerStyle(.segmented)
-      .fixedSize()
-      .labelsHidden()
-      if let error {
-        ErrorBanner(
-          message: error, retry: { Task { await load() } }, retryDisabled: loading, inline: true)
-      }
-      if let notice {
-        Text(notice).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      }
-      if problems.isEmpty && error != nil {
-        EmptyView()
-      } else if (loading || !loaded) && problems.isEmpty {
-        TarvenDelayedProgress()
-          .frame(maxWidth: .infinity, minHeight: 200)
-          .accessibilityLabel("Loading file problems")
-      } else if problems.isEmpty {
-        ContentUnavailableView(
-          showsSetAside ? "Nothing set aside" : "No file problems",
-          systemImage: "checkmark.shield",
-          description: Text(
+    TarvenSettingsSection(
+      "File problems",
+      symbol: "checkmark.shield",
+      description:
+        "Files the file watch found a problem in. Play a title to check it, replace a damaged file from a backup or new copy, then choose Examine again. Tarven never changes files."
+    ) {
+      VStack(alignment: .leading, spacing: 12) {
+        Picker("Show", selection: $showsSetAside) {
+          Text("Open problems").tag(false)
+          Text("Set aside").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .labelsHidden()
+        if let error {
+          ErrorBanner(
+            message: error, retry: { Task { await load() } }, retryDisabled: loading, inline: true)
+        }
+        if let notice {
+          Text(notice)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if problems.isEmpty && error != nil {
+          EmptyView()
+        } else if (loading || !loaded) && problems.isEmpty {
+          TarvenDelayedProgress(controlSize: .small)
+            .accessibilityLabel("Loading file problems")
+        } else if problems.isEmpty {
+          Text(
             showsSetAside
-              ? "No problem is set aside."
-              : "No examined file has a problem. Turn on the file watch in the server settings to examine your files."
+              ? "Nothing set aside."
+              : "No examined file has a problem. Turn on File watch above to examine your files."
           )
-        )
-        .frame(maxWidth: .infinity, minHeight: 200)
-      } else {
-        ForEach(problems) { problem in row(problem) }
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
+          .fixedSize(horizontal: false, vertical: true)
+        } else {
+          ForEach(problems) { problem in row(problem) }
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .task(id: showsSetAside) { await load() }
+    .task(id: "\(model.administrationGeneration)-\(showsSetAside)") { await load() }
     .accessibilityIdentifier("library-health-file-problems")
   }
 
@@ -209,16 +212,25 @@ struct FileProblemsPanel: View {
         .foregroundStyle(problem.state == "notice" ? Color.secondary : Color.orange)
         .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {
-        Text("\(problem.title), \(FileWatchText.problemTitle(problem.state))").font(
-          .callout.weight(.semibold))
-        Text(problem.fileName).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+        Text("\(problem.title), \(FileWatchText.problemTitle(problem.state))")
+          .font(.tarven(.body, emphasized: true))
+          .fixedSize(horizontal: false, vertical: true)
+        Text(problem.fileName)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
+          .fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
         if let detail = problem.detail {
-          Text(detail).font(.tarven(.caption)).fixedSize(horizontal: false, vertical: true)
+          Text(detail)
+            .font(.tarven(.caption))
+            .fixedSize(horizontal: false, vertical: true)
         }
         let facts = FileWatchText.facts(problem)
         if !facts.isEmpty {
-          Text(facts).font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
+          Text(facts)
+            .font(.tarven(.caption).monospacedDigit())
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       Spacer(minLength: 8)
@@ -245,7 +257,7 @@ struct FileProblemsPanel: View {
     }
     .padding(12)
     .background(
-      .quaternary.opacity(0.4),
+      TarvenDesign.surface,
       in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 
@@ -278,8 +290,8 @@ struct FileProblemsPanel: View {
   }
 }
 
-/// Library Health › Drives: what the drives with storage locations report about themselves.
-struct DrivesPanel: View {
+/// Settings › Library › Drives: what the drives holding storage locations report about themselves.
+struct DrivesSection: View {
   @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @State private var answer: DriveHealthResponse?
@@ -287,48 +299,49 @@ struct DrivesPanel: View {
   @State private var error: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("Drives").font(.tarven(.headline))
-      Text(
-        "How the drives with your storage locations are doing, as they report it themselves (SMART). Many USB cases and network shares don't report it."
-      )
-      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      if let error {
-        ErrorBanner(
-          message: error, retry: { Task { await load(refresh: false) } }, retryDisabled: loading,
-          inline: true)
-      }
-      if let answer {
-        if answer.drives.isEmpty {
-          ContentUnavailableView(
-            "No Storage Locations", systemImage: "externaldrive",
-            description: Text("Add a storage location to see its drive here.")
-          )
-          .frame(maxWidth: .infinity, minHeight: 160)
+    TarvenSettingsSection(
+      "Drives",
+      symbol: "externaldrive",
+      description:
+        "How the drives holding your storage locations are doing, as they report it themselves (SMART). Many USB enclosures and network shares don't report this."
+    ) {
+      VStack(alignment: .leading, spacing: 12) {
+        if let error {
+          ErrorBanner(
+            message: error, retry: { Task { await load(refresh: false) } }, retryDisabled: loading,
+            inline: true)
         }
-        ForEach(answer.drives) { drive in row(drive) }
-        HStack {
-          if let at = answer.checkedAt.flatMap(ServerDate.parse) {
-            Text("Asked \(at.formatted(date: .abbreviated, time: .shortened))")
-              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+        if let answer {
+          if answer.drives.isEmpty {
+            Text("Add a storage location above to see its drive here.")
+              .font(.tarven(.callout))
+              .foregroundStyle(.tarvenTextMuted)
           }
-          Spacer()
-          Button("Ask again") { Task { await load(refresh: true) } }.disabled(loading)
+          ForEach(answer.drives) { drive in row(drive) }
+          HStack {
+            if let at = answer.checkedAt.flatMap(ServerDate.parse) {
+              Text("Checked \(at.formatted(date: .abbreviated, time: .shortened))")
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
+            }
+            Spacer()
+            Button("Check again") { Task { await load(refresh: true) } }.disabled(loading)
+          }
+        } else if error == nil {
+          TarvenDelayedProgress(controlSize: .small)
+            .accessibilityLabel("Checking drives")
         }
-      } else if error == nil {
-        TarvenDelayedProgress()
-          .frame(maxWidth: .infinity, minHeight: 160)
-          .accessibilityLabel("Asking the drives")
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .task { await load(refresh: false) }
+    .task(id: model.administrationGeneration) { await load(refresh: false) }
     .accessibilityIdentifier("library-health-drives")
   }
 
   private func row(_ drive: DriveHealthSummary) -> some View {
     HStack(alignment: .top, spacing: 12) {
-      Image(
-        systemName: drive.state == "failing" || drive.state == "warning"
+      TarvenIcon(
+        drive.state == "failing" || drive.state == "warning"
           ? "externaldrive.badge.exclamationmark" : "externaldrive"
       )
       .foregroundStyle(
@@ -337,26 +350,34 @@ struct DrivesPanel: View {
       )
       .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {
-        Text("\(drive.name), \(FileWatchText.driveTitle(drive.state))").font(
-          .callout.weight(.semibold))
-        Text(drive.libraries.joined(separator: ", ")).font(.tarven(.caption)).foregroundStyle(
-          .tarvenTextMuted)
-        if let detail = drive.detail {
-          Text(detail).font(.tarven(.caption)).foregroundStyle(
-            drive.state == "failing" ? Color.red : Color.primary
-          )
+        Text("\(drive.name), \(FileWatchText.driveTitle(drive.state))")
+          .font(.tarven(.body, emphasized: true))
           .fixedSize(horizontal: false, vertical: true)
+        if !drive.libraries.isEmpty {
+          Text(drive.libraries.joined(separator: ", "))
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if let detail = drive.detail {
+          Text(detail)
+            .font(.tarven(.caption))
+            .foregroundStyle(drive.state == "failing" ? Color.red : Color.primary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         let facts = FileWatchText.driveFacts(drive)
         if !facts.isEmpty {
-          Text(facts).font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
+          Text(facts)
+            .font(.tarven(.caption).monospacedDigit())
+            .foregroundStyle(.tarvenTextMuted)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       Spacer(minLength: 0)
     }
     .padding(12)
     .background(
-      .quaternary.opacity(0.4),
+      TarvenDesign.surface,
       in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 

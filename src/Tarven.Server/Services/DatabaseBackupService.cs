@@ -1,3 +1,4 @@
+using Tarven.Contracts;
 using Tarven.Server.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,11 @@ public sealed record DatabaseVerificationResult(
     string Message,
     int AppliedMigrationCount);
 
-public sealed record DatabaseBackupRuntimeStatus(bool LastAttemptFailed, DateTimeOffset? LastSucceededAt);
+public sealed record DatabaseBackupRuntimeStatus(
+    bool LastAttemptFailed,
+    DateTimeOffset? LastSucceededAt,
+    DateTimeOffset? LastFailedAt = null,
+    string? LastError = null);
 
 public sealed class DatabaseBackupService(
     ServerRuntimeOptions runtime,
@@ -51,12 +56,12 @@ public sealed class DatabaseBackupService(
         {
             using var operationLock = AcquireOperationLock();
             var path = await CreateBackupLockedAsync(kind, cancellationToken);
-            Volatile.Write(ref health, new(false, DateTimeOffset.UtcNow));
+            Volatile.Write(ref health, new(false, DateTimeOffset.UtcNow, Health.LastFailedAt, null));
             return path;
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            Volatile.Write(ref health, new(true, Health.LastSucceededAt));
+            Volatile.Write(ref health, new(true, Health.LastSucceededAt, DateTimeOffset.UtcNow, SafeErrorMessage(exception)));
             throw;
         }
     }
@@ -68,12 +73,12 @@ public sealed class DatabaseBackupService(
         try
         {
             var path = await CreateScheduledBackupCoreAsync(now, cancellationToken);
-            if (path is not null) Volatile.Write(ref health, new(false, DateTimeOffset.UtcNow));
+            if (path is not null) Volatile.Write(ref health, new(false, DateTimeOffset.UtcNow, Health.LastFailedAt, null));
             return path;
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            Volatile.Write(ref health, new(true, Health.LastSucceededAt));
+            Volatile.Write(ref health, new(true, Health.LastSucceededAt, DateTimeOffset.UtcNow, SafeErrorMessage(exception)));
             throw;
         }
     }
@@ -147,6 +152,70 @@ public sealed class DatabaseBackupService(
         if (slot > local) slot = slot.AddDays(-1);
         return slot;
     }
+
+    /// <summary>When the next automatic database backup is due, or null when automatic backups are off.</summary>
+    internal static DateTimeOffset? NextScheduledBackupAt(
+        DateTimeOffset now,
+        DateTimeOffset? latestDaily,
+        ServerHostSettings? settings)
+    {
+        if (settings?.AutomaticBackupsEnabled == false) return null;
+        var hour = settings?.BackupHour ?? -1;
+        if (hour is >= 0 and <= 23)
+        {
+            var slot = LatestBackupSlot(now, hour);
+            return latestDaily is null || latestDaily.Value < slot ? now : slot.AddDays(1);
+        }
+        var interval = TimeSpan.FromHours(settings?.BackupIntervalHours ?? 24);
+        if (latestDaily is null) return now;
+        var next = latestDaily.Value + interval;
+        return next <= now ? now : next;
+    }
+
+    public ServerBackupsOverview ReadOverview(DateTimeOffset now, bool canRestoreLocally)
+    {
+        var files = ListBackups().OrderByDescending(value => value.CreatedAt).ToList();
+        var entries = new List<ServerBackupEntry>(files.Count);
+        long totalBytes = 0;
+        DateTimeOffset? latestDaily = null;
+        DateTimeOffset? latestAny = null;
+        foreach (var file in files)
+        {
+            long bytes;
+            try { bytes = new FileInfo(file.Path).Length; }
+            catch (IOException) { continue; }
+            var created = new DateTimeOffset(DateTime.SpecifyKind(file.CreatedAt, DateTimeKind.Utc));
+            entries.Add(new ServerBackupEntry(Path.GetFileName(file.Path), file.Kind.ToString().ToLowerInvariant(), created, bytes));
+            totalBytes += bytes;
+            latestAny ??= created;
+            if (file.Kind == DatabaseBackupKind.Daily && latestDaily is null)
+            {
+                latestDaily = created;
+            }
+        }
+        var currentSettings = configuration?.Current;
+        var status = Health;
+        var lastSucceededAt = status.LastSucceededAt ?? latestAny;
+        var nextScheduledAt = NextScheduledBackupAt(now, latestDaily, currentSettings);
+        return new ServerBackupsOverview(
+            entries,
+            currentSettings?.AutomaticBackupsEnabled ?? true,
+            status.LastAttemptFailed,
+            lastSucceededAt,
+            status.LastFailedAt,
+            status.LastError,
+            nextScheduledAt,
+            BackupDirectory,
+            totalBytes,
+            canRestoreLocally);
+    }
+
+    private static string SafeErrorMessage(Exception exception) => exception switch
+    {
+        AccountException account => account.Message,
+        InvalidOperationException invalid => invalid.Message,
+        _ => "The database backup failed.",
+    };
 
     private string DuplicateVerifiedBackupLocked(string sourcePath, DatabaseBackupKind targetKind)
     {
@@ -254,6 +323,36 @@ public sealed class DatabaseBackupService(
         CancellationToken cancellationToken)
     {
         using var operationLock = AcquireOperationLock();
+        await StageRestoreLockedAsync(sourcePath, cancellationToken);
+        await ActivateStagedRestoreAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Verifies and stages a local database backup for activation on the next server start,
+    /// preserving the active database as a <see cref="DatabaseBackupKind.PreRestore"/> backup first.
+    /// </summary>
+    public async Task StageRestoreAsync(
+        string sourcePath,
+        CancellationToken cancellationToken)
+    {
+        using var operationLock = AcquireOperationLock();
+        await StageRestoreLockedAsync(sourcePath, cancellationToken);
+    }
+
+    /// <summary>Removes an unactivated staged database restore, e.g. when a host restart could not be started.</summary>
+    public void CancelStagedRestore()
+    {
+        using var operationLock = AcquireOperationLock();
+        var markerPath = Path.Combine(runtime.DataDirectory, RestoreMarkerName);
+        var stagePath = Path.Combine(runtime.DataDirectory, RestoreStageName);
+        if (File.Exists(markerPath)) File.Delete(markerPath);
+        if (File.Exists(stagePath)) File.Delete(stagePath);
+    }
+
+    private async Task StageRestoreLockedAsync(
+        string sourcePath,
+        CancellationToken cancellationToken)
+    {
         var fullSourcePath = Path.GetFullPath(sourcePath);
         if (string.Equals(fullSourcePath, Path.GetFullPath(runtime.DatabasePath), PathComparison))
         {
@@ -295,7 +394,6 @@ public sealed class DatabaseBackupService(
                 "restore-pending-v1",
                 cancellationToken);
             PrivateFilePermissions.ProtectFile(Path.Combine(runtime.DataDirectory, RestoreMarkerName));
-            await ActivateStagedRestoreAsync(cancellationToken);
         }
         catch
         {

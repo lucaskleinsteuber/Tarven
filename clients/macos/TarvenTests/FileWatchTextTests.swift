@@ -53,9 +53,11 @@ final class FileWatchTextTests: XCTestCase {
       FileWatchText.driveFacts(answer.drives[0]), "35 °C, 10,000 hours, 12 bad sectors")
   }
 
-  func testOnlyAServerWithTheWatchOffersItsTabs() {
-    XCTAssertFalse(LibraryHealthTab.available(fileChecks: false).contains(.files))
-    XCTAssertEqual(LibraryHealthTab.available(fileChecks: true).suffix(2), [.files, .drives])
+  func testOnlyAServerWithTheWatchOffersItsSections() {
+    XCTAssertFalse(LibraryHealthSectionsVisibility.showsFileWatch(capabilities: []))
+    XCTAssertTrue(
+      LibraryHealthSectionsVisibility.showsFileWatch(
+        capabilities: [ServerFeatureNames.fileChecks]))
   }
 
   func testSavingLeavesOutWhatStaysTheSame() throws {

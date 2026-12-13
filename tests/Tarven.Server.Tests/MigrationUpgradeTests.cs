@@ -244,6 +244,103 @@ public sealed class MigrationUpgradeTests
         finally { SqliteConnection.ClearAllPools(); Directory.Delete(root, true); }
     }
 
+    [Fact]
+    public async Task UniqueProviderCollectionsMigrationMergesDuplicatesAndEnforcesUniqueIndex()
+    {
+        var root = TestPaths.CreateDataDirectory();
+        Directory.CreateDirectory(root);
+        var options = new DbContextOptionsBuilder<TarvenDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(root, "tarven.db")};Pooling=False").Options;
+        try
+        {
+            await using var database = new TarvenDbContext(options);
+            await database.Database.GetService<IMigrator>().MigrateAsync("20261130195323_HandEditedAutomaticCollections");
+
+            var libraryId = Guid.NewGuid();
+            var film1 = Guid.NewGuid();
+            var film2 = Guid.NewGuid();
+            var film3 = Guid.NewGuid();
+            var film4 = Guid.NewGuid();
+            var keeperId = Guid.NewGuid();
+            var dupId = Guid.NewGuid();
+            var coveredLocalId = Guid.NewGuid();
+            var uncoveredLocalId = Guid.NewGuid();
+            var artworkId = Guid.NewGuid();
+
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO LibraryRoots (Id, Name, Path, NormalizedPath, Kind, Availability, CreatedAt, MonitoringEnabled, ImportPreviewRequired, ImportAssignmentRevision)
+                VALUES ({libraryId}, 'Movies', '/synthetic/movies', '/SYNTHETIC/MOVIES', 'Movies', 'Available', 1000, 1, 0, 0);
+
+                INSERT INTO MediaItems (Id, LibraryRootId, Kind, SourcePath, NormalizedSourcePath, DetectedTitle, Category, Extension, FileSize, Availability, CreatedAt, UpdatedAt, ManualSourceBinding)
+                VALUES
+                    ({film1}, {libraryId}, 'Movie', '/synthetic/movies/Home Alone/Home Alone.mkv', '/SYNTHETIC/MOVIES/HOME ALONE/HOME ALONE.MKV', 'Home Alone', '', '.mkv', 10, 'Available', 1000, 1000, 0),
+                    ({film2}, {libraryId}, 'Movie', '/synthetic/movies/Home Alone/Home Alone 2.mkv', '/SYNTHETIC/MOVIES/HOME ALONE/HOME ALONE 2.MKV', 'Home Alone 2', '', '.mkv', 10, 'Available', 1000, 1000, 0),
+                    ({film3}, {libraryId}, 'Movie', '/synthetic/movies/Home Alone 3.mkv', '/SYNTHETIC/MOVIES/HOME ALONE 3.MKV', 'Home Alone 3', '', '.mkv', 10, 'Available', 1000, 1000, 0),
+                    ({film4}, {libraryId}, 'Movie', '/synthetic/movies/Other/Other.mkv', '/SYNTHETIC/MOVIES/OTHER/OTHER.MKV', 'Other', '', '.mkv', 10, 'Available', 1000, 1000, 0);
+
+                INSERT INTO MediaCollections (Id, Name, Overview, SortMode, Provider, ProviderCollectionId, PosterAssetId, IsManual, IsSmart, CreatedAt, UpdatedAt)
+                VALUES
+                    ({keeperId}, 'Home Alone Collection', NULL, 'release', 'tmdb', '772', NULL, 0, 0, 1000, 1000),
+                    ({dupId}, 'Home Alone Collection', 'Kevin defends the house.', 'release', 'tmdb', '772', {artworkId}, 0, 0, 2000, 2000),
+                    ({coveredLocalId}, 'Home Alone', NULL, NULL, 'local', NULL, NULL, 0, 0, 1500, 1500),
+                    ({uncoveredLocalId}, 'Mixed Folder', NULL, NULL, 'local', NULL, NULL, 0, 0, 1600, 1600);
+
+                INSERT INTO CollectionArtworkAssets (Id, CollectionId, Kind, ProviderPath, RelativeFilePath, ContentType, ContentLength, Revision, IsManual, CreatedAt)
+                VALUES ({artworkId}, {dupId}, 'Poster', '/home-alone.jpg', 'home-alone.webp', 'image/webp', 128, 1, 0, 2000);
+
+                INSERT INTO MediaCollectionMembers (Id, CollectionId, MediaItemId, SeasonNumber, SortOrder)
+                VALUES
+                    ({Guid.NewGuid()}, {keeperId}, {film1}, NULL, 0),
+                    ({Guid.NewGuid()}, {dupId}, {film1}, NULL, 0),
+                    ({Guid.NewGuid()}, {dupId}, {film2}, NULL, 1),
+                    ({Guid.NewGuid()}, {coveredLocalId}, {film1}, NULL, 0),
+                    ({Guid.NewGuid()}, {coveredLocalId}, {film2}, NULL, 1),
+                    ({Guid.NewGuid()}, {uncoveredLocalId}, {film2}, NULL, 0),
+                    ({Guid.NewGuid()}, {uncoveredLocalId}, {film4}, NULL, 1);
+
+                INSERT INTO MediaCollectionHandEdits (Id, CollectionId, MediaItemId, Added)
+                VALUES
+                    ({Guid.NewGuid()}, {keeperId}, {film1}, 1),
+                    ({Guid.NewGuid()}, {dupId}, {film1}, 0),
+                    ({Guid.NewGuid()}, {dupId}, {film3}, 0);
+                """);
+
+            await database.Database.MigrateAsync();
+
+            Assert.False(database.Database.HasPendingModelChanges());
+
+            var tmdb = Assert.Single(await database.MediaCollections.Include(c => c.Members).Include(c => c.Artwork)
+                .Where(c => c.Provider == "tmdb").ToListAsync());
+            Assert.Equal(keeperId, tmdb.Id);
+            Assert.Equal("Kevin defends the house.", tmdb.Overview);
+            Assert.Equal(artworkId, tmdb.PosterAssetId);
+            Assert.Equal(new[] { film1, film2 }.OrderBy(id => id), tmdb.Members.Select(m => m.MediaItemId).OrderBy(id => id));
+            Assert.Equal(artworkId, Assert.Single(tmdb.Artwork).Id);
+
+            var handEdits = await database.MediaCollectionHandEdits.Where(e => e.CollectionId == keeperId).ToListAsync();
+            Assert.Equal(2, handEdits.Count);
+            Assert.True(handEdits.Single(e => e.MediaItemId == film1).Added);
+            Assert.False(handEdits.Single(e => e.MediaItemId == film3).Added);
+
+            // Covered local folder collection removed; uncovered local folder collection retained.
+            var locals = await database.MediaCollections.Where(c => c.Provider == "local").ToListAsync();
+            Assert.Equal(uncoveredLocalId, Assert.Single(locals).Id);
+
+            // Unique index rejects a duplicate (Provider, ProviderCollectionId).
+            database.MediaCollections.Add(new MediaCollectionRecord
+            {
+                Id = Guid.NewGuid(),
+                Name = "Duplicate",
+                Provider = "tmdb",
+                ProviderCollectionId = "772",
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            });
+            await Assert.ThrowsAsync<DbUpdateException>(() => database.SaveChangesAsync());
+        }
+        finally { SqliteConnection.ClearAllPools(); Directory.Delete(root, true); }
+    }
+
     private static async Task<long> ScalarAsync(TarvenDbContext database, string sql)
     {
         var connection = database.Database.GetDbConnection();

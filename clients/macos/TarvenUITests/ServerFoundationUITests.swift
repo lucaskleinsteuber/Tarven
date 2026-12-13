@@ -22,8 +22,8 @@ final class ServerFoundationUITests: XCTestCase {
     app.launch()
     app.activate()
     app.typeKey(",", modifierFlags: .command)
-    // Device approval is part of Settings › Profiles and Devices.
-    let devices = app.buttons["Profiles and devices"]
+    // Device approval is part of Settings › People & security.
+    let devices = app.buttons["People & security"]
     XCTAssertTrue(devices.waitForExistence(timeout: 8))
     devices.click()
     return app

@@ -67,6 +67,7 @@
       ServerFeatureNames.householdLanguages, ServerFeatureNames.folderBrowser,
       ServerFeatureNames.adaptiveStreaming, ServerFeatureNames.cinemaTrailers,
       ServerFeatureNames.profileSessionsRenew,
+      ServerFeatureNames.scanSummaryDetails, ServerFeatureNames.localBackupRestore,
     ]
 
     // MARK: Titles

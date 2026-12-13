@@ -521,8 +521,19 @@ public sealed class MetadataService(
                 ProviderCollectionId = providerId,
                 SortMode = "release",
                 CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
             };
             database.MediaCollections.Add(collection);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+            {
+                database.Entry(collection).State = EntityState.Detached;
+                collection = await database.MediaCollections.Include(value => value.Members).SingleAsync(
+                    value => value.Provider == providerName && value.ProviderCollectionId == providerId, cancellationToken);
+            }
         }
         collection.Name = name;
         collection.UpdatedAt = DateTimeOffset.UtcNow;
@@ -543,6 +554,8 @@ public sealed class MetadataService(
         }
 
         if (providerName != "tmdb") return;
+
+        await RemoveCoveredLocalCollectionsAsync(collection, item.Id, cancellationToken);
 
         var posterPath = tmdbInfo?.PosterPath;
         var backdropPath = tmdbInfo?.BackdropPath;
@@ -576,6 +589,33 @@ public sealed class MetadataService(
             await collectionArtwork.StoreProviderArtworkAsync(database, collection, ArtworkKind.Backdrop, backdropPath, cancellationToken);
         }
     }
+
+    private async Task RemoveCoveredLocalCollectionsAsync(
+        MediaCollectionRecord tmdbCollection,
+        Guid mediaItemId,
+        CancellationToken cancellationToken)
+    {
+        var tmdbMemberIds = tmdbCollection.Members.Select(member => member.MediaItemId).ToHashSet();
+        if (tmdbMemberIds.Count == 0) return;
+
+        var localCollections = await database.MediaCollections
+            .Include(collection => collection.Members)
+            .Where(collection => collection.Provider == "local"
+                && !collection.IsManual
+                && collection.Members.Any(member => member.MediaItemId == mediaItemId))
+            .ToListAsync(cancellationToken);
+        foreach (var local in localCollections)
+        {
+            if (local.Members.Count > 0 && local.Members.All(member => tmdbMemberIds.Contains(member.MediaItemId)))
+            {
+                collectionArtwork?.InvalidateCollectionCache(local.Id);
+                database.MediaCollections.Remove(local);
+            }
+        }
+    }
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 19 };
 
     private MetadataProviderConfiguration RequireEnabled()
     {

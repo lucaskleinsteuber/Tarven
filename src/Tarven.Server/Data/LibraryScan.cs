@@ -48,6 +48,8 @@ public sealed class LibraryScan
     public int IgnoredFiles { get; set; }
     public int FailedFiles { get; set; }
 
+    public string? AddedTitlesJson { get; set; }
+
     public string? Error { get; set; }
 
     public List<LibraryScanIssue> Issues { get; } = [];

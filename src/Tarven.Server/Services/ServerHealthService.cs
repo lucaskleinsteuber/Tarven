@@ -83,6 +83,11 @@ public sealed class ServerHealthService(
             }
             var daily = backups.Where(b => b.Kind == DatabaseBackupKind.Daily).MaxBy(b => b.CreatedAt);
             var weekly = backups.Where(b => b.Kind == DatabaseBackupKind.Weekly).MaxBy(b => b.CreatedAt);
+            var latestDailyAt = daily is null
+                ? (DateTimeOffset?)null
+                : new DateTimeOffset(DateTime.SpecifyKind(daily.CreatedAt, DateTimeKind.Utc));
+            var nextScheduledAt = DatabaseBackupService.NextScheduledBackupAt(
+                clock.GetUtcNow(), latestDailyAt, configuration?.Current);
             backupSummary = new ServerHealthBackupSummary(
                 configuration?.Current.AutomaticBackupsEnabled ?? true,
                 backupHealth.LastAttemptFailed,
@@ -91,7 +96,9 @@ public sealed class ServerHealthService(
                 totalBackupBytes,
                 daily?.CreatedAt,
                 weekly?.CreatedAt,
-                backupService.BackupDirectory);
+                backupService.BackupDirectory,
+                nextScheduledAt,
+                backupHealth.LastError);
         }
         catch
         {

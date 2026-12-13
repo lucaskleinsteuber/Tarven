@@ -150,6 +150,18 @@ struct ServerBackupSummary: Decodable, Identifiable, Sendable {
   let createdAt: String
   let bytes: Int64
 }
+struct ServerBackupsOverview: Decodable, Sendable {
+  let backups: [ServerBackupSummary]
+  let automaticEnabled: Bool
+  let lastAttemptFailed: Bool
+  let lastSucceededAt: String?
+  let lastFailedAt: String?
+  let lastError: String?
+  let nextScheduledAt: String?
+  let folder: String?
+  let totalBytes: Int64
+  let canRestoreLocally: Bool
+}
 struct ServerDiagnosticEvent: Decodable, Identifiable, Sendable {
   var id: String { "\(at)-\(code)-\(userId?.uuidString ?? "")" }
   let at: String
@@ -428,6 +440,8 @@ struct ServerHealthBackupSummary: Decodable, Sendable {
   let latestWeeklyAt: String?
   /// Where the server keeps its database backups, on the server computer.
   let folder: String?
+  var nextScheduledAt: String? = nil
+  var lastError: String? = nil
 }
 
 struct ServerHealthResponse: Decodable, Sendable {

@@ -749,6 +749,7 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
             entity.Property(scan => scan.CancelRequestedAt)
                 .HasConversion(nullableDateTimeOffsetConverter);
             entity.Property(scan => scan.Error).HasMaxLength(1024);
+            entity.Property(scan => scan.AddedTitlesJson).HasMaxLength(16384);
             entity.HasIndex(scan => new { scan.LibraryRootId, scan.CreatedAt });
             entity.HasOne(scan => scan.LibraryRoot)
                 .WithMany(library => library.Scans)
@@ -1027,7 +1028,9 @@ public sealed class TarvenDbContext(DbContextOptions<TarvenDbContext> options)
             entity.Property(collection => collection.SourceKey).HasMaxLength(4096);
             entity.Property(collection => collection.CreatedAt).HasConversion(dateTimeOffsetConverter);
             entity.Property(collection => collection.UpdatedAt).HasConversion(dateTimeOffsetConverter);
-            entity.HasIndex(collection => new { collection.Provider, collection.ProviderCollectionId });
+            entity.HasIndex(collection => new { collection.Provider, collection.ProviderCollectionId })
+                .IsUnique()
+                .HasFilter("\"Provider\" IS NOT NULL AND \"ProviderCollectionId\" IS NOT NULL");
             entity.HasIndex(collection => collection.SourceKey);
             entity.HasIndex(collection => collection.UserId);
             entity.HasOne(collection => collection.User).WithMany()

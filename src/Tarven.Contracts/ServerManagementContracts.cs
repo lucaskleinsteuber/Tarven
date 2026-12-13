@@ -63,3 +63,26 @@ public sealed record ScrubPreviewManifestResponse(
     int DurationSeconds,
     IReadOnlyList<int> ReadySeconds,
     string Revision);
+
+public sealed record ServerBackupEntry(
+    string Name,
+    string Kind,
+    DateTimeOffset CreatedAt,
+    long Bytes);
+
+/// <summary>
+/// Full overview of automatic database backups (`GET /api/v1/server/backups?details=true`,
+/// "local-backup-restore-v1"): the stored files, last outcome, next scheduled run and whether this
+/// server can restore one automatically.
+/// </summary>
+public sealed record ServerBackupsOverview(
+    IReadOnlyList<ServerBackupEntry> Backups,
+    bool AutomaticEnabled,
+    bool LastAttemptFailed,
+    DateTimeOffset? LastSucceededAt,
+    DateTimeOffset? LastFailedAt,
+    string? LastError,
+    DateTimeOffset? NextScheduledAt,
+    string Folder,
+    long TotalBytes,
+    bool CanRestoreLocally);

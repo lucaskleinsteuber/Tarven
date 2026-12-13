@@ -6,7 +6,7 @@ import Testing
 struct MacAuditRegressionTests {
   // MARK: - Roles & Settings Visibility (MAC-01 / UI-01)
 
-  @Test func nonOwnerAdminHidesOwnerOnlySettingsAndKeepsSecurityAndAITasks() {
+  @Test func nonOwnerAdminHidesOwnerOnlySettingsAndKeepsPeopleSecurityLibraryAndAITasks() {
     let caps: Set<String> = [
       "security-v1", ServerFeatureNames.aiTasks, ServerFeatureNames.serverSpeech,
       ServerFeatureNames.subtitleTranslation, ServerFeatureNames.aiHelper,
@@ -14,43 +14,57 @@ struct MacAuditRegressionTests {
     // Non-owner admin must NOT see Owner-only server pages
     #expect(
       !SettingsCategoryVisibility.shouldShow(
-        .serverUpdates, role: .admin, canManageStorage: true, canManageMedia: true,
+        .networkAndPower, role: .admin, canManageStorage: true, canManageMedia: true,
         hasProfile: true, capabilities: caps))
     #expect(
       !SettingsCategoryVisibility.shouldShow(
-        .performance, role: .admin, canManageStorage: true, canManageMedia: true,
+        .backupsAndMoving, role: .admin, canManageStorage: true, canManageMedia: true,
         hasProfile: true, capabilities: caps))
-    #expect(
-      !SettingsCategoryVisibility.shouldShow(
-        .diagnostics, role: .admin, canManageStorage: true, canManageMedia: true,
-        hasProfile: true, capabilities: caps))
-    // Non-owner admin MUST see Security (for Touch ID enrollment) and AI Subtitles (when aiTasks is present)
+    // Non-owner admin MUST see Needs attention, Library, People & security (Touch ID),
+    // Subtitles & AI (when aiTasks is present), and Server (for connection only; owner sections gated inside)
     #expect(
       SettingsCategoryVisibility.shouldShow(
-        .security, role: .admin, canManageStorage: true, canManageMedia: true,
+        .needsAttention, role: .admin, canManageStorage: true, canManageMedia: true,
         hasProfile: true, capabilities: caps))
     #expect(
       SettingsCategoryVisibility.shouldShow(
-        .aiSubtitles, role: .admin, canManageStorage: true, canManageMedia: true,
+        .library, role: .admin, canManageStorage: true, canManageMedia: true,
+        hasProfile: true, capabilities: caps))
+    #expect(
+      SettingsCategoryVisibility.shouldShow(
+        .peopleAndSecurity, role: .admin, canManageStorage: true, canManageMedia: true,
+        hasProfile: true, capabilities: caps))
+    #expect(
+      SettingsCategoryVisibility.shouldShow(
+        .subtitlesAndAI, role: .admin, canManageStorage: true, canManageMedia: true,
         hasProfile: true, capabilities: [ServerFeatureNames.aiTasks]))
-    // Standard user must NOT see Security or Maintenance
     #expect(
-      !SettingsCategoryVisibility.shouldShow(
-        .security, role: .user, canManageStorage: false, canManageMedia: false,
+      SettingsCategoryVisibility.shouldShow(
+        .server, role: .admin, canManageStorage: true, canManageMedia: true,
+        hasProfile: true, capabilities: caps))
+    // Standard user must NOT see admin/owner server pages (only Server for connection when signed in)
+    for serverCategory in SettingsCategory.allCases
+    where serverCategory.isServerPage && serverCategory != .server {
+      #expect(
+        !SettingsCategoryVisibility.shouldShow(
+          serverCategory, role: .user, canManageStorage: false, canManageMedia: false,
+          hasProfile: true, capabilities: caps))
+    }
+    #expect(
+      SettingsCategoryVisibility.shouldShow(
+        .server, role: .user, canManageStorage: false, canManageMedia: false,
         hasProfile: true, capabilities: caps))
     #expect(
       !SettingsCategoryVisibility.shouldShow(
-        .maintenance, role: .user, canManageStorage: false, canManageMedia: false,
-        hasProfile: true, capabilities: caps))
+        .server, role: nil, canManageStorage: false, canManageMedia: false,
+        hasProfile: false, capabilities: caps))
     // Owner sees all server administration categories
-    #expect(
-      SettingsCategoryVisibility.shouldShow(
-        .performance, role: .owner, canManageStorage: true, canManageMedia: true,
-        hasProfile: true, capabilities: caps))
-    #expect(
-      SettingsCategoryVisibility.shouldShow(
-        .diagnostics, role: .owner, canManageStorage: true, canManageMedia: true,
-        hasProfile: true, capabilities: caps))
+    for serverCategory in SettingsCategory.allCases where serverCategory.isServerPage {
+      #expect(
+        SettingsCategoryVisibility.shouldShow(
+          serverCategory, role: .owner, canManageStorage: true, canManageMedia: true,
+          hasProfile: true, capabilities: caps))
+    }
   }
 
   // MARK: - Wrapped & Menu Command Policy (MAC-24 / UI-03 / STATE-05)

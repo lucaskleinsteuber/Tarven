@@ -8,12 +8,15 @@
       defer { AppModel.active = previous }
       let model = AppModel.serverSettingsRenderPreview()
       let view = NSHostingView(
-        // Every server page under one another, as the single page with "Advanced" showed them
-        // before each part got its own page (30.11.2026).
+        // Renders the redesigned Needs attention, Library (with inline health & drives), Backups &
+        // moving, and Server sections together to verify layout and wrapping offscreen.
         rootView: VStack(alignment: .leading, spacing: 24) {
+          NeedsAttentionPage(onCountChange: { _ in }, onOpenBackups: {})
+          StorageLocationsPage()
+          LibraryHealthSections(hideOfflineTitles: .constant(false))
           ForEach(
             [
-              ServerManagementView.Part.server, .network, .backups, .maintenance, .security,
+              ServerManagementView.Part.backups, .move, .server, .network, .maintenance, .security,
               .diagnostics,
             ], id: \.self
           ) { part in

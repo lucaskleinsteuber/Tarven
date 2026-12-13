@@ -412,7 +412,7 @@
       list += SettingsCategory.allCases.map { settings($0) }
       list += [
         settings(.server, failing: true),
-        settings(.profilesAndDevices, failing: true),
+        settings(.peopleAndSecurity, failing: true),
         sheet("sheet-keyboard-shortcuts") { _ in AnyView(KeyboardShortcutsSheet()) },
         sheet("sheet-collection-new") { _ in AnyView(CollectionEditorSheet(collection: nil)) },
         sheet("sheet-collection-edit") { _ in

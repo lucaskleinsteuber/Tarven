@@ -212,7 +212,8 @@ struct ServerManagementView: View {
         if isOwner, let configuration {
           ServerBackupsEditor(
             configuration: configuration, client: client,
-            nativeHostAvailable: capabilities?.nativeHostOperations == true
+            canRestartHost: capabilities?.nativeHostOperations == true
+              || capabilities?.linuxPackage == true
           ) { self.configuration = $0 }
         }
       case .move:

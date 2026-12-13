@@ -122,7 +122,7 @@ final class AppUpdater: ObservableObject {
     guard let model = AppModel.active, model.offlineMode == nil else { return false }
     NSApp.activate()
     NSApp.windows.first { $0.canBecomeMain && $0.isVisible }?.makeKeyAndOrderFront(nil)
-    model.openSettings(.updates)
+    model.openSettings(.updatesAndAbout)
     return true
   }
 

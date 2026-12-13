@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Tarven.Contracts;
 using Tarven.Server.Data;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ public sealed class LibraryService(
     LibraryScanScheduler scanQueue,
     ServerRuntimeOptions? runtime = null)
 {
+    private static readonly JsonSerializerOptions ScanJson = new(JsonSerializerDefaults.Web);
+
     public async Task<IReadOnlyList<LibrarySummary>> ListAsync(CancellationToken cancellationToken)
     {
         var libraries = await database.LibraryRoots
@@ -17,7 +20,32 @@ public sealed class LibraryService(
             .OrderBy(library => library.Name)
             .ThenBy(library => library.Id)
             .ToListAsync(cancellationToken);
-        return libraries.Select(ToSummary).ToList();
+        if (libraries.Count == 0) return [];
+
+        var libraryIds = libraries.Select(library => library.Id).ToList();
+        var latestPendingByLibrary = (await database.LibraryScans
+            .AsNoTracking()
+            .Where(scan => libraryIds.Contains(scan.LibraryRootId) && scan.State == LibraryScanState.Completed)
+            .Select(scan => new { scan.LibraryRootId, scan.CompletedAt, scan.CreatedAt, scan.PendingFiles })
+            .ToListAsync(cancellationToken))
+            .GroupBy(scan => scan.LibraryRootId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(scan => scan.CompletedAt ?? scan.CreatedAt).First().PendingFiles);
+        var pendingReviewsByLibrary = (await database.LibraryImportReviews
+            .AsNoTracking()
+            .Where(review => libraryIds.Contains(review.LibraryRootId) && review.State == LibraryImportReviewState.Pending)
+            .GroupBy(review => review.LibraryRootId)
+            .Select(group => new { LibraryRootId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken))
+            .ToDictionary(entry => entry.LibraryRootId, entry => entry.Count);
+
+        return libraries.Select(library =>
+        {
+            var scanPending = latestPendingByLibrary.GetValueOrDefault(library.Id, 0);
+            var reviewPending = pendingReviewsByLibrary.GetValueOrDefault(library.Id, 0);
+            return ToSummary(library, Math.Max(scanPending, reviewPending));
+        }).ToList();
     }
 
     public async Task<LibrarySummary> CreateAsync(
@@ -792,7 +820,9 @@ public sealed class LibraryService(
         return path;
     }
 
-    private static LibrarySummary ToSummary(LibraryRoot library)
+    private static LibrarySummary ToSummary(LibraryRoot library) => ToSummary(library, 0);
+
+    private static LibrarySummary ToSummary(LibraryRoot library, int pendingReviewFiles)
     {
         return new LibrarySummary(
             library.Id,
@@ -813,7 +843,21 @@ public sealed class LibraryService(
                 LibraryAvailability.Error => LibraryHealthStatus.Error,
                 _ => LibraryHealthStatus.Unknown,
             },
-            library.ImportPreviewRequired);
+            library.ImportPreviewRequired,
+            pendingReviewFiles);
+    }
+
+    private static List<ScanAddedTitle> DeserializeAddedTitles(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try
+        {
+            return JsonSerializer.Deserialize<List<ScanAddedTitle>>(json, ScanJson) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
     }
 
     private static LibraryScanSummary ToSummary(
@@ -845,7 +889,8 @@ public sealed class LibraryService(
             scan.RecognizedFiles,
             scan.PendingFiles,
             scan.IgnoredFiles,
-            scan.FailedFiles);
+            scan.FailedFiles,
+            DeserializeAddedTitles(scan.AddedTitlesJson));
     }
 
     private async Task<bool> TryReserveScanAsync(Guid libraryId, CancellationToken cancellationToken)

@@ -1,112 +1,124 @@
 import SwiftUI
 
-enum LibraryHealthTab: String, CaseIterable, Identifiable, Sendable {
-  case duplicates = "Duplicates"
-  case offline = "Offline Titles"
-  case unmatched = "Unmatched Metadata"
-  case exclusions = "Excluded Items"
-  case files = "File Problems"
-  case drives = "Drives"
-
-  var id: String { rawValue }
-
-  /// The tabs this server offers: File Problems and Drives need the file watch (server 2.19.0).
-  static func available(fileChecks: Bool) -> [LibraryHealthTab] {
-    allCases.filter { fileChecks || ($0 != .files && $0 != .drives) }
+enum LibraryHealthSectionsVisibility {
+  /// File problems and drives need the file watch capability (server 2.19.0+).
+  static func showsFileWatch(capabilities: Set<String>) -> Bool {
+    capabilities.contains(ServerFeatureNames.fileChecks)
   }
 }
 
-struct LibraryHealthView: View {
+/// Inline health sections on Settings › Library (owner, 13.12.2026): replaces the old 6-tab
+/// Library Health sheet whose segmented control clipped Drives and Excluded Items.
+struct LibraryHealthSections: View {
+  @EnvironmentObject private var model: AppModel
+  @Binding var hideOfflineTitles: Bool
+
+  var body: some View {
+    LibraryDuplicatesSection()
+    LibraryOfflineSection(hideOfflineTitles: $hideOfflineTitles)
+    LibraryExclusionsSection()
+    if LibraryHealthSectionsVisibility.showsFileWatch(capabilities: model.libraryCapabilities) {
+      FileProblemsSection()
+      DrivesSection()
+    }
+  }
+}
+
+private struct LibraryDuplicatesSection: View {
   @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
-  @Environment(\.dismiss) private var dismiss
-  @State private var selectedTab: LibraryHealthTab = .duplicates
-
-  // Duplicates State
   @State private var duplicateGroups: [DuplicateGroup] = []
-  @State private var isLoadingDuplicates = false
-  @State private var duplicateError: String?
-  @State private var loadedDuplicates = false
-
-  // Offline State
-  @State private var offlineTitles: [OfflineTitleSummary] = []
-  @State private var offlineDays: Int = 30
-  @State private var isLoadingOffline = false
-  @State private var offlineError: String?
-  @State private var loadedOffline = false
-  @State private var offlineRemoval: OfflineTitleSummary?
-
-  // Unmatched State
-  @State private var unmatchedTitles: [UnmatchedTitleSummary] = []
-  @State private var isLoadingUnmatched = false
-  @State private var unmatchedError: String?
-  @State private var loadedUnmatched = false
-  @State private var matchingTarget: UnmatchedTitleSummary?
-
-  // Exclusions State
-  @State private var library: UUID?
-  @State private var exclusions: [ExcludedMediaSummary] = []
-  @State private var selectedExclusion: ExcludedMediaSummary?
-  @State private var exclusionError: String?
-  @State private var reimportTask: Task<Void, Never>?
-
-  // Merge Confirmation State
+  @State private var isLoading = false
+  @State private var loaded = false
+  @State private var error: String?
   @State private var mergeSource: DuplicateItemSummary?
   @State private var mergeTarget: DuplicateItemSummary?
   @State private var showingMergeConfirmation = false
   @State private var isMutating = false
 
   var body: some View {
-    TarvenSheet(
-      title: "Library health & maintenance",
-      subtitle:
-        "Find duplicate, missing, unmatched and damaged titles, and bring back excluded ones.",
-      symbol: "stethoscope",
-      onCancel: { dismiss() }
+    TarvenSettingsSection(
+      "Duplicates",
+      symbol: "doc.on.doc",
+      description:
+        "Movies and episodes that exist as more than one file. Tarven never deletes files: remove an unwanted copy yourself, or move watch history from a missing copy to the one you still have."
     ) {
-      VStack(spacing: 0) {
-        Picker("Tab", selection: $selectedTab) {
-          ForEach(
-            LibraryHealthTab.available(
-              fileChecks: model.libraryCapabilities.contains(ServerFeatureNames.fileChecks))
-          ) { tab in
-            Text(tab.rawValue).tag(tab)
-          }
+      VStack(alignment: .leading, spacing: 12) {
+        if let error {
+          ErrorBanner(
+            message: error, retry: { Task { await load() } },
+            retryDisabled: isLoading, inline: true)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-
-        ScrollView {
-          VStack(alignment: .leading, spacing: 20) {
-            switch selectedTab {
-            case .duplicates:
-              duplicatesContent
-            case .offline:
-              offlineContent
-            case .unmatched:
-              unmatchedContent
-            case .exclusions:
-              exclusionsContent
-            case .files:
-              FileProblemsPanel()
-            case .drives:
-              DrivesPanel()
+        if duplicateGroups.isEmpty && error != nil {
+          EmptyView()
+        } else if (isLoading || !loaded) && duplicateGroups.isEmpty {
+          TarvenDelayedProgress(controlSize: .small)
+            .accessibilityLabel("Checking duplicates")
+        } else if duplicateGroups.isEmpty {
+          Text("No duplicate titles.")
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
+        } else {
+          ForEach(duplicateGroups) { group in
+            VStack(alignment: .leading, spacing: 8) {
+              HStack {
+                Text(group.title)
+                  .font(.tarven(.body, emphasized: true))
+                  .fixedSize(horizontal: false, vertical: true)
+                if let year = group.year {
+                  Text("(\(String(year)))")
+                    .font(.tarven(.caption))
+                    .foregroundStyle(.tarvenTextMuted)
+                }
+                Spacer()
+                Text("\(group.items.count) versions")
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
+              }
+              VStack(spacing: 6) {
+                ForEach(group.items) { item in
+                  HStack(alignment: .top, spacing: 10) {
+                    TarvenIcon(item.isAvailable ? "film" : "exclamationmark.triangle")
+                      .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
+                      .frame(width: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                      Text(item.fileName)
+                        .font(.tarven(.callout))
+                        .fixedSize(horizontal: false, vertical: true)
+                      HStack(spacing: 10) {
+                        if let size = item.fileSize {
+                          Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+                        }
+                        Text(item.isAvailable ? "Available" : "File missing")
+                      }
+                      .font(.tarven(.caption))
+                      .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
+                    }
+                    Spacer(minLength: 8)
+                    if !item.isAvailable, let available = group.items.first(where: \.isAvailable) {
+                      Button("Move watch data…") {
+                        mergeSource = item
+                        mergeTarget = available
+                        showingMergeConfirmation = true
+                      }
+                      .controlSize(.small)
+                      .disabled(isMutating)
+                    }
+                  }
+                  .padding(10)
+                  .background(
+                    TarvenDesign.surface,
+                    in: RoundedRectangle(cornerRadius: corners.control))
+                }
+              }
             }
+            if group.id != duplicateGroups.last?.id { Divider() }
           }
-          .padding(20)
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .tarvenSheetFrame(minWidth: 680, idealWidth: 780, minHeight: 480, idealHeight: 580)
-    .task(id: selectedTab) {
-      await loadCurrentTab()
-    }
-    .onDisappear {
-      reimportTask?.cancel()
-      reimportTask = nil
-    }
+    .task(id: model.administrationGeneration) { await load() }
     .confirmationDialog(
       "Move watch data to the available copy?",
       isPresented: $showingMergeConfirmation,
@@ -122,196 +134,119 @@ struct LibraryHealthView: View {
         "Favorites, progress, viewing history and collection memberships of every profile move to “\(mergeTarget?.fileName ?? "the available copy")”. The missing copy is then removed from the library. Files on disk are never touched."
       )
     }
-    .sheet(item: $matchingTarget) { target in
-      MetadataMatchSheet(mediaId: target.id, title: target.title) {
-        Task { await loadUnmatched() }
-      }
-      .environmentObject(model)
-    }
-    .accessibilityIdentifier("library-health-view")
+    .accessibilityIdentifier("library-health-duplicates")
   }
 
-  // MARK: - Duplicates Content
+  private func load() async {
+    guard let profile = model.profile else { return }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      duplicateGroups = try await APIClient(profile: profile).healthDuplicates()
+      error = nil
+      loaded = true
+    } catch {
+      self.error = error.localizedDescription
+    }
+  }
 
-  @ViewBuilder
-  private var duplicatesContent: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("Duplicate titles")
-        .font(.tarven(.headline))
-      Text(
-        "Movies and episodes that exist as several files. Tarven never deletes files: remove an unwanted file yourself, or move the watch data of a missing copy to the one you still have."
-      )
-      .font(.tarven(.caption))
-      .foregroundStyle(.tarvenTextMuted)
+  private func executeMerge(source: DuplicateItemSummary, target: DuplicateItemSummary) async {
+    guard !isMutating, let profile = model.profile else { return }
+    isMutating = true
+    defer { isMutating = false }
+    do {
+      try await APIClient(profile: profile).healthMerge(sourceId: source.id, targetId: target.id)
+      await load()
+    } catch {
+      self.error = error.localizedDescription
+    }
+  }
+}
 
-      if let duplicateError {
-        ErrorBanner(
-          message: duplicateError, retry: { Task { await loadDuplicates() } },
-          retryDisabled: isLoadingDuplicates, inline: true)
-      }
-      if duplicateGroups.isEmpty && duplicateError != nil {
-        // A failed check is not "no duplicates": the banner above offers Try Again.
-        EmptyView()
-      } else if (isLoadingDuplicates || !loadedDuplicates) && duplicateGroups.isEmpty {
-        TarvenDelayedProgress()
-          .frame(maxWidth: .infinity, minHeight: 200)
-          .accessibilityLabel("Analyzing duplicates")
-      } else if duplicateGroups.isEmpty {
-        ContentUnavailableView(
-          "No duplicates found",
-          systemImage: "checkmark.seal",
-          description: Text("Your library has no duplicate media entries.")
-        )
-        .frame(maxWidth: .infinity, minHeight: 200)
-      } else {
-        ForEach(duplicateGroups) { group in
-          VStack(alignment: .leading, spacing: 10) {
-            HStack {
-              Text(group.title)
-                .font(.tarven(.headline))
-              if let year = group.year {
-                Text("(\(year))")
+private struct LibraryOfflineSection: View {
+  @Environment(\.tarvenCorners) private var corners
+  @EnvironmentObject private var model: AppModel
+  @Binding var hideOfflineTitles: Bool
+  @State private var offlineTitles: [OfflineTitleSummary] = []
+  @State private var offlineDays = 30
+  @State private var isLoading = false
+  @State private var loaded = false
+  @State private var error: String?
+  @State private var offlineRemoval: OfflineTitleSummary?
+  @State private var isMutating = false
+
+  var body: some View {
+    TarvenSettingsSection(
+      "Missing & offline titles",
+      symbol: "externaldrive.badge.questionmark",
+      description:
+        "Titles whose file hasn't been found for a while. Removing one deletes its progress, favorites and history for every profile; the file on disk is never touched."
+    ) {
+      VStack(alignment: .leading, spacing: 12) {
+        Toggle("Hide offline titles on this Mac", isOn: $hideOfflineTitles)
+        Divider()
+        HStack {
+          Text("Show titles missing for")
+            .font(.tarven(.callout))
+          Spacer()
+          Picker("Offline for", selection: $offlineDays) {
+            Text("7+ days").tag(7)
+            Text("30+ days").tag(30)
+            Text("90+ days").tag(90)
+          }
+          .labelsHidden()
+          .fixedSize()
+        }
+        if let error {
+          ErrorBanner(
+            message: error, retry: { Task { await load() } },
+            retryDisabled: isLoading, inline: true)
+        }
+        if offlineTitles.isEmpty && error != nil {
+          EmptyView()
+        } else if (isLoading || !loaded) && offlineTitles.isEmpty {
+          TarvenDelayedProgress(controlSize: .small)
+            .accessibilityLabel("Checking offline titles")
+        } else if offlineTitles.isEmpty {
+          Text("All titles in your library are reachable.")
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
+        } else {
+          ForEach(offlineTitles) { title in
+            HStack(alignment: .top, spacing: 10) {
+              TarvenIcon("exclamationmark.triangle")
+                .foregroundStyle(.orange)
+                .frame(width: 18)
+              VStack(alignment: .leading, spacing: 3) {
+                Text(title.title)
+                  .font(.tarven(.body, emphasized: true))
+                  .fixedSize(horizontal: false, vertical: true)
+                Text(title.fileName)
+                  .font(.tarven(.caption))
                   .foregroundStyle(.tarvenTextMuted)
+                  .fixedSize(horizontal: false, vertical: true)
+                Text("\(title.libraryName) · Offline for \(title.daysOffline) days")
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.orange)
+                  .fixedSize(horizontal: false, vertical: true)
               }
-              Spacer()
-              Text("\(group.items.count) versions")
-                .font(.tarven(.caption))
-                .foregroundStyle(.tarvenTextMuted)
-            }
-
-            VStack(spacing: 8) {
-              ForEach(group.items) { item in
-                HStack(spacing: 12) {
-                  TarvenIcon(item.isAvailable ? "film" : "exclamationmark.triangle")
-                    .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
-
-                  VStack(alignment: .leading, spacing: 2) {
-                    Text(item.fileName)
-                      .font(.tarven(.body, emphasized: true))
-                      .lineLimit(1)
-                    HStack(spacing: 10) {
-                      if let size = item.fileSize {
-                        Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                      }
-                      Text(item.isAvailable ? "Available" : "File missing")
-                    }
-                    .font(.tarven(.caption2))
-                    .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
-                  }
-
-                  Spacer()
-
-                  if !item.isAvailable, let available = group.items.first(where: \.isAvailable) {
-                    Button("Move watch data…") {
-                      mergeSource = item
-                      mergeTarget = available
-                      showingMergeConfirmation = true
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(isMutating)
-                  }
-                }
-                .padding(10)
-                .background(
-                  TarvenDesign.surface,
-                  in: RoundedRectangle(cornerRadius: corners.control))
+              Spacer(minLength: 8)
+              Button("Remove…", role: .destructive) {
+                offlineRemoval = title
               }
+              .controlSize(.small)
+              .disabled(isMutating)
             }
+            .padding(10)
+            .background(
+              TarvenDesign.surface,
+              in: RoundedRectangle(cornerRadius: corners.control))
           }
-          .padding(14)
-          .background(
-            TarvenDesign.surface.opacity(0.5),
-            in: RoundedRectangle(cornerRadius: corners.control))
         }
       }
-
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-  }
-
-  // MARK: - Offline Content
-
-  @ViewBuilder
-  private var offlineContent: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Missing & offline titles")
-            .font(.tarven(.headline))
-          Text(
-            "Titles whose file has not been found for a while. Removing one deletes its favorites, progress and history for every profile; the file is never touched."
-          )
-          .font(.tarven(.caption))
-          .foregroundStyle(.tarvenTextMuted)
-        }
-        Spacer()
-        Picker("Offline for", selection: $offlineDays) {
-          Text("7+ Days").tag(7)
-          Text("30+ Days").tag(30)
-          Text("90+ Days").tag(90)
-        }
-        .frame(width: 140)
-        .onChange(of: offlineDays) {
-          Task { await loadOffline() }
-        }
-      }
-
-      if let offlineError {
-        ErrorBanner(
-          message: offlineError, retry: { Task { await loadOffline() } },
-          retryDisabled: isLoadingOffline, inline: true)
-      }
-      if offlineTitles.isEmpty && offlineError != nil {
-        // A failed check is not "all reachable": the banner above offers Try Again.
-        EmptyView()
-      } else if (isLoadingOffline || !loadedOffline) && offlineTitles.isEmpty {
-        TarvenDelayedProgress()
-          .frame(maxWidth: .infinity, minHeight: 200)
-          .accessibilityLabel("Checking offline titles")
-      } else if offlineTitles.isEmpty {
-        ContentUnavailableView(
-          "No offline titles",
-          systemImage: "externaldrive.badge.checkmark",
-          description: Text("All media items in your library are reachable.")
-        )
-        .frame(maxWidth: .infinity, minHeight: 200)
-      } else {
-        ForEach(offlineTitles) { title in
-          HStack(spacing: 12) {
-            TarvenIcon("exclamationmark.triangle")
-              .font(.tarven(.title2))
-              .foregroundStyle(.orange)
-              .frame(width: 44, height: 44)
-
-            VStack(alignment: .leading, spacing: 4) {
-              Text(title.title).font(.tarven(.body, emphasized: true))
-              Text(title.fileName).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
-                .lineLimit(1)
-              HStack(spacing: 16) {
-                Text("Library: \(title.libraryName)")
-                Text("Offline for \(title.daysOffline) days")
-              }
-              .font(.tarven(.caption2))
-              .foregroundStyle(.orange)
-            }
-
-            Spacer()
-
-            Button("Remove…", role: .destructive) {
-              offlineRemoval = title
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(isMutating)
-          }
-          .padding(10)
-          .background(
-            TarvenDesign.surface,
-            in: RoundedRectangle(cornerRadius: corners.control))
-        }
-      }
-
-    }
+    .task(id: "\(model.administrationGeneration)-\(offlineDays)") { await load() }
     .confirmationDialog(
       "Remove “\(offlineRemoval?.title ?? "")” from the library?",
       isPresented: Binding(
@@ -323,127 +258,123 @@ struct LibraryHealthView: View {
       }
     } message: {
       Text(
-        "Its details, favorites, progress, history and collection memberships are deleted for every profile. If the file comes back, it stays excluded until you reimport it under Excluded Items."
+        "Its details, favorites, progress, history and collection memberships are deleted for every profile. If the file comes back, it stays excluded until you bring it back under Excluded items."
       )
     }
+    .accessibilityIdentifier("library-health-offline")
   }
 
-  // MARK: - Unmatched Content
-
-  @ViewBuilder
-  private var unmatchedContent: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("Unmatched metadata")
-        .font(.tarven(.headline))
-      Text("Files in your storage locations that have not been identified by TMDB.")
-        .font(.tarven(.caption))
-        .foregroundStyle(.tarvenTextMuted)
-
-      if let unmatchedError {
-        ErrorBanner(
-          message: unmatchedError, retry: { Task { await loadUnmatched() } },
-          retryDisabled: isLoadingUnmatched, inline: true)
-      }
-      if unmatchedTitles.isEmpty && unmatchedError != nil {
-        // A failed check is not "all matched": the banner above offers Try Again.
-        EmptyView()
-      } else if (isLoadingUnmatched || !loadedUnmatched) && unmatchedTitles.isEmpty {
-        TarvenDelayedProgress()
-          .frame(maxWidth: .infinity, minHeight: 200)
-          .accessibilityLabel("Finding unmatched titles")
-      } else if unmatchedTitles.isEmpty {
-        ContentUnavailableView(
-          "All titles matched",
-          systemImage: "sparkles",
-          description: Text("Every title in your library is matched to TMDB metadata.")
-        )
-        .frame(maxWidth: .infinity, minHeight: 200)
-      } else {
-        ForEach(unmatchedTitles) { title in
-          HStack(spacing: 12) {
-            TarvenIcon("questionmark.folder")
-              .font(.tarven(.title2))
-              .foregroundStyle(.tarvenTextMuted)
-              .frame(width: 44, height: 44)
-
-            VStack(alignment: .leading, spacing: 4) {
-              Text(title.title).font(.tarven(.body, emphasized: true))
-              Text(title.fileName).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
-                .lineLimit(1)
-              Text(title.issueReason)
-                .font(.tarven(.caption2))
-                .foregroundStyle(.tarvenTextMuted)
-            }
-
-            Spacer()
-
-            Button("Match…") {
-              matchingTarget = title
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-          }
-          .padding(10)
-          .background(
-            TarvenDesign.surface,
-            in: RoundedRectangle(cornerRadius: corners.control))
-        }
-      }
-
+  private func load() async {
+    guard let profile = model.profile else { return }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      offlineTitles = try await APIClient(profile: profile).healthOffline(days: offlineDays)
+      error = nil
+      loaded = true
+    } catch {
+      self.error = error.localizedDescription
     }
   }
 
-  // MARK: - Exclusions Content
+  private func removeOfflineEntry(_ title: OfflineTitleSummary) async {
+    guard !isMutating, let profile = model.profile else { return }
+    isMutating = true
+    defer { isMutating = false }
+    do {
+      try await APIClient(profile: profile).healthRemoveEntry(mediaId: title.id)
+      await load()
+    } catch {
+      self.error = error.localizedDescription
+    }
+  }
+}
 
-  @ViewBuilder
-  private var exclusionsContent: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text("Excluded items")
-        .font(.tarven(.headline))
-      Text("Removed sources stay excluded from scans until you explicitly reimport them.")
-        .font(.tarven(.caption))
-        .foregroundStyle(.tarvenTextMuted)
+private struct LibraryExclusionsSection: View {
+  @Environment(\.tarvenCorners) private var corners
+  @EnvironmentObject private var model: AppModel
+  @State private var library: UUID?
+  @State private var exclusions: [ExcludedMediaSummary] = []
+  @State private var selectedExclusion: ExcludedMediaSummary?
+  @State private var isLoading = false
+  @State private var loaded = false
+  @State private var error: String?
+  @State private var isMutating = false
+  @State private var reimportTask: Task<Void, Never>?
 
-      Picker("Storage location", selection: $library) {
-        Text("Select location").tag(UUID?.none)
-        ForEach(model.libraries) { Text($0.name).tag(Optional($0.id)) }
-      }
-      .frame(width: 240)
-      .onChange(of: library) {
-        Task { await loadExclusions() }
-      }
-
-      ForEach(exclusions) { excluded in
-        HStack {
-          Label(excluded.relativePath, tarvenIcon: excluded.isDirectory ? "folder" : "film")
-            .lineLimit(2)
-          Spacer()
-          Button("Reimport…") { selectedExclusion = excluded }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(isMutating)
+  var body: some View {
+    TarvenSettingsSection(
+      "Excluded items",
+      symbol: "eye.slash",
+      description:
+        "Removed folders and files stay out of future scans until you bring them back here."
+    ) {
+      VStack(alignment: .leading, spacing: 12) {
+        if model.libraries.isEmpty {
+          Text("Add a storage location above to manage excluded items.")
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
+        } else {
+          Picker("Storage location", selection: $library) {
+            ForEach(model.libraries) { Text($0.name).tag(Optional($0.id)) }
+          }
+          .fixedSize()
+          if let error {
+            ErrorBanner(
+              message: error, retry: { Task { await load() } },
+              retryDisabled: isLoading, inline: true)
+          }
+          if exclusions.isEmpty && error != nil {
+            EmptyView()
+          } else if (isLoading || !loaded) && exclusions.isEmpty {
+            TarvenDelayedProgress(controlSize: .small)
+              .accessibilityLabel("Loading excluded items")
+          } else if exclusions.isEmpty {
+            Text("No excluded items in this location.")
+              .font(.tarven(.callout))
+              .foregroundStyle(.tarvenTextMuted)
+          } else {
+            ForEach(exclusions) { excluded in
+              HStack(alignment: .top, spacing: 10) {
+                TarvenIcon(excluded.isDirectory ? "folder" : "film")
+                  .foregroundStyle(.tarvenTextMuted)
+                  .frame(width: 18)
+                Text(excluded.relativePath)
+                  .font(.tarven(.callout))
+                  .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Reimport…") { selectedExclusion = excluded }
+                  .controlSize(.small)
+                  .disabled(isMutating)
+              }
+              .padding(10)
+              .background(
+                TarvenDesign.surface,
+                in: RoundedRectangle(cornerRadius: corners.control))
+            }
+          }
         }
-        .padding(10)
-        .background(
-          TarvenDesign.surface,
-          in: RoundedRectangle(cornerRadius: corners.control))
       }
-
-      if library != nil && exclusions.isEmpty {
-        Text("No excluded items.").foregroundStyle(.tarvenTextMuted).padding(.top, 8)
-      }
-      if let exclusionError {
-        ErrorBanner(
-          message: exclusionError, retry: { Task { await loadExclusions() } }, inline: true)
-      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .task(
+      id:
+        "\(model.administrationGeneration)-\(model.libraries.map(\.id))-\(library?.uuidString ?? "none")"
+    ) {
+      syncSelectedLibrary()
+      await load()
+    }
+    .onDisappear {
+      reimportTask?.cancel()
+      reimportTask = nil
     }
     .confirmationDialog(
-      "Reimport this source?",
+      "Reimport this item?",
       isPresented: Binding(
         get: { selectedExclusion != nil }, set: { if !$0 { selectedExclusion = nil } }),
       titleVisibility: .visible
     ) {
-      Button("Reimport with scan") {
+      Button("Reimport and scan") {
         guard !isMutating, let excluded = selectedExclusion, let profile = model.profile else {
           return
         }
@@ -460,125 +391,54 @@ struct LibraryHealthView: View {
                 library: excluded.libraryId, excluded: excluded.id)
             }
             guard model.isCurrentAdministration(generation) else { return }
-            await loadExclusions()
+            await load()
             await model.reloadAdministration()
           } catch is CancellationError {
           } catch {
             guard model.isCurrentAdministration(generation) else { return }
             model.handleAdministrationFailure(error, generation: generation)
-            self.exclusionError = error.localizedDescription
+            self.error = error.localizedDescription
           }
         }
       }
     } message: {
       Text(
-        "This clears the source exclusion and starts a scan. Previously removed personal metadata and playback history are not restored."
+        "This removes the exclusion and starts a scan. Previously deleted personal progress and history aren't restored."
       )
     }
+    .accessibilityIdentifier("library-health-exclusions")
   }
 
-  // MARK: - API Calls
-
-  private func loadCurrentTab() async {
-    switch selectedTab {
-    case .duplicates: await loadDuplicates()
-    case .offline: await loadOffline()
-    case .unmatched: await loadUnmatched()
-    case .exclusions: await loadExclusions()
-    case .files, .drives: break
+  private func syncSelectedLibrary() {
+    if let current = library, model.libraries.contains(where: { $0.id == current }) {
+      return
     }
+    library = model.libraries.first?.id
   }
 
-  private func loadDuplicates() async {
-    guard let profile = model.profile else { return }
-    isLoadingDuplicates = true
-    do {
-      duplicateGroups = try await APIClient(profile: profile).healthDuplicates()
-      duplicateError = nil
-      isLoadingDuplicates = false
-      loadedDuplicates = true
-    } catch {
-      isLoadingDuplicates = false
-      duplicateError = error.localizedDescription
-    }
-  }
-
-  private func loadOffline() async {
-    guard let profile = model.profile else { return }
-    isLoadingOffline = true
-    do {
-      offlineTitles = try await APIClient(profile: profile).healthOffline(days: offlineDays)
-      offlineError = nil
-      isLoadingOffline = false
-      loadedOffline = true
-    } catch {
-      isLoadingOffline = false
-      offlineError = error.localizedDescription
-    }
-  }
-
-  private func loadUnmatched() async {
-    guard let profile = model.profile else { return }
-    isLoadingUnmatched = true
-    do {
-      unmatchedTitles = try await APIClient(profile: profile).healthUnmatched()
-      unmatchedError = nil
-      isLoadingUnmatched = false
-      loadedUnmatched = true
-    } catch {
-      isLoadingUnmatched = false
-      unmatchedError = error.localizedDescription
-    }
-  }
-
-  private func loadExclusions() async {
+  private func load() async {
     exclusions = []
-    guard let library, let profile = model.profile else { return }
+    guard let library, let profile = model.profile else {
+      loaded = true
+      return
+    }
     let generation = model.administrationGeneration
+    isLoading = true
+    defer { isLoading = false }
     do {
-      let loaded = try await model.currentAdministration {
+      let loadedItems = try await model.currentAdministration {
         try await APIClient(profile: profile).excludedItems(library: library)
       }
       guard model.isCurrentAdministration(generation), self.library == library else { return }
-      exclusions = loaded
-      exclusionError = nil
+      exclusions = loadedItems
+      error = nil
+      loaded = true
     } catch is CancellationError {
     } catch {
       guard model.isCurrentAdministration(generation), self.library == library else { return }
       model.handleAdministrationFailure(error, generation: generation)
-      self.exclusionError = error.localizedDescription
+      self.error = error.localizedDescription
     }
-  }
-
-  private func executeMerge(source: DuplicateItemSummary, target: DuplicateItemSummary) async {
-    guard !isMutating, let profile = model.profile else { return }
-    isMutating = true
-    defer { isMutating = false }
-    do {
-      try await APIClient(profile: profile).healthMerge(sourceId: source.id, targetId: target.id)
-      await loadDuplicates()
-    } catch {
-      duplicateError = error.localizedDescription
-    }
-  }
-
-  private func removeOfflineEntry(_ title: OfflineTitleSummary) async {
-    guard !isMutating, let profile = model.profile else { return }
-    isMutating = true
-    defer { isMutating = false }
-    do {
-      try await APIClient(profile: profile).healthRemoveEntry(mediaId: title.id)
-      await loadOffline()
-    } catch {
-      offlineError = error.localizedDescription
-    }
-  }
-}
-
-// Preserve existing LibraryMaintenanceView as a wrapper for backward compatibility
-struct LibraryMaintenanceView: View {
-  var body: some View {
-    LibraryHealthView()
   }
 }
 

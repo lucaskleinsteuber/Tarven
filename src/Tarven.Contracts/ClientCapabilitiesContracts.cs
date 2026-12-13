@@ -13,7 +13,21 @@ public static class ServerFeatures
         ScreenTime, Wishes, Security, ServerPerformance, PowerNow, FileChecks, People, SetupCode,
         SubtitleTranslation, SpeechOwnModel, DeviceRequests, ServerHardware, HouseholdLanguages, SetupAssistant, AiHelper,
         ProfilePreferences, FolderBrowser, AiTasks, LinuxNetwork, ProfileSessionsRenew,
+        ScanSummaryDetails, LocalBackupRestore,
     });
+
+    /// <summary>
+    /// Completed library scans list up to 20 newly added titles (`addedTitles`) and storage
+    /// locations report how many files need review (`pendingReviewFiles`) ("scan-summary-details-v1").
+    /// </summary>
+    public const string ScanSummaryDetails = "scan-summary-details-v1";
+
+    /// <summary>
+    /// `GET /api/v1/server/backups?details=true` reports backup health and next scheduled run, and
+    /// `POST /api/v1/server/backups/{name}/restore` stages and restarts into a local database
+    /// backup ("local-backup-restore-v1").
+    /// </summary>
+    public const string LocalBackupRestore = "local-backup-restore-v1";
 
     /// <summary>
     /// A profile session stays open while it is used ("profile-sessions-renew-v1"): it ends

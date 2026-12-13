@@ -175,4 +175,8 @@ enum ServerFeatureNames {
   static let linuxNetwork = "linux-network-v1"
   /// A profile stays open while it is used; it ends 12 hours after its last request.
   static let profileSessionsRenew = "profile-sessions-renew-v1"
+  /// Completed scans list up to 20 newly added titles and libraries report pending review counts.
+  static let scanSummaryDetails = "scan-summary-details-v1"
+  /// Backup overview with health/schedule and restoring local database backups automatically.
+  static let localBackupRestore = "local-backup-restore-v1"
 }

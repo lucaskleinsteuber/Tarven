@@ -477,7 +477,7 @@ struct AITaskStartSheet: View {
             tarvenIcon: "checkmark.circle.fill")
           Button("Open AI subtitles") {
             dismiss()
-            model.openSettings(.aiSubtitles)
+            model.openSettings(.subtitlesAndAI)
           }
         } else {
           if target.kind == .translate {

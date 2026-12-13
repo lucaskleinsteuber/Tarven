@@ -1569,6 +1569,195 @@ public sealed class CollectionsAndHistoryTests
         }
     }
 
+    [Fact]
+    public async Task FolderCollectionIsOmittedBesideTmdbCollectionAndScanReportsAddedTitles()
+    {
+        var mediaRoot = TestPaths.CreateDataDirectory();
+        var sagaFolder = Path.Combine(mediaRoot, "Galaxy Saga");
+        Directory.CreateDirectory(sagaFolder);
+        await File.WriteAllBytesAsync(Path.Combine(sagaFolder, "Saga One (2020).mkv"), [1]);
+        await File.WriteAllBytesAsync(Path.Combine(sagaFolder, "Saga Two (2021).mkv"), [2]);
+        try
+        {
+            var fakeTmdb = new BoxSetTmdbClient();
+            using var factory = new TarvenServerFactory(configureServices: services =>
+            {
+                services.RemoveAll<ITmdbClient>();
+                services.AddSingleton<ITmdbClient>(fakeTmdb);
+            });
+            using var client = factory.CreateClient();
+            var owner = await ApiTestClient.SetupOwnerAsync(client);
+
+            var info = await SendAsync<ServerInfoResponse>(client, owner.Token, HttpMethod.Get, "/api/v1/server/info");
+            Assert.Contains(ServerFeatures.ScanSummaryDetails, info.Capabilities!);
+            Assert.Contains(ServerFeatures.LocalBackupRestore, info.Capabilities!);
+
+            var library = await SendAsync<LibrarySummary>(client, owner.Token, HttpMethod.Post, "/api/v1/libraries",
+                new CreateLibraryRequest("Movies", mediaRoot, LibraryKind.Movies));
+            var firstScan = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Post, $"/api/v1/libraries/{library.Id}/scans");
+            await WaitForScanAsync(client, owner.Token, firstScan.Id);
+
+            var completedFirst = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Get, $"/api/v1/scans/{firstScan.Id}");
+            Assert.NotNull(completedFirst.AddedTitles);
+            Assert.Equal(2, completedFirst.AddedTitles.Count);
+            Assert.Contains(completedFirst.AddedTitles, title => title.Title.Contains("Saga One", StringComparison.Ordinal) && title.Kind == MediaKind.Movie);
+            Assert.Contains(completedFirst.AddedTitles, title => title.Title.Contains("Saga Two", StringComparison.Ordinal) && title.Kind == MediaKind.Movie);
+
+            // Before TMDB enrichment, the folder creates a local collection.
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+                Assert.Single(await db.MediaCollections.Where(c => c.Provider == "local").ToListAsync());
+                var items = await db.MediaItems.Where(item => item.Kind == MediaKind.Movie).ToListAsync();
+                Assert.Equal(2, items.Count);
+                var metadata = scope.ServiceProvider.GetRequiredService<MetadataService>();
+                foreach (var item in items)
+                {
+                    await metadata.ApplyAsync(item, fakeTmdb.FirstMatch, 0.99, CancellationToken.None);
+                }
+            }
+
+            // After TMDB enrichment covers both films, only the TMDB collection remains and no duplicate was created.
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+                Assert.Empty(await db.MediaCollections.Where(c => c.Provider == "local").ToListAsync());
+                var tmdbCollection = Assert.Single(await db.MediaCollections.Include(c => c.Members)
+                    .Where(c => c.Provider == "tmdb").ToListAsync());
+                Assert.Equal(2, tmdbCollection.Members.Count);
+            }
+
+            // Re-scanning does not recreate the covered local collection and reports no new added titles.
+            var secondScan = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Post, $"/api/v1/libraries/{library.Id}/scans");
+            await WaitForScanAsync(client, owner.Token, secondScan.Id);
+            var completedSecond = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Get, $"/api/v1/scans/{secondScan.Id}");
+            Assert.Empty(completedSecond.AddedTitles ?? []);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+                Assert.Empty(await db.MediaCollections.Where(c => c.Provider == "local").ToListAsync());
+                Assert.Single(await db.MediaCollections.Where(c => c.Provider == "tmdb").ToListAsync());
+            }
+        }
+        finally
+        {
+            Directory.Delete(mediaRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ScanAddedTitlesAreCappedAtTwentyAndLibrariesReportPendingReviewCount()
+    {
+        var mediaRoot = TestPaths.CreateDataDirectory();
+        Directory.CreateDirectory(mediaRoot);
+        for (var i = 1; i <= 22; i++)
+        {
+            await File.WriteAllBytesAsync(Path.Combine(mediaRoot, $"Film {i:00} (2020).mkv"), [1]);
+        }
+        await File.WriteAllBytesAsync(Path.Combine(mediaRoot, "Mystery-trailer.mkv"), [2]);
+        try
+        {
+            using var factory = CreateFactory();
+            using var client = factory.CreateClient();
+            var owner = await ApiTestClient.SetupOwnerAsync(client);
+            var library = await SendAsync<LibrarySummary>(client, owner.Token, HttpMethod.Post, "/api/v1/libraries",
+                new CreateLibraryRequest("Movies", mediaRoot, LibraryKind.Movies));
+            var scan = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Post, $"/api/v1/libraries/{library.Id}/scans");
+            await WaitForScanAsync(client, owner.Token, scan.Id);
+
+            var completed = await SendAsync<LibraryScanSummary>(client, owner.Token, HttpMethod.Get, $"/api/v1/scans/{scan.Id}");
+            Assert.NotNull(completed.AddedTitles);
+            Assert.Equal(20, completed.AddedTitles.Count);
+
+            var libraries = await SendAsync<List<LibrarySummary>>(client, owner.Token, HttpMethod.Get, "/api/v1/libraries");
+            var loaded = Assert.Single(libraries);
+            Assert.True(loaded.PendingReviewFiles >= 1);
+        }
+        finally
+        {
+            Directory.Delete(mediaRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ConcurrentMetadataEnrichmentReusesSingleProviderCollection()
+    {
+        var fakeTmdb = new BoxSetTmdbClient();
+        using var factory = new TarvenServerFactory(configureServices: services =>
+        {
+            services.RemoveAll<ITmdbClient>();
+            services.AddSingleton<ITmdbClient>(fakeTmdb);
+        });
+        Guid firstId, secondId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var library = new LibraryRoot
+            {
+                Id = Guid.NewGuid(),
+                Name = "Movies",
+                Path = "/tmp/synthetic-concurrent-collection",
+                NormalizedPath = "/TMP/SYNTHETIC-CONCURRENT-COLLECTION",
+                Availability = LibraryAvailability.Available,
+                CreatedAt = DateTimeOffset.UtcNow,
+            };
+            var first = new MediaItem
+            {
+                Id = Guid.NewGuid(),
+                LibraryRootId = library.Id,
+                Kind = MediaKind.Movie,
+                SourcePath = "/tmp/synthetic-concurrent-collection/one.mkv",
+                NormalizedSourcePath = "/TMP/SYNTHETIC-CONCURRENT-COLLECTION/ONE.MKV",
+                DetectedTitle = "Saga One",
+                Year = 2020,
+                Availability = MediaAvailability.Available,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            };
+            var second = new MediaItem
+            {
+                Id = Guid.NewGuid(),
+                LibraryRootId = library.Id,
+                Kind = MediaKind.Movie,
+                SourcePath = "/tmp/synthetic-concurrent-collection/two.mkv",
+                NormalizedSourcePath = "/TMP/SYNTHETIC-CONCURRENT-COLLECTION/TWO.MKV",
+                DetectedTitle = "Saga Two",
+                Year = 2021,
+                Availability = MediaAvailability.Available,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            };
+            db.AddRange(library, first, second);
+            await db.SaveChangesAsync();
+            (firstId, secondId) = (first.Id, second.Id);
+        }
+
+        await Task.WhenAll(
+            Task.Run(async () =>
+            {
+                using var scope = factory.Services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+                var item = await db.MediaItems.SingleAsync(m => m.Id == firstId);
+                await scope.ServiceProvider.GetRequiredService<MetadataService>().ApplyAsync(item, fakeTmdb.FirstMatch, 0.99, CancellationToken.None);
+            }),
+            Task.Run(async () =>
+            {
+                using var scope = factory.Services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+                var item = await db.MediaItems.SingleAsync(m => m.Id == secondId);
+                await scope.ServiceProvider.GetRequiredService<MetadataService>().ApplyAsync(item, fakeTmdb.FirstMatch, 0.99, CancellationToken.None);
+            }));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TarvenDbContext>();
+            var tmdb = Assert.Single(await db.MediaCollections.Include(c => c.Members)
+                .Where(c => c.Provider == "tmdb" && c.ProviderCollectionId == "501").ToListAsync());
+            Assert.Equal(2, tmdb.Members.Count);
+        }
+    }
+
     private static byte[] CreateSolidPng(int width, int height, SKColor color)
     {
         using var bitmap = new SKBitmap(width, height);

@@ -1,42 +1,84 @@
 import AppKit
 import SwiftUI
 
-/// The pages of Settings: personal ones for every profile, then the server's for its owner and
-/// administrators. Each has a symbol and one sentence saying what it is for, and nothing hides
-/// behind an "Advanced" disclosure (owner, 30.11.2026).
+/// The 13 pages of Settings (owner, 13.12.2026): personal ones for this Mac and the active
+/// profile, then the server's for its owner and administrators, starting with Needs attention.
+/// Each page has a symbol and one sentence saying what it is for, and nothing hides behind an
+/// "Advanced" disclosure (owner, 30.11.2026).
 enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case general = "General"
-  case appearance = "Appearance"
-  case home = "Home"
-  case sidebar = "Sidebar"
-  case activity = "Activity"
+  case homeAndSidebar = "Home & sidebar"
   case playback = "Playback"
-  case subtitles = "Subtitles & intros"
   case downloads = "Downloads"
   case profile = "Profile"
-  case updates = "Updates"
-  case about = "About"
+  case updatesAndAbout = "Updates & about"
+  case needsAttention = "Needs attention"
+  case library = "Library"
+  case subtitlesAndAI = "Subtitles & AI"
+  case peopleAndSecurity = "People & security"
   case server = "Server"
-  case library = "Storage locations"
-  case maintenance = "Library maintenance"
-  case aiSubtitles = "AI subtitles"
-  case backups = "Backups"
-  case move = "Move to a new server"
-  case network = "Network & remote access"
-  case power = "Power"
-  case profilesAndDevices = "Profiles and devices"
-  case security = "Security"
-  case serverUpdates = "Server updates"
-  case performance = "Performance"
-  case diagnostics = "Diagnostics"
+  case networkAndPower = "Network & power"
+  case backupsAndMoving = "Backups & moving"
 
   var id: String { rawValue }
+
+  /// Legacy aliases so menus, deep links and older callers keep landing on the right page.
+  static let appearance: SettingsCategory = .general
+  static let home: SettingsCategory = .homeAndSidebar
+  static let sidebar: SettingsCategory = .homeAndSidebar
+  static let activity: SettingsCategory = .profile
+  static let subtitles: SettingsCategory = .playback
+  static let updates: SettingsCategory = .updatesAndAbout
+  static let about: SettingsCategory = .updatesAndAbout
+  static let maintenance: SettingsCategory = .library
+  static let aiSubtitles: SettingsCategory = .subtitlesAndAI
+  static let backups: SettingsCategory = .backupsAndMoving
+  static let move: SettingsCategory = .backupsAndMoving
+  static let network: SettingsCategory = .networkAndPower
+  static let power: SettingsCategory = .networkAndPower
+  static let profilesAndDevices: SettingsCategory = .peopleAndSecurity
+  static let security: SettingsCategory = .peopleAndSecurity
+  static let serverUpdates: SettingsCategory = .server
+  static let performance: SettingsCategory = .server
+  static let diagnostics: SettingsCategory = .server
+
+  /// Maps any current or previous Settings page title or case name onto its current page.
+  static func resolved(from rawOrLegacy: String) -> SettingsCategory? {
+    let key = rawOrLegacy.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    guard !key.isEmpty else { return nil }
+    if let exact = Self.allCases.first(where: { $0.rawValue.lowercased() == key }) {
+      return exact
+    }
+    switch key {
+    case "general", "appearance": return .general
+    case "home", "sidebar", "homeandsidebar", "home & sidebar": return .homeAndSidebar
+    case "playback", "subtitles", "subtitles & intros", "subtitles and intros": return .playback
+    case "downloads": return .downloads
+    case "profile", "activity": return .profile
+    case "updates", "about", "updatesandabout", "updates & about": return .updatesAndAbout
+    case "needsattention", "needs attention", "attention": return .needsAttention
+    case "library", "storage locations", "storagelocations", "maintenance", "library maintenance":
+      return .library
+    case "aisubtitles", "ai subtitles", "subtitlesandai", "subtitles & ai": return .subtitlesAndAI
+    case "profilesanddevices", "profiles and devices", "profiles & devices", "security",
+      "peopleandsecurity", "people & security":
+      return .peopleAndSecurity
+    case "server", "serverupdates", "server updates", "performance", "diagnostics", "connection":
+      return .server
+    case "network", "network & remote access", "network and remote access", "power",
+      "networkandpower", "network & power":
+      return .networkAndPower
+    case "backups", "move", "move to a new server", "backupsandmoving", "backups & moving":
+      return .backupsAndMoving
+    default: return nil
+    }
+  }
 
   /// The server's pages follow the personal ones under a heading.
   var isServerPage: Bool {
     switch self {
-    case .server, .library, .maintenance, .aiSubtitles, .backups, .move, .network, .power,
-      .profilesAndDevices, .security, .serverUpdates, .performance, .diagnostics:
+    case .needsAttention, .library, .subtitlesAndAI, .peopleAndSecurity, .server,
+      .networkAndPower, .backupsAndMoving:
       true
     default: false
     }
@@ -45,95 +87,74 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   var symbol: String {
     switch self {
     case .general: "gearshape"
-    case .appearance: "paintpalette"
-    case .home: "house"
-    case .sidebar: "sidebar.left"
-    case .activity: "chart.bar.xaxis"
+    case .homeAndSidebar: "house"
     case .playback: "play.rectangle"
-    case .subtitles: "captions.bubble"
     case .downloads: "arrow.down.circle"
     case .profile: "person.crop.circle"
-    case .updates: "arrow.triangle.2.circlepath"
-    case .about: "info.circle"
-    case .server: "server.rack"
+    case .updatesAndAbout: "arrow.triangle.2.circlepath"
+    case .needsAttention: "exclamationmark.circle"
     case .library: "externaldrive"
-    case .maintenance: "wrench.and.screwdriver"
-    case .aiSubtitles: "text.bubble"
-    case .backups: "clock.arrow.circlepath"
-    case .move: "shippingbox"
-    case .network: "network"
-    case .power: "bolt"
-    case .profilesAndDevices: "person.2"
-    case .security: "lock.shield"
-    case .serverUpdates: "arrow.down.circle"
-    case .performance: "speedometer"
-    case .diagnostics: "stethoscope"
+    case .subtitlesAndAI: "captions.bubble"
+    case .peopleAndSecurity: "person.2"
+    case .server: "server.rack"
+    case .networkAndPower: "network"
+    case .backupsAndMoving: "clock.arrow.circlepath"
     }
   }
 
   /// One sentence at the top of the page: what it is for.
   var summary: String {
     switch self {
-    case .general: "How Tarven starts and behaves on this Mac."
-    case .appearance: "Theme, accent colour, corners and app icon on this Mac."
-    case .home: "Which rows Home shows and in which order."
-    case .sidebar: "Which places the sidebar shows and in which order."
-    case .activity: "Your watch history and statistics."
-    case .playback: "How titles start, continue, sound and finish on this Mac."
-    case .subtitles:
-      "Subtitle languages and look, skipping intros and credits, and how the server finds them."
+    case .general: "Appearance, start screen, window behavior and rest rules on this Mac."
+    case .homeAndSidebar:
+      "Which rows Home shows, which pages appear in the sidebar, and their order."
+    case .playback: "How titles start, sound, show subtitles, skip intros and continue on this Mac."
     case .downloads: "Titles downloaded to this Mac to watch without the server."
-    case .profile: "Your name, picture and PIN, and switching profiles."
-    case .updates: "Updates of Tarven for Mac."
-    case .about: "Version, the tour, source code and legal notes."
-    case .server: "The server's status, health, live conversion, and connection."
-    case .library: "The folders Tarven reads your movies and shows from."
-    case .maintenance: "Scans, movie and TV info, matches, previews and the file watch."
-    case .aiSubtitles:
-      "Subtitles written from speech and translated, for one title, a season or a whole series, and where that work runs."
-    case .backups: "Automatic and encrypted backups of the server's data, and restoring them."
-    case .move: "Takes this server with everything in it to another computer."
-    case .network: "Where the server can be reached at home and from outside."
-    case .power: "Sleep, turning off and waking the server."
-    case .profilesAndDevices: "Who watches, what they may see, and the devices signed in."
-    case .security: "Sign-in rules, new devices, blocked devices and the security log."
-    case .serverUpdates: "Which version the server runs, and updating it."
-    case .performance: "How quickly the server answers, and its slowest requests and queries."
-    case .diagnostics: "What the server runs on, its event log, and a report for troubleshooting."
+    case .profile: "Your name, picture, PIN, watch history and statistics."
+    case .updatesAndAbout: "Updates for Tarven on this Mac, version info, tour and legal notes."
+    case .needsAttention:
+      "New titles, files to review, unmatched entries and server problems that need a look."
+    case .library:
+      "The folders Tarven reads, recent scans, movie info, health checks and drives."
+    case .subtitlesAndAI:
+      "Subtitle downloads, intro detection, speech recognition and subtitle translation."
+    case .peopleAndSecurity: "Who watches, paired devices, sign-in rules and security."
+    case .server: "Server status, updates, performance, diagnostics and connection."
+    case .networkAndPower: "Home network access, addresses, sleep, waking and power saving."
+    case .backupsAndMoving:
+      "Automatic backups, encrypted copies, restoring and moving to a new server."
     }
   }
 
-  /// Words a search finds this page by, besides its title and summary.
+  /// Words a search finds this page by, besides its title and summary (preserving every term from
+  /// the earlier 24-page layout so search still finds everything).
   var keywords: String {
     switch self {
-    case .general: "interface display poster window quit rest energy start screen motion offline"
-    case .appearance: "theme dark light auto accent color colour corners round square icon dock"
-    case .home: "rows continue watching because genres favorites collections recently added"
-    case .sidebar: "navigation pages order hide show"
-    case .activity: "statistics history watch time hours streak"
+    case .general:
+      "interface display poster window quit rest energy start screen motion appearance theme dark light auto accent color colour corners round square icon dock wish notifications"
+    case .homeAndSidebar:
+      "home rows continue watching because genres favorites collections recently added sidebar navigation pages order hide show"
     case .playback:
-      "resume next countdown auto night sleep good night rate speed volume controls cinema trailers"
-    case .subtitles:
-      "audio subtitle language size background color edge intro credits skip offset fade"
+      "resume next countdown auto night sleep good night rate speed volume controls cinema trailers audio subtitle language size background color edge position intro credits skip offset fade tracks"
     case .downloads: "offline quality remove watched"
-    case .profile: "pin password account avatar name picture photo switch sign out"
-    case .updates: "check new version mac app beta release"
-    case .about: "version tour legal license source"
-    case .server: "status uptime health name restart limits streams conversion"
-    case .library: "storage locations folder scan path media manager drive"
-    case .maintenance:
-      "tmdb token metadata artwork review matches scrub previews thumbnails file watch jobs schedule"
-    case .aiSubtitles:
-      "ai speech recognition whisper translation translate llama model helper this computer tasks queue progress rules automatic"
-    case .backups: "backup restore encrypted schedule keep"
-    case .move: "move code moving file new computer"
-    case .network: "network port certificate address remote tailscale access"
-    case .power: "power sleep shut down turn off wake lan unused idle"
-    case .profilesAndDevices: "user accounts profiles create edit delete devices pairing sessions"
-    case .security: "security log blocked devices touch id sign-in"
-    case .serverUpdates: "server update version beta"
-    case .performance: "performance slow requests queries"
-    case .diagnostics: "diagnostics report logs events details reset library"
+    case .profile:
+      "pin password account avatar name picture photo switch sign out activity statistics history watch time hours streak"
+    case .updatesAndAbout:
+      "updates check new version mac app beta release about tour legal license source"
+    case .needsAttention:
+      "attention review pending new titles unmatched duplicates offline trailers file problems failed scans backup"
+    case .library:
+      "storage locations folder scan path media manager drive library maintenance tmdb token metadata artwork review matches scrub previews thumbnails file watch jobs schedule duplicates offline excluded drives"
+    case .subtitlesAndAI:
+      "subtitles opensubtitles download intro credits detection ai speech recognition whisper translation translate llama model helper this computer tasks queue progress rules automatic"
+    case .peopleAndSecurity:
+      "profiles and devices user accounts create edit delete devices pairing sessions security log blocked devices touch id sign-in limits streams"
+    case .server:
+      "status uptime health name restart live conversion transcoding server updates version beta performance slow requests queries diagnostics report logs events details reset library connection disconnect"
+    case .networkAndPower:
+      "network remote access port certificate address tailscale bonjour power sleep shut down turn off wake lan unused idle background login"
+    case .backupsAndMoving:
+      "backups backup restore encrypted schedule keep move to a new server code moving file new computer"
     }
   }
 }
@@ -161,31 +182,20 @@ enum SettingsCategoryVisibility {
   ) -> Bool {
     let owner = role == .owner
     switch category {
-    case .general, .appearance, .home, .sidebar, .activity, .playback, .subtitles, .downloads,
-      .profile,
-      .updates, .about:
+    case .general, .homeAndSidebar, .playback, .downloads, .profile, .updatesAndAbout:
       return true
-    case .server:
-      return hasProfile
+    case .needsAttention:
+      return canManageMedia
     case .library:
-      return canManageStorage
-    case .maintenance:
-      return canManageMedia
-    case .aiSubtitles:
-      if owner {
-        return capabilities.contains(ServerFeatureNames.aiTasks)
-          || capabilities.contains(ServerFeatureNames.serverSpeech)
-          || capabilities.contains(ServerFeatureNames.subtitleTranslation)
-          || capabilities.contains(ServerFeatureNames.aiHelper)
-      }
-      return canManageMedia
-        && (capabilities.contains(ServerFeatureNames.aiTasks)
-          || capabilities.contains(ServerFeatureNames.aiHelper))
-    case .security:
+      return canManageStorage || canManageMedia
+    case .subtitlesAndAI:
+      return owner || canManageMedia
+    case .peopleAndSecurity:
       if owner { return true }
       return canManageMedia && capabilities.contains("security-v1")
-    case .profilesAndDevices, .backups, .move, .network, .power, .serverUpdates, .performance,
-      .diagnostics:
+    case .server:
+      return hasProfile
+    case .networkAndPower, .backupsAndMoving:
       return owner
     }
   }
@@ -233,7 +243,7 @@ struct AppSettingsView: View {
   @State private var tmdbToken = ""
   @State private var showingReviewQueue = false
   @State private var showingResetSheet = false
-  @State private var showingLibraryHealth = false
+  @State private var attentionCount = 0
 
   /// The category asked for (such as Updates from the menu) is shown from the first frame, so the
   /// page does not switch while it fades in.
@@ -356,8 +366,13 @@ struct AppSettingsView: View {
     .sheet(isPresented: $showingResetSheet) {
       LibraryResetSheet().environmentObject(model)
     }
-    .sheet(isPresented: $showingLibraryHealth) {
-      LibraryHealthView().environmentObject(model)
+    .task(id: "\(model.administrationGeneration)-\(model.recentScans.first?.id.uuidString ?? "")") {
+      guard shouldShowCategory(.needsAttention), !model.requiresProfileSelection, !model.isStarting
+      else {
+        attentionCount = 0
+        return
+      }
+      attentionCount = await NeedsAttentionLoader.badgeCount(model: model)
     }
   }
 
@@ -384,9 +399,16 @@ struct AppSettingsView: View {
         VStack(spacing: 2) {
           ForEach(SettingsCategory.allCases) { category in
             if shouldShowCategory(category) {
+              if category == firstPersonalPage {
+                Text("This Mac & me")
+                  .font(TarvenType.caption).foregroundStyle(.tarvenTextMuted)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 4)
+                  .accessibilityAddTraits(.isHeader)
+              }
               if category == firstServerPage {
                 Text("Server")
-                  .font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
+                  .font(TarvenType.caption).foregroundStyle(.tarvenTextMuted)
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .padding(.horizontal, 14).padding(.top, 20).padding(.bottom, 4)
                   .accessibilityAddTraits(.isHeader)
@@ -420,6 +442,23 @@ struct AppSettingsView: View {
           .minimumScaleFactor(0.85)
           .foregroundStyle(isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
         Spacer()
+        if category == .needsAttention, attentionCount > 0 {
+          Text("\(attentionCount)")
+            .font(TarvenType.captionEmphasis)
+            .monospacedDigit()
+            .foregroundStyle(
+              isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText)
+            )
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(
+              Capsule()
+                .fill(
+                  isSelected
+                    ? AnyShapeStyle(.tarvenOnAccent.opacity(0.22)) : AnyShapeStyle(.tarvenField))
+            )
+            .accessibilityIdentifier("settings-needs-attention-badge")
+        }
       }
       .padding(.vertical, 8)
       .padding(.horizontal, 12)
@@ -431,6 +470,10 @@ struct AppSettingsView: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("settings-tab-\(category.id.lowercased())")
+  }
+
+  private var firstPersonalPage: SettingsCategory? {
+    SettingsCategory.allCases.first { !$0.isServerPage && shouldShowCategory($0) }
   }
 
   private var firstServerPage: SettingsCategory? {
@@ -459,13 +502,11 @@ struct AppSettingsView: View {
 
   private var needsServerAdministration: Bool {
     guard model.canManageMedia else { return false }
-    return activeCategories.contains {
-      $0.isServerPage || ($0 == .subtitles && isOwner)
-    }
+    return activeCategories.contains { $0.isServerPage }
   }
 
   private var showsDevicesList: Bool {
-    isOwner && activeCategories.contains(.profilesAndDevices)
+    isOwner && activeCategories.contains(.peopleAndSecurity)
   }
 
   private var administrationLoadKey: String {
@@ -548,28 +589,13 @@ struct AppSettingsView: View {
     switch category {
     case .general:
       interfaceDisplaySection
-      windowSystemSection
-    case .appearance:
       AppearanceSettingsSections()
-    case .home:
+      windowSystemSection
+    case .homeAndSidebar:
       HomeRowsCustomizerSection()
-    case .sidebar:
       sidebarSections
-    case .activity:
-      activitySections
     case .playback:
       playbackSections
-    case .subtitles:
-      audioSubtitlesSection
-      introsSection
-      if isOwner {
-        ServerManagementView(.subtitles)
-      }
-    case .aiSubtitles:
-      ServerManagementView(.aiSubtitles)
-      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper) {
-        AIHelperSettingsSections(helper: model.aiHelper)
-      }
     case .downloads:
       downloadsSection
     case .profile:
@@ -577,44 +603,65 @@ struct AppSettingsView: View {
       if model.profile?.isViewingSession == true {
         ChangeProfilePINView()
       }
-    case .updates:
+      activitySections
+    case .updatesAndAbout:
       updatesSections
-    case .about:
       AboutTarvenSections()
-    case .server:
-      if isOwner {
-        ServerManagementView()
-      }
-      serverConnectionSection
+    case .needsAttention:
+      NeedsAttentionPage(
+        onCountChange: { attentionCount = $0 },
+        onOpenBackups: { selectedCategory = .backupsAndMoving })
     case .library:
       librarySections
-    case .maintenance:
-      libraryHealthSection
-      metadataSections
-      if isOwner {
-        ServerManagementView(.maintenance)
+    case .subtitlesAndAI:
+      if model.canManageMedia {
+        SubtitleDownloadSettingsSection()
       }
-    case .backups:
-      ServerManagementView(.backups)
-    case .move:
-      ServerManagementView(.move)
-    case .network:
+      if isOwner {
+        ServerManagementView(.subtitles)
+      }
+      if showsAISubtitles {
+        ServerManagementView(.aiSubtitles)
+      }
+      if model.libraryCapabilities.contains(ServerFeatureNames.aiHelper) {
+        AIHelperSettingsSections(helper: model.aiHelper)
+      }
+    case .peopleAndSecurity:
+      if isOwner {
+        userAccountsSection
+      }
+      ServerManagementView(.security)
+    case .server:
+      if isOwner {
+        ServerManagementView(.server)
+        serverUpdatesSection
+        ServerManagementView(.performance)
+        ServerManagementView(.diagnostics)
+      }
+      serverConnectionSection
+      if isOwner {
+        dangerZoneSection
+      }
+    case .networkAndPower:
       ServerManagementView(.network)
-    case .power:
       ServerManagementView(.power)
       ServerPowerNowSection()
-    case .profilesAndDevices:
-      userAccountsSection
-    case .security:
-      ServerManagementView(.security)
-    case .serverUpdates:
-      serverUpdatesSection
-    case .performance:
-      ServerManagementView(.performance)
-    case .diagnostics:
-      ServerManagementView(.diagnostics)
-      if isOwner { dangerZoneSection }
+    case .backupsAndMoving:
+      ServerManagementView(.backups)
+      ServerManagementView(.move)
     }
+  }
+
+  private var showsAISubtitles: Bool {
+    if isOwner {
+      return model.libraryCapabilities.contains(ServerFeatureNames.aiTasks)
+        || model.libraryCapabilities.contains(ServerFeatureNames.serverSpeech)
+        || model.libraryCapabilities.contains(ServerFeatureNames.subtitleTranslation)
+        || model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
+    }
+    return model.canManageMedia
+      && (model.libraryCapabilities.contains(ServerFeatureNames.aiTasks)
+        || model.libraryCapabilities.contains(ServerFeatureNames.aiHelper))
   }
 
   // MARK: - Search Results
@@ -639,9 +686,10 @@ struct AppSettingsView: View {
 
   private var interfaceDisplaySection: some View {
     TarvenSettingsSection(
-      "Interface & display",
+      "Start & display",
       symbol: "display",
-      description: "Choose your preferred initial section, poster display, and animations."
+      description:
+        "Where Tarven opens, how large posters are, and how animations behave on this Mac."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         LabeledContent("Default start screen") {
@@ -697,23 +745,6 @@ struct AppSettingsView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-
-  private var sidebarNavigationSection: some View {
-    TarvenSettingsSection(
-      "Sidebar navigation",
-      symbol: "sidebar.left",
-      description: "Choose which pages the sidebar shows and in which order."
-    ) {
-      HStack {
-        Spacer()
-        Button("Customize sidebar…") {
-          selectedCategory = .sidebar
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("interface-configure-sidebar-button")
-      }
     }
   }
 
@@ -782,6 +813,8 @@ struct AppSettingsView: View {
     playbackBehaviorSection
     cinemaModeSection
     playerControlsSection
+    audioSubtitlesSection
+    introsSection
     HStack {
       Spacer()
       Button("Restore playback defaults") {
@@ -1380,37 +1413,12 @@ struct AppSettingsView: View {
   @ViewBuilder
   private var librarySections: some View {
     StorageLocationsPage()
-    catalogVisibilitySection
-  }
-
-  private var libraryHealthSection: some View {
-    TarvenSettingsSection(
-      "Library health & maintenance",
-      symbol: "stethoscope",
-      description:
-        "Inspect duplicate titles, manage missing or offline files, and resolve unmatched metadata."
-    ) {
-      HStack {
-        Spacer()
-        Button("Open library health…") {
-          showingLibraryHealth = true
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("open-library-health")
-      }
+    metadataSections
+    if isOwner {
+      ServerManagementView(.maintenance)
     }
-  }
-
-  private var catalogVisibilitySection: some View {
-    TarvenSettingsSection(
-      "Offline titles",
-      symbol: "eye.slash",
-      description:
-        "Titles whose folder or drive can't be reached right now keep their details, favorites and progress."
-    ) {
-      Toggle("Hide them on this Mac", isOn: $hideOfflineTitles)
-        .accessibilityIdentifier("library-hide-offline")
-        .frame(maxWidth: .infinity, alignment: .leading)
+    if model.canManageMedia {
+      LibraryHealthSections(hideOfflineTitles: $hideOfflineTitles)
     }
   }
 
@@ -1504,9 +1512,6 @@ struct AppSettingsView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    if model.canManageMedia {
-      SubtitleDownloadSettingsSection()
     }
   }
 
@@ -1606,14 +1611,9 @@ struct AppSettingsView: View {
 
   @ViewBuilder
   private var serverUpdatesSection: some View {
-    if model.canManageMedia, !model.requiresProfileSelection, let profile = model.profile {
+    if isOwner, !model.requiresProfileSelection, let profile = model.profile {
       ServerUpdatesEditor(client: APIClient(profile: profile))
         .id(profile.sessionId)
-    } else {
-      TarvenSettingsSection("Server updates", symbol: "arrow.down.circle") {
-        Text("Connect to your server and unlock an administrator profile to manage its updates.")
-          .foregroundStyle(.tarvenTextMuted)
-      }
     }
   }
 
@@ -1638,7 +1638,7 @@ struct AppSettingsView: View {
       TarvenSettingsSection(
         "Server connection",
         symbol: "link",
-        description: "The connection endpoint this Mac uses to access Tarven."
+        description: "The server address and account this Mac is currently connected to."
       ) {
         VStack(alignment: .leading, spacing: 12) {
           LabeledContent("Server", value: profile.name)
@@ -1728,7 +1728,7 @@ enum SettingsErrorBannerPolicy {
     administrationError: String?,
     modelError: String?
   ) -> String? {
-    guard category != .updates else { return nil }
+    guard category != .updatesAndAbout else { return nil }
     let admin = administrationError?.trimmingCharacters(in: .whitespacesAndNewlines)
     if let admin, !admin.isEmpty { return admin }
     let general = modelError?.trimmingCharacters(in: .whitespacesAndNewlines)

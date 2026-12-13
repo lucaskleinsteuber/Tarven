@@ -262,12 +262,18 @@ public sealed record LibrarySummary(
     bool MonitoringEnabled = true,
     DateTimeOffset? LastObservedAt = null,
     LibraryHealthStatus Health = LibraryHealthStatus.Unknown,
-    bool ImportPreviewRequired = false);
+    bool ImportPreviewRequired = false,
+    int PendingReviewFiles = 0);
 
 public sealed record LibraryScanIssueSummary(
     string Code,
     string Message,
     string? Path);
+
+public sealed record ScanAddedTitle(
+    Guid Id,
+    string Title,
+    MediaKind Kind);
 
 public sealed record LibraryScanSummary(
     Guid Id,
@@ -291,7 +297,8 @@ public sealed record LibraryScanSummary(
     int RecognizedFiles = 0,
     int PendingFiles = 0,
     int IgnoredFiles = 0,
-    int FailedFiles = 0);
+    int FailedFiles = 0,
+    IReadOnlyList<ScanAddedTitle>? AddedTitles = null);
 
 public sealed record PagedResponse<T>(
     IReadOnlyList<T> Items,

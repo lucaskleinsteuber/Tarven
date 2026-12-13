@@ -7,64 +7,68 @@ struct AppearanceSettingsSections: View {
   private let standard = TarvenAppearance.standard
 
   var body: some View {
-    VStack(spacing: 0) {
-      Rectangle().fill(.tarvenLine).frame(height: 1)
-      TarvenSettingRow(
-        title: "Theme", description: "Auto follows this Mac's light or dark setting.",
-        reset: resetIfChanged(\.theme)
-      ) {
-        TarvenSegmented(
-          options: TarvenThemeChoice.allCases, selection: binding(\.theme), title: \.title
-        )
-        .accessibilityIdentifier("appearance-theme")
-      }
+    TarvenSettingsSection(
+      "Appearance",
+      symbol: "paintpalette",
+      description: "Theme, accent colour, corners and app icon on this Mac."
+    ) {
+      VStack(spacing: 0) {
+        TarvenSettingRow(
+          title: "Theme", description: "Auto follows this Mac's light or dark setting.",
+          reset: resetIfChanged(\.theme)
+        ) {
+          TarvenSegmented(
+            options: TarvenThemeChoice.allCases, selection: binding(\.theme), title: \.title
+          )
+          .accessibilityIdentifier("appearance-theme")
+        }
 
-      TarvenSettingRow(
-        title: "Accent colour",
-        description:
-          "Used for the Play button, selected rows, switches and progress. Only one colour is ever on screen.",
-        reset: resetIfChanged(\.accent)
-      ) {
-        HStack(spacing: 6) {
-          ForEach(TarvenAccentPreset.all) { preset in
-            AccentSwatch(
-              color: TarvenRGB(hex: preset.hex) ?? .fjordBlue, name: preset.name,
-              selected: store.appearance.accent.hex == preset.hex
-            ) {
-              store.update { $0.accent = TarvenRGB(hex: preset.hex) ?? .fjordBlue }
+        TarvenSettingRow(
+          title: "Accent colour",
+          description:
+            "Used for the Play button, selected rows, switches and progress. Only one colour is ever on screen.",
+          reset: resetIfChanged(\.accent)
+        ) {
+          HStack(spacing: 6) {
+            ForEach(TarvenAccentPreset.all) { preset in
+              AccentSwatch(
+                color: TarvenRGB(hex: preset.hex) ?? .fjordBlue, name: preset.name,
+                selected: store.appearance.accent.hex == preset.hex
+              ) {
+                store.update { $0.accent = TarvenRGB(hex: preset.hex) ?? .fjordBlue }
+              }
             }
+            ColorPicker("Custom colour", selection: customColor, supportsOpacity: false)
+              .labelsHidden()
+              .fixedSize()
+              .help("Custom colour")
+              .accessibilityIdentifier("appearance-accent-custom")
           }
-          ColorPicker("Custom colour", selection: customColor, supportsOpacity: false)
-            .labelsHidden()
-            .fixedSize()
-            .help("Custom colour")
-            .accessibilityIdentifier("appearance-accent-custom")
+        }
+
+        TarvenSettingRow(
+          title: "Corners",
+          description: "How round windows, artwork and buttons are. Square has no rounding at all.",
+          reset: resetIfChanged(\.corners)
+        ) {
+          TarvenSegmented(
+            options: TarvenCorners.allCases, selection: binding(\.corners), title: \.title
+          )
+          .accessibilityIdentifier("appearance-corners")
+        }
+
+        TarvenSettingRow(
+          title: "App icon",
+          description: "The picture for Tarven in the Dock while it is open.",
+          reset: resetIfChanged(\.mark)
+        ) {
+          TarvenSegmented(
+            options: TarvenMarkChoice.allCases, selection: binding(\.mark), title: \.title
+          )
+          .accessibilityIdentifier("appearance-app-icon")
         }
       }
-
-      TarvenSettingRow(
-        title: "Corners",
-        description: "How round windows, artwork and buttons are. Square has no rounding at all.",
-        reset: resetIfChanged(\.corners)
-      ) {
-        TarvenSegmented(
-          options: TarvenCorners.allCases, selection: binding(\.corners), title: \.title
-        )
-        .accessibilityIdentifier("appearance-corners")
-      }
-
-      TarvenSettingRow(
-        title: "App icon",
-        description: "The picture for Tarven in the Dock while it is open.",
-        reset: resetIfChanged(\.mark)
-      ) {
-        TarvenSegmented(
-          options: TarvenMarkChoice.allCases, selection: binding(\.mark), title: \.title
-        )
-        .accessibilityIdentifier("appearance-app-icon")
-      }
     }
-    .padding(.top, 8)
   }
 
   private var customColor: Binding<Color> {

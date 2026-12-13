@@ -18,7 +18,7 @@ enum TarvenGuide {
         id: "home", symbol: "house.fill", title: "Home and continue watching",
         text:
           "Home shows what you were watching, what is new and what Tarven suggests. Continue Watching picks up where you stopped, on every device.",
-        settings: .home),
+        settings: .homeAndSidebar),
       TarvenGuidePage(
         id: "library", symbol: "square.grid.2x2.fill", title: "Library, collections and wishes",
         text:

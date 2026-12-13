@@ -42,6 +42,7 @@ public static partial class SecurityChangeClassifier
         ("POST", Route("^/api/v1/server/operations/restart$"), "server_restarted", SecurityLog.Changed, SecurityTarget.None),
         ("PUT", Route("^/api/v1/server/power$"), "power_changed", SecurityLog.Changed, SecurityTarget.None),
         ("POST", Route($"^/api/v1/server/backups/restore/{Id}/apply$"), "backup_restored", SecurityLog.Changed, SecurityTarget.None),
+        ("POST", Route("^/api/v1/server/backups/[^/]+/restore$"), "backup_restored", SecurityLog.Changed, SecurityTarget.None),
         ("POST", Route("^/api/v1/server/backups/export$"), "backup_exported", SecurityLog.Changed, SecurityTarget.None),
         ("POST", Route("^/api/v1/server/updates/install$"), "update_installed", SecurityLog.Changed, SecurityTarget.None),
         ("PUT", Route("^/api/v1/metadata/provider$"), "metadata_changed", SecurityLog.Changed, SecurityTarget.None),

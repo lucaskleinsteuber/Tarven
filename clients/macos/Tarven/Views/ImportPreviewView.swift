@@ -1,11 +1,28 @@
 import SwiftUI
 
-private enum ImportPreviewFilter: String, CaseIterable {
+enum ImportPreviewFilter: String, CaseIterable {
   case all = "All"
-  case pending = "Needs Review"
+  case pending = "Needs review"
   case ignored = "Ignored"
   case error = "Errors"
   case saved = "Manual"
+}
+
+enum ImportPreviewDisplay {
+  /// Opens directly on "Needs review" whenever there are files waiting for a decision.
+  static func initialFilter(for counts: ImportPreviewCounts?) -> ImportPreviewFilter {
+    (counts?.pending ?? 0) > 0 ? .pending : .all
+  }
+
+  /// Avoids repeating the relative path when it already matches the item's title.
+  static func subtitle(for item: ImportPreviewItem) -> String? {
+    if item.relativePath.isEmpty { return "Storage root" }
+    let trimmedTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    if item.relativePath.caseInsensitiveCompare(trimmedTitle) == .orderedSame {
+      return nil
+    }
+    return item.relativePath
+  }
 }
 
 struct ImportPreviewNode: Identifiable {
@@ -33,6 +50,7 @@ struct ImportPreviewView: View {
   @State private var assignments: [ImportAssignmentUpdate] = []
   @State private var selectedPaths = Set<String>()
   @State private var filter = ImportPreviewFilter.all
+  @State private var hasAppliedInitialFilter = false
   @State private var search = ""
   @State private var cachedTree: [ImportPreviewNode] = []
   @State private var isWorking = false
@@ -48,9 +66,16 @@ struct ImportPreviewView: View {
     previewItems: [ImportPreviewItem] = []
   ) {
     self.library = library
+    let initialFilter = ImportPreviewDisplay.initialFilter(for: previewSummary?.counts)
     _summary = State(initialValue: previewSummary)
     _items = State(initialValue: previewItems)
-    _cachedTree = State(initialValue: Self.buildTree(previewItems))
+    _filter = State(initialValue: initialFilter)
+    _hasAppliedInitialFilter = State(initialValue: previewSummary != nil)
+    let visible =
+      initialFilter == .pending
+      ? previewItems.filter { $0.status == .pending }
+      : previewItems
+    _cachedTree = State(initialValue: Self.buildTree(visible))
     isPreviewFixture = previewSummary != nil
   }
 
@@ -190,9 +215,14 @@ struct ImportPreviewView: View {
       .overlay(alignment: .topTrailing) {
         if isWorking { ProgressView().controlSize(.small).padding(20) }
       }
-      Text(library.path).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-        .lineLimit(1).truncationMode(.middle)
-        .padding(.leading, 76).padding(.trailing, 20).padding(.bottom, 14)
+      Text(library.path)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
+        .lineLimit(1)
+        .truncationMode(.middle)
+        .padding(.horizontal, 24)
+        .padding(.top, -16)
+        .padding(.bottom, 14)
     }
   }
 
@@ -224,8 +254,19 @@ struct ImportPreviewView: View {
         .help("Show only the files with errors")
         .accessibilityIdentifier("import-show-errors")
       }
-      Text("\(counts.pending) need review").foregroundStyle(
-        counts.pending > 0 ? Color.orange : .secondary)
+      if counts.pending > 0 {
+        Button {
+          filter = .pending
+        } label: {
+          Text(counts.pending == 1 ? "1 needs review" : "\(counts.pending) need review")
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.orange)
+        .help("Show only the files that need review")
+        .accessibilityIdentifier("import-show-pending")
+      } else {
+        Text("0 need review").foregroundStyle(.secondary)
+      }
     }.font(.tarven(.caption)).padding(.horizontal, 22).padding(.vertical, 12)
   }
 
@@ -258,8 +299,8 @@ struct ImportPreviewView: View {
         .foregroundStyle(.tarvenTextMuted).frame(width: 22)
       VStack(alignment: .leading, spacing: 2) {
         Text(node.item?.title ?? node.title).lineLimit(1)
-        if let item = node.item {
-          Text(item.relativePath.isEmpty ? "Storage root" : item.relativePath)
+        if let item = node.item, let subtitle = ImportPreviewDisplay.subtitle(for: item) {
+          Text(subtitle)
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1).truncationMode(
               .middle)
         }
@@ -392,7 +433,12 @@ struct ImportPreviewView: View {
     do {
       let client = APIClient(profile: profile)
       let analyzed = try await client.analyzeImport(libraryId: library.id)
+      if !hasAppliedInitialFilter {
+        filter = ImportPreviewDisplay.initialFilter(for: analyzed.counts)
+        hasAppliedInitialFilter = true
+      }
       try await loadItems(client: client, summary: analyzed)
+      rebuildTree()
       assignments = try await client.importAssignments(libraryId: library.id).assignments
       hasDraftChanges = false
     } catch { errorMessage = error.localizedDescription }

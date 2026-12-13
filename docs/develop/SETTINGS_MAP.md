@@ -1,9 +1,10 @@
 # Settings on Every Client
 
-The owner's rule (30.11.2026): settings are the same on the Mac, Linux, iPhone and iPad and in the
-browser wherever they make sense. The Apple TV keeps only what the remote needs (01.12.2026). The
-Mac app is the reference: its pages, their names, their order and their one-line summaries. A new
-setting is added on every client in this table, or the table says why one leaves it out.
+The owner's rule (30.11.2026, simplified to 13 pages on 13.12.2026): settings are the same on the
+Mac, Linux, iPhone and iPad and in the browser wherever they make sense. The Apple TV keeps only
+what the remote needs (01.12.2026). The Mac app is the reference: its 13 pages, their names, their
+order and their one-line summaries. A new setting is added on every client in this table, or the
+table says why one leaves it out.
 
 Two rules hold on every client:
 
@@ -16,46 +17,44 @@ Two rules hold on every client:
 
 ## Pages
 
-✓ shows the page; a note says what differs.
+✓ shows the page in the 13-page layout; a note says what differs or follows in its own round.
+
+### This device & me
 
 | Page | Mac | Linux | Browser | iPhone & iPad | Apple TV |
 |---|---|---|---|---|---|
-| General | ✓ | ✓ | ✓ | ✓ (with alerts and stored artwork) | — |
-| Appearance | ✓ (theme, accent colour, corners, app icon; DESIGN.md) | follows with its Nordic redesign | follows with its Nordic redesign | follows with its Nordic redesign | — (always dark) |
-| Home | ✓ | ✓ | ✓ | ✓ | — (follows the profile) |
-| Sidebar | ✓ | ✓ | ✓ | — (the tab bar has no order) | — |
-| Activity | ✓ | ✓ | ✓ | ✓ | Watch History and Statistics in the Profile tab |
-| Playback | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Subtitles & Intros | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Downloads | ✓ | ✓ | — (no offline titles) | ✓ | — |
-| Profile | ✓ | ✓ | ✓ | ✓ | Switch Profile only |
-| Updates | ✓ | ✓ | ✓ (the server's version) | — (built from source) | — |
-| About | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Server | ✓ | ✓ | ✓ | ✓ | — |
-| Storage Locations | ✓ | ✓ | ✓ | ✓ | — |
-| Library Maintenance | ✓ | ✓ | ✓ | ✓ | — |
-| AI Subtitles | ✓ | ✓ | ✓ | ✓ | — |
-| Backups | ✓ | ✓ | ✓ | ✓ | — |
-| Move to a New Server | ✓ | ✓ | ✓ | ✓ | — |
-| Network & Remote Access | ✓ | ✓ | ✓ (no Linux network trial yet) | ✓ (addresses and certificate) | — |
-| Power | ✓ | ✓ | ✓ | ✓ | — |
-| Profiles and Devices | ✓ | ✓ | ✓ | ✓ | — |
-| Security | ✓ | ✓ | ✓ | ✓ | — |
-| Server Updates | ✓ | ✓ | ✓ (and a notice in the sidebar) | ✓ | — |
-| Performance | ✓ | ✓ | ✓ | ✓ | — |
-| Diagnostics | ✓ | ✓ | ✓ | ✓ | — |
-| Connection | in Server | in Server | — (the browser is the server's page) | ✓ | Disconnect |
+| General | ✓ (start screen, appearance, window & system, rest rules) | follows in its own round | follows in its own round | follows in its own round (alerts & stored artwork) | — |
+| Home & sidebar | ✓ (Home rows & sidebar order) | follows in its own round | follows in its own round | follows in its own round (Home rows; tab bar has no order) | — (follows the profile) |
+| Playback | ✓ (playback, cinema, controls, personal audio & subtitles, skipping intros & credits) | follows in its own round | follows in its own round | follows in its own round | ✓ (Playback + Subtitles & Intros) |
+| Downloads | ✓ | follows in its own round | — (no offline titles) | follows in its own round | — |
+| Profile | ✓ (name, picture, PIN, watch history & statistics) | follows in its own round | follows in its own round | follows in its own round | Switch Profile + History/Statistics in Profile tab |
+| Updates & about | ✓ (Mac updates, version info, tour, legal notes) | follows in its own round | follows in its own round (server version & about) | follows in its own round (About only; built from source) | About |
 
-The server's pages show only for those whose requests the server accepts there: Storage Locations,
-Library Maintenance and Profiles and Devices for administrators (and Security on iPhone & iPad for
-administrators to manage their own Face ID or Touch ID key), the others for the owner. AI
-Subtitles shows when the server can do AI work (`ai-tasks-v1`, `server-speech-v1` or
-`subtitle-translation-v1`).
+### Server
 
-## AI Subtitles
+| Page | Mac | Linux | Browser | iPhone & iPad | Apple TV |
+|---|---|---|---|---|---|
+| Needs attention | ✓ (live sidebar badge; new titles, pending review files, unmatched trailers/metadata, duplicates, offline titles, file problems, failed scans/backups) | follows in its own round | follows in its own round | follows in its own round | — |
+| Library | ✓ (storage locations, plain-language scans, movie & TV info, automatic checks, scrub previews, file watch, inline duplicates, offline titles, excluded items, file problems & drives) | follows in its own round | follows in its own round | follows in its own round | — |
+| Subtitles & AI | ✓ (OpenSubtitles, server intro & credits detection, AI subtitle tasks, where AI runs, speech & translation models, AI Helper) | follows in its own round | follows in its own round (no AI Helper) | follows in its own round (no AI Helper) | — |
+| People & security | ✓ (profiles, paired devices, sign-in & streaming limits, security log & Touch ID) | follows in its own round | follows in its own round | follows in its own round | — |
+| Server | ✓ (status, health, essentials, live video conversion, server updates, performance, diagnostics, server connection, reset library) | follows in its own round | follows in its own round (no connection switcher) | follows in its own round | Disconnect only |
+| Network & power | ✓ (home network access, addresses, hosting mode, sleep & power actions) | follows in its own round | follows in its own round (no Linux network trial yet) | follows in its own round (addresses, certificate & power) | — |
+| Backups & moving | ✓ (backup status & Back up now, what is backed up, immediate-save schedule & retention, verify & restore saved backups, numbered encrypted backup & restore cards, move to a new server) | follows in its own round | follows in its own round | follows in its own round | — |
+
+The server's pages show only for those whose requests the server accepts there: **Needs attention**,
+**Library** and **People & security** (for managing their own passkey/Touch ID) for administrators,
+**Subtitles & AI** for administrators when the server supports AI tasks (`ai-tasks-v1`), **Server**
+for every signed-in profile (showing only Connection for non-owners, and status, updates,
+performance, diagnostics and Reset library for the owner), and **Network & power** and **Backups &
+moving** for the owner.
+
+## Subtitles & AI
 
 | Section | Mac | Linux | Browser | iPhone & iPad |
 |---|---|---|---|---|
+| Subtitle downloads (OpenSubtitles) | ✓ | ✓ | ✓ | ✓ |
+| Intro & credits detection | ✓ | ✓ | ✓ | ✓ |
 | Tasks (queue, Pause All, Clear Finished, rules for new titles) | ✓ | ✓ | ✓ | ✓ |
 | Where AI Runs | ✓ | ✓ | ✓ | ✓ |
 | Speech Recognition, own model file, own service | ✓ | ✓ | ✓ | ✓ |
@@ -64,14 +63,17 @@ Subtitles shows when the server can do AI work (`ai-tasks-v1`, `server-speech-v1
 
 Tasks are started from a title's menu ("Subtitles with AI": Translate Subtitles… or Write Subtitles
 from Speech…, for a movie, an episode, a whole series or one season) by owners and administrators on
-every client but the Apple TV. On iPhone and iPad the AI Subtitles page is the owner's, like the
+every client but the Apple TV. On iPhone and iPad the Subtitles & AI page is the owner's, like the
 server's other pages there, so an administrator who isn't the owner starts tasks but follows them on
 another client.
 
 ## Known gaps
 
-These are the places where a client still lacks a setting that makes sense there; close them
-before adding new settings to the others:
+These are the places where a client still lacks a setting or layout update that makes sense there;
+close them before adding new settings to the others:
 
+- Linux, Browser and iPhone & iPad: still use the earlier 24-page settings layout; reorganizing
+  them into the 13-page layout with **Needs attention**, inline **Library** health, plain-language
+  scan summaries and redesigned **Backups & moving** follows in separate client rounds.
 - Browser and iPhone & iPad: the network trial of a Linux server (name, port, home network access,
-  `tarven.local`) under Network & Remote Access.
+  `tarven.local`) under Network & power.

@@ -280,6 +280,7 @@ struct LibrarySummary: Codable, Identifiable, Equatable, Sendable {
   var lastObservedAt: String? = nil
   var health: LibraryHealthStatus? = nil
   var importPreviewRequired: Bool? = nil
+  var pendingReviewFiles: Int? = nil
 
   var isMonitoringEnabled: Bool { monitoringEnabled ?? false }
 }
@@ -288,6 +289,12 @@ struct LibraryScanIssueSummary: Codable, Equatable, Sendable {
   let code: String
   let message: String
   let path: String?
+}
+
+struct ScanAddedTitle: Codable, Identifiable, Equatable, Sendable {
+  let id: UUID
+  let title: String
+  let kind: MediaKind
 }
 
 struct LibraryScanSummary: Codable, Identifiable, Equatable, Sendable {
@@ -313,6 +320,7 @@ struct LibraryScanSummary: Codable, Identifiable, Equatable, Sendable {
   var pendingFiles: Int? = nil
   var ignoredFiles: Int? = nil
   var failedFiles: Int? = nil
+  var addedTitles: [ScanAddedTitle]? = nil
 }
 
 struct PairingCodeResponse: Codable, Equatable, Sendable {

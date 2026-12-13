@@ -417,4 +417,158 @@ public sealed class DatabaseBackupTests
             }
         }
     }
+
+    [Fact]
+    public void NextScheduledBackupComputesDailyHourIntervalAndDisabledSchedules()
+    {
+        var local = TimeZoneInfo.Local;
+        DateTimeOffset At(int day, int hour, int minute = 0)
+        {
+            var time = new DateTime(2026, 12, day, hour, minute, 0, DateTimeKind.Unspecified);
+            return new DateTimeOffset(time, local.GetUtcOffset(time));
+        }
+
+        var disabled = new ServerHostSettings(2, "Test", false, 8443, AutomaticBackupsEnabled: false);
+        Assert.Null(DatabaseBackupService.NextScheduledBackupAt(At(13, 10), At(13, 3), disabled));
+
+        var fixedHour = new ServerHostSettings(2, "Test", false, 8443, BackupIntervalHours: 6, BackupHour: 3);
+        // Ran today at 03:05 -> next is tomorrow at 03:00.
+        Assert.Equal(At(14, 3, 0), DatabaseBackupService.NextScheduledBackupAt(At(13, 15, 0), At(13, 3, 5), fixedHour));
+        // Yesterday's ran at 03:05, now is 01:00 today -> next is today at 03:00.
+        Assert.Equal(At(13, 3, 0), DatabaseBackupService.NextScheduledBackupAt(At(13, 1, 0), At(12, 3, 5), fixedHour));
+        // Overdue (yesterday ran, now is 10:00 today) -> due now.
+        Assert.Equal(At(13, 10, 0), DatabaseBackupService.NextScheduledBackupAt(At(13, 10, 0), At(12, 3, 5), fixedHour));
+
+        var interval = new ServerHostSettings(2, "Test", false, 8443, BackupIntervalHours: 6, BackupHour: -1);
+        Assert.Equal(At(13, 9, 0), DatabaseBackupService.NextScheduledBackupAt(At(13, 5, 0), At(13, 3, 0), interval));
+    }
+
+    [Fact]
+    public async Task StageAndRecoverLocalDatabaseBackupRestoresPriorStateAndSavesPreRestoreCopy()
+    {
+        var dataDirectory = TestPaths.CreateDataDirectory();
+        Directory.CreateDirectory(dataDirectory);
+        var databasePath = Path.Combine(dataDirectory, "tarven.db");
+        var options = new DbContextOptionsBuilder<TarvenDbContext>()
+            .UseSqlite($"Data Source={databasePath};Pooling=False")
+            .Options;
+
+        try
+        {
+            var ownerId = Guid.NewGuid();
+            var sessionId = Guid.NewGuid();
+            await using (var database = new TarvenDbContext(options))
+            {
+                await database.Database.MigrateAsync();
+                var owner = new ServerUser
+                {
+                    Id = ownerId,
+                    Username = "owner",
+                    NormalizedUsername = "OWNER",
+                    PasswordHash = "synthetic-hash",
+                    Role = Tarven.Contracts.UserRole.Owner,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                };
+                database.Users.Add(owner);
+                database.DeviceSessions.Add(new DeviceSession
+                {
+                    Id = sessionId,
+                    User = owner,
+                    UserId = ownerId,
+                    DeviceName = "Synthetic Mac",
+                    TokenHash = new string('b', 64),
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    LastSeenAt = DateTimeOffset.UtcNow,
+                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(30),
+                });
+                database.LibraryRoots.Add(new LibraryRoot
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Before Restore",
+                    Path = "/synthetic/before",
+                    NormalizedPath = "/SYNTHETIC/BEFORE",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                });
+                await database.SaveChangesAsync();
+            }
+
+            var runtime = ServerRuntimeOptions.Resolve(new ConfigurationBuilder().Build(), ["--data-dir", dataDirectory]);
+            var backups = new DatabaseBackupService(runtime);
+            var backupPath = await backups.CreateBackupAsync(DatabaseBackupKind.Daily, CancellationToken.None);
+
+            // Mutate active database after the backup.
+            await using (var database = new TarvenDbContext(options))
+            {
+                var root = await database.LibraryRoots.SingleAsync();
+                root.Name = "After Mutation";
+                await database.SaveChangesAsync();
+            }
+
+            // Stage restore -> creates PreRestore backup and leaves marker for next startup.
+            await backups.StageRestoreAsync(backupPath, CancellationToken.None);
+            Assert.True(File.Exists(Path.Combine(dataDirectory, ".database-restore.pending")));
+            Assert.Contains(backups.ListBackups(), file => file.Kind == DatabaseBackupKind.PreRestore);
+
+            // Simulate server startup activation (Program.cs RecoverPendingRestoreAsync).
+            await backups.RecoverPendingRestoreAsync(CancellationToken.None);
+            Assert.False(File.Exists(Path.Combine(dataDirectory, ".database-restore.pending")));
+
+            await using (var database = new TarvenDbContext(options))
+            {
+                Assert.Equal("Before Restore", (await database.LibraryRoots.SingleAsync()).Name);
+                Assert.NotNull((await database.DeviceSessions.SingleAsync()).RevokedAt);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(dataDirectory))
+            {
+                Directory.Delete(dataDirectory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task BackupsEndpointReturnsLegacyArrayAndDetailsOverviewAndGuardsLocalRestore()
+    {
+        using var factory = new TarvenServerFactory();
+        using var client = factory.CreateClient();
+        var owner = await ApiTestClient.SetupOwnerAsync(client);
+
+        using var createReq = ApiTestClient.Authorized(HttpMethod.Post, "/api/v1/server/backups/database", owner.Token);
+        using var createResp = await ApiTestClient.SendAsync(client, createReq);
+        createResp.EnsureSuccessStatusCode();
+
+        // Default GET /backups keeps legacy JSON array for existing clients.
+        using var legacyReq = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/server/backups", owner.Token);
+        using var legacyResp = await ApiTestClient.SendAsync(client, legacyReq);
+        legacyResp.EnsureSuccessStatusCode();
+        var legacyList = await ApiTestClient.ReadAsync<List<Tarven.Contracts.ServerBackupEntry>>(legacyResp);
+        var created = Assert.Single(legacyList, entry => entry.Kind == "manual");
+
+        // GET /backups?details=true returns full status, next scheduled time, and backup list.
+        using var detailsReq = ApiTestClient.Authorized(HttpMethod.Get, "/api/v1/server/backups?details=true", owner.Token);
+        using var detailsResp = await ApiTestClient.SendAsync(client, detailsReq);
+        detailsResp.EnsureSuccessStatusCode();
+        var overview = await ApiTestClient.ReadAsync<Tarven.Contracts.ServerBackupsOverview>(detailsResp);
+        Assert.True(overview.AutomaticEnabled);
+        Assert.False(overview.LastAttemptFailed);
+        Assert.NotNull(overview.LastSucceededAt);
+        Assert.NotNull(overview.NextScheduledAt);
+        Assert.True(overview.TotalBytes > 0);
+        Assert.Contains(overview.Backups, entry => entry.Name == created.Name);
+
+        // Local restore requires management approval and logs a security change.
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        httpContext.Request.Method = "POST";
+        httpContext.Request.Path = $"/api/v1/server/backups/{created.Name}/restore";
+        Assert.True(ServerRequestGuard.RequiresApproval(httpContext.Request));
+        Assert.Equal("backup_restored", SecurityChangeClassifier.Classify("POST", httpContext.Request.Path)?.Kind);
+
+        // Without native host / Linux package restart channel, endpoint refuses cleanly without staging.
+        using var restoreReq = ApiTestClient.Authorized(HttpMethod.Post, $"/api/v1/server/backups/{created.Name}/restore", owner.Token);
+        using var restoreResp = await ApiTestClient.SendAsync(client, restoreReq);
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, restoreResp.StatusCode);
+    }
 }
