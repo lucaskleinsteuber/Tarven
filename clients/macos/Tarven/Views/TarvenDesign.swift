@@ -70,15 +70,7 @@ enum TarvenDesign {
   static let detailRailLeadingInset: CGFloat = pagePadding
   static let sectionSpacing: CGFloat = 30
   static let rowSpacing: CGFloat = 20
-  // Corner radii: tiny for tags and thumbnails, small for rows and fields, compact for tiles,
-  // card for cards and panels, hero for hero artwork. Literal radii map to the nearest one.
-  // These follow the Medium corner set (DESIGN.md); views that read `tarvenCorners` follow the
-  // person's choice in Settings › Appearance.
-  static let cardRadius: CGFloat = TarvenCorners.medium.artwork
-  static let tinyRadius: CGFloat = TarvenCorners.medium.control / 2
-  static let smallRadius: CGFloat = TarvenCorners.medium.control
-  static let compactRadius: CGFloat = TarvenCorners.medium.control
-  static let heroRadius: CGFloat = TarvenCorners.medium.panel
+  // Corner radii come from `@Environment(\.tarvenCorners)` (Settings › Appearance › Corners).
   static let sidebarWidth: CGFloat = 236
   static let sidebarMinWidth: CGFloat = 210
   static let sidebarMaxWidth: CGFloat = 300

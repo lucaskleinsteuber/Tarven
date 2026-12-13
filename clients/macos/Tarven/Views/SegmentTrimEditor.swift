@@ -465,6 +465,7 @@ struct SegmentTrimEditor: View {
 
 /// The film strip with the yellow selection, its two handles and the white playhead.
 private struct SegmentTrimStrip: View {
+  @Environment(\.tarvenCorners) private var corners
   let span: ClosedRange<Int64>
   @Binding var start: Int64
   @Binding var end: Int64
@@ -514,7 +515,7 @@ private struct SegmentTrimStrip: View {
         )
         .allowsHitTesting(false)
 
-        RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius)
+        RoundedRectangle(cornerRadius: (corners.control / 2))
           .stroke(Color.yellow, lineWidth: 4)
           .frame(width: max(2, x(end) - x(start) + handle * 2), height: geometry.size.height - 6)
           .offset(x: x(start) - handle)
@@ -566,7 +567,7 @@ private struct SegmentTrimStrip: View {
   }
 
   private func handleView(edge: HorizontalEdge) -> some View {
-    RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius)
+    RoundedRectangle(cornerRadius: (corners.control / 2))
       .fill(Color.yellow)
       .frame(width: handle)
       .overlay(

@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Pairing new devices and the sessions of this server's devices.
 struct ServerDevicesSection: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @State private var sessionToSignOut: DeviceSessionSummary?
   @State private var creatingCode = false
@@ -118,7 +119,7 @@ struct ServerDevicesSection: View {
         }
         .padding(12)
         .background(
-          .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+          .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: corners.control))
         if !address.thisMacOnly {
           Text(
             "The first time, the browser warns that the connection isn’t private, because the server signs its own certificate. Continue to the page to use Tarven."
@@ -217,7 +218,7 @@ struct ServerDevicesSection: View {
     }
     .padding(12)
     .background(
-      .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+      .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: corners.control))
   }
 
   private func lastUsed(_ session: DeviceSessionSummary) -> Text {
@@ -229,6 +230,7 @@ struct ServerDevicesSection: View {
 
 /// Which side shows the pairing code and which side it is typed on, so nobody has to guess.
 private struct PairingDirection: View {
+  @Environment(\.tarvenCorners) private var corners
   let from: (symbol: String, text: String)
   let to: (symbol: String, text: String)
 
@@ -242,7 +244,7 @@ private struct PairingDirection: View {
     .padding(.vertical, 6)
     .padding(.horizontal, 10)
     .background(
-      .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+      .quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: corners.control)
     )
     .accessibilityElement(children: .combine)
   }

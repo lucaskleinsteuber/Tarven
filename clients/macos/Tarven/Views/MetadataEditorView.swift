@@ -814,6 +814,7 @@ private struct MetadataBasicsSectionsView: View {
 }
 
 private struct MetadataPeopleSectionView: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenContrast) private var contrast
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @ObservedObject var draft: MetadataDraft
@@ -896,10 +897,10 @@ private struct MetadataPeopleSectionView: View {
             }.buttonStyle(.borderless)
           }.padding(16)
             .background(
-              TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+              TarvenDesign.surface, in: RoundedRectangle(cornerRadius: corners.control)
             )
             .overlay {
-              RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+              RoundedRectangle(cornerRadius: corners.control)
                 .stroke(
                   TarvenDesign.cardStroke(for: contrast),
                   lineWidth: TarvenDesign.strokeWidth(for: contrast))

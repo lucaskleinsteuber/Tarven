@@ -3,6 +3,7 @@ import SwiftUI
 // Everyday server settings shown above the collapsed advanced settings.
 
 struct ServerSummaryCard: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   let status: ServerStatusSummary
   let configuration: ServerConfigurationResponse?
@@ -120,7 +121,7 @@ struct ServerSummaryCard: View {
     .padding(.horizontal, 12)
     .background(
       TarvenDesign.raisedSurface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 
   private func restart() {
@@ -348,6 +349,7 @@ enum ServerDateText {
 }
 
 struct ServerHealthCard: View {
+  @Environment(\.tarvenCorners) private var corners
   let health: ServerHealthResponse
 
   var body: some View {
@@ -452,6 +454,6 @@ struct ServerHealthCard: View {
     .padding(.horizontal, 10)
     .background(
       TarvenDesign.raisedSurface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 }

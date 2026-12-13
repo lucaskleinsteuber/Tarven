@@ -4,6 +4,7 @@ import SwiftUI
 /// quick questions that set up the rest: where the media lives, who watches, and which other
 /// devices follow. "I Know Tarven" leads to the plain welcome choice instead.
 struct SetupIntroductionView: View {
+  @Environment(\.tarvenCorners) private var corners
   enum Page: Int, CaseIterable {
     case welcome, howItWorks, mediaLocation, audience, devices
   }
@@ -173,7 +174,7 @@ struct SetupIntroductionView: View {
           .frame(width: 44, height: 44)
           .background(
             TarvenDesign.raisedSurface,
-            in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+            in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
         VStack(alignment: .leading, spacing: 3) {
           Text(server.name).font(.tarven(.headline))
           Text(server.baseURL.host ?? "In your network")
@@ -191,10 +192,10 @@ struct SetupIntroductionView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(
         TarvenDesign.surface,
-        in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .stroke(
             TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast)
           )
@@ -217,10 +218,10 @@ struct SetupIntroductionView: View {
     .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
     .background(
       TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
@@ -408,7 +409,7 @@ struct SetupIntroductionView: View {
         .frame(width: 64, height: 64)
         .background(
           TarvenDesign.raisedSurface,
-          in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+          in: RoundedRectangle(cornerRadius: corners.artwork))
       Text(title).font(.tarven(.headline))
       Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
         .center
@@ -431,7 +432,7 @@ struct SetupIntroductionView: View {
           .frame(width: 44, height: 44)
           .background(
             primary ? Color.white.opacity(0.94) : TarvenDesign.raisedSurface,
-            in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+            in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
           )
           .foregroundStyle(primary ? Color.black : Color.primary)
         VStack(alignment: .leading, spacing: 4) {
@@ -447,10 +448,10 @@ struct SetupIntroductionView: View {
       .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
       .background(
         primary ? TarvenDesign.raisedSurface : TarvenDesign.surface,
-        in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .stroke(
             primary
               ? TarvenDesign.cardStroke(for: contrast, hovering: true)
@@ -542,6 +543,7 @@ struct SetupStepBar: View {
 /// The end of the guided setup: profiles for everyone else at home (when several people watch),
 /// then "You're All Set" with what was done and how to connect each chosen device.
 struct SetupFinishView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @ObservedObject var guide: SetupGuide
   @Environment(\.tarvenContrast) private var contrast
@@ -619,7 +621,7 @@ struct SetupFinishView: View {
             }
             .padding(12)
             .background(
-              TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+              TarvenDesign.surface, in: RoundedRectangle(cornerRadius: corners.control)
             )
           }
         }
@@ -664,10 +666,10 @@ struct SetupFinishView: View {
       .toggleStyle(.switch)
       .padding(20)
       .background(
-        TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+        TarvenDesign.surface, in: RoundedRectangle(cornerRadius: corners.artwork)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+        RoundedRectangle(cornerRadius: corners.artwork)
           .strokeBorder(
             TarvenDesign.hairline(for: contrast),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -815,10 +817,10 @@ struct SetupFinishView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(18)
       .background(
-        TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+        TarvenDesign.surface, in: RoundedRectangle(cornerRadius: corners.artwork)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+        RoundedRectangle(cornerRadius: corners.artwork)
           .strokeBorder(
             TarvenDesign.hairline(for: contrast),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -911,9 +913,9 @@ struct SetupFinishView: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(16)
-    .background(TarvenDesign.surface, in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+    .background(TarvenDesign.surface, in: RoundedRectangle(cornerRadius: corners.artwork))
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+      RoundedRectangle(cornerRadius: corners.artwork)
         .strokeBorder(
           TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast)
         )

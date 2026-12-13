@@ -40,6 +40,7 @@ struct SettingsActivityView: View {
 /// Watch time, streaks, the last twelve weeks, favorites and a year in review. Every duration
 /// reads in minutes, hours and days.
 struct ActivityStatisticsView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   @State private var stats: UserStatistics?
@@ -179,10 +180,10 @@ struct ActivityStatisticsView: View {
     .padding(14)
     .background(
       TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -308,10 +309,10 @@ struct ActivityStatisticsView: View {
             .padding(16)
             .background(
               .tarvenAccent,
-              in: RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous)
+              in: RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
             )
             .contentShape(
-              RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous))
+              RoundedRectangle(cornerRadius: corners.panel, style: .continuous))
           }
           .buttonStyle(TarvenPressableButtonStyle())
           .accessibilityIdentifier("statistics-wrapped")
@@ -402,6 +403,7 @@ struct ActivityStatisticsView: View {
 
 /// What the profile watched, newest first and grouped by day, with how long each time lasted.
 struct ActivityHistoryView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   /// Opens a title in the library; Settings has no library to open it in.
@@ -511,9 +513,9 @@ struct ActivityHistoryView: View {
         placeholderSymbolSize: 16
       )
       .frame(width: 40, height: 60)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: (corners.control / 2), style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: (corners.control / 2), style: .continuous)
           .stroke(
             TarvenDesign.cardStroke(for: contrast),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))

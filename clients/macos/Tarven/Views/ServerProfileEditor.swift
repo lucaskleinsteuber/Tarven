@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ServerProfileEditor: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   let existing: UserAccessSummary?
@@ -282,7 +283,7 @@ struct ServerProfileEditor: View {
           .frame(minHeight: 80, maxHeight: 170)
           .background(
             .quaternary.opacity(0.25),
-            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+            in: RoundedRectangle(cornerRadius: corners.control)
           )
           .scrollIndicators(.hidden).tarvenOverlayScrollbars()
         } else {
@@ -410,7 +411,7 @@ struct ServerProfileEditor: View {
           }.frame(minHeight: 100, maxHeight: 190)
             .background(
               .quaternary.opacity(0.25),
-              in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+              in: RoundedRectangle(cornerRadius: corners.control)
             )
             .scrollIndicators(.hidden).tarvenOverlayScrollbars()
           Text("A series includes all current and future seasons, episodes, extras and trailers.")

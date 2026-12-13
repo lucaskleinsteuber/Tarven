@@ -89,6 +89,7 @@ enum TourBubblePlacement {
 /// The library tour after setup: the window dims, one place stays lit with a short note beside it.
 /// Next or Return moves on, Skip Tour or Esc ends it. Clicks pass through the lit place to the app.
 struct SpotlightTourOverlay: View {
+  @Environment(\.tarvenCorners) private var corners
   let stops: [TourStop]
   let anchors: [TourTarget: Anchor<CGRect>]
   let finished: () -> Void
@@ -152,12 +153,12 @@ struct SpotlightTourOverlay: View {
     .padding(.horizontal, 18)
     .padding(.vertical, 16)
     .background(
-      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         .fill(TarvenDesign.canvas.opacity(0.97))
         .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         .strokeBorder(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))

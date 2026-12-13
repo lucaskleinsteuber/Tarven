@@ -148,6 +148,7 @@ struct ServerFileWatchEditor: View {
 
 /// Library Health › File Problems: the files the watch found a problem in.
 struct FileProblemsPanel: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @State private var showsSetAside = false
   @State private var problems: [FileProblemSummary] = []
@@ -245,7 +246,7 @@ struct FileProblemsPanel: View {
     .padding(12)
     .background(
       .quaternary.opacity(0.4),
-      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 
   private func load() async {
@@ -279,6 +280,7 @@ struct FileProblemsPanel: View {
 
 /// Library Health › Drives: what the drives with storage locations report about themselves.
 struct DrivesPanel: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @State private var answer: DriveHealthResponse?
   @State private var loading = false
@@ -355,7 +357,7 @@ struct DrivesPanel: View {
     .padding(12)
     .background(
       .quaternary.opacity(0.4),
-      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 
   private func load(refresh: Bool) async {

@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct PlayerView: View {
+  @Environment(\.tarvenCorners) private var corners
   private let profile: StoredServerProfile
   @EnvironmentObject private var model: AppModel
   @StateObject private var controller: PlaybackController
@@ -496,7 +497,7 @@ struct PlayerView: View {
           .padding(14)
           .playerMaterial(
             reduceTransparency: reduceTransparency,
-            shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+            shape: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           )
           .accessibilityIdentifier("player-preparing")
       }
@@ -640,7 +641,7 @@ struct PlayerView: View {
         .padding(20)
         .playerMaterial(
           reduceTransparency: reduceTransparency,
-          shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+          shape: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         )
         .accessibilityIdentifier("player-preparing")
       }
@@ -1126,7 +1127,7 @@ struct PlayerView: View {
           .padding(.horizontal, 7)
           .padding(.vertical, 3)
           .overlay(
-            RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius)
+            RoundedRectangle(cornerRadius: (corners.control / 2))
               .strokeBorder(.secondary.opacity(0.6))
           )
           .accessibilityHidden(true)
@@ -1230,7 +1231,7 @@ struct PlayerView: View {
     .frame(width: cardWidth, alignment: .leading)
     .playerMaterial(
       reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      shape: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .onHover { interaction("up-next-hover", active: $0) }
     .accessibilityElement(children: .contain)
@@ -1761,6 +1762,7 @@ private struct PlayerTimeline: View {
 
 /// A live frame above the timeline while hovering or dragging; it never leaves memory.
 private struct PlayerPreviewBubble: View {
+  @Environment(\.tarvenCorners) private var corners
   let preview: PlayerTimelinePreview
   let width: CGFloat
   @Environment(\.tarvenContrast) private var contrast
@@ -1777,9 +1779,9 @@ private struct PlayerPreviewBubble: View {
         }
       }
       .frame(width: width, height: width * 9 / 16)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+      .clipShape(RoundedRectangle(cornerRadius: corners.control))
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+        RoundedRectangle(cornerRadius: corners.control)
           .stroke(
             TarvenDesign.controlBorder(for: contrast),
             lineWidth: contrast == .increased ? 1.5 : 1)
@@ -1872,6 +1874,7 @@ private struct PlayerHUDStatus: Equatable {
 }
 
 private struct PlayerHUDAndCuesOverlayView: View {
+  @Environment(\.tarvenCorners) private var corners
   let viewport: CGSize
   let isCompact: Bool
   let controlsVisible: Bool
@@ -1915,7 +1918,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
             )
             .playerMaterial(
               reduceTransparency: reduceTransparency,
-              shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+              shape: RoundedRectangle(cornerRadius: corners.control)
             )
             .accessibilityIdentifier("scene-note-hint")
           }
@@ -1930,6 +1933,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
 }
 
 private struct PlayerPlaybackErrorOverlayView: View {
+  @Environment(\.tarvenCorners) private var corners
   let error: String
   let reduceTransparency: Bool
   let onBack: () -> Void
@@ -1953,11 +1957,12 @@ private struct PlayerPlaybackErrorOverlayView: View {
     .frame(maxWidth: 440)
     .playerMaterial(
       reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous))
+      shape: RoundedRectangle(cornerRadius: corners.panel, style: .continuous))
   }
 }
 
 private struct PlayerStillWatchingOverlayView: View {
+  @Environment(\.tarvenCorners) private var corners
   let reduceTransparency: Bool
   let onStop: () -> Void
   let onContinue: () -> Void
@@ -1983,7 +1988,7 @@ private struct PlayerStillWatchingOverlayView: View {
     .frame(maxWidth: 380)
     .playerMaterial(
       reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
+      shape: RoundedRectangle(cornerRadius: corners.control)
     )
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("still-watching")
@@ -1991,6 +1996,7 @@ private struct PlayerStillWatchingOverlayView: View {
 }
 
 private struct PlayerSuggestionCardOverlayView: View {
+  @Environment(\.tarvenCorners) private var corners
   let suggestion: MediaSuggestion
   let viewport: CGSize
   let reduceTransparency: Bool
@@ -2008,7 +2014,7 @@ private struct PlayerSuggestionCardOverlayView: View {
           artwork: suggestion.item.poster, symbol: suggestion.item.kind == .movie ? "film" : "tv"
         )
         .frame(width: 54, height: 80)
-        .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: (corners.control / 2), style: .continuous))
         VStack(alignment: .leading, spacing: 4) {
           Text(suggestion.item.title).font(.tarven(.title3, emphasized: true)).lineLimit(2)
           Text(SuggestionPolicy.caption(suggestion)).font(.tarven(.callout)).foregroundStyle(
@@ -2028,7 +2034,7 @@ private struct PlayerSuggestionCardOverlayView: View {
     .frame(width: cardWidth, alignment: .leading)
     .playerMaterial(
       reduceTransparency: reduceTransparency,
-      shape: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      shape: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .onHover(perform: onHoverChanged)
     .accessibilityElement(children: .contain)
@@ -2109,6 +2115,7 @@ private struct PlayerGoodNightOverlayView: View {
 }
 
 private struct PlayerSuggestionEndOverlayView: View {
+  @Environment(\.tarvenCorners) private var corners
   let suggestions: [MediaSuggestion]
   let viewport: CGSize
   let onPlay: (CatalogItemSummary) -> Void
@@ -2158,7 +2165,7 @@ private struct PlayerSuggestionEndOverlayView: View {
       )
       .frame(width: width, height: width * 1.5)
       .clipShape(
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous))
       Text(suggestion.item.title).font(index == 0 ? .title3.weight(.semibold) : .headline)
         .lineLimit(2)
       Text(SuggestionPolicy.caption(suggestion)).font(.tarven(.callout)).foregroundStyle(

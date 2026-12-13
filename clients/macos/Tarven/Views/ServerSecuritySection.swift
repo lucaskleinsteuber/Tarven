@@ -654,6 +654,7 @@ final class SecurityAlertCenter: ObservableObject {
 
 /// The banner at the top of the window.
 struct SecurityAlertBanner: View {
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var center: SecurityAlertCenter
   @State private var deviceToBlock: ServerSecurityDevice?
   @State private var busyIDs: Set<UUID> = []
@@ -748,7 +749,7 @@ struct SecurityAlertBanner: View {
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
       .tarvenGlass(
-        in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous),
+        in: RoundedRectangle(cornerRadius: corners.control, style: .continuous),
         material: .regularMaterial,
         opaqueFill: TarvenDesign.surface
       )

@@ -17,6 +17,7 @@ enum LibraryHealthTab: String, CaseIterable, Identifiable, Sendable {
 }
 
 struct LibraryHealthView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   @State private var selectedTab: LibraryHealthTab = .duplicates
@@ -214,14 +215,14 @@ struct LibraryHealthView: View {
                 .padding(10)
                 .background(
                   TarvenDesign.surface,
-                  in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+                  in: RoundedRectangle(cornerRadius: corners.control))
               }
             }
           }
           .padding(14)
           .background(
             TarvenDesign.surface.opacity(0.5),
-            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+            in: RoundedRectangle(cornerRadius: corners.control))
         }
       }
 
@@ -306,7 +307,7 @@ struct LibraryHealthView: View {
           .padding(10)
           .background(
             TarvenDesign.surface,
-            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+            in: RoundedRectangle(cornerRadius: corners.control))
         }
       }
 
@@ -385,7 +386,7 @@ struct LibraryHealthView: View {
           .padding(10)
           .background(
             TarvenDesign.surface,
-            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+            in: RoundedRectangle(cornerRadius: corners.control))
         }
       }
 
@@ -425,7 +426,7 @@ struct LibraryHealthView: View {
         .padding(10)
         .background(
           TarvenDesign.surface,
-          in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+          in: RoundedRectangle(cornerRadius: corners.control))
       }
 
       if library != nil && exclusions.isEmpty {

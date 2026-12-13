@@ -68,7 +68,7 @@ endpoint and slow database queries, measured by the server) and the server's own
 *Settings › Power › Right Now* (owner) turns the server off at once: Sleep, Turn Off or Stop Now,
 without waiting for the unused minutes.
 
-*Settings › Profiles and Devices › Security* sets up Touch ID for server management (the key
+*Settings › Profiles and devices › Security* sets up Touch ID for server management (the key
 stays in the Mac's Secure Enclave) and shows the owner the security log, signed-in devices with
 That Was Me and Block, the block list and the Face ID requirement for administrators. While
 Tarven runs, a banner and a notification report a new device and requests from Linux or a
@@ -79,13 +79,14 @@ browser to confirm an unlock with Touch ID.
 | Section | What it holds |
 | --- | --- |
 | General | Start screen, poster size, watched titles in rows, Reduce Motion, **Customize Home** (which rows Home shows and in which order, and after how many months untouched titles leave Continue Watching), window and rest behavior |
+| Appearance | Theme (Dark, Light or Auto, which follows the Mac), accent colour (six colours or your own), corners (Square, Sharp, Medium, Round) and the app icon in the Dock (Cabin, Lit window, Pier); kept on this Mac |
 | Sidebar | Which pages appear in the sidebar and in which order |
 | Activity | Your watch history and statistics, and Wrapped: the year, or last month from the 2nd, as slides over the whole window (← → Space Esc) |
 | Playback | Audio and subtitles (18 default languages; subtitle size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow or no edge, and Raised above text in the picture), separate Skip Back and Skip Forward steps, Show Time Left (clicking the time right of the timeline switches it too), Open Player in Full Screen, Night Sound at Set Hours (a title started in those hours plays with Sleep leveling; the setting stays), Automatic Resume, Streaming Quality, Download Quality, Intros (with Land Before the Intro Ends, Skip Automatically After and Soft Skip in Subtitles & Intros), Next Episode at Credits, Cinema Mode, Dialogue Boost, Volume Leveling, a good-night screen when the sleep timer ends |
-| Storage Locations | One page: the folders with Scan and a menu (Watch for Changes, Files Moved… with the server's folder browser, Remove…), Add Folder…, the scans and, only when needed, Needs a Look; Library Health with File Problems and Drives is in Library Maintenance (see [Organizing your media](../MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
-| AI Subtitles | The task list (title by title with progress, who works on it and what was left out), rules for new titles, Where AI Runs, the speech and translation models and This Computer |
+| Storage locations | One page: the folders with Scan and a menu (Watch for Changes, Files Moved… with the server's folder browser, Remove…), Add Folder…, the scans and, only when needed, Needs a Look; Library Health with File Problems and Drives is in Library Maintenance (see [Organizing your media](../MEDIA_LIBRARY.md#keeping-an-eye-on-files-and-drives)) |
+| AI subtitles | The task list (title by title with progress, who works on it and what was left out), rules for new titles, Where AI Runs, the speech and translation models and This Computer |
 | Metadata | TMDB token, Review Matches, OpenSubtitles key (subtitles from speech are in Edit Metadata) |
-| Profiles and Devices | Profiles, PINs, age limits, [Screen Time](../server/SCREEN_TIME.md) for children's profiles (Edit Profile), devices, the security log, **Create Code** for a new device, the browser address |
+| Profiles and devices | Profiles, PINs, age limits, [Screen Time](../server/SCREEN_TIME.md) for children's profiles (Edit Profile), devices, the security log, **Create Code** for a new device, the browser address |
 | Server | Network, backups, scrub previews, Video Conversion, File Watch, Performance, [Move to a New Server](../server/SERVER_MOVE.md), Server Health (only on the host) |
 | Power | For the owner: when a server on a Mac runs (with the app open or in the background, keeping the Mac awake), what the server does when nobody uses Tarven (see below), the Wake-on-LAN Check and Right Now (Sleep, Turn Off or Stop Now) |
 | Updates | App and server updates, Beta updates |

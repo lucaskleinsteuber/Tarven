@@ -180,6 +180,7 @@ struct StorageLocationsPage: View {
 }
 
 private struct TrailerImportReviewRow: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   let review: LibraryImportReviewSummary
@@ -245,10 +246,10 @@ private struct TrailerImportReviewRow: View {
     .padding(12)
     .background(
       TarvenDesign.raisedSurface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))

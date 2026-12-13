@@ -19,6 +19,7 @@ struct StorageLocationDraft: Identifiable, Equatable, Sendable {
 }
 
 struct OperatingModeView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
 
@@ -85,7 +86,7 @@ struct OperatingModeView: View {
         .frame(width: 44, height: 44)
         .background(
           primary ? Color.white.opacity(0.94) : TarvenDesign.raisedSurface,
-          in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+          in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         )
         .foregroundStyle(primary ? Color.black : Color.primary)
       VStack(alignment: .leading, spacing: 4) {
@@ -104,10 +105,10 @@ struct OperatingModeView: View {
     .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
     .background(
       primary ? TarvenDesign.raisedSurface : TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           primary
             ? (contrast == .increased ? Color.white.opacity(0.65) : Color.white.opacity(0.18))
@@ -118,6 +119,7 @@ struct OperatingModeView: View {
 }
 
 struct NativeHostSetupView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   @State private var serverName = "Tarven on \(TarvenDeviceName.current)"
@@ -295,10 +297,10 @@ struct NativeHostSetupView: View {
       .padding(18)
       .background(
         TarvenDesign.surface,
-        in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .strokeBorder(
             TarvenDesign.hairline(for: contrast),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -409,6 +411,7 @@ struct InitialLibrarySetupView: View {
 }
 
 struct StorageLocationList: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenContrast) private var contrast
   @Binding var locations: [StorageLocationDraft]
 
@@ -435,10 +438,10 @@ struct StorageLocationList: View {
         .padding(14)
         .background(
           TarvenDesign.surface,
-          in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+          in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         )
         .overlay {
-          RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+          RoundedRectangle(cornerRadius: corners.control, style: .continuous)
             .stroke(
               TarvenDesign.cardStroke(for: contrast),
               lineWidth: TarvenDesign.strokeWidth(for: contrast))

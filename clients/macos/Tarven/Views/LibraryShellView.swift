@@ -1362,6 +1362,7 @@ private struct EmptyCatalogResults: View {
 }
 
 private struct CollectionCard: View {
+  @Environment(\.tarvenCorners) private var corners
   let collection: CollectionSummary
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
@@ -1372,10 +1373,10 @@ private struct CollectionCard: View {
     VStack(alignment: .leading, spacing: 9) {
       ZStack(alignment: .topTrailing) {
         ZStack {
-          RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+          RoundedRectangle(cornerRadius: corners.artwork)
             .fill(.white.opacity(0.06))
             .overlay {
-              RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+              RoundedRectangle(cornerRadius: corners.artwork)
                 .stroke(
                   TarvenDesign.cardStroke(for: contrast),
                   lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -1383,10 +1384,10 @@ private struct CollectionCard: View {
             .frame(width: 196, height: 266)
             .offset(x: 10, y: -10)
 
-          RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+          RoundedRectangle(cornerRadius: corners.artwork)
             .fill(.white.opacity(0.09))
             .overlay {
-              RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+              RoundedRectangle(cornerRadius: corners.artwork)
                 .stroke(
                   TarvenDesign.cardStroke(for: contrast),
                   lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -1399,7 +1400,7 @@ private struct CollectionCard: View {
             placeholderTitle: collection.name
           )
           .frame(width: 210, height: 280)
-          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+          .clipShape(RoundedRectangle(cornerRadius: corners.artwork))
           .overlay(alignment: .bottom) {
             if total > 0 && collection.watchedCount > 0 {
               let fraction = min(1.0, max(0.0, Double(collection.watchedCount) / Double(total)))
@@ -1410,11 +1411,11 @@ private struct CollectionCard: View {
                 }
               }
               .frame(height: 4)
-              .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+              .clipShape(RoundedRectangle(cornerRadius: corners.artwork))
             }
           }
           .overlay {
-            RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+            RoundedRectangle(cornerRadius: corners.artwork)
               .stroke(
                 TarvenDesign.cardStroke(for: contrast, hovering: hovering),
                 lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -1463,6 +1464,7 @@ private struct CollectionCard: View {
 }
 
 private struct CollectionDetailView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   let collection: CollectionSummary
@@ -1506,7 +1508,7 @@ private struct CollectionDetailView: View {
             .padding(12)
             .background(
               Color.green.opacity(0.14),
-              in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+              in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
           }
           if let errorMessage {
             ErrorBanner(message: errorMessage, retry: detailRetry, inline: true)
@@ -1633,9 +1635,9 @@ private struct CollectionDetailView: View {
       HStack(alignment: .bottom, spacing: 24) {
         AuthenticatedArtwork(artwork: summary.poster, symbol: "rectangle.stack.fill")
           .frame(width: 140, height: 210)
-          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+          .clipShape(RoundedRectangle(cornerRadius: corners.artwork))
           .overlay {
-            RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+            RoundedRectangle(cornerRadius: corners.artwork)
               .stroke(.white.opacity(0.22), lineWidth: 1)
           }
           .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
@@ -1763,9 +1765,9 @@ private struct CollectionDetailView: View {
           symbol: member.kind == .series ? "tv" : "film"
         )
         .frame(width: 48, height: 72)
-        .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius))
+        .clipShape(RoundedRectangle(cornerRadius: (corners.control / 2)))
         .overlay {
-          RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius)
+          RoundedRectangle(cornerRadius: (corners.control / 2))
             .stroke(
               TarvenDesign.cardStroke(for: contrast),
               lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -1900,9 +1902,9 @@ private struct CollectionDetailView: View {
       }
     }
     .padding(14)
-    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: corners.artwork))
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius).stroke(
+      RoundedRectangle(cornerRadius: corners.artwork).stroke(
         TarvenDesign.cardStroke(for: contrast),
         lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }

@@ -78,6 +78,7 @@ struct DeviceRequestWaitingView: View {
 /// The owner's notice that a device waits to be let in, above the library: non-modal, with the
 /// code to compare and Deny or Allow.
 struct DeviceRequestBanner: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @ObservedObject var requests: PendingDeviceRequests
   @Environment(\.tarvenContrast) private var contrast
@@ -131,7 +132,7 @@ struct DeviceRequestBanner: View {
       }
       .padding(14)
       .frame(maxWidth: 640)
-      .tarvenGlass(in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+      .tarvenGlass(in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
       .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("device-request-banner")

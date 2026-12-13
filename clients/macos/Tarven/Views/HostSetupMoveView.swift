@@ -5,6 +5,7 @@ import SwiftUI
 /// existing one, over the network with its move code or from a moving file, and each storage
 /// location is pointed at its folder on this Mac.
 struct HostSetupMoveView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   @StateObject private var browser = BonjourBrowser()
@@ -239,7 +240,7 @@ struct HostSetupMoveView: View {
       }
       .padding(12)
       .background(
-        .white.opacity(0.04), in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius))
+        .white.opacity(0.04), in: RoundedRectangle(cornerRadius: corners.control))
     }
   }
 

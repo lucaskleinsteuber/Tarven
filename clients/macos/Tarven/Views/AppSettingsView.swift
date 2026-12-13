@@ -1802,6 +1802,7 @@ enum TarvenStateLabels {
 /// Settings › General › Customize Home: which rows Home shows, in which order, and how long an
 /// untouched title stays in Continue Watching.
 struct HomeRowsCustomizerSection: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @AppStorage(HomeRowPreferences.orderKey) private var order = ""
   @AppStorage(HomeRowPreferences.hiddenKey) private var hidden = ""
@@ -1845,7 +1846,7 @@ struct HomeRowsCustomizerSection: View {
           .padding(.vertical, 4)
           .padding(.horizontal, 10)
           .background(TarvenDesign.raisedSurface.opacity(hiddenRows.contains(row) ? 0.5 : 1))
-          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
           .opacity(dragged == row ? 0.55 : 1)
           .onDrop(
             of: [.text],
@@ -1907,6 +1908,7 @@ struct HomeRowsCustomizerSection: View {
 // MARK: - Sidebar Customizer
 
 struct SidebarCustomizerView: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @AppStorage(GeneralPreferenceKeys.sidebarVisibilityRevision) private var visibilityRevision = 0
   @State private var items: [LibraryDestination] = SidebarPreferences.loadOrder()
@@ -1957,7 +1959,7 @@ struct SidebarCustomizerView: View {
             .padding(.horizontal, 10)
             .background(TarvenDesign.raisedSurface.opacity(isItemVisible(item) ? 1.0 : 0.5))
             .clipShape(
-              RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+              RoundedRectangle(cornerRadius: corners.control, style: .continuous)
             )
             .opacity(dragged == item ? 0.55 : 1)
             .onDrop(

@@ -284,6 +284,7 @@ struct FilterChip: View {
 }
 
 private struct PopoverRowButtonStyle: ButtonStyle {
+  @Environment(\.tarvenCorners) private var corners
   @State private var hovering = false
   @Environment(\.isEnabled) private var isEnabled
 
@@ -291,7 +292,7 @@ private struct PopoverRowButtonStyle: ButtonStyle {
     configuration.label
       .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
       .background(
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
           .fill(
             Color.accentColor.opacity(
               configuration.isPressed ? 0.5 : (hovering && isEnabled ? 0.3 : 0)))

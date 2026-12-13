@@ -103,6 +103,7 @@ struct ServerMoveSection: View {
 
 /// Choosing how to move, then the move code with its countdown or the moving file.
 struct ServerMoveSheet: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   let client: APIClient
@@ -244,7 +245,7 @@ struct ServerMoveSheet: View {
       .padding(14)
       .contentShape(Rectangle())
       .background(
-        .white.opacity(0.05), in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius))
+        .white.opacity(0.05), in: RoundedRectangle(cornerRadius: corners.control))
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("server-move-\(target == .network ? "network" : "file")")

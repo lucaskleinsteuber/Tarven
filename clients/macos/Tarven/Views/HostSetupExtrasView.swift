@@ -4,6 +4,7 @@ import SwiftUI
 /// server does when unused, the household's languages, and AI subtitles. Each one keeps a
 /// sensible default when skipped; everything stays in Settings afterwards.
 struct HostSetupExtrasView: View {
+  @Environment(\.tarvenCorners) private var corners
   enum Page: CaseIterable {
     case power, languages, ai
 
@@ -300,10 +301,10 @@ struct HostSetupExtrasView: View {
   }
 
   private var card: some View {
-    RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+    RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
       .fill(TarvenDesign.surface)
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .strokeBorder(
             TarvenDesign.hairline(for: contrast), lineWidth: TarvenDesign.strokeWidth(for: contrast)
           )

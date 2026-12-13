@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ConnectionView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.tarvenContrast) private var contrast
   @StateObject private var browser = BonjourBrowser()
@@ -190,10 +191,10 @@ struct ConnectionView: View {
     .padding(22)
     .background(
       TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -235,7 +236,7 @@ struct ConnectionView: View {
           .padding(.horizontal, 14)
           .background(
             .white.opacity(0.06),
-            in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+            in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
           )
           .accessibilityIdentifier("server-fingerprint")
         Text(FingerprintHint.text)
@@ -277,10 +278,10 @@ struct ConnectionView: View {
     .padding(22)
     .background(
       TarvenDesign.surface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))

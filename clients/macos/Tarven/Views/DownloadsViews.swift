@@ -80,6 +80,7 @@ struct DownloadsPage: View {
 
 /// How much the downloads take and how much room is left on this Mac, as one bar.
 private struct DownloadStorageSummary: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenContrast) private var contrast
   let titles: [OfflineTitle]
   let totalBytes: Int64
@@ -124,10 +125,10 @@ private struct DownloadStorageSummary: View {
     .frame(maxWidth: 760, alignment: .leading)
     .background(
       TarvenDesign.surface.opacity(0.7),
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      in: RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -154,6 +155,7 @@ private struct DownloadStorageSummary: View {
 
 /// A title loading now: its name, a progress bar and Cancel.
 private struct ActiveDownloadCard: View {
+  @Environment(\.tarvenCorners) private var corners
   let name: String
   let share: Double
   var waiting = false
@@ -183,12 +185,13 @@ private struct ActiveDownloadCard: View {
     .padding(14)
     .background(
       .white.opacity(0.05),
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 }
 
 /// The downloaded titles: movies as posters, and each series with its episodes.
 struct OfflineTitleList: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @ObservedObject private var downloads = OfflineDownloads.shared
   @State private var removing: OfflineTitle?
@@ -237,7 +240,7 @@ struct OfflineTitleList: View {
               }
             }
             .frame(width: 34, height: 51)
-            .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: (corners.control / 2), style: .continuous))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
               Text(group.name).font(TarvenDesign.sectionTitle)
@@ -350,6 +353,7 @@ enum OfflineTitlePresentation {
 
 /// A downloaded movie as a poster, with its size, progress and a play button on hover.
 private struct OfflinePosterCard: View {
+  @Environment(\.tarvenCorners) private var corners
   let title: OfflineTitle
   let poster: NSImage?
   @State private var hovering = false
@@ -389,7 +393,7 @@ private struct OfflinePosterCard: View {
           .padding(8)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
       .overlay(alignment: .topTrailing) {
         if title.isCompleted {
           Image(systemName: "checkmark").font(.tarven(.caption, emphasized: true))
@@ -397,7 +401,7 @@ private struct OfflinePosterCard: View {
         }
       }
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .stroke(
             TarvenDesign.cardStroke(for: contrast, hovering: hovering),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -421,6 +425,7 @@ private struct OfflinePosterCard: View {
 
 /// A downloaded episode as a wide card with its picture, number, size and progress.
 private struct OfflineEpisodeCard: View {
+  @Environment(\.tarvenCorners) private var corners
   let title: OfflineTitle
   let picture: NSImage?
   @State private var hovering = false
@@ -469,9 +474,9 @@ private struct OfflineEpisodeCard: View {
         .padding(.horizontal, 10).padding(.bottom, 6)
       }
     }
-    .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
         .stroke(
           TarvenDesign.cardStroke(for: contrast, hovering: hovering),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))

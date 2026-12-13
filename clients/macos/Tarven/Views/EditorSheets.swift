@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MetadataMatchSheet: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   let mediaId: UUID
@@ -75,7 +76,7 @@ struct MetadataMatchSheet: View {
             HStack(alignment: .top, spacing: 14) {
               MediaArtworkPlaceholder(symbol: "film")
                 .frame(width: 72, height: 108)
-                .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.compactRadius))
+                .clipShape(RoundedRectangle(cornerRadius: corners.control))
               VStack(alignment: .leading, spacing: 5) {
                 Text(candidate.title).font(.tarven(.headline))
                 Text(
@@ -201,6 +202,7 @@ private struct CollectionCropTarget: Identifiable {
 }
 
 struct CollectionEditorSheet: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.dismiss) private var dismiss
   @Environment(\.tarvenContrast) private var contrast
@@ -448,9 +450,9 @@ struct CollectionEditorSheet: View {
       Spacer()
     }
     .padding(12)
-    .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
+    .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: corners.artwork))
     .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
+      RoundedRectangle(cornerRadius: corners.artwork)
         .stroke(
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -481,9 +483,9 @@ struct CollectionEditorSheet: View {
           }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+        .clipShape(RoundedRectangle(cornerRadius: corners.control))
         .overlay {
-          RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+          RoundedRectangle(cornerRadius: corners.control)
             .stroke(
               TarvenDesign.cardStroke(for: contrast),
               lineWidth: TarvenDesign.strokeWidth(for: contrast))
@@ -557,7 +559,7 @@ struct CollectionEditorSheet: View {
           .listStyle(.inset)
           .scrollContentBackground(.hidden)
           .frame(height: min(CGFloat(members.count) * 34 + 16, 175))
-          .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+          .clipShape(RoundedRectangle(cornerRadius: corners.control))
         }
       }
 
@@ -676,7 +678,7 @@ struct CollectionEditorSheet: View {
       .listStyle(.inset)
       .scrollContentBackground(.hidden)
       .frame(minHeight: 200)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
+      .clipShape(RoundedRectangle(cornerRadius: corners.control))
     }
   }
 

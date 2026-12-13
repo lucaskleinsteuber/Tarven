@@ -433,6 +433,7 @@ private struct OfflineHero: View {
 }
 
 private struct OfflinePosterCard: View {
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject private var downloads = OfflineDownloads.shared
   let title: OfflineTitle
   @State private var hovering = false
@@ -450,9 +451,9 @@ private struct OfflinePosterCard: View {
         OfflineProgressBar(title: title)
       }
       .frame(width: 154, height: 231)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .stroke(
             TarvenDesign.cardStroke(for: contrast, hovering: hovering),
             lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))
@@ -472,6 +473,7 @@ private struct OfflinePosterCard: View {
 }
 
 private struct OfflineLandscapeCard: View {
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject private var downloads = OfflineDownloads.shared
   let title: OfflineTitle
   @State private var hovering = false
@@ -491,9 +493,9 @@ private struct OfflineLandscapeCard: View {
         OfflineProgressBar(title: title)
       }
       .frame(width: 300, height: 169)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
           .stroke(
             TarvenDesign.cardStroke(for: contrast, hovering: hovering),
             lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))

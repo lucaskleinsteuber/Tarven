@@ -181,7 +181,7 @@ struct WishesPage: View {
       }
 
       if !providerEnabled || showManualForm {
-        TarvenSurface(radius: TarvenDesign.compactRadius, padding: 16) {
+        TarvenSurface(radius: corners.control, padding: 16) {
           manualComposer
         }
       }
@@ -371,7 +371,7 @@ struct WishesPage: View {
         WishPosterThumbnail(
           posterPath: path, width: 342, profile: profile, cache: model.wishPosterCache)
       } else {
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius).fill(TarvenDesign.raisedSurface)
+        RoundedRectangle(cornerRadius: corners.control).fill(TarvenDesign.raisedSurface)
       }
     }
     .aspectRatio(2 / 3, contentMode: .fit)
@@ -397,7 +397,7 @@ struct WishesPage: View {
       .padding(14)
       .background(
         Color.green.opacity(0.14),
-        in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+        in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     }
 
     if let bannerMessage {
@@ -407,7 +407,7 @@ struct WishesPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
           Color.accentColor.opacity(0.14),
-          in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+          in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     }
 
     if let errorMessage, !(loadFailed && wishes.isEmpty) {
@@ -615,7 +615,7 @@ struct WishesPage: View {
     .padding(10)
     .background(
       TarvenDesign.raisedSurface,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
   }
 
   @ViewBuilder
@@ -930,6 +930,7 @@ struct WishesPage: View {
 }
 
 struct WishPosterThumbnail: View {
+  @Environment(\.tarvenCorners) private var corners
   let posterPath: String?
   let width: Int
   let profile: StoredServerProfile
@@ -939,7 +940,7 @@ struct WishPosterThumbnail: View {
 
   var body: some View {
     ZStack {
-      RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+      RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         .fill(TarvenDesign.raisedSurface)
       if let displayed = image
         ?? cache.cachedImage(posterPath: posterPath, width: width, profile: profile)
@@ -953,7 +954,7 @@ struct WishPosterThumbnail: View {
           .foregroundStyle(.tarvenTextMuted)
       }
     }
-    .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     .task(id: posterPath) {
       image = await cache.image(posterPath: posterPath, width: width, profile: profile)
     }

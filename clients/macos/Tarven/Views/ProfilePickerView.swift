@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ProfilePickerView: View {
+  @Environment(\.tarvenCorners) private var corners
   @EnvironmentObject private var model: AppModel
   @Environment(\.scenePhase) private var scenePhase
   @State private var choice: WatchingProfile?
@@ -291,7 +292,7 @@ struct ProfilePickerView: View {
 
   /// High-contrast status pill kept at full opacity even when its profile card is dimmed.
   private func profileStatusBadge(text: String, systemImage: String? = nil) -> some View {
-    let shape = RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     return Group {
       if let systemImage {
         Label(text, systemImage: systemImage)

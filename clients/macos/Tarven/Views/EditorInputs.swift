@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct EditorDescriptionInput: View {
+  @Environment(\.tarvenCorners) private var corners
   @Binding var text: String
   @State private var focused = false
   @Environment(\.tarvenContrast) private var contrast
@@ -11,7 +12,7 @@ struct EditorDescriptionInput: View {
       .background(Color(nsColor: .textBackgroundColor))
       .clipShape(RoundedRectangle(cornerRadius: 8))
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius)
+        RoundedRectangle(cornerRadius: corners.control)
           .stroke(
             focused ? Color.accentColor.opacity(0.8) : TarvenDesign.controlBorder(for: contrast),
             lineWidth: focused || contrast == .increased ? 1.5 : 0.5)
@@ -93,6 +94,7 @@ struct EditorDescriptionInput: View {
 }
 
 struct EditorImagePreview: View {
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.tarvenContrast) private var contrast
   let client: APIClient?
   let mediaId: UUID
@@ -127,7 +129,7 @@ struct EditorImagePreview: View {
     .clipShape(
       circular
         ? AnyShape(Circle())
-        : AnyShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
+        : AnyShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     )
     .overlay {
       if circular {
@@ -135,7 +137,7 @@ struct EditorImagePreview: View {
           TarvenDesign.cardStroke(for: contrast),
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
       } else {
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
           .stroke(
             TarvenDesign.cardStroke(for: contrast),
             lineWidth: TarvenDesign.strokeWidth(for: contrast))

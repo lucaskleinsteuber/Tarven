@@ -395,12 +395,13 @@ private struct CompactHeaderModifier: ViewModifier {
 
 /// The profile row at the foot of the sidebar: a quiet highlight on hover and press.
 struct SidebarFooterButtonStyle: ButtonStyle {
+  @Environment(\.tarvenCorners) private var corners
   @State private var hovering = false
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .background(
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
           .fill(.white.opacity(configuration.isPressed ? 0.12 : (hovering ? 0.07 : 0)))
       )
       .onHover { hovering = $0 }
