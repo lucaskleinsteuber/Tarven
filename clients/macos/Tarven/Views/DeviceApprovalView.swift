@@ -12,16 +12,16 @@ struct DeviceApprovalView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
-      Text("Approve a Device").font(.title2.bold())
+      Text("Approve a device").font(.tarven(.title2, emphasized: true))
       if let preview {
         LabeledContent("Device", value: preview.deviceName)
         LabeledContent("Server", value: preview.serverName)
         Text("Only approve the device showing this code.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         Text(code).font(.system(.title2, design: .monospaced, weight: .semibold))
       } else {
         Text("Type the 8-digit code the iPhone, iPad, Apple TV or browser shows.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         TextField("8-digit code", text: $code)
           .textFieldStyle(.roundedBorder)
           .focused($codeFocused)

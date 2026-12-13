@@ -100,6 +100,6 @@ struct SpeechSubtitleTests {
   @Test func soundTracksDescribeThemselves() {
     let track = SpeechAudioTrack(
       index: 2, codec: "eac3", channels: 6, language: "ger", title: "Kommentar", isDefault: false)
-    #expect(track.label == "German · 5.1 · Kommentar")
+    #expect(track.label == "German, 5.1, Kommentar")
   }
 }

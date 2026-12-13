@@ -40,7 +40,7 @@ struct AITasksSection: View {
             Label(
               "Paused: nothing is worked on until you choose Resume.", systemImage: "pause.circle"
             )
-            .font(.callout).foregroundStyle(.orange)
+            .font(.tarven(.callout)).foregroundStyle(.orange)
           }
           if tasks.preparing > 0 {
             HStack(spacing: 8) {
@@ -49,11 +49,11 @@ struct AITasksSection: View {
                 tasks.preparing == 1
                   ? "Looking at 1 title…" : "Looking at \(tasks.preparing) titles…"
               )
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
             }
           }
           if tasks.items.isEmpty && tasks.preparing == 0 {
-            Text("Nothing to do right now.").foregroundStyle(.secondary)
+            Text("Nothing to do right now.").foregroundStyle(.tarvenTextMuted)
           } else {
             list(tasks.items)
           }
@@ -85,8 +85,8 @@ struct AITasksSection: View {
         "Translation: \(AITaskText.worker(tasks.translationWorker))",
         systemImage: "character.book.closed")
     }
-    .font(.caption)
-    .foregroundStyle(.secondary)
+    .font(.tarven(.caption))
+    .foregroundStyle(.tarvenTextMuted)
   }
 
   private func list(_ items: [AITaskItem]) -> some View {
@@ -94,7 +94,7 @@ struct AITasksSection: View {
       HStack {
         Spacer()
         if items.contains(where: { !$0.isActive }) {
-          Button("Clear Finished") { Task { await clearFinished(items) } }
+          Button("Clear finished") { Task { await clearFinished(items) } }
             .controlSize(.small)
             .disabled(working)
         }
@@ -114,18 +114,19 @@ struct AITasksSection: View {
       VStack(alignment: .leading, spacing: 4) {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(item.title).lineLimit(1).truncationMode(.middle)
-          Text(AITaskText.what(item)).font(.caption).foregroundStyle(.secondary).fixedSize()
+          Text(AITaskText.what(item)).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+            .fixedSize()
         }
         if item.state == "working" || item.state == "saving" {
           ProgressView(value: min(max(item.progress, 0), 1))
             .progressViewStyle(.linear)
         }
         if let detail = AITaskText.detail(item) {
-          Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+          Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(2)
         }
       }
       Spacer(minLength: 8)
-      Text(AITaskText.state(item)).font(.caption.weight(.semibold)).fixedSize()
+      Text(AITaskText.state(item)).font(.tarven(.caption, emphasized: true)).fixedSize()
       let busy = busyTaskKeys.contains(item.id)
       Button {
         Task { await cancel(item) }
@@ -144,20 +145,20 @@ struct AITasksSection: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text("For New Titles").font(.headline)
+          Text("For new titles").font(.tarven(.headline))
           Text(
             "Rules give movies and episodes that arrive from now on their subtitles by themselves."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
-        Button("Add Rule…") { addingRule = true }
+        Button("Add rule…") { addingRule = true }
           .disabled(working || (rules?.rules.count ?? 0) >= 10)
       }
       ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { _, rule in
         HStack {
           Image(systemName: rule.kind == .speech ? "waveform" : "character.book.closed")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
           Text(AITaskText.rule(rule))
           Spacer()
           Button {
@@ -171,7 +172,7 @@ struct AITasksSection: View {
           }
           .buttonStyle(.borderless)
           .disabled(working)
-          .accessibilityLabel("Remove This Rule")
+          .accessibilityLabel("Remove this rule")
         }
       }
     }
@@ -278,12 +279,12 @@ struct AITaskRuleSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Add Rule",
+      title: "Add rule",
       subtitle: "Subtitles for movies and episodes that arrive from now on.",
       symbol: "wand.and.stars",
       errorMessage: problem,
       primary: TarvenSheetAction(
-        title: "Add Rule", busyTitle: "Adding…", isBusy: saving,
+        title: "Add rule", busyTitle: "Adding…", isBusy: saving,
         isDisabled: (!movies && !episodes) || (kind == .translate && source == language),
         action: {
           let rule = AITaskRule(
@@ -304,20 +305,20 @@ struct AITaskRuleSheet: View {
     ) {
       Form {
         Picker("Do", selection: $kind) {
-          Text("Translate Subtitles").tag(AITaskKind.translate)
-          Text("Write Subtitles from Speech").tag(AITaskKind.speech)
+          Text("Translate subtitles").tag(AITaskKind.translate)
+          Text("Write subtitles from speech").tag(AITaskKind.speech)
         }
         if kind == .translate {
           AITaskLanguagePicker(title: "From", selection: $source)
           AITaskLanguagePicker(title: "Into", selection: $language)
           AITaskQualityPicker(selection: $quality)
         } else {
-          AITaskLanguagePicker(title: "Spoken Language", selection: $language)
+          AITaskLanguagePicker(title: "Spoken language", selection: $language)
         }
-        Toggle("New Movies", isOn: $movies)
-        Toggle("New Episodes", isOn: $episodes)
+        Toggle("New movies", isOn: $movies)
+        Toggle("New episodes", isOn: $episodes)
         Text("Titles that have subtitles in that language already are left out.")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       .formStyle(.grouped)
       .onChange(of: kind, initial: true) { _, kind in
@@ -338,7 +339,7 @@ struct AITaskQualityPicker: View {
       }
       .pickerStyle(.segmented)
       Text("Accurate keeps names and forms of address the same, at about half the speed.")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     }
   }
 }
@@ -474,13 +475,13 @@ struct AITaskStartSheet: View {
               ? "Queued. Follow it in Settings › AI Subtitles."
               : "\(queued) titles queued. Follow them in Settings › AI Subtitles.",
             systemImage: "checkmark.circle.fill")
-          Button("Open AI Subtitles") {
+          Button("Open AI subtitles") {
             dismiss()
             model.openSettings(.aiSubtitles)
           }
         } else {
           if target.kind == .translate {
-            Toggle("Translate from Any Language", isOn: $anySource)
+            Toggle("Translate from any language", isOn: $anySource)
             if !anySource {
               AITaskLanguagePicker(title: "From", selection: $source)
             }
@@ -489,17 +490,17 @@ struct AITaskStartSheet: View {
             Text(
               "Uses the title's own subtitles in that language, full ones before forced or hearing-impaired ones."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           } else {
-            AITaskLanguagePicker(title: "Spoken Language", selection: $language)
+            AITaskLanguagePicker(title: "Spoken language", selection: $language)
           }
-          Toggle("Also Titles That Have These Subtitles", isOn: $again)
+          Toggle("Also titles that have these subtitles", isOn: $again)
           Text(
             target.isSeries
               ? "Each episode waits its turn. The work pauses while anyone watches."
               : "The work waits its turn and pauses while anyone watches."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }
       .formStyle(.grouped)

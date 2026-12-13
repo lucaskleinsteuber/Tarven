@@ -129,7 +129,7 @@ struct ServerProfileEditor: View {
             ErrorBanner(
               message: error,
               retry: !creating && snapshot == nil ? { reloadProfile() } : nil,
-              retryLabel: "Reload Profile", inline: true
+              retryLabel: "Reload profile", inline: true
             )
             .accessibilityIdentifier("profile-editor-error")
           }
@@ -139,7 +139,7 @@ struct ServerProfileEditor: View {
       HStack(spacing: 10) {
         if !creating {
           Text("Each change is saved in turn; if one fails, the ones before it stay saved.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         Spacer(minLength: 12)
         Button("Cancel") {
@@ -195,7 +195,7 @@ struct ServerProfileEditor: View {
             .accessibilityIdentifier("profile-editor-name")
           if !creating {
             Text("The name everyone sees. An owner keeps signing in with the original name.")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
         } else {
           LabeledContent("Name", value: name)
@@ -205,10 +205,10 @@ struct ServerProfileEditor: View {
           Text("Administrator").tag(UserRole.admin)
           Text("Owner").tag(UserRole.owner)
         }.accessibilityIdentifier("profile-editor-role")
-        Toggle("Profile Enabled", isOn: $enabled)
+        Toggle("Profile enabled", isOn: $enabled)
           .accessibilityIdentifier("profile-editor-enabled")
         Text("Administrators manage their allowed content. Owners manage the whole server.")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -225,15 +225,15 @@ struct ServerProfileEditor: View {
 
   private var childSection: some View {
     TarvenSettingsSection(
-      "Children's Profile", symbol: "figure.and.child.holdinghands",
+      "Children's profile", symbol: "figure.and.child.holdinghands",
       description: "Limits what this profile may watch, by age rating."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        Toggle("Children's Profile", isOn: $isChild)
+        Toggle("Children's profile", isOn: $isChild)
           .accessibilityIdentifier("profile-editor-child")
         if isChild {
           Text("A children's profile can watch the whole library, limited by its age.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Picker("Age", selection: $ageLimit) {
             ForEach(ProfileAgeSteps.all, id: \.value) { step in
               Text(step.label).tag(step.value)
@@ -241,9 +241,9 @@ struct ServerProfileEditor: View {
           }
           .accessibilityIdentifier("profile-editor-age")
           Text("Titles above this age and titles without a rating are hidden.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Divider()
-          Text("Exceptions").font(.headline)
+          Text("Exceptions").font(.tarven(.headline))
           TextField("Search films and series", text: $exceptionQuery)
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("profile-editor-exception-search")
@@ -252,16 +252,16 @@ struct ServerProfileEditor: View {
               ForEach(exceptionTitles) { item in
                 HStack(spacing: 8) {
                   Image(systemName: item.kind == .series ? "tv" : "film")
-                    .foregroundStyle(.secondary).frame(width: 18)
+                    .foregroundStyle(.tarvenTextMuted).frame(width: 18)
                   Text(item.title).lineLimit(1)
                   if let year = item.year {
-                    Text(String(year)).foregroundStyle(.secondary)
+                    Text(String(year)).foregroundStyle(.tarvenTextMuted)
                   }
                   Spacer()
                   Picker("", selection: exceptionBinding(item.id)) {
-                    Text("By Age").tag(0)
-                    Text("Allow Anyway").tag(1)
-                    Text("Always Hide").tag(2)
+                    Text("By age").tag(0)
+                    Text("Allow anyway").tag(1)
+                    Text("Always hide").tag(2)
                   }
                   .labelsHidden()
                   .frame(width: 140)
@@ -275,7 +275,7 @@ struct ServerProfileEditor: View {
                     ? "No exceptions. Search a title to allow or hide it anyway."
                     : "No matching titles."
                 )
-                .foregroundStyle(.secondary).padding(.vertical, 6)
+                .foregroundStyle(.tarvenTextMuted).padding(.vertical, 6)
               }
             }.padding(12)
           }
@@ -289,7 +289,7 @@ struct ServerProfileEditor: View {
           Text(
             "Shows only titles approved for the child's age. Titles without a rating are hidden."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -308,11 +308,11 @@ struct ServerProfileEditor: View {
 
   private var protectionSection: some View {
     TarvenSettingsSection(
-      "PIN Protection", symbol: "lock.fill",
+      "PIN protection", symbol: "lock.fill",
       description: "A PIN keeps others from opening this profile."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        Toggle("Require a Profile PIN", isOn: $pinProtected)
+        Toggle("Require a profile PIN", isOn: $pinProtected)
           .disabled(role.canManageLibraries).accessibilityIdentifier(
             "profile-editor-pin-protection")
         if pinProtected {
@@ -327,17 +327,17 @@ struct ServerProfileEditor: View {
             Text(
               "Leave both fields empty to keep the current PIN. Changing it locks active sessions."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
         } else {
           Text(
             "Anyone on a paired device can open this profile and see its favorites, progress and notes."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         if role.canManageLibraries {
           Text("Owner and administrator profiles always require a PIN.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -345,7 +345,7 @@ struct ServerProfileEditor: View {
 
   private var contentSection: some View {
     TarvenSettingsSection(
-      "Content Access", symbol: "eye", description: "Which titles this profile can see."
+      "Content access", symbol: "eye", description: "Which titles this profile can see."
     ) {
       VStack(alignment: .leading, spacing: 12) {
         Picker(
@@ -355,23 +355,25 @@ struct ServerProfileEditor: View {
             set: { accessMode = $0 })
         ) {
           if snapshot?.access.mode == .legacyLibraries {
-            Text("Existing Storage Grants").tag(ProfileAccessMode.legacyLibraries)
+            Text("Existing storage grants").tag(ProfileAccessMode.legacyLibraries)
           }
-          Text("Entire Library").tag(ProfileAccessMode.entireLibrary)
-          Text("Selected Titles").tag(ProfileAccessMode.selectedTitles)
+          Text("Entire library").tag(ProfileAccessMode.entireLibrary)
+          Text("Selected titles").tag(ProfileAccessMode.selectedTitles)
         }.disabled(role == .owner).accessibilityIdentifier("profile-editor-access")
         if role == .owner || accessMode == .entireLibrary {
           Text("Includes all existing titles and titles added later.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else if accessMode == .legacyLibraries {
           Text("Existing storage grants stay unchanged unless you select another access mode.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else {
           HStack {
             TextField("Search films and series", text: $query).textFieldStyle(.roundedBorder)
               .accessibilityIdentifier("profile-editor-title-search")
-            Text("\(selectedTitles.count) selected").font(.caption).foregroundStyle(.secondary)
-              .accessibilityIdentifier("profile-editor-selected-count")
+            Text("\(selectedTitles.count) selected").font(.tarven(.caption)).foregroundStyle(
+              .tarvenTextMuted
+            )
+            .accessibilityIdentifier("profile-editor-selected-count")
           }
           ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
@@ -390,19 +392,19 @@ struct ServerProfileEditor: View {
                   ) {
                     HStack(spacing: 8) {
                       Image(systemName: item.kind == .series ? "tv" : "film")
-                        .foregroundStyle(.secondary).frame(width: 18)
+                        .foregroundStyle(.tarvenTextMuted).frame(width: 18)
                       Text(item.title).lineLimit(1)
                     }
                   }.toggleStyle(.checkbox)
                     .labeledContentStyle(.automatic)
                     .accessibilityIdentifier("profile-editor-title-\(item.id.uuidString)")
                   Spacer()
-                  if let year = item.year { Text(String(year)).foregroundStyle(.secondary) }
+                  if let year = item.year { Text(String(year)).foregroundStyle(.tarvenTextMuted) }
                 }
               }
               if titles.isEmpty {
                 Text(query.isEmpty ? "No films or series available." : "No matching titles.")
-                  .foregroundStyle(.secondary).padding(.vertical, 8)
+                  .foregroundStyle(.tarvenTextMuted).padding(.vertical, 8)
               }
             }.padding(12)
           }.frame(minHeight: 100, maxHeight: 190)
@@ -412,7 +414,7 @@ struct ServerProfileEditor: View {
             )
             .scrollIndicators(.hidden).tarvenOverlayScrollbars()
           Text("A series includes all current and future seasons, episodes, extras and trailers.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }.frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -97,9 +97,9 @@ final class TranscodingStatusTests: XCTestCase {
                    {"title":"Invented Show.mkv","quality":"480p","encoder":null,"speed":null,"converting":false}]}
       """.utf8)
     let status = try JSONDecoder().decode(TranscodingStatus.self, from: json)
-    XCTAssertEqual(status.encoderSummary, "VA-API (renderD128) · decodes on the chip")
+    XCTAssertEqual(status.encoderSummary, "VA-API (renderD128), decodes on the chip")
     XCTAssertEqual(
       status.sessions.map(TranscodingStatus.sessionSummary),
-      ["720p · 4.2× real time", "480p · ready"])
+      ["720p, 4.2× real time", "480p, ready"])
   }
 }

@@ -12,7 +12,7 @@ enum CatalogWatchFilter: String, Codable, CaseIterable, Sendable {
     switch self {
     case .all: "All"
     case .unwatched: "Unwatched"
-    case .inProgress: "In Progress"
+    case .inProgress: "In progress"
     case .watched: "Watched"
     }
   }
@@ -27,9 +27,9 @@ enum CatalogBrowseSort: String, Codable, CaseIterable, Sendable {
   var title: String {
     switch self {
     case .title: "Title"
-    case .dateAdded: "Recently Added"
-    case .releaseYear: "Release Year"
-    case .lastPlayed: "Last Watched"
+    case .dateAdded: "Recently added"
+    case .releaseYear: "Release year"
+    case .lastPlayed: "Last watched"
     }
   }
 }
@@ -77,8 +77,8 @@ enum CatalogBrowseSection: String, Codable, CaseIterable, Sendable {
     switch self {
     case .library: "Library"
     case .movies: "Movies"
-    case .tvShows: "TV Shows"
-    case .recentlyAdded: "Recently Added"
+    case .tvShows: "TV shows"
+    case .recentlyAdded: "Recently added"
     }
   }
 
@@ -173,8 +173,8 @@ enum LibraryDestination: String, CaseIterable, Identifiable, Sendable {
     case .watchlist: "Watchlist"
     case .people: "People"
     case .wishes: "Wishes"
-    case .recentlyAdded: "Recently Added"
-    case .tvShows: "TV Shows"
+    case .recentlyAdded: "Recently added"
+    case .tvShows: "TV shows"
     case .movies: "Movies"
     case .history: "History"
     case .statistics: "Statistics"
@@ -184,11 +184,11 @@ enum LibraryDestination: String, CaseIterable, Identifiable, Sendable {
 
   var symbol: String {
     switch self {
-    case .home: "house.fill"
-    case .library: "rectangle.stack.fill"
-    case .collections: "square.stack.3d.up.fill"
-    case .watchlist: "bookmark.fill"
-    case .people: "person.2.fill"
+    case .home: "house"
+    case .library: "rectangle.stack"
+    case .collections: "square.stack.3d.up"
+    case .watchlist: "bookmark"
+    case .people: "person.2"
     case .wishes: "sparkles"
     case .recentlyAdded: "clock"
     case .tvShows: "tv"

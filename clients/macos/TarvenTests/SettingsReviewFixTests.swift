@@ -32,7 +32,7 @@ import Testing
     #expect(draft.merged(onto: latest).backupHour == 3)
     #expect(ServerSettingsDraft(settings()).merged(onto: latest).backupHour == -1)
     #expect(ServerBackupHour.label(3) == "03:00")
-    #expect(ServerBackupHour.label(-1) == "Any Time")
+    #expect(ServerBackupHour.label(-1) == "Any time")
   }
 
   @Test func anotherBoxSavingKeepsThisBoxsEdits() {
@@ -123,9 +123,9 @@ import Testing
   }
 
   @Test func stateLabelsAvoidCamelCaseCapitalizedArtifacts() {
-    #expect(TarvenStateLabels.hostState(.setupRequired) == "Setup Required")
+    #expect(TarvenStateLabels.hostState(.setupRequired) == "Setup required")
     #expect(TarvenStateLabels.hostState(.running) == "Running")
-    #expect(TarvenStateLabels.libraryAvailability(.error) == "Access Error")
+    #expect(TarvenStateLabels.libraryAvailability(.error) == "Access error")
     #expect(TarvenStateLabels.libraryAvailability(.available) == "Available")
     #expect(TarvenStateLabels.userRole(.admin) == "Administrator")
     #expect(TarvenStateLabels.userRole(.owner) == "Owner")

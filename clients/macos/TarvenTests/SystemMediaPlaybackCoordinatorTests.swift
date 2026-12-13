@@ -144,14 +144,14 @@ struct SystemMediaPlaybackCoordinatorTests {
 
     controller.objectWillChange.send()
     controller.presentation = PlaybackPresentation(
-      mediaId: UUID(), title: "Episode 2", subtitle: "Synthetic Series · S01 E02")
+      mediaId: UUID(), title: "Episode 2", subtitle: "Synthetic Series, S01 E02")
     controller.currentTimeMilliseconds = 12_500
     controller.durationMilliseconds = 90_000
     controller.playbackRate = 1.5
     controller.isPlaying = true
     for _ in 0..<8 { await Task.yield() }
     #expect(transport.info?.title == "Episode 2")
-    #expect(transport.info?.subtitle == "Synthetic Series · S01 E02")
+    #expect(transport.info?.subtitle == "Synthetic Series, S01 E02")
     #expect(transport.info?.elapsedSeconds == 12.5)
     #expect(transport.info?.durationSeconds == 90)
     #expect(transport.info?.playbackRate == 1.5)
@@ -306,7 +306,7 @@ struct SystemMediaPlaybackCoordinatorTests {
     let planned = try #require(plan.presentation)
     #expect(planned.artwork == first.poster)
     #expect(planned.queue.first?.artwork == next.poster)
-    #expect(planned.subtitle == "Synthetic Series · Season 1 · Episode 1")
+    #expect(planned.subtitle == "Synthetic Series, Season 1, Episode 1")
   }
 
   @Test func staleArtworkCompletionCannotReplaceNewTitleOrRepeatForEveryPositionUpdate()

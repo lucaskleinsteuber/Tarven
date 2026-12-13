@@ -132,7 +132,7 @@ final class ProfileManagementUITests: XCTestCase {
     app.launch()
     app.activate()
     app.typeKey(",", modifierFlags: .command)
-    let profiles = app.buttons["Profiles and Devices"]
+    let profiles = app.buttons["Profiles and devices"]
     XCTAssertTrue(profiles.waitForExistence(timeout: 8))
     profiles.click()
     XCTAssertTrue(app.buttons["create-profile"].waitForExistence(timeout: 8))

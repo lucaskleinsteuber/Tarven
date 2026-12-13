@@ -27,7 +27,7 @@ struct HostSetupMoveView: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Move from Another Server",
+      title: "Move from another server",
       subtitle: subtitle,
       symbol: "shippingbox.and.arrow.backward",
       errorMessage: problem,
@@ -77,7 +77,7 @@ struct HostSetupMoveView: View {
         isBusy: working, isDisabled: !canStart, action: { Task { await start() } })
     case "mapping":
       return TarvenSheetAction(
-        title: "Finish Move", busyTitle: "Finishing…", isBusy: working,
+        title: "Finish move", busyTitle: "Finishing…", isBusy: working,
         action: { Task { await finish() } })
     default:
       return nil
@@ -102,7 +102,7 @@ struct HostSetupMoveView: View {
         ProgressView().progressViewStyle(.linear)
       }
       Text("This can take a few minutes for a large library. Keep both computers on.")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
     case "mapping":
       mapping
     case "finishing":
@@ -113,7 +113,7 @@ struct HostSetupMoveView: View {
       Text(
         "Then sign in with the old server's owner name and its Server Password. Your other devices find this Mac by themselves."
       )
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
     default:
       startForm
@@ -126,15 +126,15 @@ struct HostSetupMoveView: View {
     )
     .fixedSize(horizontal: false, vertical: true)
     Picker("How", selection: $method) {
-      Text("Over the Network").tag(Method.network)
-      Text("Moving File").tag(Method.file)
+      Text("Over the network").tag(Method.network)
+      Text("Moving file").tag(Method.file)
     }
     .pickerStyle(.segmented)
     .labelsHidden()
     switch method {
     case .network:
       if !browser.servers.isEmpty {
-        Text("Found nearby").font(.headline)
+        Text("Found nearby").font(.tarven(.headline))
         ForEach(browser.servers) { server in
           Button {
             address = server.baseURL.absoluteString
@@ -145,7 +145,7 @@ struct HostSetupMoveView: View {
                   ? "largecircle.fill.circle" : "circle")
               Text(server.name)
               Spacer(minLength: 0)
-              Text(server.baseURL.host ?? "").foregroundStyle(.secondary)
+              Text(server.baseURL.host ?? "").foregroundStyle(.tarvenTextMuted)
             }
             .contentShape(Rectangle())
           }
@@ -156,7 +156,7 @@ struct HostSetupMoveView: View {
         .textFieldStyle(.roundedBorder)
       TextField("Move code, for example ABCD-EFGH-JKMN", text: $code)
         .textFieldStyle(.roundedBorder)
-        .font(.body.monospaced())
+        .font(TarvenType.mono)
         .onSubmit { if canStart && !working { Task { await start() } } }
     case .file:
       HStack {
@@ -180,12 +180,12 @@ struct HostSetupMoveView: View {
     }
     let locations = status?.locations ?? []
     if locations.isEmpty {
-      Text("The old server had no storage locations.").foregroundStyle(.secondary)
+      Text("The old server had no storage locations.").foregroundStyle(.tarvenTextMuted)
     }
     ForEach(locations) { location in
       VStack(alignment: .leading, spacing: 8) {
-        Text(location.name).font(.headline)
-        Text("Was: \(location.oldPath)").font(.caption).foregroundStyle(.secondary)
+        Text(location.name).font(.tarven(.headline))
+        Text("Was: \(location.oldPath)").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .lineLimit(1).truncationMode(.middle)
         ForEach(location.suggestions.prefix(3)) { suggestion in
           Button {
@@ -200,7 +200,7 @@ struct HostSetupMoveView: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(suggestion.path).lineLimit(1).truncationMode(.middle)
                 Text(ServerMoveText.match(suggestion.matched, of: location.sampled))
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer(minLength: 0)
             }
@@ -230,11 +230,11 @@ struct HostSetupMoveView: View {
         }
         if let preview = previews[location.id] {
           Text(ServerMoveText.match(preview.matched, of: preview.sampled))
-            .font(.caption)
+            .font(.tarven(.caption))
             .foregroundStyle(preview.matched > 0 ? Color.secondary : Color.orange)
         } else if (choices[location.id] ?? "").isEmpty {
           Text("Later: its titles stay, offline, until you point it at its folder.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }
       .padding(12)

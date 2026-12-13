@@ -113,7 +113,7 @@ struct WishesPage: View {
       isPresented: Binding(get: { deletingWish != nil }, set: { if !$0 { deletingWish = nil } }),
       titleVisibility: .visible, presenting: deletingWish
     ) { wish in
-      Button("Remove Wish", role: .destructive) { Task { await deleteWish(wish.id) } }
+      Button("Remove wish", role: .destructive) { Task { await deleteWish(wish.id) } }
     } message: { _ in
       Text("It disappears for everyone, together with its Me Too votes.")
     }
@@ -147,7 +147,7 @@ struct WishesPage: View {
       }
       HStack(spacing: 10) {
         Picker("Type", selection: $searchKindFilter) {
-          Text("Movies & Series").tag(Optional<MediaKind>.none)
+          Text("Movies & series").tag(Optional<MediaKind>.none)
           Text("Movies").tag(Optional<MediaKind>.some(.movie))
           Text("Series").tag(Optional<MediaKind>.some(.series))
         }
@@ -209,8 +209,8 @@ struct WishesPage: View {
           : "Searching the movie database is off on this server. Add your wish by title and "
             + "optional year."
       )
-      .font(.callout)
-      .foregroundStyle(.secondary)
+      .font(.tarven(.callout))
+      .foregroundStyle(.tarvenTextMuted)
 
       HStack(spacing: 10) {
         Picker("Kind", selection: $manualKind) {
@@ -235,7 +235,7 @@ struct WishesPage: View {
           .textFieldStyle(.roundedBorder)
           .accessibilityIdentifier("wishes-manual-note")
 
-        Button("Add Wish") {
+        Button("Add wish") {
           Task { await submitManualWish() }
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
@@ -252,16 +252,16 @@ struct WishesPage: View {
   private func searchResultsView(_ results: [WishSearchHit]) -> some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("Results").font(.title3.weight(.semibold))
+        Text("Results").font(.tarven(.title3, emphasized: true))
         Spacer()
         Button("Clear") { self.searchResults = nil }
           .buttonStyle(.plain)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
       }
       if results.isEmpty {
         Text("Nothing found. Try another spelling, or add it by its title.")
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
       } else {
         LazyVGrid(columns: posterColumns, alignment: .leading, spacing: 22) {
           ForEach(results) { hit in
@@ -289,13 +289,13 @@ struct WishesPage: View {
         }
         .help(hit.overview ?? hit.title)
       VStack(alignment: .leading, spacing: 2) {
-        Text(hit.title).font(.headline).lineLimit(2)
+        Text(hit.title).font(.tarven(.headline)).lineLimit(2)
         Text(
           [hit.year.map(String.init), WishPresentation.kindLabel(hit.kind)].compactMap { $0 }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
         )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
       }
       Group {
         if hit.alreadyInLibrary {
@@ -305,10 +305,10 @@ struct WishesPage: View {
           }
         } else if hit.alreadyWished, let existingId = hit.existingWishId {
           if hit.supportedByCaller {
-            Label("You Want It Too", systemImage: "checkmark")
-              .font(.callout).foregroundStyle(.secondary)
+            Label("You want it too", systemImage: "checkmark")
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           } else {
-            Button("Me Too") {
+            Button("Me too") {
               Task { await toggleSupport(wishID: existingId, supported: true) }
             }
             .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -338,13 +338,13 @@ struct WishesPage: View {
   /// Asks for the optional note only when wishing.
   private func wishPopover(_ hit: WishSearchHit) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Wish for “\(hit.title)”").font(.headline)
+      Text("Wish for “\(hit.title)”").font(.tarven(.headline))
       TextField("A note for the family (optional)", text: $wishNote)
         .textFieldStyle(.roundedBorder)
         .frame(width: 300)
         .onSubmit { wish(hit) }
       Text("For example the director's cut, or which season.")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       HStack {
         Spacer()
         Button("Cancel") { notingHit = nil }
@@ -384,7 +384,7 @@ struct WishesPage: View {
         Image(systemName: "checkmark.circle.fill")
           .foregroundStyle(.green)
         Text(conflict.message)
-          .font(.callout)
+          .font(.tarven(.callout))
         Spacer()
         Button("Open \(conflict.title)") {
           onOpenMedia(conflict.mediaId)
@@ -400,7 +400,7 @@ struct WishesPage: View {
 
     if let bannerMessage {
       Text(bannerMessage)
-        .font(.callout)
+        .font(.tarven(.callout))
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
@@ -417,7 +417,7 @@ struct WishesPage: View {
     VStack(alignment: .leading, spacing: 18) {
       HStack {
         Text(searchResults == nil ? "The Family's Wishes" : "Wishes")
-          .font(.title3.weight(.semibold))
+          .font(.tarven(.title3, emphasized: true))
         Spacer()
         Picker("Show", selection: $filter) {
           ForEach(Filter.allCases) { item in
@@ -436,16 +436,16 @@ struct WishesPage: View {
       } else if wishes.isEmpty {
         if loadFailed, let errorMessage {
           TarvenUnavailableView(
-            title: "Couldn’t Load Wishes",
+            title: "Couldn’t load wishes",
             systemImage: "exclamationmark.triangle",
             message: errorMessage,
-            primaryAction: TarvenUnavailableAction(title: "Try Again") {
+            primaryAction: TarvenUnavailableAction(title: "Try again") {
               Task { await loadWishes(reset: true, markSeen: false) }
             },
             minHeight: 240)
         } else {
           TarvenUnavailableView(
-            title: "No Wishes Here",
+            title: "No wishes here",
             systemImage: "sparkles",
             message: emptyListMessage,
             minHeight: 240)
@@ -465,7 +465,7 @@ struct WishesPage: View {
               if isLoadingMore {
                 ProgressView().controlSize(.small)
               } else {
-                Text("Load More")
+                Text("Load more")
               }
             }
             .buttonStyle(.bordered)
@@ -504,7 +504,7 @@ struct WishesPage: View {
         .overlay(alignment: .bottomTrailing) {
           if !wish.supporters.isEmpty {
             Label("\(wish.supporters.count + 1)", systemImage: "person.2.fill")
-              .font(.caption.weight(.semibold))
+              .font(.tarven(.caption, emphasized: true))
               .padding(.horizontal, 8).padding(.vertical, 4)
               .background(Capsule().fill(.black.opacity(0.55)))
               .foregroundStyle(.white)
@@ -515,27 +515,27 @@ struct WishesPage: View {
         .help(wish.overview ?? wish.title)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(wish.title).font(.headline).lineLimit(2)
+        Text(wish.title).font(.tarven(.headline)).lineLimit(2)
         Text(
           [
             wish.year.map(String.init), WishPresentation.kindLabel(wish.kind), wish.ageRating,
-          ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+          ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
         Text("Wished by \(wish.userName)")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
         if let note = wish.note, !note.isEmpty {
           Text("“\(note)”")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
             .lineLimit(2)
         }
         if let resolutionNote = wish.resolutionNote, !resolutionNote.isEmpty {
           Text(resolutionNote)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
             .lineLimit(2)
         }
       }
@@ -553,9 +553,9 @@ struct WishesPage: View {
             Task { await toggleSupport(wishID: wish.id, supported: !wish.supportedByCaller) }
           } label: {
             if wish.supportedByCaller {
-              Label("Me Too", systemImage: "checkmark")
+              Label("Me too", systemImage: "checkmark")
             } else {
-              Text("Me Too")
+              Text("Me too")
             }
           }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -591,8 +591,8 @@ struct WishesPage: View {
   private func suggestionsStrip(_ wish: WishSummary) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       Text("Is this that wish?")
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption, emphasized: true))
+        .foregroundStyle(.tarvenTextMuted)
       VStack(alignment: .leading, spacing: 6) {
         ForEach(wish.suggestions) { suggestion in
           Button {
@@ -621,7 +621,7 @@ struct WishesPage: View {
   private func adminActions(for wish: WishSummary, isBusy: Bool) -> some View {
     switch wish.state {
     case .open:
-      Button("Mark as Added") {
+      Button("Mark as added") {
         Task { await setWishState(wish.id, state: .fulfilled, resolutionNote: nil, mediaId: nil) }
       }
       Button("Decline…") {
@@ -640,7 +640,7 @@ struct WishesPage: View {
   private func declineSheet(for wish: WishSummary) -> some View {
     VStack(alignment: .leading, spacing: 14) {
       Text("Decline “\(wish.title)”?")
-        .font(.headline)
+        .font(.tarven(.headline))
       TextField("Optional note explaining why", text: $declineNote)
         .textFieldStyle(.roundedBorder)
         .frame(width: 340)
@@ -679,7 +679,7 @@ struct WishesPage: View {
 
   private func badgePill(_ text: String, tint: Color) -> some View {
     Text(text)
-      .font(.caption.weight(.medium))
+      .font(.tarven(.caption, emphasized: true))
       .padding(.horizontal, 8)
       .padding(.vertical, 3)
       .background(Capsule().fill(tint.opacity(0.16)))
@@ -937,8 +937,8 @@ struct WishPosterThumbnail: View {
           .aspectRatio(contentMode: .fill)
       } else {
         Image(systemName: "film")
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))

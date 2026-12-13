@@ -157,7 +157,7 @@ struct ManagementLifecycleTests {
     let seriesID = UUID()
     let episodeID = UUID()
     let offlineEpisode = OfflineTitle(
-      id: episodeID, serverId: UUID(), userId: UUID(), title: "Pilot", subtitle: "Series · S1 E1",
+      id: episodeID, serverId: UUID(), userId: UUID(), title: "Pilot", subtitle: "Series, S1 E1",
       kind: "episode", fileName: "pilot.mkv", contentType: "video/x-matroska", bytes: 1_024,
       downloadedAt: Date(), positionMilliseconds: 0, durationMilliseconds: 60_000,
       isCompleted: false, progressSavedAt: nil, progressDirty: false, subtitles: [],

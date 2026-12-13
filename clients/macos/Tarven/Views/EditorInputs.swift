@@ -111,16 +111,16 @@ struct EditorImagePreview: View {
         Image(nsImage: image).resizable().scaledToFill()
           .frame(width: width, height: height)
       } else if loading {
-        ProgressView().controlSize(.small).accessibilityLabel("Loading Image")
+        ProgressView().controlSize(.small).accessibilityLabel("Loading image")
       } else if failed {
         VStack(spacing: 8) {
-          Image(systemName: "exclamationmark.triangle").foregroundStyle(.secondary)
-          Button("Retry") { Task { await load() } }.font(.caption)
-        }.accessibilityLabel("Image Unavailable")
+          Image(systemName: "exclamationmark.triangle").foregroundStyle(.tarvenTextMuted)
+          Button("Retry") { Task { await load() } }.font(.tarven(.caption))
+        }.accessibilityLabel("Image unavailable")
       } else {
         Image(systemName: circular ? "person.fill" : "photo")
-          .font(.system(size: 28, weight: .light)).foregroundStyle(.tertiary)
-          .accessibilityLabel("No Image Selected")
+          .font(.system(size: 28, weight: .light)).foregroundStyle(.tarvenTextMuted)
+          .accessibilityLabel("No image selected")
       }
     }
     .frame(width: width, height: height)

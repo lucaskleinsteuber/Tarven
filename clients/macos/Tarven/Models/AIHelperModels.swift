@@ -10,7 +10,7 @@ struct ServerHardwareInfo: Codable, Equatable, Sendable {
   let memoryBytes: Int64
   /// "metal" when the models run on an Apple graphics chip, else "cpu".
   let acceleration: String
-  /// Such as "Home server · 4 cores · 8 GB · processor only".
+  /// Such as "Home server, 4 cores, 8 GB, processor only".
   let summary: String
 }
 
@@ -27,13 +27,13 @@ enum ModelFit: String, Sendable {
 extension SpeechModelChoice {
   var modelFit: ModelFit? { ModelFit(fit) }
 
-  /// "Large Turbo · Recommended here · About 10 minutes per episode" for the model lists.
+  /// "Large Turbo, Recommended here, About 10 minutes per episode" for the model lists.
   var fitSummary: String? {
     var parts: [String] = []
     if modelFit == .recommended { parts.append("Recommended here") }
     if modelFit == .tooBig { parts.append("Needs more memory than this server has") }
     if let estimate, !estimate.isEmpty { parts.append(estimate) }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 
   /// The model the server recommends for its hardware, or nil.
@@ -49,7 +49,7 @@ enum AIPlace: String, Codable, Sendable, CaseIterable {
 
   var label: String {
     switch self {
-    case .server: "This Server"
+    case .server: "This server"
     case .helper: "A Mac or Linux PC"
     }
   }
@@ -105,13 +105,13 @@ struct AIHelperDevice: Codable, Equatable, Sendable, Identifiable {
 
   var id: UUID { deviceId }
 
-  /// "Online · Large Turbo, Qwen 3.5 Large · graphics chip" for the helper list.
+  /// "Online, Large Turbo, Qwen 3.5 Large, graphics chip" for the helper list.
   func summary(labels: [String: String]) -> String {
     let models = (speechModels + translationModels).map { labels[$0] ?? $0 }
     var parts = [online ? "Online" : "Away"]
     parts.append(models.isEmpty ? "No models yet" : models.joined(separator: ", "))
     if acceleration == "metal" { parts.append("graphics chip") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 

@@ -30,9 +30,9 @@ struct OperatingModeView: View {
           .font(.system(size: 58, weight: .medium))
           .symbolRenderingMode(.hierarchical)
         VStack(spacing: 8) {
-          Text("Welcome to Tarven").font(.system(size: 34, weight: .bold))
+          Text("Welcome to Tarven").font(TarvenType.size(34, emphasized: true))
           Text("Choose where your private media server should run.")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
         }
 
         VStack(spacing: 14) {
@@ -40,8 +40,8 @@ struct OperatingModeView: View {
             Task { await model.selectHostMode() }
           } label: {
             setupChoice(
-              title: "Set Up This Mac",
-              detail: "Recommended · Tarven starts and stops the server for you.",
+              title: "Set up this Mac",
+              detail: "Recommended, Tarven starts and stops the server for you.",
               symbol: "macstudio.fill",
               primary: true)
           }
@@ -53,7 +53,7 @@ struct OperatingModeView: View {
             model.selectClientMode()
           } label: {
             setupChoice(
-              title: "Connect to an Existing Server",
+              title: "Connect to an existing server",
               detail: "For a server you run separately on another Mac or computer.",
               symbol: "network",
               primary: false)
@@ -80,7 +80,7 @@ struct OperatingModeView: View {
   ) -> some View {
     HStack(spacing: 16) {
       Image(systemName: symbol)
-        .font(.system(size: 23, weight: .semibold))
+        .font(.system(size: 23, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .frame(width: 44, height: 44)
         .background(
@@ -89,16 +89,16 @@ struct OperatingModeView: View {
         )
         .foregroundStyle(primary ? Color.black : Color.primary)
       VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.headline)
+        Text(title).font(.tarven(.headline))
         Text(detail)
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
           .multilineTextAlignment(.leading)
       }
       Spacer(minLength: 12)
       Image(systemName: "chevron.right")
-        .font(.callout.weight(.semibold))
-        .foregroundStyle(.tertiary)
+        .font(.tarven(.callout, emphasized: true))
+        .foregroundStyle(.tarvenTextMuted)
     }
     .padding(18)
     .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
@@ -144,27 +144,27 @@ struct NativeHostSetupView: View {
             model.hostSnapshot.state == .starting
               ? "Starting Your Server" : "Restarting Your Server"
           )
-          .font(.title.bold())
+          .font(.tarven(.title, emphasized: true))
         case .setupRequired:
           ownerSetup
         case .running:
           localLogin
         case .failed:
-          Text("Server Host Needs Attention").font(.title.bold())
+          Text("Server host needs attention").font(.tarven(.title, emphasized: true))
           Text(model.hostSnapshot.message ?? "The server could not start.")
-            .foregroundStyle(.secondary).multilineTextAlignment(.center)
-          Button("Try Again") { Task { await model.restartNativeHost() } }
+            .foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
+          Button("Try again") { Task { await model.restartNativeHost() } }
             .buttonStyle(TarvenPrimaryActionButtonStyle())
             .disabled(model.isWorking)
             .accessibilityIdentifier("retry-server-start")
         case .idle:
-          Text("Starting Your Server").font(.title.bold())
-          Text("It stopped because nobody used it.").foregroundStyle(.secondary)
+          Text("Starting your server").font(.tarven(.title, emphasized: true))
+          Text("It stopped because nobody used it.").foregroundStyle(.tarvenTextMuted)
           ProgressView().controlSize(.large)
             .task { await model.resumeIdleHost() }
         case .stopping, .stopped:
-          Text("Server Stopped").font(.title.bold())
-          Button("Start Server") { Task { await model.selectHostMode() } }
+          Text("Server stopped").font(.tarven(.title, emphasized: true))
+          Button("Start server") { Task { await model.selectHostMode() } }
             .buttonStyle(TarvenPrimaryActionButtonStyle())
             .disabled(model.isWorking)
         }
@@ -173,7 +173,7 @@ struct NativeHostSetupView: View {
             .accessibilityIdentifier("host-setup-error")
         }
         if model.hostSnapshot.state != .starting && model.hostSnapshot.state != .restarting {
-          Button("Connect to Another Server") {
+          Button("Connect to another server") {
             Task { await model.switchToClientMode() }
           }
           .buttonStyle(.link)
@@ -194,19 +194,19 @@ struct NativeHostSetupView: View {
   private var ownerSetup: some View {
     VStack(spacing: 18) {
       VStack(spacing: 6) {
-        Text("Set Up This Mac").font(.title.bold())
+        Text("Set up this Mac").font(.tarven(.title, emphasized: true))
         Button("Moving from another Tarven server? Take it over…") { showsMove = true }
           .buttonStyle(.link)
           .disabled(model.isWorking)
           .accessibilityIdentifier("host-setup-move")
         Text("Choose a Server Password. Tarven takes care of the server details.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
           .multilineTextAlignment(.center)
         Text(
           "The Server Password unlocks server administration, restoring backups and setting up Touch ID. It can't be recovered, so keep it somewhere safe."
         )
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.callout))
+        .foregroundStyle(.tarvenTextMuted)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -244,12 +244,12 @@ struct NativeHostSetupView: View {
         }
         if !password.isEmpty && password.count < 12 {
           Text("Use at least 12 characters.")
-            .font(.caption)
+            .font(.tarven(.caption))
             .foregroundStyle(.orange)
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if !passwordRepeat.isEmpty && passwordRepeat != password {
           Text("The passwords don't match.")
-            .font(.caption)
+            .font(.tarven(.caption))
             .foregroundStyle(.orange)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -262,7 +262,7 @@ struct NativeHostSetupView: View {
             Spacer()
             Image(systemName: "chevron.right")
               .rotationEffect(.degrees(showsAdvancedSetup ? 90 : 0))
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
           .contentShape(Rectangle())
         }
@@ -272,17 +272,17 @@ struct NativeHostSetupView: View {
         if showsAdvancedSetup {
           Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
             GridRow {
-              Text("Server Name")
+              Text("Server name")
               TextField("Server name", text: $serverName)
                 .accessibilityIdentifier("host-server-name")
             }
             GridRow {
-              Text("Owner Name")
+              Text("Owner name")
               TextField("Owner", text: $username)
                 .accessibilityIdentifier("host-owner-name")
             }
             GridRow {
-              Text("HTTPS Port")
+              Text("HTTPS port")
               TextField(
                 String(AppEdition.defaultLanPort), value: $lanPort,
                 format: .number.grouping(.never))
@@ -327,12 +327,12 @@ struct NativeHostSetupView: View {
 
   private var localLogin: some View {
     VStack(spacing: 18) {
-      Text("Welcome Back").font(.title.bold())
+      Text("Welcome back").font(.tarven(.title, emphasized: true))
       Text("Sign in to the Tarven server already stored on this Mac.")
-        .foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       TextField("Owner name", text: $username).textFieldStyle(.roundedBorder)
       SecureField("Server Password", text: $password).textFieldStyle(.roundedBorder)
-      Button("Sign In") {
+      Button("Sign in") {
         Task { _ = await model.loginToLocalServer(username: username, password: password) }
       }
       .buttonStyle(TarvenPrimaryActionButtonStyle())
@@ -361,20 +361,20 @@ struct InitialLibrarySetupView: View {
         Spacer(minLength: 24)
         Image(systemName: "externaldrive.fill.badge.plus")
           .font(.system(size: 48)).symbolRenderingMode(.hierarchical)
-        Text("Choose Storage Locations").font(.title.bold())
+        Text("Choose storage locations").font(.tarven(.title, emphasized: true))
         Text("Select a drive or folder. Tarven will recognize movies and TV shows for you.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
           .multilineTextAlignment(.center)
         StorageLocationList(locations: $locations).frame(maxWidth: 620)
-        Button("Choose Storage Locations…") { chooseStorageLocations(into: &locations) }
+        Button("Choose storage locations…") { chooseStorageLocations(into: &locations) }
           .disabled(model.isWorking)
           .accessibilityIdentifier("initial-add-media-folder")
         HStack(spacing: 12) {
-          Button("Skip for Now") { model.completeInitialLibrarySetup() }
+          Button("Skip for now") { model.completeInitialLibrarySetup() }
             .buttonStyle(TarvenSecondaryActionButtonStyle())
             .disabled(model.isWorking)
             .accessibilityIdentifier("skip-library-setup")
-          Button("Analyze and Preview") {
+          Button("Analyze and preview") {
             Task {
               if await model.createStorageLocations(locations) { locations = [] }
             }
@@ -385,9 +385,9 @@ struct InitialLibrarySetupView: View {
         }
         ForEach(model.libraries.filter { $0.importPreviewRequired == true }) { library in
           HStack {
-            Text(library.name).font(.headline)
+            Text(library.name).font(.tarven(.headline))
             Spacer()
-            Button("Review Import…") { model.importPreviewLibrary = library }
+            Button("Review import…") { model.importPreviewLibrary = library }
           }.frame(maxWidth: 620)
         }
         if !model.activeScans.isEmpty { ProgressView("Scanning in the background…") }
@@ -418,8 +418,9 @@ struct StorageLocationList: View {
         HStack {
           Image(systemName: "externaldrive.fill")
           VStack(alignment: .leading, spacing: 2) {
-            Text(location.resolvedName ?? location.suggestedName).font(.headline)
-            Text(location.path).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(location.resolvedName ?? location.suggestedName).font(.tarven(.headline))
+            Text(location.path).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(
+              1)
           }
           Spacer()
           Button(role: .destructive) {
@@ -428,7 +429,7 @@ struct StorageLocationList: View {
             Image(systemName: "minus.circle.fill")
           }
           .buttonStyle(TarvenPressableButtonStyle())
-          .help("Remove This Folder")
+          .help("Remove this folder")
           .accessibilityLabel("Remove \(location.suggestedName)")
         }
         .padding(14)

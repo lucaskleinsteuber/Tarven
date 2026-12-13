@@ -17,21 +17,21 @@ struct ServerFileWatchEditor: View {
     Group {
       if let stored {
         TarvenSettingsSection(
-          "File Watch", symbol: "checkmark.shield", description: Self.description
+          "File watch", symbol: "checkmark.shield", description: Self.description
         ) {
           VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
               Toggle(
-                "Watch Files",
+                "Watch files",
                 isOn: Binding(get: { stored.enabled }, set: { save(.init(enabled: $0)) })
               )
               .accessibilityIdentifier("server-file-watch-enabled")
               Text("Off until you turn it on. The first round reads the whole library once.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             VStack(alignment: .leading, spacing: 2) {
               Picker(
-                "How Thoroughly",
+                "How thoroughly",
                 selection: Binding(
                   get: { FileCheckDepth(rawValue: stored.depth) ?? .container },
                   set: { save(.init(enabled: stored.enabled, depth: $0.rawValue)) })
@@ -49,12 +49,12 @@ struct ServerFileWatchEditor: View {
                   + (stored.canInspect
                     ? "" : " This server has no FFmpeg, so it can only read every byte.")
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 2) {
               Picker(
-                "Read Again",
+                "Read again",
                 selection: Binding(
                   get: { stored.recheckDays },
                   set: { save(.init(enabled: stored.enabled, recheckDays: $0)) })
@@ -69,7 +69,7 @@ struct ServerFileWatchEditor: View {
               Text(
                 "Reads every file again in this rhythm and compares it with the first time, to find bit rot."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             VStack(alignment: .leading, spacing: 6) {
               if stored.enabled && stored.totalCount > 0 {
@@ -77,11 +77,11 @@ struct ServerFileWatchEditor: View {
                   .accessibilityIdentifier("server-file-watch-progress")
               }
               Text(FileWatchText.status(stored))
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
                 .accessibilityIdentifier("server-file-watch-status")
               if let current = FileWatchText.current(stored) {
                 Label(current, systemImage: "doc.text.magnifyingglass")
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
             }
             if working { ProgressView().controlSize(.small) }
@@ -91,7 +91,7 @@ struct ServerFileWatchEditor: View {
         }
         .accessibilityIdentifier("server-file-watch")
       } else if let loadError {
-        TarvenSettingsSection("File Watch", symbol: "checkmark.shield") {
+        TarvenSettingsSection("File watch", symbol: "checkmark.shield") {
           ErrorBanner(
             message: loadError, retry: { refreshRound += 1 }, retryDisabled: working, inline: true)
         }
@@ -158,14 +158,14 @@ struct FileProblemsPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text("File Problems").font(.headline)
+      Text("File problems").font(.tarven(.headline))
       Text(
         "Files the file watch found a problem in. Play a title to check it, and replace a damaged file from a backup or a new copy; then choose Examine Again. Tarven never changes files."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       Picker("Show", selection: $showsSetAside) {
-        Text("Open Problems").tag(false)
-        Text("Set Aside").tag(true)
+        Text("Open problems").tag(false)
+        Text("Set aside").tag(true)
       }
       .pickerStyle(.segmented)
       .fixedSize()
@@ -175,7 +175,7 @@ struct FileProblemsPanel: View {
           message: error, retry: { Task { await load() } }, retryDisabled: loading, inline: true)
       }
       if let notice {
-        Text(notice).font(.caption).foregroundStyle(.secondary)
+        Text(notice).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       if problems.isEmpty && error != nil {
         EmptyView()
@@ -208,20 +208,21 @@ struct FileProblemsPanel: View {
         .foregroundStyle(problem.state == "notice" ? Color.secondary : Color.orange)
         .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {
-        Text("\(problem.title) · \(FileWatchText.problemTitle(problem.state))").font(
+        Text("\(problem.title), \(FileWatchText.problemTitle(problem.state))").font(
           .callout.weight(.semibold))
-        Text(problem.fileName).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        Text(problem.fileName).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+          .textSelection(.enabled)
         if let detail = problem.detail {
-          Text(detail).font(.caption).fixedSize(horizontal: false, vertical: true)
+          Text(detail).font(.tarven(.caption)).fixedSize(horizontal: false, vertical: true)
         }
         let facts = FileWatchText.facts(problem)
         if !facts.isEmpty {
-          Text(facts).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          Text(facts).font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
         }
       }
       Spacer(minLength: 8)
       VStack(alignment: .trailing, spacing: 6) {
-        Button("Examine Again") {
+        Button("Examine again") {
           act(done: "The file is examined again in the background.") {
             try await $0.recheckFile(mediaId: problem.mediaId)
           }
@@ -285,11 +286,11 @@ struct DrivesPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text("Drives").font(.headline)
+      Text("Drives").font(.tarven(.headline))
       Text(
         "How the drives with your storage locations are doing, as they report it themselves (SMART). Many USB cases and network shares don't report it."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       if let error {
         ErrorBanner(
           message: error, retry: { Task { await load(refresh: false) } }, retryDisabled: loading,
@@ -307,10 +308,10 @@ struct DrivesPanel: View {
         HStack {
           if let at = answer.checkedAt.flatMap(ServerDate.parse) {
             Text("Asked \(at.formatted(date: .abbreviated, time: .shortened))")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
-          Button("Ask Again") { Task { await load(refresh: true) } }.disabled(loading)
+          Button("Ask again") { Task { await load(refresh: true) } }.disabled(loading)
         }
       } else if error == nil {
         TarvenDelayedProgress()
@@ -334,18 +335,19 @@ struct DrivesPanel: View {
       )
       .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {
-        Text("\(drive.name) · \(FileWatchText.driveTitle(drive.state))").font(
+        Text("\(drive.name), \(FileWatchText.driveTitle(drive.state))").font(
           .callout.weight(.semibold))
-        Text(drive.libraries.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+        Text(drive.libraries.joined(separator: ", ")).font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted)
         if let detail = drive.detail {
-          Text(detail).font(.caption).foregroundStyle(
+          Text(detail).font(.tarven(.caption)).foregroundStyle(
             drive.state == "failing" ? Color.red : Color.primary
           )
           .fixedSize(horizontal: false, vertical: true)
         }
         let facts = FileWatchText.driveFacts(drive)
         if !facts.isEmpty {
-          Text(facts).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          Text(facts).font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
         }
       }
       Spacer(minLength: 0)

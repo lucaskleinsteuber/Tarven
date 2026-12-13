@@ -21,7 +21,7 @@ final class AppModel: ObservableObject {
   func presentAITask(for item: CatalogItemSummary, seasonNumber: Int?, kind: AITaskKind) {
     aiTaskTarget = AITaskTarget(
       mediaId: item.id,
-      title: seasonNumber.map { "\(item.title) · Season \($0)" } ?? item.title,
+      title: seasonNumber.map { "\(item.title), Season \($0)" } ?? item.title,
       seasonNumber: seasonNumber, isSeries: item.kind == .series, kind: kind)
   }
 
@@ -3460,7 +3460,7 @@ final class AppModel: ObservableObject {
       ? [
         item.parentTitle,
         item.seasonNumber.map { season in "S\(season) E\(item.episodeNumber ?? 0)" },
-      ].compactMap { $0 }.joined(separator: " · ") : item.year.map(String.init)
+      ].compactMap { $0 }.joined(separator: ", ") : item.year.map(String.init)
     let series = item.parentId.flatMap { parent in catalogItems.first { $0.id == parent } }
     OfflineDownloads.shared.download(
       item, subtitle: subtitle, profile: profile, series: series, quality: quality, audio: audio,
@@ -5335,7 +5335,7 @@ final class AppModel: ObservableObject {
       case .player:
         let item = AuditRenderFixture.movies[1]
         model.playback = PlaybackPresentation(
-          mediaId: item.id, title: item.title, subtitle: "2021 · Adventure",
+          mediaId: item.id, title: item.title, subtitle: "2021, Adventure",
           startIntent: .resume, artwork: item.backdrop)
       }
       // After the profile: a new connection clears the server's features.

@@ -68,7 +68,7 @@ struct ActivityRenderTests {
     let watched = Date().addingTimeInterval(Double(-index) * 9 * 3_600)
     return WatchHistoryItem(
       id: UUID(), mediaId: UUID(), title: index % 2 == 0 ? "Synthetic Series" : "Invented Movie",
-      eyebrow: index % 2 == 0 ? "Season 1 · Episode \(index + 1)" : "2024", year: 2024,
+      eyebrow: index % 2 == 0 ? "Season 1, Episode \(index + 1)" : "2024", year: 2024,
       kind: index % 2 == 0 ? "episode" : "movie", poster: nil,
       watchedAt: ISO8601DateFormatter().string(from: watched),
       positionMilliseconds: Int64(600_000 * (index + 1)), durationMilliseconds: 3_000_000,

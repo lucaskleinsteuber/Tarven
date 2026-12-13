@@ -11,7 +11,7 @@ struct ContinueWatchingTests {
     let presentation = try #require(CatalogPlaybackLogic.presentation(for: episode))
     #expect(presentation.mediaId == episode.id)
     #expect(presentation.title == "Pilot")
-    #expect(presentation.subtitle == "Example Show · Season 1 · Episode 1")
+    #expect(presentation.subtitle == "Example Show, Season 1, Episode 1")
     #expect(presentation.queue.isEmpty)
     #expect(CatalogPlaybackLogic.subtitle(for: item(kind: .movie)) == nil)
     #expect(CatalogPlaybackLogic.presentation(for: item(kind: .series)) == nil)

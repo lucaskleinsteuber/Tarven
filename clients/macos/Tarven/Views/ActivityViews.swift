@@ -65,9 +65,9 @@ struct ActivityStatisticsView: View {
           .accessibilityLabel("Loading statistics")
       } else if let error, stats == nil {
         TarvenSettingsSection(
-          "Statistics Unavailable", symbol: "exclamationmark.triangle.fill", description: error
+          "Statistics unavailable", symbol: "exclamationmark.triangle.fill", description: error
         ) {
-          Button("Try Again") { Task { await load() } }
+          Button("Try again") { Task { await load() } }
         }
       } else if let stats {
         if stats.totalHoursWatched <= 0 {
@@ -114,10 +114,11 @@ struct ActivityStatisticsView: View {
   private var empty: some View {
     TarvenSettingsSection("Statistics", symbol: "chart.bar.xaxis") {
       VStack(spacing: 10) {
-        Image(systemName: "chart.bar.xaxis").font(.system(size: 34)).foregroundStyle(.secondary)
-        Text("No Viewing Activity Yet").font(.headline)
+        Image(systemName: "chart.bar.xaxis").font(.system(size: 34)).foregroundStyle(
+          .tarvenTextMuted)
+        Text("No viewing activity yet").font(.tarven(.headline))
         Text("Watch a movie or an episode, and your watch time, streaks and favorites appear here.")
-          .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
           .frame(maxWidth: 380)
       }
       .frame(maxWidth: .infinity, minHeight: 140)
@@ -128,10 +129,10 @@ struct ActivityStatisticsView: View {
     TarvenSurface {
       HStack(alignment: .center, spacing: 24) {
         VStack(alignment: .leading, spacing: 6) {
-          Label("Total Watch Time", systemImage: "clock.fill")
-            .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+          Label("Total watch time", systemImage: "clock.fill")
+            .font(.tarven(.callout, emphasized: true)).foregroundStyle(.tarvenTextMuted)
           Text(WatchTime.text(hours: stats.totalHoursWatched))
-            .font(.system(size: 34, weight: .bold))
+            .font(TarvenType.size(34, emphasized: true))
             .lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityIdentifier("activity-total-time")
         }
@@ -146,8 +147,8 @@ struct ActivityStatisticsView: View {
 
   private func recent(_ title: String, hours: Double) -> some View {
     VStack(alignment: .trailing, spacing: 1) {
-      Text(title).font(.caption).foregroundStyle(.secondary)
-      Text(WatchTime.text(hours: hours)).font(.title3.weight(.semibold)).monospacedDigit()
+      Text(title).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+      Text(WatchTime.text(hours: hours)).font(.tarven(.title3, emphasized: true)).monospacedDigit()
     }
   }
 
@@ -168,9 +169,11 @@ struct ActivityStatisticsView: View {
     -> some View
   {
     VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
-      Text(value).font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-      if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+      Label(title, systemImage: symbol).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+      Text(value).font(.tarven(.title3, emphasized: true)).lineLimit(1).minimumScaleFactor(0.8)
+      if let detail {
+        Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
+      }
     }
     .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
     .padding(14)
@@ -188,7 +191,7 @@ struct ActivityStatisticsView: View {
 
   private func weeks(_ weeks: [PeriodHours]) -> some View {
     let selected = weeks.first { $0.period == selectedWeek }
-    return TarvenSettingsSection("Last 12 Weeks", symbol: "chart.bar.fill") {
+    return TarvenSettingsSection("Last 12 weeks", symbol: "chart.bar.fill") {
       VStack(alignment: .leading, spacing: 12) {
         Text(
           selected.map {
@@ -196,7 +199,7 @@ struct ActivityStatisticsView: View {
           }
             ?? "Point at a week to see its watch time."
         )
-        .font(.callout).foregroundStyle(selected == nil ? .secondary : .primary)
+        .font(.tarven(.callout)).foregroundStyle(selected == nil ? .secondary : .primary)
         Chart(weeks, id: \.period) { week in
           BarMark(
             x: .value("Week", week.period),
@@ -241,12 +244,14 @@ struct ActivityStatisticsView: View {
         ForEach(Array(shown.enumerated()), id: \.offset) { index, item in
           VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline) {
-              Text("\(index + 1)").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
-                .frame(width: 18, alignment: .leading)
-              Text(item.name).font(.callout.weight(.medium)).lineLimit(1)
+              Text("\(index + 1)").font(.tarven(.callout, emphasized: true)).foregroundStyle(
+                .tarvenTextMuted
+              )
+              .frame(width: 18, alignment: .leading)
+              Text(item.name).font(.tarven(.callout, emphasized: true)).lineLimit(1)
               Spacer()
               Text(item.hours.map { WatchTime.text(hours: $0) } ?? plays(item.count))
-                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).monospacedDigit()
             }
             if let hours = item.hours {
               GeometryReader { proxy in
@@ -263,7 +268,7 @@ struct ActivityStatisticsView: View {
   }
 
   private func yearInReview(_ years: [Int]) -> some View {
-    TarvenSettingsSection("Year in Review", symbol: "sparkles") {
+    TarvenSettingsSection("Year in review", symbol: "sparkles") {
       VStack(alignment: .leading, spacing: 14) {
         Picker(
           "Year",
@@ -288,12 +293,14 @@ struct ActivityStatisticsView: View {
             model.openWrapped(WrappedLaunch(year: year))
           } label: {
             HStack(spacing: 14) {
-              Text(String(year)).font(.system(size: 26, weight: .black)).tracking(-1)
+              Text(String(year)).font(TarvenType.size(26, emphasized: true))
                 .foregroundStyle(Color(wrappedHex: 0xFFD84D))
               VStack(alignment: .leading, spacing: 2) {
-                Text("Play your \(String(year)) Wrapped").font(.headline)
-                Text("Your year in slides, with commentary nobody asked for.").font(.callout)
-                  .opacity(0.85)
+                Text("Play your \(String(year)) Wrapped").font(.tarven(.headline))
+                Text("Your year in slides, with commentary nobody asked for.").font(
+                  .tarven(.callout)
+                )
+                .opacity(0.85)
               }
               Spacer()
               Image(systemName: "play.fill")
@@ -318,18 +325,18 @@ struct ActivityStatisticsView: View {
             card("Episodes", value: "\(review.episodeCount)", symbol: "tv")
           }
           VStack(alignment: .leading, spacing: 8) {
-            if let genre = review.topGenre { LabeledContent("Favorite Genre", value: genre) }
-            if let title = review.topTitle { LabeledContent("Most Watched", value: title) }
+            if let genre = review.topGenre { LabeledContent("Favorite genre", value: genre) }
+            if let title = review.topTitle { LabeledContent("Most watched", value: title) }
             if let day = review.busiestDay {
               LabeledContent(
-                "Busiest Day",
+                "Busiest day",
                 value: [
                   Self.dayText(day), review.busiestDayHours.map { WatchTime.text(hours: $0) },
                 ]
-                .compactMap { $0 }.joined(separator: " · "))
+                .compactMap { $0 }.joined(separator: ", "))
             }
           }
-          .font(.callout)
+          .font(.tarven(.callout))
         }
       }
     }
@@ -433,7 +440,7 @@ struct ActivityHistoryView: View {
     VStack(alignment: .leading, spacing: 20) {
       HStack {
         Text(total == 1 ? "1 entry" : "\(total) entries")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         Spacer()
         if !items.isEmpty {
           Button(clearing ? "Clearing…" : "Clear History…", role: .destructive) {
@@ -478,7 +485,7 @@ struct ActivityHistoryView: View {
     .confirmationDialog(
       "Clear your watch history?", isPresented: $confirmClear, titleVisibility: .visible
     ) {
-      Button("Clear History", role: .destructive) { Task { await clear() } }
+      Button("Clear history", role: .destructive) { Task { await clear() } }
     } message: {
       Text("Your statistics start over. Progress, favorites and your media stay as they are.")
     }
@@ -513,20 +520,20 @@ struct ActivityHistoryView: View {
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       VStack(alignment: .leading, spacing: 3) {
-        Text(item.title).font(.body.weight(.medium)).lineLimit(1)
+        Text(item.title).font(.tarven(.body, emphasized: true)).lineLimit(1)
         Text(
           [item.eyebrow, item.watchedDate?.formatted(date: .omitted, time: .shortened)]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: ", ")
         )
-        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
       }
       Spacer(minLength: 12)
       VStack(alignment: .trailing, spacing: 5) {
         Text("Watched \(WatchTime.text(seconds: Int(item.secondsWatched)))")
-          .font(.callout).monospacedDigit()
+          .font(.tarven(.callout)).monospacedDigit()
         if item.isCompleted {
           Label("Finished", systemImage: "checkmark.circle.fill")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else {
           ProgressView(value: min(max(item.completionPercentage / 100, 0), 1))
             .frame(width: 90)
@@ -537,19 +544,19 @@ struct ActivityHistoryView: View {
         Button {
           onSelect(item.mediaId)
         } label: {
-          Image(systemName: "chevron.right.circle.fill").font(.title3)
+          Image(systemName: "chevron.right.circle.fill").font(.tarven(.title3))
         }
         .buttonStyle(TarvenPressableButtonStyle())
-        .help("Open Title")
+        .help("Open title")
       }
       Button {
         Task { await remove(item) }
       } label: {
-        Image(systemName: "xmark.circle").foregroundStyle(.secondary)
+        Image(systemName: "xmark.circle").foregroundStyle(.tarvenTextMuted)
       }
       .buttonStyle(TarvenPressableButtonStyle())
       .disabled(clearing || removingIDs.contains(item.id))
-      .help("Remove from History")
+      .help("Remove from history")
       .accessibilityLabel("Remove \(item.title) from History")
     }
     .padding(.vertical, 8)

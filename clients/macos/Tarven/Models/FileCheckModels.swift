@@ -38,9 +38,9 @@ enum FileCheckDepth: String, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .read: "Read Every Byte"
-    case .container: "Read Every Packet"
-    case .decode: "Decode Everything"
+    case .read: "Read every byte"
+    case .container: "Read every packet"
+    case .decode: "Decode everything"
     }
   }
 
@@ -98,13 +98,13 @@ enum FileWatchText {
     (0, "Never"), (30, "Every 30 Days"), (90, "Every 90 Days"), (180, "Every 180 Days"),
   ]
 
-  /// "Off", "All 120 files examined", "40 of 120 files · 2 problems · paused while someone watches · About 3 h left".
+  /// "Off", "All 120 files examined", "40 of 120 files, 2 problems, paused while someone watches, About 3 h left".
   static func status(_ settings: FileCheckSettings) -> String {
     guard settings.enabled else { return "Off" }
     let total = settings.totalCount
     let problems =
       settings.problemCount > 0
-      ? " · \(settings.problemCount) \(settings.problemCount == 1 ? "problem" : "problems")" : ""
+      ? ", \(settings.problemCount) \(settings.problemCount == 1 ? "problem" : "problems")" : ""
     if settings.pendingCount == 0 {
       return "All \(total) \(total == 1 ? "file" : "files") examined\(problems)"
     }
@@ -113,15 +113,15 @@ enum FileWatchText {
     if let seconds = settings.estimatedSecondsRemaining, let left = remaining(seconds) {
       parts.append(left)
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
-  /// "Now: Movie · Reading every byte (40 %)", or nil.
+  /// "Now: Movie, Reading every byte (40 %)", or nil.
   static func current(_ settings: FileCheckSettings) -> String? {
     guard settings.running, let title = settings.currentTitle else { return nil }
     guard let step = settings.currentStep else { return "Now: \(title)" }
     let share = settings.currentFraction.map { " (\(Int(($0 * 100).rounded())) %)" } ?? ""
-    return "Now: \(title) · \(step)\(share)"
+    return "Now: \(title), \(step)\(share)"
   }
 
   /// "About 40 min left", "About 3 h 20 min left", "About 3 days left", or nil.
@@ -165,7 +165,7 @@ enum FileWatchText {
       : String(format: "%d:%02d", minutes, rest)
   }
 
-  /// "At about 1:02:10 of 1:45:00 · 3 errors · Movies".
+  /// "At about 1:02:10 of 1:45:00, 3 errors, Movies".
   static func facts(_ problem: FileProblemSummary) -> String {
     var parts: [String] = []
     if let at = problem.problemAtSeconds {
@@ -175,7 +175,7 @@ enum FileWatchText {
     }
     if problem.errorCount > 1 { parts.append("\(problem.errorCount) errors") }
     if !problem.libraryName.isEmpty { parts.append(problem.libraryName) }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func driveTitle(_ state: String) -> String {
@@ -187,7 +187,7 @@ enum FileWatchText {
     }
   }
 
-  /// "35 °C · 10,000 hours · 12 bad sectors".
+  /// "35 °C, 10,000 hours, 12 bad sectors".
   static func driveFacts(_ drive: DriveHealthSummary) -> String {
     var parts: [String] = []
     if let celsius = drive.temperatureCelsius { parts.append("\(Int(celsius.rounded())) °C") }
@@ -198,6 +198,6 @@ enum FileWatchText {
     if let bad = drive.badSectors, bad > 0 {
       parts.append("\(bad.formatted(format)) bad sectors")
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }

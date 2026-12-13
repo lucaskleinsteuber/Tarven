@@ -9,6 +9,7 @@ struct CinemaPreShowView: View {
   var onClose: (() -> Void)? = nil
   @Environment(\.tarvenContrast) private var contrast
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
     ZStack {
@@ -59,17 +60,14 @@ struct CinemaPreShowView: View {
     VStack {
       HStack {
         if let label {
-          Text(label.uppercased())
-            .font(.system(size: 11, weight: .semibold)).tracking(1.4)
-            .foregroundStyle(.white.opacity(0.85))
+          Text(label)
+            .font(TarvenType.caption)
+            .foregroundStyle(.white.opacity(0.86))
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(
-              reduceTransparency ? TarvenDesign.canvas : .black.opacity(0.35), in: Capsule()
-            )
-            .overlay(
-              Capsule().strokeBorder(
-                TarvenDesign.controlBorder(for: contrast),
-                lineWidth: TarvenDesign.strokeWidth(for: contrast)))
+              reduceTransparency
+                ? TarvenPalette.darkScrim : TarvenPalette.darkScrim.opacity(0.55),
+              in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
         }
         Spacer()
         if let onClose {
@@ -82,7 +80,7 @@ struct CinemaPreShowView: View {
         Spacer()
         CinemaChromeButton(title: "Skip", symbol: "forward.end.fill", key: "→") { show.skip() }
           .accessibilityIdentifier("cinema-skip")
-        CinemaChromeButton(title: "Start Film", symbol: "play.fill", key: "⏎") {
+        CinemaChromeButton(title: "Start film", symbol: "play.fill", key: "⏎") {
           show.startFilm()
         }
         .accessibilityIdentifier("cinema-start-film")
@@ -105,9 +103,9 @@ private struct CinemaChromeButton: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: 7) {
-        Image(systemName: symbol).font(.system(size: 11, weight: .bold))
-        Text(title).font(.system(size: 13, weight: .semibold))
-        Text(key).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+        Image(systemName: symbol).font(.system(size: 12, weight: .regular))
+        Text(title).font(TarvenType.captionEmphasis)
+        Text(key).font(TarvenType.caption).foregroundStyle(.white.opacity(0.6))
       }
       .foregroundStyle(.white)
       .padding(.horizontal, 14).padding(.vertical, 8)
@@ -225,7 +223,7 @@ private struct IceCreamAd: View {
       VStack {
         Spacer()
         Text("*The foyer is your kitchen. Tarven does not sell ice cream and never has.")
-          .font(.system(size: 2.1 * unit, weight: .medium))
+          .font(TarvenType.size(2.1 * unit, emphasized: true))
           .foregroundStyle(berry.opacity(0.7))
           .opacity(shown(t, 11.8, 20))
           .padding(.bottom, 5 * unit)
@@ -303,7 +301,7 @@ private struct IceCreamAd: View {
       .opacity(shown(t, 0.8, 4.6))
 
       VStack(alignment: .leading, spacing: 2.5 * unit) {
-        Text("Tarven Ice")
+        Text("Tarven ice")
           .font(.system(size: 14 * unit, weight: .black, design: .rounded))
           .foregroundStyle(.white)
           .shadow(color: berry.opacity(0.55), radius: 0, x: 0.8 * unit, y: 0.8 * unit)
@@ -361,7 +359,7 @@ private struct PopcornAd: View {
       VStack {
         Spacer()
         Text("*Rustling the bag in the dark is included at no extra cost.")
-          .font(.system(size: 2.1 * unit, weight: .medium))
+          .font(TarvenType.size(2.1 * unit, emphasized: true))
           .foregroundStyle(.white.opacity(0.6))
           .opacity(shown(t, 12, 20))
           .padding(.bottom, 6 * unit)
@@ -432,7 +430,7 @@ private struct PopcornAd: View {
 
   private var words: some View {
     VStack(alignment: .leading, spacing: 2.4 * unit) {
-      Text("Tarven Popcorn")
+      Text("Tarven popcorn")
         .font(.system(size: 11 * unit, weight: .black, design: .rounded))
         .foregroundStyle(gold)
         .scaleEffect(motion ? pop(t, 0.6) : 1, anchor: .leading)
@@ -473,7 +471,7 @@ private struct PhonesAd: View {
         center: UnitPoint(x: 0.36, y: 0.5), startRadius: 0, endRadius: 60 * unit)
       seats
       Text("A MESSAGE FROM YOUR CINEMA")
-        .font(.system(size: 2.6 * unit, weight: .semibold)).tracking(0.7 * unit)
+        .font(TarvenType.size(2.6 * unit, emphasized: true))
         .foregroundStyle(.white.opacity(0.55))
         .opacity(shown(t, 0.3, 7.7))
         .frame(maxHeight: .infinity, alignment: .top)
@@ -523,7 +521,7 @@ private struct PhonesAd: View {
         let message = CinemaPhones.notifications[index]
         let appear = ease(t, message.time, 0.3)
         VStack(alignment: .leading, spacing: 0.4 * unit) {
-          Text(message.sender).font(.system(size: 2.6 * unit, weight: .bold))
+          Text(message.sender).font(TarvenType.size(2.6 * unit, emphasized: true))
           Text(message.text).font(.system(size: 2.6 * unit)).foregroundStyle(.white.opacity(0.8))
         }
         .foregroundStyle(.white)
@@ -542,7 +540,7 @@ private struct PhonesAd: View {
         .font(.system(size: 11 * unit, weight: .semibold, design: .serif))
         .opacity(ease(t, 8.5, 0.7))
       Text("Phones off. Yes, yours too.")
-        .font(.system(size: 4.6 * unit, weight: .medium))
+        .font(TarvenType.size(4.6 * unit, emphasized: true))
         .opacity(ease(t, 9.9))
       Text("The group chat will survive. Probably.")
         .font(.system(size: 3 * unit))
@@ -594,17 +592,19 @@ private struct CinemaTrailerScene: View {
         VStack(alignment: .leading, spacing: 6) {
           HStack(spacing: 7) {
             TarvenMark().frame(width: 15, height: 15)
-            Text(["In Your Library", year].compactMap { $0 }.joined(separator: " · ").uppercased())
-              .font(.system(size: 12, weight: .bold)).tracking(1.1)
-              .foregroundStyle(.white.opacity(0.78))
+            HStack(spacing: 16) {
+              ForEach(["In your library", year].compactMap { $0 }, id: \.self) { Text($0) }
+            }
+            .font(TarvenType.body)
+            .foregroundStyle(.white.opacity(0.82))
           }
           Text(trailer.title.title)
-            .font(.system(size: 34, weight: .bold))
+            .font(TarvenType.size(34, emphasized: true))
             .foregroundStyle(.white)
             .lineLimit(2)
           if !trailer.title.genres.isEmpty {
-            Text(trailer.title.genres.prefix(2).joined(separator: " · "))
-              .font(.system(size: 14, weight: .semibold))
+            Text(trailer.title.genres.prefix(2).joined(separator: ", "))
+              .font(TarvenType.body)
               .foregroundStyle(.white.opacity(0.75))
           }
         }
@@ -629,22 +629,19 @@ private struct CinemaComingUp: View {
 
   var body: some View {
     ZStack {
-      TarvenBackdrop()
-      RadialGradient(
-        colors: [CinemaBrand.echoTop.opacity(0.22), .clear], center: .center, startRadius: 0,
-        endRadius: 520)
-      VStack(spacing: 14) {
+      TarvenPalette.darkWindowColor
+      VStack(spacing: 16) {
         TarvenMark().frame(width: 44, height: 44)
-        Text("COMING UP")
-          .font(.system(size: 13, weight: .bold)).tracking(1.6)
-          .foregroundStyle(.white.opacity(0.7))
+        Text("Coming up")
+          .font(TarvenType.size(17))
+          .foregroundStyle(.white.opacity(0.72))
         Text(title)
-          .font(.system(size: 44, weight: .bold))
+          .font(TarvenType.size(44, emphasized: true))
           .foregroundStyle(.white)
           .multilineTextAlignment(.center)
           .lineLimit(2)
         if let year {
-          Text(year).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+          Text(year).font(TarvenType.body).foregroundStyle(.white.opacity(0.66))
         }
       }
       .padding(.horizontal, 60)
@@ -652,79 +649,13 @@ private struct CinemaComingUp: View {
   }
 }
 
-/// Tarven's colours: the white A and the blue-violet light echo behind it.
-enum CinemaBrand {
-  static let echoTop = Color(red: 0x8E / 255, green: 0xC5 / 255, blue: 1)
-  static let echoBottom = Color(red: 0x5B / 255, green: 0x4F / 255, blue: 0xE0 / 255)
-}
-
-/// The T of Tarven's icon with its light echo, drawn from the icon's own outline.
+/// Tarven's mark, the cabin (DESIGN.md), in white.
 struct TarvenMark: View {
   var body: some View {
-    ZStack {
-      TarvenLetter(echo: true)
-        .fill(
-          LinearGradient(
-            colors: [CinemaBrand.echoTop, CinemaBrand.echoBottom], startPoint: .top,
-            endPoint: .bottom),
-          style: FillStyle(eoFill: true))
-      TarvenLetter(echo: false)
-        .fill(
-          LinearGradient(
-            colors: [.white, Color(red: 0xE3 / 255, green: 0xE8 / 255, blue: 0xEE / 255)],
-            startPoint: .top, endPoint: .bottom),
-          style: FillStyle(eoFill: true))
-    }
-    .aspectRatio(1, contentMode: .fit)
-    .accessibilityHidden(true)
-  }
-}
-
-/// The T's outline, from the app icon (a 1024-unit square), cropped to the letter.
-struct TarvenLetter: Shape {
-  /// The light echo: the same T, 34 and 30 icon units to the lower right.
-  let echo: Bool
-
-  private static let outline =
-    "M328 232 L696 232 Q762 232 762 298 L762 306 Q762 372 696 372 L610 372 Q580 372 580 402 L580 724 Q580 792 512 792 Q444 792 444 724 L444 402 Q444 372 414 372 L328 372 Q262 372 262 306 L262 298 Q262 232 328 232 Z"
-  /// The letter and its echo in icon units, so together they fill the frame.
-  private static let bounds = CGRect(x: 262, y: 232, width: 534, height: 590)
-
-  func path(in rect: CGRect) -> Path {
-    let scale = min(rect.width / Self.bounds.width, rect.height / Self.bounds.height)
-    let offset = CGPoint(
-      x: rect.midX - Self.bounds.midX * scale, y: rect.midY - Self.bounds.midY * scale)
-    func point(_ x: Double, _ y: Double) -> CGPoint {
-      CGPoint(
-        x: offset.x + (x + (echo ? 34 : 0)) * scale, y: offset.y + (y + (echo ? 30 : 0)) * scale)
-    }
-    var path = Path()
-    var numbers: [Double] = []
-    var command: Character = "M"
-    func flush() {
-      switch command {
-      case "M" where numbers.count >= 2: path.move(to: point(numbers[0], numbers[1]))
-      case "L" where numbers.count >= 2: path.addLine(to: point(numbers[0], numbers[1]))
-      case "Q" where numbers.count >= 4:
-        path.addQuadCurve(
-          to: point(numbers[2], numbers[3]), control: point(numbers[0], numbers[1]))
-      default: break
-      }
-      numbers = []
-    }
-    for token in Self.outline.split(separator: " ") {
-      if let letter = token.first, letter.isLetter {
-        flush()
-        command = letter
-        if letter == "Z" { path.closeSubpath() }
-        let rest = token.dropFirst()
-        if let value = Double(rest) { numbers.append(value) }
-      } else if let value = Double(token) {
-        numbers.append(value)
-      }
-    }
-    flush()
-    return path
+    TarvenMarkShape(mark: .cabin)
+      .fill(.white, style: FillStyle(eoFill: true))
+      .aspectRatio(1, contentMode: .fit)
+      .accessibilityHidden(true)
   }
 }
 
@@ -781,24 +712,16 @@ private struct CinemaCurtain: View {
     .accessibilityLabel("Feature presentation: \(title)")
   }
 
-  /// Tarven presents: the T with its light echo, then the film's name in Tarven's own type.
+  /// Tarven presents: the cabin, then the film's name in Tarven's own type.
   private func titleCard(height: CGFloat) -> some View {
     VStack(spacing: height * 0.022) {
-      ZStack {
-        RadialGradient(
-          colors: [CinemaBrand.echoBottom.opacity(0.45), .clear], center: .center, startRadius: 0,
-          endRadius: height * 0.12
-        )
-        .frame(width: height * 0.3, height: height * 0.3)
-        TarvenMark().frame(width: height * 0.085, height: height * 0.085)
-      }
-      .frame(height: height * 0.1)
-      Text("TARVEN CINEMA PRESENTS")
-        .font(.system(size: height * 0.021, weight: .bold))
-        .tracking(height * 0.0045)
-        .foregroundStyle(.white.opacity(0.78))
+      TarvenMark().frame(width: height * 0.085, height: height * 0.085)
+        .frame(height: height * 0.1)
+      Text("Tarven cinema presents")
+        .font(TarvenType.size(height * 0.026))
+        .foregroundStyle(.white.opacity(0.8))
       Text(title)
-        .font(.system(size: height * 0.075, weight: .bold))
+        .font(TarvenType.size(height * 0.075, emphasized: true))
         .foregroundStyle(.white)
         .multilineTextAlignment(.center)
         .lineLimit(2)

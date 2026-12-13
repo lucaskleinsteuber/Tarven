@@ -337,7 +337,7 @@
       case "/api/v1/catalog/person":
         return try encoder.encode(
           PersonDetailResponse(
-            name: person.name, subtitle: "Acting · 3 titles", profile: nil,
+            name: person.name, subtitle: "Acting, 3 titles", profile: nil,
             items: emptyData ? [] : [movies[0], movies[2], series[0]]))
       case "/api/v1/people":
         let people =
@@ -471,7 +471,7 @@
         WatchHistoryItem(
           id: id(7, index), mediaId: item.id, title: item.title,
           eyebrow: item.kind == .episode
-            ? "\(item.parentTitle ?? "") · S1E\(item.episodeNumber ?? 1)"
+            ? "\(item.parentTitle ?? ""), S1E\(item.episodeNumber ?? 1)"
             : item.year.map(String.init),
           year: item.year, kind: item.kind.rawValue, poster: item.poster,
           watchedAt: "2026-11-2\(index)T21:00:00Z", positionMilliseconds: 3_000_000,

@@ -8,7 +8,7 @@ import Testing
 struct ReadableTextTests {
   @Test func kindsReadAsPeopleSayThem() {
     #expect(MediaKind.movie.displayName == "Movie")
-    #expect(MediaKind.series.displayName == "TV Show")
+    #expect(MediaKind.series.displayName == "TV show")
     #expect(MediaKind.episode.displayName == "Episode")
     #expect(MediaKind.extra.displayName == "Extra")
     #expect(MediaKind.trailer.displayName == "Trailer")
@@ -17,11 +17,11 @@ struct ReadableTextTests {
   @Test func episodeCardsNameShowSeasonAndEpisode() {
     #expect(
       CatalogPlaybackLogic.episodeEyebrow(
-        for: item(.episode, parent: "Test Show", season: 4, episode: 3)) == "Test Show · S4 · E3")
+        for: item(.episode, parent: "Test Show", season: 4, episode: 3)) == "Test Show, S4, E3")
     #expect(
       CatalogPlaybackLogic.episodeEyebrow(
         for: item(.episode, parent: "Test Show", season: 0, episode: 2))
-        == "Test Show · Special · E2")
+        == "Test Show, Special, E2")
     #expect(
       CatalogPlaybackLogic.episodeEyebrow(for: item(.episode, parent: nil, season: 2, episode: nil))
         == "S2")

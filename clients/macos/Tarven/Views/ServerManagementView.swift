@@ -93,7 +93,7 @@ struct ServerManagementView: View {
       presenting: profileToDelete
     ) { access in
       Button("Cancel", role: .cancel) {}
-      Button("Delete Profile", role: .destructive) { delete(access) }
+      Button("Delete profile", role: .destructive) { delete(access) }
     } message: { access in
       Text(
         "Favorites, playback progress and scene notes for \(access.user.shownName) will be permanently removed. Active sessions will end. Your media and shared library will stay unchanged."
@@ -200,12 +200,12 @@ struct ServerManagementView: View {
           && !model.libraryCapabilities.contains(ServerFeatureNames.aiHelper)
         {
           TarvenSettingsSection(
-            "AI Subtitles",
+            "AI subtitles",
             symbol: "waveform.badge.mic",
             description: "This server doesn't support AI subtitle tasks yet."
           ) {
             Text("Update the server to turn on speech recognition and subtitle translation.")
-              .font(.callout).foregroundStyle(.secondary)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           }
         }
       case .backups:
@@ -276,25 +276,25 @@ struct ServerManagementView: View {
           HStack(spacing: 12) {
             TarvenProfileAvatar(user: access.user, size: 36)
             VStack(alignment: .leading, spacing: 4) {
-              Text(access.user.shownName).font(.headline)
+              Text(access.user.shownName).font(.tarven(.headline))
               Text(
-                "\(TarvenStateLabels.userRole(access.user.role)) · \(access.isEnabled ? "Enabled" : "Disabled")"
+                "\(TarvenStateLabels.userRole(access.user.role)), \(access.isEnabled ? "Enabled" : "Disabled")"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               HStack(spacing: 10) {
                 Label(
                   pinStatus(access.user),
                   systemImage: access.user.pinProtectionEnabled
                     ? "lock" : "person.crop.circle")
                 Text(contentStatus(access.user))
-              }.font(.caption).foregroundStyle(.secondary)
+              }.font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             Spacer()
-            Button("Edit Profile…") { editingUser = access }
+            Button("Edit profile…") { editingUser = access }
               .disabled(deletingProfile != nil)
               .accessibilityIdentifier("edit-profile-\(access.id.uuidString)")
             if canDelete(access) {
-              Button("Delete Profile…", role: .destructive) { profileToDelete = access }
+              Button("Delete profile…", role: .destructive) { profileToDelete = access }
                 .disabled(deletingProfile != nil)
                 .accessibilityIdentifier("delete-profile-\(access.id.uuidString)")
             }
@@ -302,11 +302,11 @@ struct ServerManagementView: View {
           }.padding(.vertical, 5)
           Divider()
         }
-        Button("Create Profile…") { creatingUser = true }
+        Button("Create profile…") { creatingUser = true }
           .disabled(deletingProfile != nil)
           .accessibilityIdentifier("create-profile")
         Text("New profiles start without access to any titles until you choose them.")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -496,7 +496,7 @@ private struct ServerSecurityEditor: View {
   }
   var body: some View {
     TarvenSettingsSection(
-      "Sign-In & Streaming Limits", symbol: "gauge.with.dots.needle.50percent",
+      "Sign-In & streaming limits", symbol: "gauge.with.dots.needle.50percent",
       description:
         "How many attempts and streams the server allows, so one device can't slow it down for everyone."
     ) {
@@ -513,7 +513,7 @@ private struct ServerSecurityEditor: View {
         Text(
           "Existing sessions keep their current expiry. New pairing codes expire after five minutes. Device revocation stops affected streams immediately."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         if let error { ErrorBanner(message: error, inline: true) }
         Button(saving ? "Saving…" : "Save Limits") {
           let generation = model.administrationGeneration
@@ -562,12 +562,12 @@ private struct ServerLinuxNetworkBox: View {
     ) {
       VStack(alignment: .leading, spacing: 10) {
         LabeledContent(
-          "Home Network Access", value: configuration.active.lanAccessEnabled ? "On" : "Off")
+          "Home network access", value: configuration.active.lanAccessEnabled ? "On" : "Off")
         LabeledContent("Port", value: String(configuration.active.lanHttpsPort))
         Text(
           "A Linux server's network access is set up on the server itself with `sudo tarven setup`."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

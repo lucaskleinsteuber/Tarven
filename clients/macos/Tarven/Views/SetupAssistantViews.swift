@@ -104,13 +104,13 @@ struct SetupIntroductionView: View {
           .accessibilityIdentifier("setup-connect-found")
       }
       VStack(spacing: 10) {
-        Button("Set Up This Mac as a Server") {
+        Button("Set up this Mac as a server") {
           audienceReturnPage = .welcome
           page = .audience
         }
         .buttonStyle(TarvenSecondaryActionButtonStyle())
         .accessibilityIdentifier("setup-host-instead")
-        Button("Show Me Around First") { page = .howItWorks }
+        Button("Show me around first") { page = .howItWorks }
           .buttonStyle(.link)
           .accessibilityIdentifier("setup-show-me-around")
       }
@@ -124,7 +124,7 @@ struct SetupIntroductionView: View {
       HStack(alignment: .top, spacing: 14) {
         choiceCard("Connect to a Server", symbol: "network") {
           Text("Enter its address, such as tarven.local or 192.168.1.20.")
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
           TextField("tarven.local or 192.168.1.20", text: $address)
             .textFieldStyle(.roundedBorder)
@@ -139,10 +139,10 @@ struct SetupIntroductionView: View {
           Text(
             "This Mac becomes your server. Recommended when the movies and shows are on its drives."
           )
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
-          Button("Set Up This Mac") {
+          Button("Set up this Mac") {
             audienceReturnPage = .welcome
             page = .audience
           }
@@ -157,11 +157,11 @@ struct SetupIntroductionView: View {
             ? "Looking for servers in your network…"
             : "No server found yet. Tarven keeps looking and shows one as soon as it answers."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("setup-searching")
-      Button("Show Me Around First") { page = .howItWorks }
+      Button("Show me around first") { page = .howItWorks }
         .buttonStyle(.link)
         .accessibilityIdentifier("setup-show-me-around")
     }
@@ -173,22 +173,23 @@ struct SetupIntroductionView: View {
     } label: {
       HStack(spacing: 14) {
         Image(systemName: "server.rack")
-          .font(.system(size: 21, weight: .semibold))
+          .font(.system(size: 21, weight: .medium))
           .frame(width: 44, height: 44)
           .background(
             TarvenDesign.raisedSurface,
             in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
         VStack(alignment: .leading, spacing: 3) {
-          Text(server.name).font(.headline)
+          Text(server.name).font(.tarven(.headline))
           Text(server.baseURL.host ?? "In your network")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         Spacer(minLength: 12)
         if !primary {
-          Text("Connect").font(.callout.weight(.medium)).foregroundStyle(.secondary)
+          Text("Connect").font(.tarven(.callout, emphasized: true)).foregroundStyle(
+            .tarvenTextMuted)
         }
-        Image(systemName: "chevron.right").font(.callout.weight(.semibold))
-          .foregroundStyle(.tertiary)
+        Image(systemName: "chevron.right").font(.tarven(.callout, emphasized: true))
+          .foregroundStyle(.tarvenTextMuted)
       }
       .padding(16)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -213,7 +214,7 @@ struct SetupIntroductionView: View {
     _ title: String, symbol: String, @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: symbol).font(.headline)
+      Label(title, systemImage: symbol).font(.tarven(.headline))
       content()
     }
     .padding(18)
@@ -292,12 +293,12 @@ struct SetupIntroductionView: View {
         .accessibilityIdentifier("setup-media-elsewhere")
       }
       VStack(spacing: 8) {
-        Button("Not Sure?") { showsHelp.toggle() }.buttonStyle(.link)
+        Button("Not sure?") { showsHelp.toggle() }.buttonStyle(.link)
         if showsHelp {
           Text(
             "Choose the computer whose drives hold the movies and shows. It should be on when you watch. You can change this later in Settings."
           )
-          .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         }
       }
       back(.howItWorks)
@@ -342,7 +343,7 @@ struct SetupIntroductionView: View {
             if selected { devices.remove(entry.device) } else { devices.insert(entry.device) }
           } label: {
             Text(entry.label)
-              .font(.callout.weight(.medium))
+              .font(.tarven(.callout, emphasized: true))
               .padding(.horizontal, 16).padding(.vertical, 9)
               .foregroundStyle(selected ? Color.black : .primary)
               .background(
@@ -378,8 +379,8 @@ struct SetupIntroductionView: View {
 
   private func heading(_ title: String, _ detail: String) -> some View {
     VStack(spacing: 8) {
-      Text(title).font(.system(size: 32, weight: .bold)).multilineTextAlignment(.center)
-      Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Text(title).font(TarvenType.size(32, emphasized: true)).multilineTextAlignment(.center)
+      Text(detail).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
     }
   }
 
@@ -397,8 +398,8 @@ struct SetupIntroductionView: View {
 
   private var arrow: some View {
     Image(systemName: "chevron.right")
-      .font(.callout.weight(.semibold))
-      .foregroundStyle(.tertiary)
+      .font(.tarven(.callout, emphasized: true))
+      .foregroundStyle(.tarvenTextMuted)
       .padding(.top, 26)
       .accessibilityHidden(true)
   }
@@ -412,9 +413,11 @@ struct SetupIntroductionView: View {
         .background(
           TarvenDesign.raisedSurface,
           in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
-      Text(title).font(.headline)
-      Text(detail).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+      Text(title).font(.tarven(.headline))
+      Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+        .center
+      )
+      .fixedSize(horizontal: false, vertical: true)
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
@@ -427,7 +430,7 @@ struct SetupIntroductionView: View {
     Button(action: action) {
       HStack(spacing: 16) {
         Image(systemName: symbol)
-          .font(.system(size: 23, weight: .semibold))
+          .font(.system(size: 23, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .frame(width: 44, height: 44)
           .background(
@@ -436,12 +439,13 @@ struct SetupIntroductionView: View {
           )
           .foregroundStyle(primary ? Color.black : Color.primary)
         VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.headline)
-          Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+          Text(title).font(.tarven(.headline))
+          Text(detail).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
+            .multilineTextAlignment(.leading)
         }
         Spacer(minLength: 12)
-        Image(systemName: "chevron.right").font(.callout.weight(.semibold))
-          .foregroundStyle(.tertiary)
+        Image(systemName: "chevron.right").font(.tarven(.callout, emphasized: true))
+          .foregroundStyle(.tarvenTextMuted)
       }
       .padding(18)
       .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
@@ -504,9 +508,9 @@ struct SetupStepBar: View {
               position <= index
                 ? Color.accentColor : Color.white.opacity(contrast == .increased ? 0.34 : 0.2))
             if done {
-              Image(systemName: "checkmark").font(.system(size: 9, weight: .bold))
+              Image(systemName: "checkmark").font(.system(size: 9, weight: .medium))
             } else {
-              Text("\(position + 1)").font(.system(size: 11, weight: .semibold))
+              Text("\(position + 1)").font(TarvenType.size(11, emphasized: true))
             }
           }
           .foregroundStyle(.white)
@@ -524,7 +528,7 @@ struct SetupStepBar: View {
         )
       }
       if showsSkip {
-        Button("Skip Assistant", action: skip)
+        Button("Skip assistant", action: skip)
           .buttonStyle(.link)
           .font(.system(size: 12))
           .padding(.leading, 8)
@@ -600,9 +604,9 @@ struct SetupFinishView: View {
     VStack(spacing: 22) {
       Image(systemName: "person.2.fill").font(.system(size: 44)).symbolRenderingMode(.hierarchical)
       VStack(spacing: 8) {
-        Text("Who Else Watches?").font(.system(size: 32, weight: .bold))
+        Text("Who else watches?").font(TarvenType.size(32, emphasized: true))
         Text("Add a profile for everyone at home. They pick it in “Who's watching?” on any device.")
-          .foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       }
       if !added.isEmpty {
         VStack(spacing: 8) {
@@ -610,8 +614,9 @@ struct SetupFinishView: View {
             HStack(spacing: 12) {
               TarvenProfileAvatar(user: person, size: 34)
               VStack(alignment: .leading, spacing: 2) {
-                Text(person.shownName).font(.headline)
-                Text(personSummary(person)).font(.caption).foregroundStyle(.secondary)
+                Text(person.shownName).font(.tarven(.headline))
+                Text(personSummary(person)).font(.tarven(.caption)).foregroundStyle(
+                  .tarvenTextMuted)
               }
               Spacer()
               Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
@@ -645,7 +650,7 @@ struct SetupFinishView: View {
           }
           .accessibilityIdentifier("setup-person-age")
           Text("Titles above this age and titles without a rating are hidden.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         switchRow(
           "Can Manage the Server",
@@ -682,7 +687,7 @@ struct SetupFinishView: View {
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .accessibilityIdentifier("setup-people-continue")
         if added.isEmpty {
-          Button("Skip for Now") { showsPeople = false }.buttonStyle(.link)
+          Button("Skip for now") { showsPeople = false }.buttonStyle(.link)
         }
       }
     }
@@ -693,7 +698,7 @@ struct SetupFinishView: View {
     HStack(alignment: .center, spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
-        Text(detail).font(.caption).foregroundStyle(.secondary)
+        Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       Spacer(minLength: 12)
       Toggle(title, isOn: isOn).labelsHidden()
@@ -782,11 +787,11 @@ struct SetupFinishView: View {
 
   private var allSet: some View {
     VStack(spacing: 22) {
-      Image(systemName: "checkmark").font(.system(size: 44, weight: .semibold))
+      Image(systemName: "checkmark").font(.system(size: 44, weight: .medium))
         .foregroundStyle(Color.accentColor)
       VStack(spacing: 8) {
-        Text("You're All Set").font(.system(size: 32, weight: .bold))
-        Text("Here is what Tarven set up with you.").foregroundStyle(.secondary)
+        Text("You're all set").font(TarvenType.size(32, emphasized: true))
+        Text("Here is what Tarven set up with you.").foregroundStyle(.tarvenTextMuted)
       }
       VStack(alignment: .leading, spacing: 10) {
         check(
@@ -823,8 +828,8 @@ struct SetupFinishView: View {
             lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       if !guide.devices.isEmpty {
-        Text("CONNECT YOUR OTHER DEVICES")
-          .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        Text("Connect your other devices")
+          .font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
           .frame(maxWidth: .infinity, alignment: .leading)
         VStack(spacing: 12) {
           if guide.devices.contains(.appleTV) {
@@ -855,13 +860,13 @@ struct SetupFinishView: View {
         Button {
           guide.finish()
         } label: {
-          Text("Start Watching").frame(minWidth: 170)
+          Text("Start watching").frame(minWidth: 170)
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("setup-start-watching")
         if !guide.devices.isEmpty {
-          Button("Open Profiles and Devices") {
+          Button("Open profiles and devices") {
             guide.finish()
             model.openSettings(.profilesAndDevices)
           }
@@ -897,11 +902,11 @@ struct SetupFinishView: View {
 
   private func deviceCard(_ symbol: String, _ title: String, _ steps: String...) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: symbol).font(.headline)
+      Label(title, systemImage: symbol).font(.tarven(.headline))
       ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
         HStack(alignment: .top, spacing: 10) {
           Text("\(index + 1)")
-            .font(.caption.weight(.semibold))
+            .font(.tarven(.caption, emphasized: true))
             .frame(width: 20, height: 20)
             .background(.white.opacity(0.14), in: Circle())
           Text(step).fixedSize(horizontal: false, vertical: true)

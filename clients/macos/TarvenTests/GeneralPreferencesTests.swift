@@ -197,7 +197,7 @@ struct GeneralPreferencesTests {
       """.utf8)
     let response = try JSONDecoder().decode(MediaSuggestionsResponse.self, from: json)
     #expect(
-      SuggestionPolicy.caption(response.suggestions[0]) == "Next in Toy Tale Collection · 1999")
+      SuggestionPolicy.caption(response.suggestions[0]) == "Next in Toy Tale Collection, 1999")
     #expect(!PlaybackPreferences.defaultValue.playSuggestionsAutomatically)
   }
 
@@ -212,7 +212,7 @@ struct GeneralPreferencesTests {
     #expect(settings.hasPendingWork)
     #expect(
       ServerMediaSegmentsEditor.movieSummary(settings)
-        == "Movies: 12 of 40 with credits · 3 still to examine")
+        == "Movies: 12 of 40 with credits, 3 still to examine")
     var older = settings
     older.movieCount = nil
     older.moviesPendingCount = nil

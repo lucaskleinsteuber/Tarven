@@ -10,7 +10,7 @@ struct WatchingProfile: Decodable, Identifiable, Equatable, Sendable {
   let pictureKey: String?
   let pictureRevision: Int64
   let ageLimit: Int?
-  /// Screen time closes this whole profile until then ("Good night · back at 07:00").
+  /// Screen time closes this whole profile until then ("Good night, back at 07:00").
   var closedUntil: String? = nil
 
   init(

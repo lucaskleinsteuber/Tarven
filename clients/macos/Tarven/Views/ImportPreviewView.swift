@@ -119,7 +119,7 @@ struct ImportPreviewView: View {
             ScrollView {
               VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(summary.issues.enumerated()), id: \.offset) { _, issue in
-                  Text(issue.message).font(.caption).foregroundStyle(.secondary)
+                  Text(issue.message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 }
               }.frame(maxWidth: .infinity, alignment: .leading)
             }.frame(maxHeight: 90)
@@ -133,7 +133,7 @@ struct ImportPreviewView: View {
             Text("Analyzing filenames and folder structure…")
           }
           Text("No catalog entries are imported until you confirm this preview.")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if let errorMessage {
@@ -160,8 +160,8 @@ struct ImportPreviewView: View {
       }
     }
     .confirmationDialog("Discard this unconfirmed preview?", isPresented: $confirmingClose) {
-      Button("Discard Preview", role: .destructive) { dismiss() }
-      Button("Keep Reviewing", role: .cancel) {}
+      Button("Discard preview", role: .destructive) { dismiss() }
+      Button("Keep reviewing", role: .cancel) {}
     } message: {
       Text(
         "Your active library and video files are unchanged. New locations remain paused until an import is confirmed."
@@ -170,8 +170,8 @@ struct ImportPreviewView: View {
     .confirmationDialog(
       "Discard draft assignments and analyze again?", isPresented: $confirmingReanalysis
     ) {
-      Button("Discard and Analyze Again", role: .destructive) { Task { await analyze() } }
-      Button("Keep Reviewing", role: .cancel) {}
+      Button("Discard and analyze again", role: .destructive) { Task { await analyze() } }
+      Button("Keep reviewing", role: .cancel) {}
     } message: {
       Text(
         "This reloads saved assignments and current source files. Your active library remains unchanged."
@@ -182,7 +182,7 @@ struct ImportPreviewView: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 0) {
       TarvenSheetHeader(
-        title: "Import Preview",
+        title: "Import preview",
         subtitle:
           "Check how Tarven recognized the files in “\(library.name)” before they are imported.",
         symbol: "folder.badge.questionmark"
@@ -190,7 +190,7 @@ struct ImportPreviewView: View {
       .overlay(alignment: .topTrailing) {
         if isWorking { ProgressView().controlSize(.small).padding(20) }
       }
-      Text(library.path).font(.caption).foregroundStyle(.secondary)
+      Text(library.path).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .lineLimit(1).truncationMode(.middle)
         .padding(.leading, 76).padding(.trailing, 20).padding(.bottom, 14)
     }
@@ -200,12 +200,12 @@ struct ImportPreviewView: View {
     HStack(spacing: 18) {
       Text(TarvenCountText.format(counts.files, singular: "file"))
       Text(
-        "\(TarvenCountText.format(counts.movies, singular: "movie")) · "
-          + "\(TarvenCountText.format(counts.series, singular: "series", plural: "series")) · "
+        "\(TarvenCountText.format(counts.movies, singular: "movie")), "
+          + "\(TarvenCountText.format(counts.series, singular: "series", plural: "series")), "
           + "\(TarvenCountText.format(counts.episodes, singular: "episode"))"
       )
       Text(
-        "\(TarvenCountText.format(counts.extras, singular: "extra")) · "
+        "\(TarvenCountText.format(counts.extras, singular: "extra")), "
           + "\(TarvenCountText.format(counts.trailers, singular: "trailer"))"
       )
       Spacer()
@@ -226,7 +226,7 @@ struct ImportPreviewView: View {
       }
       Text("\(counts.pending) need review").foregroundStyle(
         counts.pending > 0 ? Color.orange : .secondary)
-    }.font(.caption).padding(.horizontal, 22).padding(.vertical, 12)
+    }.font(.tarven(.caption)).padding(.horizontal, 22).padding(.vertical, 12)
   }
 
   private var controls: some View {
@@ -236,10 +236,10 @@ struct ImportPreviewView: View {
       Picker("Show", selection: $filter) {
         ForEach(ImportPreviewFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }.frame(width: 170)
-      Button("Edit Assignment…") { editing = selectedItems }
+      Button("Edit assignment…") { editing = selectedItems }
         .disabled(selectedItems.isEmpty || isWorking)
         .accessibilityIdentifier("import-edit-assignment")
-      Button("Use Automatic Detection") {
+      Button("Use automatic detection") {
         let changes = selectedItems.map {
           ImportAssignmentUpdate(
             relativePath: $0.relativePath, isDirectory: $0.isDirectory, kind: nil,
@@ -255,20 +255,21 @@ struct ImportPreviewView: View {
   private func previewRow(_ node: ImportPreviewNode) -> some View {
     HStack(spacing: 10) {
       Image(systemName: node.children != nil ? "folder" : symbol(node.item?.kind))
-        .foregroundStyle(.secondary).frame(width: 22)
+        .foregroundStyle(.tarvenTextMuted).frame(width: 22)
       VStack(alignment: .leading, spacing: 2) {
         Text(node.item?.title ?? node.title).lineLimit(1)
         if let item = node.item {
           Text(item.relativePath.isEmpty ? "Storage root" : item.relativePath)
-            .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1).truncationMode(
+              .middle)
         }
       }
       Spacer()
       if let item = node.item {
-        if let season = item.seasonNumber { Text("S\(season)").font(.caption.monospaced()) }
-        if let episode = item.episodeNumber { Text("E\(episode)").font(.caption.monospaced()) }
+        if let season = item.seasonNumber { Text("S\(season)").font(TarvenType.mono) }
+        if let episode = item.episodeNumber { Text("E\(episode)").font(TarvenType.mono) }
         Text(item.kind?.displayName ?? ReadableState.text(item.status.rawValue))
-          .font(.caption).foregroundStyle(
+          .font(.tarven(.caption)).foregroundStyle(
             item.status == .pending || item.status == .error ? Color.orange : .secondary)
         Button {
           editing = [item]
@@ -292,9 +293,9 @@ struct ImportPreviewView: View {
       .keyboardShortcut(.cancelAction)
       .disabled(isWorking)
       Text("Unresolved files stay in review. Video files are never changed.")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       Spacer()
-      Button("Analyze Again") {
+      Button("Analyze again") {
         if hasDraftChanges { confirmingReanalysis = true } else { Task { await analyze() } }
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -457,7 +458,7 @@ struct ImportPreviewView: View {
 
 private enum ImportContentChoice: String, CaseIterable, Identifiable {
   case movie = "Movie"
-  case series = "TV Show · Force Import"
+  case series = "TV Show, Force Import"
   case episode = "Episode"
   case extra = "Extra"
   case trailer = "Trailer"
@@ -529,12 +530,12 @@ struct ImportAssignmentEditor: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Edit Import Assignment",
+      title: "Edit import assignment",
       subtitle: "Choose what the selected files are and which title they belong to.",
       symbol: "pencil",
       errorMessage: errorMessage,
       primary: TarvenSheetAction(
-        title: "Save Assignment", busyTitle: "Saving…", isBusy: isWorking, isDisabled: !canSave,
+        title: "Save assignment", busyTitle: "Saving…", isBusy: isWorking, isDisabled: !canSave,
         action: { Task { await save() } }),
       onCancel: { if !isWorking { dismiss() } }
     ) {
@@ -546,7 +547,7 @@ struct ImportAssignmentEditor: View {
   private var form: some View {
     VStack(alignment: .leading, spacing: 18) {
       Text(items.count == 1 ? items[0].relativePath : "\(items.count) selected files or folders")
-        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(2)
       Form {
         Picker("Import as", selection: $choice) {
           ForEach(
@@ -567,20 +568,20 @@ struct ImportAssignmentEditor: View {
                     || $0.relativePath == parentPath)
               }
             ) { target in
-              Text("\(target.title) · \(target.kind.displayName)").tag(
+              Text("\(target.title), \(target.kind.displayName)").tag(
                 Optional(target.relativePath))
             }
           }.accessibilityIdentifier("import-assignment-parent")
           if parent?.kind == .series {
             if choice != .episode {
-              Toggle("Entire Series", isOn: $entireSeries)
+              Toggle("Entire series", isOn: $entireSeries)
                 .accessibilityIdentifier("import-entire-series")
             }
             if choice == .episode || !entireSeries {
               TextField("Season number", text: $season)
                 .accessibilityIdentifier("import-assignment-season")
               if let parent, !parent.seasonNumbers.isEmpty {
-                Menu("Choose Existing Season") {
+                Menu("Choose existing season") {
                   ForEach(parent.seasonNumbers, id: \.self) { number in
                     Button("Season \(number)") { season = String(number) }
                   }
@@ -603,9 +604,9 @@ struct ImportAssignmentEditor: View {
         }
       }.formStyle(.grouped)
       Text(
-        "Folder rules are inherited. Individual file assignments take precedence. Unnumbered episodes are only numbered when you explicitly choose TV Show · Force Import."
+        "Folder rules are inherited. Individual file assignments take precedence. Unnumbered episodes are only numbered when you explicitly choose TV Show, Force Import."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     }
     .padding(.horizontal, 24)
     .padding(.vertical, 16)

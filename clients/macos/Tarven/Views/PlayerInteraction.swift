@@ -399,11 +399,11 @@ struct PlayerSeekGlyph: View {
 
   var body: some View {
     if let name = Self.numberedSymbol(interval: interval, forward: forward) {
-      Image(systemName: name).font(.system(size: 21, weight: .semibold))
+      Image(systemName: name).font(.system(size: 21, weight: .medium))
     } else {
       ZStack {
         Image(systemName: forward ? "goforward" : "gobackward")
-          .font(.system(size: 21, weight: .semibold))
+          .font(.system(size: 21, weight: .medium))
         Text(String(interval))
           .font(.system(size: 8, weight: .bold, design: .rounded))
           .offset(y: 2)  // Ring center excludes the arrowhead above it.

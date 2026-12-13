@@ -14,21 +14,21 @@ struct TourStop: Equatable, Sendable {
 
   static let library: [TourStop] = [
     TourStop(
-      target: .firstTitle, title: "Open a Title",
+      target: .firstTitle, title: "Open a title",
       text:
         "Click a poster to see its details. Play starts it, and the ••• button has everything else."
     ),
     TourStop(
-      target: .sidebar, title: "Your Library",
+      target: .sidebar, title: "Your library",
       text: "Home, Movies, TV Shows, Collections and your Watchlist. Click any page to open it."),
     TourStop(
-      target: .profile, title: "Switch Profiles",
+      target: .profile, title: "Switch profiles",
       text: "Everyone has a profile with their own progress, favorites and watchlist."),
     TourStop(
       target: .settings, title: "Settings",
       text: "Playback, your profile, the server and About Tarven are here."),
     TourStop(
-      target: nil, title: "Enjoy Watching",
+      target: nil, title: "Enjoy watching",
       text: "Search anytime with ⌘F, and press ⌃⌘F for full screen. Have fun!"),
   ]
 }
@@ -131,13 +131,14 @@ struct SpotlightTourOverlay: View {
 
   private func bubble(_ stop: TourStop) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(stop.title).font(.headline)
-      Text(stop.text).font(.callout).foregroundStyle(.secondary)
+      Text(stop.title).font(.tarven(.headline))
+      Text(stop.text).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
       HStack {
-        Text("\(index + 1) of \(stops.count)").font(.caption).foregroundStyle(.secondary)
+        Text("\(index + 1) of \(stops.count)").font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted)
         Spacer()
-        Button("Skip Tour") { finished() }
+        Button("Skip tour") { finished() }
           .buttonStyle(.link)
           .keyboardShortcut(.cancelAction)
           .accessibilityIdentifier("tour-skip")

@@ -42,10 +42,10 @@ import SwiftUI
   var body: some View {
     VStack(spacing: 0) {
       HStack {
-        Text(title).font(.title2.bold())
+        Text(title).font(.tarven(.title2, emphasized: true))
         Spacer()
         Text(roundPreview ? "1:1" : ratio < 1 ? "2:3" : "16:9")
-          .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+          .font(.tarven(.callout).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
       }.padding(20)
       HStack(alignment: .top, spacing: 16) {
         canvas
@@ -54,7 +54,7 @@ import SwiftUI
           .clipShape(RoundedRectangle(cornerRadius: 10))
         if roundPreview {
           VStack(spacing: 12) {
-            Text("Preview").font(.caption).foregroundStyle(.secondary)
+            Text("Preview").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             let previewDiameter: CGFloat = 96
             let cropWidth = max(geometry.crop.width, 0.001)
             let cropHeight = max(geometry.crop.height, 0.001)
@@ -78,7 +78,7 @@ import SwiftUI
         }
       }.padding(20)
       Text("Drag the frame or its handles. Drag outside the frame to pan; pinch to zoom.")
-        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 20)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).padding(.horizontal, 20)
       HStack(spacing: 14) {
         Label("Zoom", systemImage: "magnifyingglass")
         Slider(
@@ -87,7 +87,7 @@ import SwiftUI
             if active { beginZoom() } else { finishZoom() }
           }
         )
-        .accessibilityLabel("Crop Zoom").accessibilityIdentifier("crop-zoom")
+        .accessibilityLabel("Crop zoom").accessibilityIdentifier("crop-zoom")
         Button("Rotate 90°", systemImage: "rotate.right") {
           change { $0.rotate() }
           fit()
@@ -105,7 +105,7 @@ import SwiftUI
         } label: {
           Image(systemName: "arrow.uturn.backward")
         }
-        .disabled(history.undo.isEmpty).accessibilityLabel("Undo Crop")
+        .disabled(history.undo.isEmpty).accessibilityLabel("Undo crop")
         .accessibilityIdentifier("crop-undo").keyboardShortcut("z", modifiers: .command)
         Button {
           history.redo(&geometry)
@@ -113,15 +113,15 @@ import SwiftUI
         } label: {
           Image(systemName: "arrow.uturn.forward")
         }
-        .disabled(history.redo.isEmpty).accessibilityLabel("Redo Crop")
+        .disabled(history.redo.isEmpty).accessibilityLabel("Redo crop")
         .accessibilityIdentifier("crop-redo").keyboardShortcut("z", modifiers: [.command, .shift])
         Spacer()
-        Text(note).font(.caption).foregroundStyle(.secondary)
+        Text(note).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         Button("Cancel") { dismiss() }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .keyboardShortcut(.cancelAction)
           .accessibilityIdentifier("crop-cancel")
-        Button("Use Crop") { onSave(geometry.crop) }
+        Button("Use crop") { onSave(geometry.crop) }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
           .accessibilityIdentifier("crop-use")
@@ -214,7 +214,7 @@ import SwiftUI
       }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Crop Frame")
+    .accessibilityLabel("Crop frame")
   }
 
   private func selection(frame: CGRect) -> some View {
@@ -235,7 +235,7 @@ import SwiftUI
     .overlay { Rectangle().stroke(.white, lineWidth: 1) }
     .position(x: frame.midX, y: frame.midY)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Move Crop Frame")
+    .accessibilityLabel("Move crop frame")
     .accessibilityIdentifier("crop-frame")
     .accessibilityAdjustableAction { direction in
       change { $0.move(CGSize(width: direction == .increment ? 2 : -2, height: 0)) }

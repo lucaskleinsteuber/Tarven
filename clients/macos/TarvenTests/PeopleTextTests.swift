@@ -29,7 +29,7 @@ final class PeopleTextTests: XCTestCase {
     XCTAssertEqual(
       PeoplePresentation.life(
         about(born: "1931-02-08", died: "1955-09-30", place: "Invented Town"), today: today),
-      "February 8, 1931 – September 30, 1955 (aged 24) · Invented Town")
+      "February 8, 1931 – September 30, 1955 (aged 24), Invented Town")
     XCTAssertEqual(
       PeoplePresentation.life(about(born: nil, died: "2001-03-04"), today: today),
       "Died March 4, 2001")
@@ -48,7 +48,7 @@ final class PeopleTextTests: XCTestCase {
       name: "Theo Brandt", personKey: "tmdb:person:18", profile: nil, titleCount: 1,
       department: "Director")
     XCTAssertEqual(PeoplePresentation.role(actor), "3 titles")
-    XCTAssertEqual(PeoplePresentation.role(director), "Director · 1 title")
+    XCTAssertEqual(PeoplePresentation.role(director), "Director, 1 title")
     XCTAssertEqual(director.selection.personKey, "tmdb:person:18")
   }
 

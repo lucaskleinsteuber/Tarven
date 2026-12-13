@@ -144,7 +144,7 @@ enum LibraryKind: String, Codable, CaseIterable, Sendable {
   var title: String {
     switch self {
     case .movies: "Movies"
-    case .tvShows: "TV Shows"
+    case .tvShows: "TV shows"
     case .automatic: "Automatic"
     }
   }
@@ -377,7 +377,7 @@ enum MediaKind: String, Codable, Sendable {
   var displayName: String {
     switch self {
     case .movie: "Movie"
-    case .series: "TV Show"
+    case .series: "TV show"
     case .episode: "Episode"
     case .extra: "Extra"
     case .trailer: "Trailer"
@@ -856,7 +856,7 @@ enum BoxSetLogic {
     } else if total > 0 && parts.isEmpty {
       parts.append("\(total) \(total == 1 ? "title" : "titles")")
     }
-    return parts.isEmpty ? "Collection" : parts.joined(separator: " · ")
+    return parts.isEmpty ? "Collection" : parts.joined(separator: ", ")
   }
 
   static func statsLine(for detail: CollectionDetail) -> String {
@@ -872,7 +872,7 @@ enum BoxSetLogic {
       parts.append(
         hours > 0 ? (minutes > 0 ? "\(hours) h \(minutes) min" : "\(hours) h") : "\(minutes) min")
     }
-    return parts.joined(separator: "  ·  ")
+    return parts.joined(separator: ", ")
   }
 
   static func playLabel(for next: CollectionNextResponse?) -> String {
@@ -880,9 +880,9 @@ enum BoxSetLogic {
     let prefix = next.resume ? "Resume" : "Play"
     let target = next.item
     if target.kind == .episode, let s = target.seasonNumber, let e = target.episodeNumber {
-      return "\(prefix) · S\(String(format: "%02d", s)) E\(String(format: "%02d", e))"
+      return "\(prefix), S\(String(format: "%02d", s)) E\(String(format: "%02d", e))"
     }
-    return target.title.isEmpty ? prefix : "\(prefix) · \(target.title)"
+    return target.title.isEmpty ? prefix : "\(prefix), \(target.title)"
   }
 
   static func playableItems(from members: [CollectionMember]) -> [CatalogItemSummary] {
@@ -1057,7 +1057,7 @@ struct WatchHistoryItem: Codable, Identifiable, Equatable, Sendable {
   let id: UUID
   let mediaId: UUID
   let title: String
-  /// "Series · S1E2" for episodes, the year for movies.
+  /// "Series, S1E2" for episodes, the year for movies.
   let eyebrow: String?
   let year: Int?
   let kind: String
@@ -1573,7 +1573,7 @@ struct MetadataJobSummary: Codable, Identifiable, Equatable, Sendable {
 
   var isFinished: Bool { state != .queued && state != .running }
 
-  /// What a finished job did, in one line: "Done · 23 matched, 2 need review".
+  /// What a finished job did, in one line: "Done, 23 matched, 2 need review".
   var finishedSummary: String? {
     guard isFinished else { return nil }
     var parts: [String] = []
@@ -1588,9 +1588,9 @@ struct MetadataJobSummary: Codable, Identifiable, Equatable, Sendable {
       ? "\(itemsTotal) \(itemsTotal == 1 ? "title" : "titles") checked"
       : parts.joined(separator: ", ")
     switch state {
-    case .completed: return "Done · " + detail
-    case .cancelled: return "Stopped · " + detail
-    default: return "Did not finish · " + (error ?? detail)
+    case .completed: return "Done, " + detail
+    case .cancelled: return "Stopped, " + detail
+    default: return "Did not finish, " + (error ?? detail)
     }
   }
 
@@ -1608,7 +1608,7 @@ struct MetadataJobSummary: Codable, Identifiable, Equatable, Sendable {
     let formatted = date.formatted(
       Date.FormatStyle(
         date: .omitted, time: .shortened, locale: locale, calendar: .current, timeZone: timeZone))
-    return "\(reason) · Retry at \(formatted)"
+    return "\(reason), Retry at \(formatted)"
   }
 }
 
@@ -1860,7 +1860,7 @@ struct SubtitleCandidate: Codable, Identifiable, Equatable, Sendable {
   let fromTrusted: Bool
   var id: String { fileId }
 
-  /// "Exact match · SDH · 1,204 downloads", the facts that help choose one.
+  /// "Exact match, SDH, 1,204 downloads", the facts that help choose one.
   var details: String {
     var parts: [String] = []
     if hashMatch { parts.append("Matches this file") }
@@ -1869,7 +1869,7 @@ struct SubtitleCandidate: Codable, Identifiable, Equatable, Sendable {
     if machineTranslated { parts.append("Machine translated") }
     if fromTrusted { parts.append("Trusted") }
     parts.append("\(downloadCount.formatted()) downloads")
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 
@@ -1903,7 +1903,7 @@ struct SpeechAudioTrack: Codable, Identifiable, Equatable, Sendable {
   let isDefault: Bool
   var id: Int { index }
 
-  /// "German · 5.1 · Commentary" for the track picker.
+  /// "German, 5.1, Commentary" for the track picker.
   var label: String {
     var parts: [String] = []
     if let code = SpeechLanguages.code(forTrack: language) {
@@ -1914,7 +1914,7 @@ struct SpeechAudioTrack: Codable, Identifiable, Equatable, Sendable {
     parts.append(
       channels >= 6 ? "5.1" : channels == 2 ? "Stereo" : channels == 1 ? "Mono" : "\(channels) ch")
     if let title, !title.isEmpty { parts.append(title) }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 

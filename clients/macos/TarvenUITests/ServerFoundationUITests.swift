@@ -7,7 +7,7 @@ final class ServerFoundationUITests: XCTestCase {
     let server = app.buttons["Server"]
     XCTAssertTrue(server.waitForExistence(timeout: 8))
     server.click()
-    XCTAssertTrue(app.staticTexts["Your Server"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Your server"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.staticTexts["Degraded"].exists)
     XCTAssertTrue(app.staticTexts["Media drive disconnected"].exists)
     screenshot(app, "Server readiness")
@@ -23,7 +23,7 @@ final class ServerFoundationUITests: XCTestCase {
     app.activate()
     app.typeKey(",", modifierFlags: .command)
     // Device approval is part of Settings › Profiles and Devices.
-    let devices = app.buttons["Profiles and Devices"]
+    let devices = app.buttons["Profiles and devices"]
     XCTAssertTrue(devices.waitForExistence(timeout: 8))
     devices.click()
     return app

@@ -132,7 +132,7 @@ struct ProfileSymbolView: View {
           .frame(width: size * 0.5, height: size * 0.5)
       } else {
         Image(systemName: ProfilePictureCatalog.systemImage(for: symbol))
-          .font(.system(size: size * 0.42, weight: .semibold))
+          .font(.system(size: size * 0.42, weight: .medium))
           .foregroundStyle(.white)
       }
     }
@@ -300,71 +300,14 @@ final class ProfilePhotoCache: ObservableObject {
   }
 }
 
-/// A calm, slowly drifting wash of color behind the profile picker, so the first screen of the
-/// app feels alive without showing any profile's titles before it is unlocked.
+/// The quiet window colour behind the profile picker: no colour washes or drifting glows, so
+/// the first screen of the app is as calm as the rest and shows no profile's titles.
 struct TarvenAmbientBackground: View {
-  @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @State private var drift = false
-
   var body: some View {
-    GeometryReader { geometry in
-      let size = max(geometry.size.width, geometry.size.height)
-      ZStack {
-        TarvenDesign.canvas
-        glow(Color(red: 0.2, green: 0.26, blue: 0.62), diameter: size * 0.62)
-          .offset(
-            x: geometry.size.width * (drift ? -0.22 : -0.3),
-            y: geometry.size.height * (drift ? -0.24 : -0.16))
-        glow(Color(red: 0.05, green: 0.38, blue: 0.44), diameter: size * 0.55)
-          .offset(
-            x: geometry.size.width * (drift ? 0.3 : 0.22),
-            y: geometry.size.height * (drift ? 0.2 : 0.3))
-        glow(Color(red: 0.4, green: 0.16, blue: 0.44), diameter: size * 0.48)
-          .offset(
-            x: geometry.size.width * (drift ? 0.18 : 0.28),
-            y: geometry.size.height * (drift ? -0.3 : -0.2))
-        RadialGradient(
-          colors: [.clear, .black.opacity(0.35)], center: .center,
-          startRadius: size * 0.2, endRadius: size * 0.75)
-      }
-      .frame(width: geometry.size.width, height: geometry.size.height)
-      .drawingGroup()
-    }
-    .ignoresSafeArea()
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
-    .onAppear {
-      updateDrift()
-    }
-    .onChange(of: reduceMotion) { _, _ in
-      updateDrift()
-    }
-  }
-
-  private func updateDrift() {
-    if reduceMotion {
-      withAnimation(nil) { drift = false }
-    } else {
-      withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
-    }
-  }
-
-  private func glow(_ color: Color, diameter: CGFloat) -> some View {
-    let radius = max(1, diameter * 0.7)
-    return Circle()
-      .fill(
-        RadialGradient(
-          stops: [
-            .init(color: color.opacity(0.46), location: 0),
-            .init(color: color.opacity(0.24), location: 0.45),
-            .init(color: color.opacity(0.06), location: 0.78),
-            .init(color: .clear, location: 1),
-          ],
-          center: .center,
-          startRadius: 0,
-          endRadius: radius)
-      )
-      .frame(width: radius * 2, height: radius * 2)
+    Rectangle().fill(.tarvenWindow)
+      .ignoresSafeArea()
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
 
@@ -381,7 +324,7 @@ struct TarvenCompactHeader: View {
     HStack(spacing: 14) {
       TarvenIconControl(symbol: "chevron.left", label: "Back", action: onBack)
       Text(title)
-        .font(.headline)
+        .font(.tarven(.headline))
         .lineLimit(1)
         .accessibilityIdentifier("compact-header-title")
       Spacer(minLength: 0)

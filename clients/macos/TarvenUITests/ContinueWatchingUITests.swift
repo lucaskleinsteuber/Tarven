@@ -25,7 +25,7 @@ final class ContinueWatchingUITests: XCTestCase {
     click(movie, in: app)
     assertPlayer(app, title: "El Camino: A Breaking Bad Movie", elapsed: "0:45")
     shot(app, "Continue Watching - Movie Resumed at 45 Seconds")
-    XCTAssertFalse(app.staticTexts["Media Unavailable"].exists)
+    XCTAssertFalse(app.staticTexts["Media unavailable"].exists)
     XCTAssertFalse(app.webViews.firstMatch.exists)
   }
 
@@ -33,7 +33,7 @@ final class ContinueWatchingUITests: XCTestCase {
   func testNewEpisodeProgressAppearsOnHomeAfterPlayerClosesAndCanResumeAgain() throws {
     let app = launch(progress: "empty")
     defer { app.terminate() }
-    XCTAssertFalse(app.staticTexts["Continue Watching"].exists)
+    XCTAssertFalse(app.staticTexts["Continue watching"].exists)
     app.descendants(matching: .any)["sidebar-tvShows"].click()
     app.buttons["media-20000000-0000-0000-0000-000000000001"].click()
     XCTAssertTrue(app.buttons["play-media"].waitForExistence(timeout: 5))
@@ -59,7 +59,7 @@ final class ContinueWatchingUITests: XCTestCase {
     app.buttons["player-back"].click()
     XCTAssertTrue(app.descendants(matching: .any)["native-player"].waitForNonExistence(timeout: 5))
     XCTAssertTrue(resumed.waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["Media Unavailable"].exists)
+    XCTAssertFalse(app.staticTexts["Media unavailable"].exists)
   }
 
   @MainActor
@@ -87,7 +87,7 @@ final class ContinueWatchingUITests: XCTestCase {
     XCTAssertTrue(playerTitle.waitForExistence(timeout: 5), app.debugDescription)
     XCTAssertEqual(text(playerTitle), title, app.debugDescription)
     XCTAssertEqual(text(app.staticTexts["player-elapsed"]), elapsed)
-    XCTAssertFalse(app.staticTexts["Media Unavailable"].exists)
+    XCTAssertFalse(app.staticTexts["Media unavailable"].exists)
   }
 
   @MainActor

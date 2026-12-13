@@ -214,14 +214,14 @@ enum ScreenTimeText {
       ? "This is the last title for today." : "This is the last episode before bedtime."
   }
 
-  /// "Good night · back at 07:00" for a closed profile in "Who's watching?".
+  /// "Good night, back at 07:00" for a closed profile in "Who's watching?".
   static func closedLabel(_ until: String?, timeZone: TimeZone = .current) -> String? {
     guard let until else { return nil }
     let opens = clock(until, timeZone: timeZone)
-    return opens.isEmpty ? "Good night" : "Good night · back at \(opens)"
+    return opens.isEmpty ? "Good night" : "Good night, back at \(opens)"
   }
 
-  /// "42 of 60 min watched today · Closes at 19:30" for the parents' "Today" line.
+  /// "42 of 60 min watched today, Closes at 19:30" for the parents' "Today" line.
   static func todaySummary(_ status: ScreenTimeStatus?, timeZone: TimeZone = .current) -> String {
     guard let status else { return "Screen time is off." }
     let watched =
@@ -230,11 +230,11 @@ enum ScreenTimeText {
     if status.state == .closed {
       let opens = clock(status.opensAt, timeZone: timeZone)
       let why = status.reason == .limit ? "Time is up" : "Bedtime"
-      return "\(watched) · \(why)\(opens.isEmpty ? "" : ", opens at \(opens)")"
-        + (status.oneMoreTitleAvailable ? " · One more title allowed" : "")
+      return "\(watched), \(why)\(opens.isEmpty ? "" : ", opens at \(opens)")"
+        + (status.oneMoreTitleAvailable ? ", One more title allowed" : "")
     }
     let closes = clock(status.closesAt, timeZone: timeZone)
-    return closes.isEmpty ? watched : "\(watched) · Closes at \(closes)"
+    return closes.isEmpty ? watched : "\(watched), Closes at \(closes)"
   }
 
   /// "HH:mm" for a time field, nil when it is not a valid time.

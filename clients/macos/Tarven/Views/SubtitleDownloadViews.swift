@@ -42,7 +42,7 @@ struct SubtitleDownloadSettingsSection: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "Subtitle Downloads",
+      "Subtitle downloads",
       symbol: "captions.bubble",
       description:
         "Find subtitles on OpenSubtitles.com with your own free API key. Downloaded subtitles are kept in the server's data folder, never next to your media."
@@ -61,7 +61,7 @@ struct SubtitleDownloadSettingsSection: View {
           setup
         } else {
           Text("An owner sets up subtitle downloads.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         if let errorText {
           ErrorBanner(message: errorText, inline: true)
@@ -73,11 +73,11 @@ struct SubtitleDownloadSettingsSection: View {
     }
     .task(id: model.profile?.user?.id) { await load() }
     .confirmationDialog(
-      "Remove the OpenSubtitles Key?",
+      "Remove the OpenSubtitles key?",
       isPresented: $confirmingRemoveKey,
       titleVisibility: .visible
     ) {
-      Button("Remove Key", role: .destructive) {
+      Button("Remove key", role: .destructive) {
         Task { await run { try await $0.removeSubtitleKey() } }
       }
       Button("Cancel", role: .cancel) {}
@@ -86,11 +86,11 @@ struct SubtitleDownloadSettingsSection: View {
         "Subtitle downloads stop until you add a key again. Subtitles already downloaded stay.")
     }
     .confirmationDialog(
-      "Remove the OpenSubtitles Account?",
+      "Remove the OpenSubtitles account?",
       isPresented: $confirmingRemoveAccount,
       titleVisibility: .visible
     ) {
-      Button("Remove Account", role: .destructive) {
+      Button("Remove account", role: .destructive) {
         Task { await run { try await $0.removeSubtitleAccount() } }
       }
       Button("Cancel", role: .cancel) {}
@@ -107,7 +107,7 @@ struct SubtitleDownloadSettingsSection: View {
       Text(
         "Create a free account on opensubtitles.com, then add an API consumer under your profile to get a key."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       Button(working ? "Turning On…" : "Turn On Subtitle Downloads") {
         // The key stays in the field until the server took it, so a failure needs no retyping.
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -131,7 +131,7 @@ struct SubtitleDownloadSettingsSection: View {
     LabeledContent(
       "Languages", value: status.languages.map(SubtitleLanguages.name).joined(separator: ", "))
     if let remaining = status.remainingDownloads {
-      LabeledContent("Downloads Left Today", value: "\(remaining)")
+      LabeledContent("Downloads left today", value: "\(remaining)")
     }
     LabeledContent("Downloaded", value: "\(status.downloadedCount)")
     if isOwner {
@@ -167,10 +167,10 @@ struct SubtitleDownloadSettingsSection: View {
         .fixedSize()
         .accessibilityIdentifier("subtitles-languages")
         Text("Choose between one and five languages.")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       Toggle(
-        "Download Subtitles for New Titles Automatically",
+        "Download subtitles for new titles automatically",
         isOn: Binding(
           get: { status.automatic },
           set: { on in Task { await save(request(status, automatic: on)) } })
@@ -180,17 +180,17 @@ struct SubtitleDownloadSettingsSection: View {
       Text(
         "Every six hours the server looks for matched movies and episodes without subtitles in these languages, in the file or beside it. Each title is checked at most once a week."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       .tarvenSettingsDescriptionWidth()
       Divider()
       account(status)
       Divider()
-      Button("Remove API Key…", role: .destructive) {
+      Button("Remove API key…", role: .destructive) {
         confirmingRemoveKey = true
       }
       .accessibilityIdentifier("subtitles-remove-key")
     }
-    Text(status.attribution).font(.caption2).foregroundStyle(.secondary)
+    Text(status.attribution).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
   }
 
   @ViewBuilder
@@ -199,21 +199,21 @@ struct SubtitleDownloadSettingsSection: View {
       HStack {
         LabeledContent("Account", value: status.accountName ?? "Signed in")
         Spacer()
-        Button("Remove Account…", role: .destructive) {
+        Button("Remove account…", role: .destructive) {
           confirmingRemoveAccount = true
         }
       }
     } else {
       VStack(alignment: .leading, spacing: 8) {
-        Text("OpenSubtitles Account (optional)").font(.headline)
+        Text("OpenSubtitles Account (optional)").font(.tarven(.headline))
         Text(
           "Without an account OpenSubtitles allows only a few downloads a day. The password stays on the server."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         HStack {
           TextField("User Name", text: $accountName).textFieldStyle(.roundedBorder)
           SecureField("Password", text: $accountPassword).textFieldStyle(.roundedBorder)
-          Button("Save Account") {
+          Button("Save account") {
             var update = request(status)
             update.accountName = accountName.trimmingCharacters(in: .whitespaces)
             update.accountPassword = accountPassword
@@ -330,19 +330,19 @@ struct SubtitleDownloadPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       if downloaded.isEmpty {
         Text("No subtitles downloaded for this title.")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       } else {
         ForEach(downloaded) { subtitle in
           HStack {
             VStack(alignment: .leading, spacing: 2) {
               Text(subtitle.title)
               if let release = subtitle.release {
-                Text(release).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(release).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
               }
             }
             Spacer()
             if subtitle.automatic {
-              Text("Automatic").font(.caption).foregroundStyle(.secondary)
+              Text("Automatic").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             Button("Remove", role: .destructive) { Task { await remove(subtitle) } }
               .disabled(working != nil)
@@ -367,13 +367,13 @@ struct SubtitleDownloadPanel: View {
         if let results {
           if results.isEmpty {
             Text("No subtitles found in \(SubtitleLanguages.name(language)).")
-              .font(.callout).foregroundStyle(.secondary)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           }
           ForEach(results.prefix(15)) { candidate in
             HStack(alignment: .firstTextBaseline) {
               VStack(alignment: .leading, spacing: 2) {
                 Text(candidate.release ?? SubtitleLanguages.name(candidate.language)).lineLimit(1)
-                Text(candidate.details).font(.caption).foregroundStyle(.secondary)
+                Text(candidate.details).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
               Button("Download") { Task { await download(candidate) } }
@@ -381,12 +381,12 @@ struct SubtitleDownloadPanel: View {
             }
           }
         }
-        Text(status.attribution).font(.caption2).foregroundStyle(.secondary)
+        Text(status.attribution).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
       } else if status != nil {
         Text(
           "Set up subtitle downloads in Settings › Library Maintenance to search for subtitles."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       if speechPossible {
         Divider()
@@ -422,16 +422,16 @@ struct SubtitleDownloadPanel: View {
   /// Subtitles written by this Mac from what is said in a sound track.
   private var speechSection: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Subtitles from Speech").font(.headline)
+      Text("Subtitles from speech").font(.tarven(.headline))
       Text(
         syncPossible
           ? "This Mac listens to a sound track and writes subtitles from what is said, or moves existing subtitles so they fit the speech. The sound is read from the server and never stored; the results are kept on the server for every device, and the original subtitles stay as they are."
           : "This Mac listens to a sound track and writes subtitles from what is said. The sound is read from the server and never stored; the subtitles are kept on the server for every device."
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       if serverListens {
         Text("The server listens, in the background; this window can be closed meanwhile.")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
       if let job = serverSpeech?.job, job.isRunning {
         ServerSpeechJobRow(job: job, disabled: working != nil) { Task { await cancelServer() } }
@@ -454,10 +454,11 @@ struct SubtitleDownloadPanel: View {
         speechJob(job)
       } else if let tracks = speechTracks {
         if tracks.isEmpty {
-          Text("This title has no sound track.").font(.callout).foregroundStyle(.secondary)
+          Text("This title has no sound track.").font(.tarven(.callout)).foregroundStyle(
+            .tarvenTextMuted)
         } else {
           HStack {
-            Picker("Sound Track", selection: $speechTrack) {
+            Picker("Sound track", selection: $speechTrack) {
               ForEach(tracks) { track in Text(track.label).tag(track.index) }
             }
             .fixedSize()
@@ -469,7 +470,7 @@ struct SubtitleDownloadPanel: View {
                 speechLanguage = code
               }
             }
-            Picker("Spoken Language", selection: $speechLanguage) {
+            Picker("Spoken language", selection: $speechLanguage) {
               ForEach(speechLanguages, id: \.self) { code in
                 Text(SubtitleLanguages.name(code)).tag(code)
               }
@@ -477,7 +478,7 @@ struct SubtitleDownloadPanel: View {
             .fixedSize()
           }
           HStack {
-            Button("Create Subtitles") { startSpeech() }
+            Button("Create subtitles") { startSpeech() }
               .disabled(working != nil)
               .accessibilityIdentifier("subtitle-speech-start")
             Button("Cancel") { speechTracks = nil }
@@ -489,14 +490,14 @@ struct SubtitleDownloadPanel: View {
                 ForEach(syncTracks) { track in Text(track.title).tag(track.index) }
               }
               .fixedSize()
-              Button("Sync to Speech") { startSync() }
+              Button("Sync to speech") { startSync() }
                 .disabled(working != nil || !syncTracks.contains { $0.index == syncTrack })
                 .accessibilityIdentifier("subtitle-sync-start")
             }
             Text(
               "Syncing moves the chosen subtitles so they appear when the words are said, also when they were made for another frame rate or cut. The result is saved as a synced copy."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
         }
       } else {
@@ -513,39 +514,40 @@ struct SubtitleDownloadPanel: View {
   private func speechJob(_ job: SpeechSubtitleJobs.Job) -> some View {
     let language = SubtitleLanguages.name(job.language)
     if case .sync(let name) = job.kind {
-      Text("Syncing “\(name)”").font(.callout.weight(.semibold))
+      Text("Syncing “\(name)”").font(.tarven(.callout, emphasized: true))
     }
     switch job.phase {
     case .preparing:
       HStack {
         ProgressView().controlSize(.small)
-        Text("Getting ready…").foregroundStyle(.secondary)
+        Text("Getting ready…").foregroundStyle(.tarvenTextMuted)
         Button("Cancel") { speech.cancel(mediaId) }
       }
     case .loadingModel:
       HStack {
         ProgressView().controlSize(.small)
         Text("Loading the speech model for \(language). This happens once.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         Button("Cancel") { speech.cancel(mediaId) }
       }
     case .listening(let share):
       HStack {
         if share > 0 {
           ProgressView(value: share).frame(maxWidth: 260)
-          Text("Listening… \(Int(share * 100)) %").monospacedDigit().foregroundStyle(.secondary)
+          Text("Listening… \(Int(share * 100)) %").monospacedDigit().foregroundStyle(
+            .tarvenTextMuted)
         } else {
           ProgressView().controlSize(.small)
-          Text("Listening…").foregroundStyle(.secondary)
+          Text("Listening…").foregroundStyle(.tarvenTextMuted)
         }
         Button("Cancel") { speech.cancel(mediaId) }
       }
       Text("You can close this window; the subtitles are saved when they are done.")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     case .saving:
       HStack {
         ProgressView().controlSize(.small)
-        Text("Saving…").foregroundStyle(.secondary)
+        Text("Saving…").foregroundStyle(.tarvenTextMuted)
       }
     case .saved(let subtitle):
       HStack {
@@ -554,7 +556,7 @@ struct SubtitleDownloadPanel: View {
         Button("Done") { speech.dismiss(mediaId) }
       }
       if let summary = job.summary {
-        Text(summary).font(.caption).foregroundStyle(.secondary)
+        Text(summary).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
     case .alreadyInSync:
       HStack {
@@ -566,7 +568,7 @@ struct SubtitleDownloadPanel: View {
     case .unsaved(let message):
       Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
       HStack {
-        Button("Save Subtitles") {
+        Button("Save subtitles") {
           speech.saveAgain(
             mediaId,
             save: job.kind == .create

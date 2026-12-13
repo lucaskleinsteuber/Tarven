@@ -24,7 +24,7 @@ struct ServerPowerNowSection: View {
   var body: some View {
     if model.profile?.user?.role == .owner, PowerNowText.isOffered(by: model.libraryCapabilities) {
       TarvenSettingsSection(
-        "Right Now", symbol: "power",
+        "Right now", symbol: "power",
         description: "Without waiting for the unused minutes."
       ) {
         VStack(alignment: .leading, spacing: 10) {
@@ -33,7 +33,7 @@ struct ServerPowerNowSection: View {
               Text(
                 "This server can't turn itself off; it runs as a service that something else starts and stops."
               )
-              .font(.callout).foregroundStyle(.secondary)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             }
             ForEach(actions, id: \.self) { action in
               LabeledContent {
@@ -47,7 +47,8 @@ struct ServerPowerNowSection: View {
               } label: {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(PowerNowText.title(action))
-                  Text(PowerNowText.detail(action)).font(.caption).foregroundStyle(.secondary)
+                  Text(PowerNowText.detail(action)).font(.tarven(.caption)).foregroundStyle(
+                    .tarvenTextMuted)
                 }
               }
             }
@@ -60,7 +61,8 @@ struct ServerPowerNowSection: View {
             ErrorBanner(message: actionError, inline: true)
           }
           if let message {
-            Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).textSelection(
+              .enabled)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,7 +108,7 @@ struct ServerPowerNowSection: View {
       message = try await client.powerNow(action: action, force: force).message
     } catch let failure as APIClientError where failure.problemCode == "playback_active" {
       confirmation = Confirmation(
-        title: "Someone Is Watching", message: "Turn it off anyway? Their playback stops.",
+        title: "Someone is watching", message: "Turn it off anyway? Their playback stops.",
         action: PowerNowText.title(action)
       ) { Task { await powerNow(action, force: true) } }
     } catch let failure as APIClientError where failure.isManagementLocked {

@@ -124,10 +124,11 @@ struct PlayerView: View {
         updateCursorEnvironment()
       }
     )
-    .preferredColorScheme(.dark)
+    // The player is always dark, whatever the app's theme (DESIGN.md).
+    .environment(\.colorScheme, .dark)
     .focusedSceneObject(episodeShortcutController)
     .contextMenu {
-      Button("Export Playback Diagnostics…") { exportPlaybackDiagnostics() }
+      Button("Export playback diagnostics…") { exportPlaybackDiagnostics() }
         .accessibilityIdentifier("player-export-diagnostics")
     }
     .task {
@@ -201,7 +202,7 @@ struct PlayerView: View {
       interaction("progress-confirmation", active: confirmProgressReplacement)
     }
     .alert("Replace the server playback position?", isPresented: $confirmProgressReplacement) {
-      Button("Use Current Position") { Task { await controller.useCurrentProgress() } }
+      Button("Use current position") { Task { await controller.useCurrentProgress() } }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text(
@@ -349,7 +350,7 @@ struct PlayerView: View {
       Color.clear
         .frame(width: 1, height: 1)
         .accessibilityElement()
-        .accessibilityLabel("Native Player · \(controller.presentation.title)")
+        .accessibilityLabel("Native Player, \(controller.presentation.title)")
         .accessibilityIdentifier("native-player")
     }
     .frame(width: viewport.width, height: viewport.height)
@@ -453,7 +454,7 @@ struct PlayerView: View {
             .monospacedDigit()
             .accessibilityIdentifier("player-end-time")
           }
-          .font(.caption2)
+          .font(.tarven(.caption2))
           .frame(width: timelineWidth)
           .padding(.horizontal, horizontalPad)
           .padding(.bottom, 10)
@@ -469,7 +470,7 @@ struct PlayerView: View {
             revealControls()
           } label: {
             Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-              .font(.system(size: 19, weight: .bold))
+              .font(.system(size: 19, weight: .medium))
               .offset(x: controller.isPlaying ? 0 : 1)
               .frame(width: 44, height: 44)
               .background(.white, in: Circle())
@@ -549,7 +550,7 @@ struct PlayerView: View {
       if let notice = controller.noticeMessage, controller.errorMessage == nil {
         HStack(spacing: 8) {
           Image(systemName: "info.circle")
-          Text(notice).font(.caption).lineLimit(2)
+          Text(notice).font(.tarven(.caption)).lineLimit(2)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -564,9 +565,9 @@ struct PlayerView: View {
       if let message = controller.progressMessage {
         HStack(spacing: 10) {
           Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
-          Text(message).font(.caption).lineLimit(2)
+          Text(message).font(.tarven(.caption)).lineLimit(2)
           if controller.hasProgressConflict {
-            Button("Use Current Position…") { confirmProgressReplacement = true }
+            Button("Use current position…") { confirmProgressReplacement = true }
               .buttonStyle(.bordered)
               .accessibilityIdentifier("player-resolve-progress-conflict")
           }
@@ -587,7 +588,7 @@ struct PlayerView: View {
             Image(systemName: "backward.end.fill").frame(width: 36, height: 44)
           }
           .buttonStyle(.plain).disabled(!controller.canPlayPrevious)
-          .accessibilityLabel("Previous Episode").help("Previous Episode (P)")
+          .accessibilityLabel("Previous episode").help("Previous episode (p)")
           .focused($focusedControl, equals: "previous")
           seekButton(forward: false)
           Button {
@@ -595,7 +596,7 @@ struct PlayerView: View {
             revealControls()
           } label: {
             Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-              .font(.system(size: 21, weight: .bold))
+              .font(.system(size: 21, weight: .medium))
               .offset(x: controller.isPlaying ? 0 : 1)
               .frame(width: 50, height: 50)
               .background(.white, in: Circle())
@@ -614,7 +615,7 @@ struct PlayerView: View {
             Image(systemName: "forward.end.fill").frame(width: 36, height: 44)
           }
           .buttonStyle(.plain).disabled(!controller.canPlayNext)
-          .accessibilityLabel("Next Episode").help("Next Episode (N)")
+          .accessibilityLabel("Next episode").help("Next episode (n)")
           .focused($focusedControl, equals: "next")
         }
         .padding(6)
@@ -631,7 +632,7 @@ struct PlayerView: View {
           ProgressView(controller.recoveryMessage ?? "Preparing playback…")
             .controlSize(.large)
           if controller.recoveryMessage != nil {
-            Button("Stop Retrying") { controller.cancelRecovery() }
+            Button("Stop retrying") { controller.cancelRecovery() }
               .buttonStyle(.bordered)
               .accessibilityIdentifier("player-stop-recovery")
           }
@@ -660,7 +661,7 @@ struct PlayerView: View {
   private var playerMenus: some View {
     HStack(spacing: 4) {
       trackedMenu(
-        "Playback Rate", id: "rate",
+        "Playback rate", id: "rate",
         options:
           PlaybackPreferences.supportedRates.map { rate in
             PlayerMenuOption(
@@ -675,7 +676,7 @@ struct PlayerView: View {
       ) {
         PlayerControlLabel(height: 30, minWidth: 38) {
           Text(rateLabel(controller.playbackRate))
-            .font(.system(size: 14, weight: .bold).monospacedDigit())
+            .font(.system(size: 14, weight: .medium).monospacedDigit())
         }
       }
       .accessibilityValue(rateLabel(controller.playbackRate))
@@ -696,17 +697,17 @@ struct PlayerView: View {
               revealControls()
             }
           })
-          + [.divider, PlayerMenuOption(title: "Dialogue Boost", enabled: false)]
+          + [.divider, PlayerMenuOption(title: "Dialogue boost", enabled: false)]
           + DialogueBoost.allCases.map { mode in
             PlayerMenuOption(
               title: mode.title, selected: preferencesStore.preferences.dialogueBoost == mode
             ) {
               preferencesStore.preferences.dialogueBoost = mode
-              showHUD("Dialogue Boost: \(mode.title)", symbol: "waveform")
+              showHUD("Dialogue boost: \(mode.title)", symbol: "waveform")
               revealControls()
             }
           }
-          + [.divider, PlayerMenuOption(title: "Volume Leveling", enabled: false)]
+          + [.divider, PlayerMenuOption(title: "Volume leveling", enabled: false)]
           + VolumeLeveling.allCases.map { mode in
             PlayerMenuOption(
               title: mode == .sleep && nightSoundActive ? "Sleep (Night Sound)" : mode.title,
@@ -745,7 +746,7 @@ struct PlayerView: View {
           .title ?? "On")
       )
 
-      trackedMenu("Sleep Timer", id: "sleep", options: sleepOptions) {
+      trackedMenu("Sleep timer", id: "sleep", options: sleepOptions) {
         PlayerControlLabel {
           Image(systemName: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill")
         }
@@ -762,8 +763,8 @@ struct PlayerView: View {
       } label: {
         PlayerControlLabel { Image(systemName: "bookmark") }
       }
-      .buttonStyle(.plain).accessibilityLabel("Scene Notes")
-      .help("Scene Notes")
+      .buttonStyle(.plain).accessibilityLabel("Scene notes")
+      .help("Scene notes")
       .accessibilityIdentifier("player-notes")
       .focused($focusedControl, equals: "notes")
       .popover(isPresented: $notesPresented, arrowEdge: .bottom) {
@@ -787,8 +788,8 @@ struct PlayerView: View {
         PlayerControlLabel { Image(systemName: "questionmark.circle") }
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("Keyboard Shortcuts")
-      .help("Keyboard Shortcuts (?)")
+      .accessibilityLabel("Keyboard shortcuts")
+      .help("Keyboard shortcuts (?)")
       .accessibilityIdentifier("player-shortcuts")
       .focused($focusedControl, equals: "shortcuts")
 
@@ -828,7 +829,7 @@ struct PlayerView: View {
           PlayerMenuOption(title: "Later (+0.5 s)") {
             nudgeSubtitles(by: SubtitleTimingNudge.step)
           },
-          PlayerMenuOption(title: "Reset Timing", enabled: controller.subtitleTiming != 0) {
+          PlayerMenuOption(title: "Reset timing", enabled: controller.subtitleTiming != 0) {
             nudgeSubtitles(by: 0)
           },
         ])
@@ -871,12 +872,12 @@ struct PlayerView: View {
     VStack(alignment: .leading, spacing: 9) {
       HStack(alignment: .bottom, spacing: 24) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(controller.presentation.subtitle ?? "NOW PLAYING")
-            .font(.caption.weight(.semibold))
+          Text(controller.presentation.subtitle ?? "Now playing")
+            .font(.tarven(.caption, emphasized: true))
             .foregroundStyle(.white.opacity(0.68))
             .accessibilityIdentifier("player-subtitle")
           Text(controller.presentation.title)
-            .font(.title3.weight(.semibold))
+            .font(.tarven(.title3, emphasized: true))
             .lineLimit(2)
             .accessibilityIdentifier("player-title")
         }
@@ -931,14 +932,14 @@ struct PlayerView: View {
         .help(preferencesStore.preferences.showRemainingTime ? "Show Total Time" : "Show Time Left")
         .accessibilityIdentifier("player-end-time")
       }
-      .font(.caption)
+      .font(.tarven(.caption))
 
       if let endsAt = PlaybackEndTime.text(
         position: Int64(displayedPosition), duration: controller.durationMilliseconds,
         rate: controller.playbackRate, now: Date())
       {
         Text(endsAt)
-          .font(.caption2.weight(.medium))
+          .font(.tarven(.caption2, emphasized: true))
           .foregroundStyle(.white.opacity(0.62))
           .monospacedDigit()
           .frame(maxWidth: .infinity, alignment: .trailing)
@@ -1097,7 +1098,7 @@ struct PlayerView: View {
   ) -> some View {
     Button(action: action) {
       Image(systemName: systemImage)
-        .font(.system(size: 18, weight: .semibold))
+        .font(.system(size: 18, weight: .medium))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .playerMaterial(reduceTransparency: reduceTransparency, shape: Circle())
     }
@@ -1117,11 +1118,11 @@ struct PlayerView: View {
     } label: {
       HStack(spacing: 12) {
         Image(systemName: "forward.end.fill")
-        Text("Skip Intro")
+        Text("Skip intro")
         // The key that skips without the mouse (S works too).
         Label("Return", systemImage: "return")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption, emphasized: true))
+          .foregroundStyle(.tarvenTextMuted)
           .padding(.horizontal, 7)
           .padding(.vertical, 3)
           .overlay(
@@ -1130,14 +1131,14 @@ struct PlayerView: View {
           )
           .accessibilityHidden(true)
       }
-      .font(.title3.weight(.semibold))
+      .font(.tarven(.title3, emphasized: true))
       .padding(.horizontal, 26)
       .frame(minHeight: 58)
       .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
     }
     .buttonStyle(PlayerPressButtonStyle(reduceMotion: reduceMotion))
     .help("Jumps to the end of the intro. Return or S does the same.")
-    .accessibilityLabel("Skip Intro")
+    .accessibilityLabel("Skip intro")
     .accessibilityHint("Jumps to the end of the intro. Return or S does the same.")
     .accessibilityIdentifier("player-skip-intro")
     .onHover { interaction("skip-intro-hover", active: $0) }
@@ -1203,16 +1204,16 @@ struct PlayerView: View {
   private func upNextCard(_ upNext: PlaybackUpNext, in viewport: CGSize) -> some View {
     let cardWidth = min(320, max(viewport.width - 28, 220))
     return VStack(alignment: .leading, spacing: 10) {
-      Text("UP NEXT").font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
-      Text(upNext.title).font(.title3.weight(.semibold)).lineLimit(2)
+      Text("Up next").font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
+      Text(upNext.title).font(.tarven(.title3, emphasized: true)).lineLimit(2)
       if let subtitle = upNext.subtitle {
-        Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+        Text(subtitle).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
       }
       HStack(spacing: 10) {
         Button {
           controller.playNextNow()
         } label: {
-          Label("Play Now · \(upNext.seconds)", systemImage: "play.fill")
+          Label("Play Now, \(upNext.seconds)", systemImage: "play.fill")
             .monospacedDigit()
             .frame(minWidth: cardWidth < 280 ? 92 : 120)
         }
@@ -1686,6 +1687,7 @@ struct PlayerTimelinePreview: Equatable {
 }
 
 private struct PlayerTimeline: View {
+  @Environment(\.tarvenPalette) private var palette
   @Binding var position: Double
   let duration: Double
   let chapters: [PlaybackChapter]
@@ -1712,7 +1714,7 @@ private struct PlayerTimeline: View {
             .accessibilityHidden(true)
         }
         Slider(value: $position, in: 0...duration, onEditingChanged: onEditingChanged)
-          .tint(.white)
+          .tint(palette.color(.accentText))
           .accessibilityHidden(true)
         ForEach(notes) { note in
           let start = min(max(Double(note.startMilliseconds) / duration, 0), 1) * proxy.size.width
@@ -1750,7 +1752,7 @@ private struct PlayerTimeline: View {
     }
     .frame(minHeight: 44)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Playback Position")
+    .accessibilityLabel("Playback position")
     .accessibilityValue(valueDescription)
     .accessibilityAdjustableAction(onAdjustableStep)
     .accessibilityIdentifier("player-timeline")
@@ -1784,7 +1786,7 @@ private struct PlayerPreviewBubble: View {
       }
       .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
       Text(preview.label)
-        .font(.caption.weight(.semibold)).monospacedDigit()
+        .font(.tarven(.caption, emphasized: true)).monospacedDigit()
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(
           reduceTransparency ? TarvenDesign.canvas : .black.opacity(0.6), in: Capsule())
@@ -1826,7 +1828,7 @@ private struct PlayerControlLabel<Content: View>: View {
 
   var body: some View {
     content
-      .font(.system(size: 14, weight: .semibold))
+      .font(.system(size: 14, weight: .medium))
       .frame(minWidth: minWidth, minHeight: height)
       .background(.white.opacity(isHovering ? 0.12 : 0), in: Capsule())
       .contentShape(Capsule())
@@ -1883,7 +1885,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
     ZStack {
       if let note = lastTitleNote, controlsVisible, !showsGoodNight {
         Label(note, systemImage: "moon.fill")
-          .font(.callout.weight(.medium))
+          .font(.tarven(.callout, emphasized: true))
           .padding(.horizontal, 14).padding(.vertical, 8)
           .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
           .padding(.top, isCompact ? 54 : 96)
@@ -1894,7 +1896,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
 
       if let hudStatus, !showsGoodNight {
         Label(hudStatus.text, systemImage: hudStatus.symbol)
-          .font(.callout.weight(.semibold))
+          .font(.tarven(.callout, emphasized: true))
           .padding(.horizontal, 16).padding(.vertical, 9)
           .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
           .padding(.top, isCompact ? 52 : (lastTitleNote != nil && controlsVisible ? 144 : 96))
@@ -1908,7 +1910,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
         VStack {
           HStack {
             Spacer()
-            Text(note).font(.callout).lineLimit(6).padding(12).frame(
+            Text(note).font(.tarven(.callout)).lineLimit(6).padding(12).frame(
               maxWidth: min(320, max(viewport.width - 40, 180)), alignment: .leading
             )
             .playerMaterial(
@@ -1936,16 +1938,16 @@ private struct PlayerPlaybackErrorOverlayView: View {
 
   var body: some View {
     VStack(spacing: 14) {
-      Image(systemName: "exclamationmark.triangle").font(.largeTitle)
-      Text("Playback Unavailable").font(.title2.bold())
-      Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Image(systemName: "exclamationmark.triangle").font(.tarven(.largeTitle))
+      Text("Playback unavailable").font(.tarven(.title2, emphasized: true))
+      Text(error).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       HStack {
         Button("Back", action: onBack)
-        Button("Try Again", action: onRetry)
+        Button("Try again", action: onRetry)
           .buttonStyle(TarvenPrimaryActionButtonStyle())
       }
-      Button("Export Playback Diagnostics…", action: onExport)
-        .font(.caption).accessibilityIdentifier("player-error-diagnostics")
+      Button("Export playback diagnostics…", action: onExport)
+        .font(.tarven(.caption)).accessibilityIdentifier("player-error-diagnostics")
     }
     .padding(26)
     .frame(maxWidth: 440)
@@ -1962,14 +1964,14 @@ private struct PlayerStillWatchingOverlayView: View {
 
   var body: some View {
     VStack(spacing: 12) {
-      Text("Still watching?").font(.title2.weight(.semibold))
+      Text("Still watching?").font(.tarven(.title2, emphasized: true))
       Text("Two episodes played without anyone touching the player, so Tarven waits here.")
-        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       HStack(spacing: 12) {
         Button("Stop", action: onStop)
           .accessibilityIdentifier("still-watching-stop")
         Button(action: onContinue) {
-          Label("Continue Watching", systemImage: "play.fill")
+          Label("Continue watching", systemImage: "play.fill")
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .keyboardShortcut(.defaultAction)
@@ -2000,7 +2002,7 @@ private struct PlayerSuggestionCardOverlayView: View {
   var body: some View {
     let cardWidth = min(400, max(viewport.width - 28, 240))
     VStack(alignment: .leading, spacing: 10) {
-      Text("UP NEXT").font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
+      Text("Up next").font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
       HStack(alignment: .top, spacing: 12) {
         AuthenticatedArtwork(
           artwork: suggestion.item.poster, symbol: suggestion.item.kind == .movie ? "film" : "tv"
@@ -2008,9 +2010,11 @@ private struct PlayerSuggestionCardOverlayView: View {
         .frame(width: 54, height: 80)
         .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous))
         VStack(alignment: .leading, spacing: 4) {
-          Text(suggestion.item.title).font(.title3.weight(.semibold)).lineLimit(2)
-          Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
-            .lineLimit(2)
+          Text(suggestion.item.title).font(.tarven(.title3, emphasized: true)).lineLimit(2)
+          Text(SuggestionPolicy.caption(suggestion)).font(.tarven(.callout)).foregroundStyle(
+            .tarvenTextMuted
+          )
+          .lineLimit(2)
         }
       }
       ViewThatFits(in: .horizontal) {
@@ -2033,12 +2037,12 @@ private struct PlayerSuggestionCardOverlayView: View {
 
   @ViewBuilder private var buttons: some View {
     Button(action: onPlay) {
-      Label("Watch Now", systemImage: "play.fill").frame(minWidth: 110)
+      Label("Watch now", systemImage: "play.fill").frame(minWidth: 110)
     }
     .buttonStyle(TarvenPrimaryActionButtonStyle())
     .help("Starts \(suggestion.item.title); this title counts as watched.")
     .accessibilityIdentifier("player-suggestion-play")
-    Button("Watch Credits", action: onWatchCredits)
+    Button("Watch credits", action: onWatchCredits)
       .buttonStyle(.bordered)
       .help("Hides the suggestion and plays the credits to the end.")
       .accessibilityIdentifier("player-suggestion-credits")
@@ -2076,8 +2080,8 @@ private struct PlayerGoodNightOverlayView: View {
           .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
           .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 24)
           .accessibilityHidden(true)
-        Text(words.title).font(.largeTitle.weight(.bold))
-        Text(words.text).font(.title3).foregroundStyle(.secondary)
+        Text(words.title).font(.tarven(.largeTitle, emphasized: true))
+        Text(words.text).font(.tarven(.title3)).foregroundStyle(.tarvenTextMuted)
         Button("Done", action: onDone)
           .buttonStyle(TarvenPrimaryActionButtonStyle())
           .controlSize(.large)
@@ -2119,7 +2123,7 @@ private struct PlayerSuggestionEndOverlayView: View {
       Color.black.opacity(0.78).ignoresSafeArea()
       ScrollView(.vertical, showsIndicators: false) {
         VStack(spacing: compact ? 14 : 22) {
-          Text("What's Next").font(compact ? .title2.weight(.bold) : .largeTitle.weight(.bold))
+          Text("What's next").font(compact ? .title2.weight(.bold) : .largeTitle.weight(.bold))
           ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: compact ? 16 : 28) {
               ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
@@ -2157,12 +2161,14 @@ private struct PlayerSuggestionEndOverlayView: View {
         RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous))
       Text(suggestion.item.title).font(index == 0 ? .title3.weight(.semibold) : .headline)
         .lineLimit(2)
-      Text(SuggestionPolicy.caption(suggestion)).font(.callout).foregroundStyle(.secondary)
-        .lineLimit(2)
+      Text(SuggestionPolicy.caption(suggestion)).font(.tarven(.callout)).foregroundStyle(
+        .tarvenTextMuted
+      )
+      .lineLimit(2)
       let watchNow = Button {
         onPlay(suggestion.item)
       } label: {
-        Label("Watch Now", systemImage: "play.fill")
+        Label("Watch now", systemImage: "play.fill")
       }
       Group {
         if index == 0 {
@@ -2522,7 +2528,7 @@ private struct PlayerUpNextActions: ViewModifier {
     } else {
       content.contextMenu {
         if let nextID { Button("Play", systemImage: "play.fill") { onPlay(nextID) } }
-        if let seriesID { Button("Go to Series", systemImage: "tv") { onGoToSeries(seriesID) } }
+        if let seriesID { Button("Go to series", systemImage: "tv") { onGoToSeries(seriesID) } }
       }
     }
   }

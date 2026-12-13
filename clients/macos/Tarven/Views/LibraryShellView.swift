@@ -136,7 +136,7 @@ struct LibraryShellView: View {
             )
             .offset(x: sidebarWidth - 4)
             .accessibilityElement()
-            .accessibilityLabel("Resize Sidebar")
+            .accessibilityLabel("Resize sidebar")
             .accessibilityValue("\(Int(sidebarWidth.rounded())) points")
             .accessibilityAdjustableAction { direction in
               let step: CGFloat = direction == .increment ? 16 : -16
@@ -351,7 +351,7 @@ struct LibraryShellView: View {
                 TarvenProfileAvatar(id: nil, name: "?", size: 30)
               }
               Text(model.profile?.user?.shownName ?? "Switch Profile")
-                .font(.body.weight(.semibold))
+                .font(.tarven(.body, emphasized: true))
                 .lineLimit(1)
               Spacer(minLength: 0)
             }
@@ -361,7 +361,7 @@ struct LibraryShellView: View {
           }
           .buttonStyle(SidebarFooterButtonStyle())
           .disabled(model.isSelectingProfile)
-          .help("Switch Profile")
+          .help("Switch profile")
           .accessibilityLabel("Switch Profile, \(model.profile?.user?.shownName ?? "")")
           .accessibilityIdentifier("switch-watching-profile")
           .tarvenTourTarget(.profile)
@@ -530,7 +530,7 @@ struct LibraryShellView: View {
       } else {
         // Removed on another device meanwhile: say so instead of an empty page without Back.
         TarvenUnavailableView(
-          title: "Collection Unavailable",
+          title: "Collection unavailable",
           systemImage: "square.stack.3d.up.slash",
           message: "This collection was removed or is no longer shared with this profile.",
           secondaryAction: TarvenUnavailableAction(title: "Back", prominent: false, action: goBack)
@@ -625,7 +625,7 @@ private struct HomePage: View {
           // library's "add a folder", which flashed before the titles arrived.
           TarvenDelayedProgress()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityLabel("Loading Library")
+            .accessibilityLabel("Loading library")
         } else if model.visibleErrorMessage != nil || model.isRecoveringLocalHost {
           TarvenUnavailableView(
             title: model.isRecoveringLocalHost ? "Starting Local Server" : "Server Unavailable",
@@ -636,7 +636,7 @@ private struct HomePage: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
           EmptyLibraryState(
-            title: "Your Library Is Ready",
+            title: "Your library is ready",
             message: model.canManageMedia
               ? "Add a folder or drive to begin building your private library."
               : "There's nothing here yet. Ask the owner to add movies and shows.",
@@ -700,7 +700,7 @@ private struct HomePage: View {
     switch row {
     case .continueWatching:
       landscapeRow(
-        "Continue Watching",
+        "Continue watching",
         items: HomeRowPreferences.recentlyContinued(
           model.home?.continueWatching ?? [], months: continueWatchingMonths))
     case .becauseYouWatched:
@@ -716,7 +716,7 @@ private struct HomePage: View {
       }
     case .favorites: posterRow("Favorites", items: model.home?.favorites ?? [])
     case .collections: collectionRow(model.home?.collections ?? [])
-    case .recentlyAdded: posterRow("Recently Added", items: model.home?.recentlyAdded ?? [])
+    case .recentlyAdded: posterRow("Recently added", items: model.home?.recentlyAdded ?? [])
     }
   }
 
@@ -951,7 +951,7 @@ private struct LibraryPage: View {
   /// This profile's last searches on this Mac, while the search field is empty and focused.
   private var recentSearchRow: some View {
     HStack(spacing: 8) {
-      Text("Recent").font(.callout).foregroundStyle(.secondary)
+      Text("Recent").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       ForEach(recentSearches, id: \.self) { recent in
         Button {
           search = recent
@@ -965,7 +965,7 @@ private struct LibraryPage: View {
         RecentSearches.clear(userID: model.profile?.user?.id)
         recentSearches = []
       }
-      .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
+      .buttonStyle(.plain).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       .accessibilityIdentifier("library-recent-searches-clear")
     }
     .accessibilityElement(children: .contain)
@@ -1010,17 +1010,17 @@ private struct LibraryPage: View {
           // Known lists appear at once; a spinner only shows when loading takes a moment.
           TarvenDelayedProgress()
             .frame(maxWidth: .infinity, minHeight: 250)
-            .accessibilityLabel("Loading Library")
+            .accessibilityLabel("Loading library")
         } else if let error = browser.errorMessage {
           TarvenUnavailableView(
-            title: "Library Unavailable",
+            title: "Library unavailable",
             systemImage: "wifi.exclamationmark",
             message: error,
-            primaryAction: TarvenUnavailableAction(title: "Try Again") { retryRevision += 1 })
+            primaryAction: TarvenUnavailableAction(title: "Try again") { retryRevision += 1 })
         } else if browser.items.isEmpty {
           if !search.isEmpty || hasFilters {
             TarvenUnavailableView(
-              title: "No Results",
+              title: "No results",
               systemImage: "magnifyingglass",
               message: "Try another search or clear your filters.")
           } else {
@@ -1182,13 +1182,13 @@ private struct LibraryPage: View {
       if compact {
         Image(systemName: "checklist")
       } else {
-        Label("Review Matches", systemImage: "checklist")
+        Label("Review matches", systemImage: "checklist")
       }
     }
     .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
     .fixedSize()
-    .help("Review Matches")
-    .accessibilityLabel("Review Matches")
+    .help("Review matches")
+    .accessibilityLabel("Review matches")
     .accessibilityIdentifier("library-review-metadata")
   }
 
@@ -1199,13 +1199,13 @@ private struct LibraryPage: View {
       if compact {
         Image(systemName: "rectangle.stack.badge.plus")
       } else {
-        Label("New Collection", systemImage: "rectangle.stack.badge.plus")
+        Label("New collection", systemImage: "rectangle.stack.badge.plus")
       }
     }
     .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
     .fixedSize()
-    .help("Create Collection")
-    .accessibilityLabel("Create Collection")
+    .help("Create collection")
+    .accessibilityLabel("Create collection")
   }
 
   private func addMediaButton(compact: Bool) -> some View {
@@ -1215,13 +1215,13 @@ private struct LibraryPage: View {
       if compact {
         Image(systemName: "plus")
       } else {
-        Label("Add Media", systemImage: "plus")
+        Label("Add media", systemImage: "plus")
       }
     }
     .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
     .fixedSize()
-    .help("Add Media")
-    .accessibilityLabel("Add Media")
+    .help("Add media")
+    .accessibilityLabel("Add media")
     .accessibilityIdentifier("library-add-media")
   }
 
@@ -1261,7 +1261,7 @@ private struct LibraryPage: View {
         }
         if !shows.isEmpty {
           VStack(alignment: .leading, spacing: 16) {
-            TarvenSectionHeading(title: "TV Shows", count: shows.count)
+            TarvenSectionHeading(title: "TV shows", count: shows.count)
             posterGrid(shows, onSelect: openResult)
           }
         }
@@ -1301,7 +1301,7 @@ private struct LibraryPage: View {
     let number = [item.seasonNumber.map { "S\($0)" }, item.episodeNumber.map { "E\($0)" }]
       .compactMap { $0 }.joined(separator: " ")
     return [item.parentTitle, number.isEmpty ? nil : number].compactMap { $0 }.joined(
-      separator: " · ")
+      separator: ", ")
   }
 }
 
@@ -1316,7 +1316,7 @@ private struct EmptyLibraryState: View {
       systemImage: "play.rectangle.on.rectangle",
       message: message,
       primaryAction: action.map {
-        TarvenUnavailableAction(title: "Add Media…", identifier: "home-add-media", action: $0)
+        TarvenUnavailableAction(title: "Add media…", identifier: "home-add-media", action: $0)
       }
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1356,7 +1356,7 @@ private struct EmptyCatalogResults: View {
       systemImage: query.isEmpty ? "rectangle.stack" : "magnifyingglass",
       message: emptyDescription,
       primaryAction: query.isEmpty && canAddMedia
-        ? TarvenUnavailableAction(title: "Add Media…", action: addMedia)
+        ? TarvenUnavailableAction(title: "Add media…", action: addMedia)
         : nil)
   }
 }
@@ -1430,7 +1430,7 @@ private struct CollectionCard: View {
             systemImage: collection.provider == "universe"
               ? "sparkles.square.filled.on.square" : "film.stack"
           )
-          .font(.caption2.weight(.bold))
+          .font(.tarven(.caption2, emphasized: true))
           .padding(.horizontal, 8)
           .padding(.vertical, 4)
           .tarvenGlass(in: Capsule())
@@ -1438,7 +1438,7 @@ private struct CollectionCard: View {
           .padding(.trailing, 20)
         } else if collection.isSmart {
           Label("Smart", systemImage: "sparkles")
-            .font(.caption2.weight(.bold))
+            .font(.tarven(.caption2, emphasized: true))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .tarvenGlass(in: Capsule())
@@ -1447,12 +1447,12 @@ private struct CollectionCard: View {
         }
       }
       Text(collection.name)
-        .font(.headline)
+        .font(.tarven(.headline))
         .lineLimit(1)
         .frame(width: 210, alignment: .leading)
       Text(BoxSetLogic.cardSubtitle(for: collection))
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
         .lineLimit(1)
         .frame(width: 210, alignment: .leading)
     }
@@ -1498,7 +1498,7 @@ private struct CollectionDetailView: View {
               Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
               Text(statusNotice)
-                .font(.callout)
+                .font(.tarven(.callout))
                 .frame(maxWidth: .infinity, alignment: .leading)
               Button("Dismiss") { self.statusNotice = nil }
                 .buttonStyle(.borderless)
@@ -1514,7 +1514,7 @@ private struct CollectionDetailView: View {
 
           HStack(alignment: .firstTextBaseline) {
             TarvenSectionHeading(
-              title: "In This Collection",
+              title: "In this collection",
               count: detail?.itemCount ?? collection.items.count)
             Spacer()
             if let detail {
@@ -1525,15 +1525,15 @@ private struct CollectionDetailView: View {
                 default: "Custom Order"
                 }
               Text(sortTitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
             }
           }
 
           if let detail {
             if detail.members.isEmpty {
               TarvenUnavailableView(
-                title: "No Titles Yet",
+                title: "No titles yet",
                 systemImage: "rectangle.stack",
                 message: canEdit
                   ? "Edit this collection or use Add to Collection on any title."
@@ -1586,16 +1586,16 @@ private struct CollectionDetailView: View {
     let eyebrow: String = {
       var parts: [String] = []
       if let providerLabel = BoxSetLogic.providerLabel(summary.provider) {
-        parts.append(providerLabel.uppercased())
+        parts.append(providerLabel)
       } else if summary.isSmart {
-        parts.append("SMART COLLECTION")
+        parts.append("Smart collection")
       } else {
-        parts.append("COLLECTION")
+        parts.append("Collection")
       }
       if let genres = detail?.genres, !genres.isEmpty {
-        parts.append(genres.prefix(3).joined(separator: " · ").uppercased())
+        parts.append(genres.prefix(3).joined(separator: ", "))
       }
-      return parts.joined(separator: "  ·  ")
+      return parts.joined(separator: ", ")
     }()
     let playable = BoxSetLogic.playableItems(from: members)
     let statsText =
@@ -1643,20 +1643,18 @@ private struct CollectionDetailView: View {
 
         VStack(alignment: .leading, spacing: 10) {
           Text(eyebrow)
-            .font(.caption.weight(.bold))
-            .tracking(1)
+            .font(.tarven(.caption, emphasized: true))
             .foregroundStyle(.white.opacity(0.74))
             .tarvenRiseIn(0)
 
           Text(summary.name)
             .font(TarvenDesign.heroTitle)
-            .tracking(-0.6)
             .lineLimit(2)
             .tarvenRiseIn(1)
 
           if let overview = summary.overview, !overview.isEmpty {
             Text(overview)
-              .font(.callout)
+              .font(.tarven(.callout))
               .foregroundStyle(.white.opacity(0.84))
               .lineLimit(3)
               .frame(maxWidth: 640, alignment: .leading)
@@ -1665,7 +1663,7 @@ private struct CollectionDetailView: View {
 
           VStack(alignment: .leading, spacing: 6) {
             Text(statsText)
-              .font(.callout.weight(.semibold))
+              .font(.tarven(.callout, emphasized: true))
               .foregroundStyle(.white.opacity(0.8))
             if totalItems > 0 && watchedItems > 0 {
               ProgressView(value: Double(min(watchedItems, totalItems)), total: Double(totalItems))
@@ -1702,7 +1700,7 @@ private struct CollectionDetailView: View {
               Button {
                 showingEditor = true
               } label: {
-                Label("Edit Collection", systemImage: "pencil")
+                Label("Edit collection", systemImage: "pencil")
               }
               .buttonStyle(TarvenSecondaryActionButtonStyle())
             }
@@ -1721,7 +1719,7 @@ private struct CollectionDetailView: View {
           if canEdit {
             TarvenIconControl(
               symbol: "ellipsis",
-              label: "Edit Collection",
+              label: "Edit collection",
               action: { showingEditor = true })
           }
         }
@@ -1749,15 +1747,15 @@ private struct CollectionDetailView: View {
         if canReorder {
           // The whole card is dragged; the two lines show where to grab it (owner, 30.11.2026).
           Image(systemName: "equal")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.secondary)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(.tarvenTextMuted)
             .frame(width: 22, height: 24)
-            .help("Drag to Move")
+            .help("Drag to move")
             .accessibilityHidden(true)
         }
         Text("\(index + 1)")
           .font(.callout.monospacedDigit().weight(.semibold))
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
           .frame(width: 24, alignment: .trailing)
 
         AuthenticatedArtwork(
@@ -1776,11 +1774,11 @@ private struct CollectionDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 8) {
             Text(member.title)
-              .font(.headline)
+              .font(.tarven(.headline))
               .lineLimit(1)
             if let season = member.seasonNumber {
               Text(season == 0 ? "Specials" : "Season \(season)")
-                .font(.caption.weight(.semibold))
+                .font(.tarven(.caption, emphasized: true))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
                 .background(.white.opacity(0.1), in: Capsule())
@@ -1789,16 +1787,16 @@ private struct CollectionDetailView: View {
 
           HStack(spacing: 10) {
             Text(memberTypeSubtitle(member))
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption))
+              .foregroundStyle(.tarvenTextMuted)
             if member.itemCount > 1 {
               Text("\(member.watchedCount) of \(member.itemCount) watched")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
             } else if member.watchedCount > 0 {
               Label("Watched", systemImage: "checkmark.circle.fill")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -1829,7 +1827,7 @@ private struct CollectionDetailView: View {
           Image(systemName: "info.circle")
         }
         .buttonStyle(.bordered)
-        .help("Open Details")
+        .help("Open details")
 
         if hasEpisodes {
           Button {
@@ -1851,11 +1849,11 @@ private struct CollectionDetailView: View {
             Task { await removeMember(member) }
           } label: {
             Image(systemName: "trash")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
           .buttonStyle(.borderless)
           .disabled(isUpdatingOrder)
-          .help("Remove from Collection")
+          .help("Remove from collection")
           .accessibilityLabel("Remove \(member.title) from Collection")
         }
       }
@@ -1873,16 +1871,16 @@ private struct CollectionDetailView: View {
                 }
               Text(code)
                 .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tarvenTextMuted)
                 .frame(width: 68, alignment: .leading)
               Text(episode.title)
-                .font(.callout)
+                .font(.tarven(.callout))
                 .lineLimit(1)
               Spacer()
               if episode.watchState == .completed || episode.progress?.isCompleted == true {
                 Image(systemName: "checkmark.circle.fill")
-                  .foregroundStyle(.secondary)
-                  .font(.caption)
+                  .foregroundStyle(.tarvenTextMuted)
+                  .font(.tarven(.caption))
               }
               Button {
                 Task { await model.startCollectionPlayback(detail: detail, target: episode) }
@@ -1960,7 +1958,7 @@ private struct CollectionDetailView: View {
       let rem = mins % 60
       parts.append(hours > 0 ? (rem > 0 ? "\(hours)h \(rem)m" : "\(hours)h") : "\(rem)m")
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   private func toggleExpanded(_ memberId: UUID) {
@@ -2099,10 +2097,10 @@ private struct WatchlistPage: View {
         } else if !hasLoaded && loadError == nil {
           TarvenDelayedProgress()
             .frame(maxWidth: .infinity, minHeight: 330)
-            .accessibilityLabel("Loading Watchlist")
+            .accessibilityLabel("Loading watchlist")
         } else if loadError == nil {
           TarvenUnavailableView(
-            title: "Your Watchlist Is Empty",
+            title: "Your watchlist is empty",
             systemImage: "bookmark",
             message:
               "Save movies and TV shows you want to watch later from their detail page or context menu."
@@ -2178,7 +2176,7 @@ private struct PersonDetailView: View {
         }
         VStack(alignment: .leading, spacing: 16) {
           if profileKey != nil, let items = detail?.items, !items.isEmpty {
-            TarvenSectionHeading(title: "In Your Library", count: items.count)
+            TarvenSectionHeading(title: "In your library", count: items.count)
           }
           titles
         }
@@ -2264,23 +2262,22 @@ private struct PersonDetailView: View {
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
       }
       VStack(alignment: .leading, spacing: 6) {
-        Text((detail?.subtitle ?? person.subtitle ?? "Cast & Crew").uppercased())
-          .font(.caption.weight(.bold))
-          .tracking(1)
-          .foregroundStyle(.secondary)
+        Text(detail?.subtitle ?? person.subtitle ?? "Cast and crew")
+          .font(.tarven(.caption, emphasized: true))
+          .foregroundStyle(.tarvenTextMuted)
         Text(detail?.name ?? person.name)
           .font(TarvenDesign.heroTitle)
           .lineLimit(2)
         if let life = PeoplePresentation.life(profile?.about) {
           Text(life)
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
             .accessibilityIdentifier("person-life")
         }
         if let items = detail?.items {
           Text("\(items.count) \(items.count == 1 ? "title" : "titles") in your library")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
         }
       }
       Spacer()
@@ -2292,8 +2289,8 @@ private struct PersonDetailView: View {
       Text("Biography")
         .font(TarvenDesign.sectionTitle)
       Text(biography)
-        .font(.body)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.body))
+        .foregroundStyle(.tarvenTextMuted)
         .lineLimit(biographyExpanded ? nil : 4)
         .frame(maxWidth: 760, alignment: .leading)
         .textSelection(.enabled)
@@ -2304,7 +2301,7 @@ private struct PersonDetailView: View {
             .accessibilityIdentifier("person-biography-more")
         }
         Text("From TMDB")
-          .font(.caption)
+          .font(.tarven(.caption))
           .foregroundStyle(TarvenDesign.subtleText(for: contrast))
       }
     }
@@ -2318,16 +2315,16 @@ private struct PersonDetailView: View {
         .accessibilityLabel("Loading titles")
     } else if let errorMessage {
       TarvenUnavailableView(
-        title: "Couldn’t Load Person",
+        title: "Couldn’t load person",
         systemImage: "exclamationmark.triangle",
         message: errorMessage,
-        primaryAction: TarvenUnavailableAction(title: "Try Again") { retryRevision += 1 },
+        primaryAction: TarvenUnavailableAction(title: "Try again") { retryRevision += 1 },
         minHeight: 260)
     } else if let items = detail?.items, !items.isEmpty {
       posterGrid(items, onSelect: onSelect)
     } else {
       TarvenUnavailableView(
-        title: "No Titles Found",
+        title: "No titles found",
         systemImage: "person.crop.circle.badge.questionmark",
         message: "No accessible movies or TV shows in this library match this person.",
         minHeight: 260)
@@ -2336,16 +2333,16 @@ private struct PersonDetailView: View {
 
   private func knownForSection(_ hits: [WishSearchHit]) -> some View {
     VStack(alignment: .leading, spacing: 14) {
-      TarvenSectionHeading(title: "Known For", count: hits.count)
+      TarvenSectionHeading(title: "Known for", count: hits.count)
       if let wishMessage {
         Text(wishMessage)
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
       }
       // The shared rail, as on Home: it reaches past the page padding, cards pass softly beneath the
       // blurred sidebar instead of vanishing at its edge, and it pages with the arrows.
       TarvenHorizontalRail(
-        spacing: 18, cardWidth: 140, itemCount: hits.count, title: "Known For", arrowHeight: 210
+        spacing: 18, cardWidth: 140, itemCount: hits.count, title: "Known for", arrowHeight: 210
       ) {
         ForEach(hits) { hit in
           knownForCard(hit)
@@ -2364,14 +2361,14 @@ private struct PersonDetailView: View {
         .frame(width: 140, height: 210)
       }
       Text(hit.title)
-        .font(.callout.weight(.semibold))
+        .font(.tarven(.callout, emphasized: true))
         .lineLimit(1)
       Text(
         [hit.year.map(String.init), WishPresentation.kindLabel(hit.kind)].compactMap { $0 }.joined(
-          separator: " · ")
+          separator: ", ")
       )
-      .font(.caption)
-      .foregroundStyle(.secondary)
+      .font(.tarven(.caption))
+      .foregroundStyle(.tarvenTextMuted)
       .lineLimit(1)
       if model.supportsWishes {
         wishControl(hit)
@@ -2387,8 +2384,8 @@ private struct PersonDetailView: View {
   private func wishControl(_ hit: WishSearchHit) -> some View {
     if hit.alreadyWished && hit.supportedByCaller {
       Label("Wished", systemImage: "checkmark")
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption, emphasized: true))
+        .foregroundStyle(.tarvenTextMuted)
     } else {
       Button {
         Task { await wish(hit) }
@@ -2465,7 +2462,7 @@ private struct CollectionsPage: View {
           Button {
             showingCreate = true
           } label: {
-            Label("New Collection", systemImage: "plus")
+            Label("New collection", systemImage: "plus")
           }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .accessibilityIdentifier("new-collection-button")
@@ -2474,7 +2471,7 @@ private struct CollectionsPage: View {
 
         if model.collections.isEmpty {
           TarvenUnavailableView(
-            title: "No Collections Yet",
+            title: "No collections yet",
             systemImage: "square.stack.3d.up",
             message: "Create manual collections or rule-based smart lists."
           )
@@ -2509,12 +2506,12 @@ private struct CollectionsPage: View {
 
         if !franchises.isEmpty {
           VStack(alignment: .leading, spacing: 14) {
-            TarvenSectionHeading(title: "Franchises in Library", count: franchises.count)
+            TarvenSectionHeading(title: "Franchises in library", count: franchises.count)
             Text(
               "Movie series detected by TMDB. Open any franchise to browse its titles or save it as a collection."
             )
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
 
             LazyVGrid(
               columns: [GridItem(.adaptive(minimum: 210, maximum: 240), spacing: 22)],
@@ -2569,7 +2566,7 @@ private struct HistoryPage: View {
   let onSelect: (UUID) -> Void
 
   var body: some View {
-    ActivityPageScroll(title: "Watch History") {
+    ActivityPageScroll(title: "Watch history") {
       ActivityHistoryView(onSelect: onSelect)
     }
     .accessibilityIdentifier("history-page")

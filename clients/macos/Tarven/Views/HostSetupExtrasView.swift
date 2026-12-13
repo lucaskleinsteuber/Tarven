@@ -75,7 +75,7 @@ struct HostSetupExtrasView: View {
       )
       if let power, power.available {
         VStack(alignment: .leading, spacing: 10) {
-          Picker("When Unused", selection: $powerMode) {
+          Picker("When unused", selection: $powerMode) {
             ForEach(ServerPowerEditor.modes(hostedByApp: power.hostedByApp), id: \.self) { mode in
               Text(ServerPowerEditor.label(mode: mode, hostedByApp: power.hostedByApp)).tag(mode)
             }
@@ -87,7 +87,7 @@ struct HostSetupExtrasView: View {
             ServerPowerEditor.explanation(
               powerMode, hostedByApp: power.hostedByApp, hostName: power.hostName)
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,7 +95,7 @@ struct HostSetupExtrasView: View {
         .background(card)
       } else if powerLoaded {
         Text("This server follows its computer's own energy settings.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
       } else {
         ProgressView().controlSize(.small)
       }
@@ -134,7 +134,7 @@ struct HostSetupExtrasView: View {
       )
       VStack(alignment: .leading, spacing: 12) {
         Picker("Audio", selection: $audio) {
-          Text("Original Sound").tag("original")
+          Text("Original sound").tag("original")
           ForEach(PlaybackLanguage.choices, id: \.self) {
             Text(PlaybackLanguage.title($0)).tag($0)
           }
@@ -209,23 +209,23 @@ struct HostSetupExtrasView: View {
             advice: translation?.advice ?? speech?.advice)
           if recommended.isEmpty {
             Text("You can download models later in Settings › AI Subtitles.")
-              .font(.callout).foregroundStyle(.secondary)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           }
           ForEach(recommended) { choice in
             HStack(alignment: .firstTextBaseline) {
-              Text(choice.label).font(.headline)
+              Text(choice.label).font(.tarven(.headline))
               Spacer()
               Text(ByteCountFormatter.string(fromByteCount: choice.bytes, countStyle: .file))
-                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                .font(.tarven(.callout).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
             }
             if let estimate = choice.estimate {
-              Text(estimate).font(.caption).foregroundStyle(.secondary)
+              Text(estimate).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
           }
           Text(
             "The models come from Hugging Face (Qwen by Alibaba Cloud, Apache 2.0; Whisper by OpenAI, MIT) and stay in the server's data folder, where Settings › AI Subtitles shows their size and removes them."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -238,13 +238,13 @@ struct HostSetupExtrasView: View {
         Button {
           downloadRecommended()
         } label: {
-          Text("Download the Recommended Models").frame(minWidth: 170)
+          Text("Download the recommended models").frame(minWidth: 170)
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .keyboardShortcut(.defaultAction)
         .disabled(recommended.isEmpty)
         .accessibilityIdentifier("setup-ai-download")
-        Button("Not Now") { guide.finishHostExtras() }
+        Button("Not now") { guide.finishHostExtras() }
           .buttonStyle(.link)
           .accessibilityIdentifier("setup-ai-not-now")
       }
@@ -313,8 +313,8 @@ struct HostSetupExtrasView: View {
   private func header(_ symbol: String, _ title: String, _ detail: String) -> some View {
     VStack(spacing: 12) {
       Image(systemName: symbol).font(.system(size: 44)).symbolRenderingMode(.hierarchical)
-      Text(title).font(.system(size: 32, weight: .bold)).multilineTextAlignment(.center)
-      Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Text(title).font(TarvenType.size(32, emphasized: true)).multilineTextAlignment(.center)
+      Text(detail).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
   }

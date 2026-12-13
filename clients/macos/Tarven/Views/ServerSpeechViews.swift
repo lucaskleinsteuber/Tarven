@@ -15,7 +15,7 @@ struct ServerSpeechEditor: View {
     Group {
       if let settings {
         TarvenSettingsSection(
-          "Speech Recognition", symbol: "waveform",
+          "Speech recognition", symbol: "waveform",
           description:
             "The server writes subtitles from what is said, and moves existing subtitles so they fit the speech, with whisper.cpp on the server. Sound stays in memory; only the finished subtitles are kept."
         ) {
@@ -23,13 +23,13 @@ struct ServerSpeechEditor: View {
             ServerHardwareNote(hardware: settings.hardware, advice: settings.advice)
             if settings.service?.mode == .service {
               Text(
-                "Using your own speech service at \(settings.service?.address ?? "")\(settings.service?.model.map { " · \($0)" } ?? "")."
+                "Using your own speech service at \(settings.service?.address ?? "")\(settings.service?.model.map { ", \($0)" } ?? "")."
               )
             } else if !settings.available {
               Text(
                 "whisper.cpp isn't beside this server. Servers from now on bring their own; an older one can use your own speech service below, and this Mac still writes subtitles itself."
               )
-              .font(.callout).foregroundStyle(.secondary).fixedSize(
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
                 horizontal: false, vertical: true)
             } else if let download = settings.downloading {
               ProgressView(
@@ -41,16 +41,16 @@ struct ServerSpeechEditor: View {
                   "\(ByteCountFormatter.string(fromByteCount: download.receivedBytes, countStyle: .file)) of \(ByteCountFormatter.string(fromByteCount: download.totalBytes, countStyle: .file))"
                 )
               }
-              Button("Stop Download") { Task { await remove() } }
+              Button("Stop download") { Task { await remove() } }
                 .disabled(working)
                 .help("Stops the download and removes what was downloaded.")
             } else if let current = settings.model {
               LabeledContent(
                 "Model",
                 value:
-                  "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
+                  "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current), \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
               )
-              Button("Remove Model…", role: .destructive) { confirmRemove = true }
+              Button("Remove model…", role: .destructive) { confirmRemove = true }
                 .disabled(working)
                 .help(
                   "Deletes the model from the server's data folder. Subtitles already written stay."
@@ -62,7 +62,7 @@ struct ServerSpeechEditor: View {
                 }
               }
               .pickerStyle(.radioGroup)
-              Button("Download Model") { Task { await download() } }
+              Button("Download model") { Task { await download() } }
                 .disabled(working)
                 .help(
                   "Downloads the chosen model once from whisper.cpp's model page into the server's data folder."
@@ -96,13 +96,13 @@ struct ServerSpeechEditor: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
         .confirmationDialog("Remove the speech model?", isPresented: $confirmRemove) {
-          Button("Remove Model", role: .destructive) { Task { await remove() } }
+          Button("Remove model", role: .destructive) { Task { await remove() } }
         } message: {
           Text("Subtitles from speech then stay off until a model is downloaded again.")
         }
       } else if let message {
         // Loading failed: the section says so instead of staying away.
-        TarvenSettingsSection("Speech Recognition", symbol: "waveform") {
+        TarvenSettingsSection("Speech recognition", symbol: "waveform") {
           ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
         }
       }
@@ -193,7 +193,7 @@ struct ServerSpeechJobRow: View {
             ? "Waiting for the server…"
             : "\(Int((job.progress * 100).rounded())) % heard"
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     }
   }
 }

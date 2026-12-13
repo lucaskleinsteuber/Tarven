@@ -23,7 +23,7 @@ struct OfflineModeView: View {
 struct OfflineBadge: View {
   var body: some View {
     Label("Offline", systemImage: "wifi.slash")
-      .font(.caption.weight(.semibold))
+      .font(.tarven(.caption, emphasized: true))
       .padding(.horizontal, 10)
       .padding(.vertical, 5)
       .background(.white.opacity(0.12), in: Capsule())
@@ -52,16 +52,18 @@ private struct OfflineProfileChooser: View {
             unlock(choice)
           } else {
             VStack(spacing: 8) {
-              Text("Watch Offline").font(.system(size: 40, weight: .bold)).tracking(-0.5)
+              Text("Watch offline").font(TarvenType.size(40, emphasized: true))
               Text(
                 "Tarven stopped looking for the server. Choose whose downloads to show; they play from this Mac."
               )
-              .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+                .center
+              )
               .frame(maxWidth: 460)
             }
             profiles
           }
-          Button("Connect to Server") {
+          Button("Connect to server") {
             guard !verifying else { return }
             verifying = true
             Task {
@@ -98,14 +100,15 @@ private struct OfflineProfileChooser: View {
               )
               .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
               HStack(spacing: 5) {
-                Text(entry.card?.name ?? "Profile").font(.headline).lineLimit(2)
+                Text(entry.card?.name ?? "Profile").font(.tarven(.headline)).lineLimit(2)
                   .multilineTextAlignment(.center)
                 if entry.card?.pinProtected == true {
-                  Image(systemName: "lock.fill").font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                  Image(systemName: "lock.fill").font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.tarvenTextMuted)
                 }
               }
-              Text(downloadCount(entry.userId)).font(.caption).foregroundStyle(.secondary)
+              Text(downloadCount(entry.userId)).font(.tarven(.caption)).foregroundStyle(
+                .tarvenTextMuted)
             }
             .frame(width: CenteredProfileLayout.entryWidth)
             .contentShape(Rectangle())
@@ -126,7 +129,7 @@ private struct OfflineProfileChooser: View {
           "Dimmed profiles haven’t been opened on this Mac since offline viewing was added. "
             + "Open them once while the server answers to use their downloads offline."
         )
-        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         .frame(maxWidth: 460)
       }
     }
@@ -141,10 +144,10 @@ private struct OfflineProfileChooser: View {
       }
       .buttonStyle(TarvenCardButtonStyle())
       .help("Choose another profile")
-      .accessibilityLabel("Choose Another Profile")
+      .accessibilityLabel("Choose another profile")
       VStack(spacing: 6) {
-        Text(card.name).font(.title2.weight(.semibold))
-        Text("Enter your PIN").font(.callout).foregroundStyle(.secondary)
+        Text(card.name).font(.tarven(.title2, emphasized: true))
+        Text("Enter your PIN").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       }
       TarvenPINEntry(
         pin: $pin, focus: $pinFocused, isBusy: verifying,
@@ -158,13 +161,13 @@ private struct OfflineProfileChooser: View {
               Text(
                 "Too many wrong PINs. Try again in \(Int(until.timeIntervalSince(context.date).rounded(.up))) s."
               )
-              .font(.callout).foregroundStyle(.orange)
+              .font(.tarven(.callout)).foregroundStyle(.orange)
             } else if let error {
-              Text(error).font(.callout).foregroundStyle(.orange)
+              Text(error).font(.tarven(.callout)).foregroundStyle(.orange)
             }
           }
         } else if let error {
-          Text(error).font(.callout).foregroundStyle(.orange)
+          Text(error).font(.tarven(.callout)).foregroundStyle(.orange)
         }
       }
       .frame(minHeight: 22)
@@ -250,8 +253,8 @@ private struct OfflineLibraryView: View {
             .padding(.top, 80)
           }
           if !layout.continueWatching.isEmpty {
-            section("Continue Watching", count: layout.continueWatching.count) {
-              rail(layout.continueWatching, title: "Continue Watching")
+            section("Continue watching", count: layout.continueWatching.count) {
+              rail(layout.continueWatching, title: "Continue watching")
             }
           }
           if !layout.movies.isEmpty {
@@ -294,13 +297,13 @@ private struct OfflineLibraryView: View {
     HStack(spacing: 12) {
       OfflineBadge()
       Text("Only downloads on this Mac. Progress goes to the server when it answers again.")
-        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
       Spacer(minLength: 12)
       Menu {
         if model.offlineProfileChoices.count > 1 {
-          Button("Switch Profile", systemImage: "person.2") { model.chooseOtherOfflineProfile() }
+          Button("Switch profile", systemImage: "person.2") { model.chooseOtherOfflineProfile() }
         }
-        Button("Connect to Server", systemImage: "arrow.clockwise") {
+        Button("Connect to server", systemImage: "arrow.clockwise") {
           Task { await model.leaveOfflineMode() }
         }
       } label: {
@@ -308,14 +311,14 @@ private struct OfflineLibraryView: View {
           TarvenProfileAvatar(
             id: session.userId, name: session.name, size: 26, pictureKey: session.pictureKey,
             pictureRevision: session.pictureRevision)
-          Text(session.name).font(.callout.weight(.semibold))
+          Text(session.name).font(.tarven(.callout, emphasized: true))
         }
       }
       .menuStyle(.button)
       .buttonStyle(TarvenPressableButtonStyle())
       .fixedSize()
       .accessibilityIdentifier("offline-profile-menu")
-      Button("Connect to Server") {
+      Button("Connect to server") {
         guard !leaving else { return }
         leaving = true
         Task {
@@ -398,12 +401,14 @@ private struct OfflineHero: View {
       }
       VStack(alignment: .leading, spacing: 10) {
         Text(title.isInProgress ? "Continue Watching" : "Downloaded")
-          .font(.caption.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
+          .font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted).textCase(
+            .uppercase)
         Text(title.isEpisode ? OfflineLibraryLayout.seriesName(title) : title.title)
           .font(TarvenDesign.heroTitle).lineLimit(2)
-        Text(OfflineTitleText.meta(title)).font(.callout).foregroundStyle(.secondary)
+        Text(OfflineTitleText.meta(title)).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         if let overview = title.overview, !overview.isEmpty {
-          Text(overview).font(.callout).lineLimit(3).frame(maxWidth: 560, alignment: .leading)
+          Text(overview).font(.tarven(.callout)).lineLimit(3).frame(
+            maxWidth: 560, alignment: .leading)
         }
         HStack(spacing: 12) {
           Button {
@@ -452,9 +457,11 @@ private struct OfflinePosterCard: View {
             TarvenDesign.cardStroke(for: contrast, hovering: hovering),
             lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))
       }
-      Text(title.title).font(.headline).lineLimit(1).frame(width: 154, alignment: .leading)
-      Text(title.year.map(String.init) ?? "Movie").font(.caption).foregroundStyle(.secondary)
-        .frame(width: 154, alignment: .leading)
+      Text(title.title).font(.tarven(.headline)).lineLimit(1).frame(width: 154, alignment: .leading)
+      Text(title.year.map(String.init) ?? "Movie").font(.tarven(.caption)).foregroundStyle(
+        .tarvenTextMuted
+      )
+      .frame(width: 154, alignment: .leading)
     }
     .scaleEffect(hovering && !reduceMotion ? 1.035 : 1)
     .animation(
@@ -492,9 +499,9 @@ private struct OfflineLandscapeCard: View {
             lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))
       }
       if let label = title.episodeLabel {
-        Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        Text(label).font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
       }
-      Text(title.title).font(.headline).lineLimit(1).frame(width: 300, alignment: .leading)
+      Text(title.title).font(.tarven(.headline)).lineLimit(1).frame(width: 300, alignment: .leading)
     }
     .scaleEffect(hovering && !reduceMotion ? 1.03 : 1)
     .animation(
@@ -523,7 +530,7 @@ private struct OfflineProgressBar: View {
       HStack {
         Spacer()
         VStack {
-          Image(systemName: "checkmark.circle.fill").font(.caption.weight(.bold))
+          Image(systemName: "checkmark.circle.fill").font(.tarven(.caption, emphasized: true))
             .padding(8).background(.black.opacity(0.44), in: Circle()).padding(8)
             .accessibilityLabel("Watched")
           Spacer()
@@ -561,21 +568,22 @@ private struct OfflineTitleDetail: View {
         }
         VStack(alignment: .leading, spacing: 4) {
           if title.isEpisode {
-            Text(OfflineLibraryLayout.seriesName(title)).font(.headline)
-              .foregroundStyle(.secondary)
+            Text(OfflineLibraryLayout.seriesName(title)).font(.tarven(.headline))
+              .foregroundStyle(.tarvenTextMuted)
           }
-          Text(title.title).font(.title.bold()).lineLimit(2)
+          Text(title.title).font(.tarven(.title, emphasized: true)).lineLimit(2)
         }
         .padding(24)
       }
       VStack(alignment: .leading, spacing: 14) {
-        Text(OfflineTitleText.meta(title)).font(.callout).foregroundStyle(.secondary)
+        Text(OfflineTitleText.meta(title)).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         if let overview = title.overview, !overview.isEmpty {
           ScrollView { Text(overview).frame(maxWidth: .infinity, alignment: .leading) }
             .frame(maxHeight: 140)
         }
         if let genres = title.genres, !genres.isEmpty {
-          Text(genres.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+          Text(genres.joined(separator: ", ")).font(.tarven(.caption)).foregroundStyle(
+            .tarvenTextMuted)
         }
         HStack(spacing: 12) {
           Button {
@@ -586,7 +594,7 @@ private struct OfflineTitleDetail: View {
           }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
-          Button("Remove Download", role: .destructive) { confirmingRemoval = true }
+          Button("Remove download", role: .destructive) { confirmingRemoval = true }
             .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           Spacer()
           Button("Close") { dismiss() }
@@ -599,7 +607,7 @@ private struct OfflineTitleDetail: View {
     .tarvenSheetFrame(minWidth: 520, idealWidth: 620, minHeight: 400, idealHeight: 520)
     .background(TarvenBackdrop())
     .confirmationDialog("Remove \(title.title)?", isPresented: $confirmingRemoval) {
-      Button("Remove Download", role: .destructive) {
+      Button("Remove download", role: .destructive) {
         let profile = model.profile
         Task { await downloads.remove(title.id, profile: profile) }
         dismiss()
@@ -611,7 +619,7 @@ private struct OfflineTitleDetail: View {
 }
 
 enum OfflineTitleText {
-  /// "2019 · S1 E3 · 1.2 GB · 40 % watched" for a download.
+  /// "2019, S1 E3, 1.2 GB, 40 % watched" for a download.
   static func meta(_ title: OfflineTitle) -> String {
     var parts: [String] = []
     if let label = title.episodeLabel { parts.append(label) }
@@ -627,7 +635,7 @@ enum OfflineTitleText {
       parts.append("\(Int(title.watchedShare * 100)) % watched")
     }
     if title.progressDirty { parts.append("Progress not yet on the server") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func removalMessage(for title: OfflineTitle, hasServerProfile: Bool) -> String {

@@ -94,7 +94,7 @@ final class CinemaUITests: XCTestCase {
     let app = launch()
     defer { app.terminate() }
     app.descendants(matching: .any)["media-actions"].click()
-    app.menuItems["Find Metadata Match…"].click()
+    app.menuItems["Find metadata match…"].click()
     let query = app.textFields["metadata-match-query"]
     XCTAssertTrue(query.waitForExistence(timeout: 5), app.debugDescription)
     XCTAssertTrue(app.staticTexts["Match: Breaking Bad"].waitForExistence(timeout: 5))
@@ -117,11 +117,11 @@ final class CinemaUITests: XCTestCase {
     type("")
     XCTAssertTrue(app.staticTexts["Match: New match"].waitForNonExistence(timeout: 5))
     type("Fail match")
-    XCTAssertTrue(app.buttons["Try Again"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Try again"].waitForExistence(timeout: 5))
     shot(app, "1.3 - Metadata - Search Error Keeps Draft")
     type("Recovered")
     XCTAssertTrue(app.staticTexts["Match: Recovered"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["Try Again"].exists)
+    XCTAssertFalse(app.buttons["Try again"].exists)
     app.buttons["Done"].click()
     XCTAssertTrue(query.waitForNonExistence(timeout: 5))
   }
@@ -416,9 +416,9 @@ final class CinemaUITests: XCTestCase {
     pointer(previous, in: app).click()
     XCTAssertTrue(previous.waitForNonExistence(timeout: 5))
     // All detail rail types share the same component, but each owns its offset.
-    for name in ["Trailers", "Extras", "Cast & Crew"] {
+    for name in ["Trailers", "Extras", "Cast & crew"] {
       let visibleCard =
-        name == "Cast & Crew"
+        name == "Cast & crew"
         ? app.buttons["person-tmdb:person:2"]
         : app.buttons[
           name == "Trailers"
@@ -465,7 +465,7 @@ final class CinemaUITests: XCTestCase {
     XCTAssertTrue(
       app.windows.firstMatch.frame.contains(CGPoint(x: actions.frame.midX, y: actions.frame.midY)))
     pointer(actions, in: app).click()
-    app.menuItems["Edit Metadata…"].click()
+    app.menuItems["Edit metadata…"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForExistence(timeout: 5))
     let description = app.textViews["metadata-description"]
     XCTAssertTrue(description.exists)
@@ -474,8 +474,8 @@ final class CinemaUITests: XCTestCase {
     description.typeText("A multiline\nsynthetic description.")
     description.typeKey("z", modifierFlags: .command)
     shot(app, "Cinema - Editor - General")
-    selectEditorSection("Cast and Crew", in: app)
-    XCTAssertTrue(app.buttons["Add Person"].waitForExistence(timeout: 5))
+    selectEditorSection("Cast and crew", in: app)
+    XCTAssertTrue(app.buttons["Add person"].waitForExistence(timeout: 5))
     shot(app, "Cinema - Editor - Circular Photos and Separate Actions")
     selectEditorSection("Artwork", in: app)
     shot(app, "Cinema - Editor - Artwork")
@@ -519,7 +519,7 @@ final class CinemaUITests: XCTestCase {
     app.buttons["Save"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForNonExistence(timeout: 5))
     pointer(actions, in: app).click()
-    app.menuItems["Edit Metadata…"].click()
+    app.menuItems["Edit metadata…"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForExistence(timeout: 5))
     selectEditorSection("Artwork", in: app)
     let reopenedCrop = app.buttons["metadata-crop-backdrop"]
@@ -531,8 +531,8 @@ final class CinemaUITests: XCTestCase {
     XCTAssertEqual(selection.frame.minY, savedFrame.minY, accuracy: 2)
     shot(app, "Cinema - Crop - Reopened Saved Selection")
     app.buttons["crop-cancel"].click()
-    selectEditorSection("Cast and Crew", in: app)
-    XCTAssertTrue(app.buttons["Add Person"].waitForExistence(timeout: 5))
+    selectEditorSection("Cast and crew", in: app)
+    XCTAssertTrue(app.buttons["Add person"].waitForExistence(timeout: 5))
     openFirstPersonCrop(in: app)
     XCTAssertTrue(app.buttons["crop-use"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["1:1"].exists)
@@ -568,9 +568,9 @@ final class CinemaUITests: XCTestCase {
     app.buttons["Save"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForNonExistence(timeout: 5))
     actions.click()
-    app.menuItems["Edit Metadata…"].click()
+    app.menuItems["Edit metadata…"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForExistence(timeout: 5))
-    selectEditorSection("Cast and Crew", in: app)
+    selectEditorSection("Cast and crew", in: app)
     openFirstPersonCrop(in: app)
     XCTAssertTrue(app.buttons["crop-use"].waitForExistence(timeout: 5))
     XCTAssertLessThan(selection.frame.width, personFrame.width * 0.7)
@@ -627,7 +627,7 @@ final class CinemaUITests: XCTestCase {
     defer { app.terminate() }
     app.buttons["play-media"].click()
     XCTAssertTrue(app.buttons["player-play-pause"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["Playback Unavailable"].exists)
+    XCTAssertFalse(app.staticTexts["Playback unavailable"].exists)
     for (identifier, option) in [
       ("player-subtitle-menu", "English SDH"), ("player-audio-menu", "German"),
       ("player-rate-menu", "Standard"), ("player-sleep-menu", "15 minutes"),

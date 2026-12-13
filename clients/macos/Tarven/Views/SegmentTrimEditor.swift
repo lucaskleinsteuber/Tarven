@@ -233,7 +233,7 @@ struct SegmentTrimEditor: View {
               "The \(kindLabel) can't be played right now.",
               systemImage: "exclamationmark.triangle"
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
           } else {
             TarvenDelayedProgress().accessibilityLabel("Loading \(kindLabel)")
           }
@@ -292,19 +292,20 @@ struct SegmentTrimEditor: View {
               end = clamped(start: start, end: $0).end
             }
           } else {
-            Text("Credits run to the end of the \(kindLabel).").font(.callout).foregroundStyle(
-              .secondary)
+            Text("Credits run to the end of the \(kindLabel).").font(.tarven(.callout))
+              .foregroundStyle(
+                .secondary)
           }
           Spacer()
           Text("Length \(SegmentTrimRange.label(end - start))")
-            .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            .font(.tarven(.callout).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
         }
         Text(
           part == .intro
             ? "Drag the yellow handles to where the intro begins and ends; the picture shows the frame under the handle. Click the strip to look at any moment."
             : "Drag the left handle to where the credits begin; Up Next appears there. Click the strip to look at any moment."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         if let errorText {
           ErrorBanner(message: errorText, inline: true)
         }
@@ -354,7 +355,7 @@ struct SegmentTrimEditor: View {
     _ title: String, value: Int64, identifier: String, set: @escaping (Int64) -> Void
   ) -> some View {
     HStack(spacing: 6) {
-      Text(title).font(.callout)
+      Text(title).font(.tarven(.callout))
       Button {
         set(value - 100)
       } label: {
@@ -362,8 +363,10 @@ struct SegmentTrimEditor: View {
       }
       .help("Moves it a tenth of a second earlier.")
       .accessibilityLabel("\(title) Earlier")
-      Text(SegmentTrimRange.label(value)).font(.callout.monospacedDigit()).frame(minWidth: 64)
-        .accessibilityIdentifier(identifier)
+      Text(SegmentTrimRange.label(value)).font(.tarven(.callout).monospacedDigit()).frame(
+        minWidth: 64
+      )
+      .accessibilityIdentifier(identifier)
       Button {
         set(value + 100)
       } label: {
@@ -568,7 +571,7 @@ private struct SegmentTrimStrip: View {
       .frame(width: handle)
       .overlay(
         Image(systemName: edge == .leading ? "chevron.compact.left" : "chevron.compact.right")
-          .font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
+          .font(.system(size: 14, weight: .medium)).foregroundStyle(.black)
       )
       .contentShape(Rectangle())
   }

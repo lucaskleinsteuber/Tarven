@@ -10,13 +10,14 @@ struct OwnModelFileForm: View {
   var body: some View {
     // Always shown as a titled group (owner, 30.11.2026: nothing hides behind a disclosure).
     VStack(alignment: .leading, spacing: 8) {
-      Text("Use Your Own Model File").font(.headline)
+      Text("Use your own model file").font(.tarven(.headline))
       Text("\(hint) Tarven checks only that it is a model file; it replaces the model above.")
-        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+          horizontal: false, vertical: true)
       HStack {
         TextField("https://huggingface.co/…", text: $address)
           .textFieldStyle(.roundedBorder)
-          .accessibilityLabel("Model File Address")
+          .accessibilityLabel("Model file address")
           .disabled(working)
         Button(working ? "Starting…" : "Download Model File") {
           guard !working else { return }
@@ -50,8 +51,8 @@ struct AIServiceForm: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Use Your Own Service").font(.headline)
-      Text(hint).font(.caption).foregroundStyle(.secondary)
+      Text("Use your own service").font(.tarven(.headline))
+      Text(hint).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
       Toggle("Use this service instead of Tarven's model", isOn: $useService)
       LabeledContent("Address") {
@@ -67,7 +68,8 @@ struct AIServiceForm: View {
       Text(
         "Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."
       )
-      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+        horizontal: false, vertical: true)
       HStack {
         Button(working ? "Saving…" : "Save Service") {
           guard !working else { return }
@@ -81,7 +83,7 @@ struct AIServiceForm: View {
         }
         .disabled(working)
         if service.hasKey {
-          Button("Forget Key") {
+          Button("Forget key") {
             guard !working else { return }
             let payload = request(removeKey: true)
             working = true
@@ -179,7 +181,7 @@ struct ServerTranslationEditor: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
         .confirmationDialog("Remove the translation model?", isPresented: $confirmRemove) {
-          Button("Remove Model", role: .destructive) {
+          Button("Remove model", role: .destructive) {
             Task { await act { try await client.removeTranslationModel() } }
           }
         } message: {
@@ -208,13 +210,14 @@ struct ServerTranslationEditor: View {
   private func content(_ settings: ServerTranslationSettings) -> some View {
     if settings.service.mode == .service {
       Text(
-        "Using your own service at \(settings.service.address ?? "")\(settings.service.model.map { " · \($0)" } ?? "")."
+        "Using your own service at \(settings.service.address ?? "")\(settings.service.model.map { ", \($0)" } ?? "")."
       )
     } else if !settings.available {
       Text(
         "llama.cpp isn't beside this server. Servers from now on bring their own; until then you can use your own service below."
       )
-      .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
+        horizontal: false, vertical: true)
     } else if let download = settings.downloading {
       ProgressView(
         value: Double(download.receivedBytes), total: Double(max(download.totalBytes, 1))
@@ -223,15 +226,15 @@ struct ServerTranslationEditor: View {
       } currentValueLabel: {
         Text(ByteCountFormatter.string(fromByteCount: download.receivedBytes, countStyle: .file))
       }
-      Button("Stop Download") { Task { await act { try await client.removeTranslationModel() } } }
+      Button("Stop download") { Task { await act { try await client.removeTranslationModel() } } }
         .disabled(working)
     } else if let current = settings.model {
       LabeledContent(
         "Model",
         value:
-          "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current) · \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
+          "\(current == "own" ? "Your own model file" : settings.models.first { $0.name == current }?.label ?? current), \(ByteCountFormatter.string(fromByteCount: settings.modelBytes, countStyle: .file))"
       )
-      Button("Remove Model…", role: .destructive) { confirmRemove = true }
+      Button("Remove model…", role: .destructive) { confirmRemove = true }
         .disabled(working)
     } else {
       Picker("Model", selection: $choice) {
@@ -240,7 +243,7 @@ struct ServerTranslationEditor: View {
         }
       }
       .pickerStyle(.radioGroup)
-      Button("Download Model") {
+      Button("Download model") {
         Task { await act { try await client.downloadTranslationModel(name: choice) } }
       }
       .disabled(working)
@@ -310,7 +313,7 @@ struct TranslationJobRow: View {
           .help("Stops translating; nothing is saved.")
       }
       ProgressView(value: job.progress)
-      Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
+      Text(TranslationJobText.text(job)).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     }
   }
 }
@@ -322,7 +325,7 @@ enum TranslationJobText {
     case .waiting: return "Waiting for the server…"
     case .translating:
       return job.pausedForPlayback
-        ? "Paused while someone watches · \(percent) % translated" : "Translating… \(percent) %"
+        ? "Paused while someone watches, \(percent) % translated" : "Translating… \(percent) %"
     case .saving: return "Saving the subtitles…"
     case .done: return job.message ?? "Saved."
     case .failed: return job.message ?? "The server couldn't translate these subtitles."
@@ -332,7 +335,7 @@ enum TranslationJobText {
 }
 
 /// Edit Metadata › Subtitles › Translate: one of the title's subtitle tracks into another language,
-/// on the server in the background. The result is saved as "… · Translated".
+/// on the server in the background. The result is saved as "…, Translated".
 struct SubtitleTranslationPanel: View {
   @EnvironmentObject private var model: AppModel
   let mediaId: UUID
@@ -348,20 +351,21 @@ struct SubtitleTranslationPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Translate Subtitles").font(.headline)
+      Text("Translate subtitles").font(.tarven(.headline))
       if let info {
         if !info.available {
           Text(
             "This server has no translation engine yet. The owner can use their own service in Settings › AI Subtitles › Translation."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else if !info.ready {
           Text("Download a translation model first: Settings › AI Subtitles › Translation.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else if let job = info.job, job.isRunning {
           ProgressView(value: job.progress)
           HStack {
-            Text(TranslationJobText.text(job)).font(.caption).foregroundStyle(.secondary)
+            Text(TranslationJobText.text(job)).font(.tarven(.caption)).foregroundStyle(
+              .tarvenTextMuted)
             Spacer()
             Button("Stop") {
               guard !working else { return }
@@ -375,14 +379,14 @@ struct SubtitleTranslationPanel: View {
           }
         } else {
           if let job = info.job {
-            Text(TranslationJobText.text(job)).font(.caption)
+            Text(TranslationJobText.text(job)).font(.tarven(.caption))
               .foregroundStyle(job.state == .failed ? .orange : .secondary)
           }
           HStack {
             Picker("Subtitles", selection: $track) {
               if tracks.isEmpty { Text("No subtitles to translate").tag(-1) }
               ForEach(tracks) { track in
-                Text([track.title, track.language].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([track.title, track.language].filter { !$0.isEmpty }.joined(separator: ", "))
                   .tag(track.index)
               }
             }
@@ -411,7 +415,8 @@ struct SubtitleTranslationPanel: View {
           Text(
             "The server translates in the background and pauses while anyone watches. The translation keeps the original's times and is saved beside it; the original stays."
           )
-          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         }
       }
       if let errorText {
@@ -483,9 +488,9 @@ struct SubtitleTranslationPanel: View {
 /// the one that suits this server and how long it takes there (a warning color when too big).
 enum ModelChoiceText {
   static func text(_ option: SpeechModelChoice) -> Text {
-    let base = Text("\(option.label) · \(option.description)")
+    let base = Text("\(option.label), \(option.description)")
     guard let summary = option.fitSummary else { return base }
-    let note = Text("\n\(summary)").font(.caption)
+    let note = Text("\n\(summary)").font(.tarven(.caption))
       .foregroundStyle(option.modelFit == .tooBig ? Color.orange : Color.secondary)
     return Text("\(base)\(note)")
   }
@@ -503,12 +508,12 @@ struct ServerHardwareNote: View {
           Label(
             hardware.summary, systemImage: hardware.acceleration == "metal" ? "cpu.fill" : "cpu"
           )
-          .font(.callout)
+          .font(.tarven(.callout))
           .accessibilityIdentifier("server-hardware-summary")
         }
         if let advice {
           Label(advice, systemImage: "lightbulb")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("server-hardware-advice")
         }

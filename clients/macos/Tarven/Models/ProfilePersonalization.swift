@@ -114,20 +114,20 @@ enum ProfilePictureCatalog {
 /// titles without a rating are hidden unless the owner allows them.
 enum ProfileAgeSteps {
   static let all: [(value: Int, label: String)] = [
-    (0, "Under 6 · FSK 0"),
-    (6, "6 to 11 · up to FSK 6"),
-    (12, "12 to 15 · up to FSK 12"),
-    (16, "16 or 17 · up to FSK 16"),
+    (0, "Under 6, FSK 0"),
+    (6, "6 to 11, up to FSK 6"),
+    (12, "12 to 15, up to FSK 12"),
+    (16, "16 or 17, up to FSK 16"),
   ]
 
   static func label(for limit: Int) -> String {
     all.first { $0.value == limit }?.label ?? "Up to FSK \(limit)"
   }
 
-  /// "Children's profile · up to FSK 6" for lists of profiles.
+  /// "Children's profile, up to FSK 6" for lists of profiles.
   static func summary(for limit: Int?) -> String? {
     guard let limit else { return nil }
-    return limit == 0 ? "Children's profile · FSK 0" : "Children's profile · up to FSK \(limit)"
+    return limit == 0 ? "Children's profile, FSK 0" : "Children's profile, up to FSK \(limit)"
   }
 }
 

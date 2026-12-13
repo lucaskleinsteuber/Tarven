@@ -171,8 +171,9 @@ struct MetadataEditorSheet: View {
       }
       Divider()
       HStack(spacing: 10) {
-        Text("Manual changes survive scans and provider refreshes.").font(.caption).foregroundStyle(
-          .secondary)
+        Text("Manual changes survive scans and provider refreshes.").font(.tarven(.caption))
+          .foregroundStyle(
+            .secondary)
         Spacer()
         if draft.busy { ProgressView().controlSize(.small) }
         Button("Cancel", action: cancel)
@@ -225,16 +226,16 @@ struct MetadataEditorSheet: View {
       )
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 7) {
-        Text("Edit Metadata").font(.title2.bold())
+        Text("Edit metadata").font(.tarven(.title2, emphasized: true))
         Text(draft.values.title.isEmpty ? metadata.title : draft.values.title)
-          .font(.headline).lineLimit(2)
+          .font(.tarven(.headline)).lineLimit(2)
         Text("Changes apply to this title. Your video files stay in place.")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       }
       Spacer(minLength: 12)
       if draft.dirty {
         Label("Unsaved changes", systemImage: "circle.fill")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
     }
     .padding(24)
@@ -507,20 +508,20 @@ private struct ServerVideoPicker: View {
   @State private var attempt = 0
   var body: some View {
     TarvenSheet(
-      title: "Choose Server Video",
+      title: "Choose server video",
       subtitle: "Pick the file on the server that this title plays.",
       symbol: "film",
       errorMessage: error,
       retry: { attempt += 1 },
       onCancel: { dismiss() },
       leading: {
-        Text("Only files in this title's server storage are available.").font(.caption)
-          .foregroundStyle(.secondary)
+        Text("Only files in this title's server storage are available.").font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
       }
     ) {
       VStack(alignment: .leading, spacing: 16) {
-        Text("Storage location / \(path)").font(.callout.monospaced())
-        Button("Parent Folder", systemImage: "arrow.up") {
+        Text("Storage location / \(path)").font(TarvenType.mono)
+        Button("Parent folder", systemImage: "arrow.up") {
           path = (path as NSString).deletingLastPathComponent
           if path.isEmpty { path = "." }
         }.disabled(path == ".")
@@ -606,7 +607,7 @@ private struct MetadataEditorDialogsModifier: ViewModifier {
   func body(content: Content) -> some View {
     content
       .alert("Discard unsaved changes?", isPresented: $discard) {
-        Button("Keep Editing", role: .cancel) {}
+        Button("Keep editing", role: .cancel) {}
         Button("Discard", role: .destructive) {
           onDiscardUploads()
           onDismiss()
@@ -615,7 +616,7 @@ private struct MetadataEditorDialogsModifier: ViewModifier {
         Text("Your existing metadata and images have not been changed.")
       }
       .alert("Reload and discard this draft?", isPresented: $reloadConfirmation) {
-        Button("Keep Editing", role: .cancel) {}
+        Button("Keep editing", role: .cancel) {}
         Button("Reload", role: .destructive) { Task { await onReload() } }
       } message: {
         Text(
@@ -623,8 +624,8 @@ private struct MetadataEditorDialogsModifier: ViewModifier {
         )
       }
       .alert("Discard this draft to find a match?", isPresented: $matchConfirmation) {
-        Button("Keep Editing", role: .cancel) {}
-        Button("Discard Draft and Find Match", role: .destructive) {
+        Button("Keep editing", role: .cancel) {}
+        Button("Discard draft and find match", role: .destructive) {
           if let document = draft.document { draft.load(document) }
           Task { await onOpenMatchEditor() }
         }
@@ -706,8 +707,8 @@ private struct MetadataAutomaticButton: View {
 
   var body: some View {
     let isOverridden = draft.overrides.contains(field)
-    Button("Use Automatic Value") { draft.automatic(field) }
-      .font(.caption)
+    Button("Use automatic value") { draft.automatic(field) }
+      .font(.tarven(.caption))
       .buttonStyle(.borderless)
       .foregroundStyle(isOverridden ? Color.accentColor : TarvenDesign.subtleText(for: contrast))
       .disabled(!isOverridden)
@@ -723,14 +724,15 @@ private struct MetadataFieldBox<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(title).font(.headline)
+        Text(title).font(.tarven(.headline))
         Spacer()
         MetadataAutomaticButton(draft: draft, field: key)
       }
       content()
       if let error = draft.validationErrors[key] {
         Label(error, systemImage: "exclamationmark.circle")
-          .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.caption)).foregroundStyle(.red).fixedSize(
+            horizontal: false, vertical: true)
       }
     }.frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -741,14 +743,14 @@ private struct MetadataBasicsSectionsView: View {
 
   var body: some View {
     Group {
-      TarvenSettingsSection("Title and Year", symbol: "textformat") {
+      TarvenSettingsSection("Title and year", symbol: "textformat") {
         VStack(alignment: .leading, spacing: 18) {
           MetadataFieldBox(draft: draft, title: "Title", key: "title") {
             TextField("Title", text: draft.binding(\.title, field: "title"))
               .accessibilityIdentifier("metadata-title")
           }
           HStack(alignment: .top, spacing: 24) {
-            MetadataFieldBox(draft: draft, title: "Release Year", key: "releaseYear") {
+            MetadataFieldBox(draft: draft, title: "Release year", key: "releaseYear") {
               TextField(
                 "Not specified",
                 text: Binding(
@@ -766,7 +768,7 @@ private struct MetadataBasicsSectionsView: View {
               }.labelsHidden()
             }
             if draft.document?.kind == .movie {
-              MetadataFieldBox(draft: draft, title: "Runtime in Minutes", key: "runtimeMinutes") {
+              MetadataFieldBox(draft: draft, title: "Runtime in minutes", key: "runtimeMinutes") {
                 TextField(
                   "Not specified",
                   text: Binding(
@@ -792,19 +794,19 @@ private struct MetadataBasicsSectionsView: View {
           EditorTagList(values: draft.binding(\.genres, field: "genres"), placeholder: "Add genre")
         }
       }
-      TarvenSettingsSection("Production and Release", symbol: "building.2") {
+      TarvenSettingsSection("Production and release", symbol: "building.2") {
         VStack(alignment: .leading, spacing: 24) {
           MetadataFieldBox(draft: draft, title: "Studios", key: "studios") {
             EditorTagList(
               values: draft.binding(\.studios, field: "studios"), placeholder: "Add studio")
           }
-          MetadataFieldBox(draft: draft, title: "Country of Origin", key: "country") {
+          MetadataFieldBox(draft: draft, title: "Country of origin", key: "country") {
             TextField("One country", text: draft.text(\.country, field: "country"))
           }
           Text(
             "Choose one country. Foreign content ratings are not automatically converted to FSK."
           )
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         }.textFieldStyle(.roundedBorder)
       }
     }
@@ -837,13 +839,13 @@ private struct MetadataPeopleSectionView: View {
   }
 
   var body: some View {
-    TarvenSettingsSection("Cast and Crew", symbol: "person.2") {
+    TarvenSettingsSection("Cast and crew", symbol: "person.2") {
       VStack(alignment: .leading, spacing: 16) {
         HStack {
-          Text("Changes apply to this title only.").foregroundStyle(.secondary)
+          Text("Changes apply to this title only.").foregroundStyle(.tarvenTextMuted)
           Spacer()
           MetadataAutomaticButton(draft: draft, field: "credits")
-          Button("Add Person", systemImage: "plus") {
+          Button("Add person", systemImage: "plus") {
             draft.values.credits.append(EditorCredit(id: UUID(), name: "", department: "Acting"))
             draft.overrides.insert("credits")
             personQuery = ""
@@ -865,10 +867,10 @@ private struct MetadataPeopleSectionView: View {
                 width: 96, height: 96, circular: true
               )
               Menu("Photo") {
-                Button("Choose Image…") { onChooseImage("credits", person.id) }
+                Button("Choose image…") { onChooseImage("credits", person.id) }
                 Button("Crop…") { onRecrop(person.profile, "credits", person.id) }
                   .disabled(person.profile == nil)
-                Button("Remove Image", role: .destructive) {
+                Button("Remove image", role: .destructive) {
                   onSetArtwork(nil, "credits", person.id)
                 }
               }
@@ -914,10 +916,10 @@ private struct MetadataPeopleSectionView: View {
             .accessibilityAction(named: "Move Down") { movePerson(index, by: 1) }
         }
         if draft.values.credits.isEmpty {
-          Text("No cast or crew. Add a person to begin.").foregroundStyle(.secondary).padding(
+          Text("No cast or crew. Add a person to begin.").foregroundStyle(.tarvenTextMuted).padding(
             .vertical, 30)
         } else if !personQuery.isEmpty, shownPeople.isEmpty {
-          Text("Nobody matches “\(personQuery)”.").foregroundStyle(.secondary)
+          Text("Nobody matches “\(personQuery)”.").foregroundStyle(.tarvenTextMuted)
         } else if personQuery.isEmpty, draft.values.credits.count > peopleShown {
           let rest = draft.values.credits.count - peopleShown
           HStack(spacing: 12) {
@@ -927,7 +929,7 @@ private struct MetadataPeopleSectionView: View {
             Button("Show All \(draft.values.credits.count)") {
               peopleShown = draft.values.credits.count
             }
-            Text("\(rest) more not shown").font(.callout).foregroundStyle(.secondary)
+            Text("\(rest) more not shown").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -939,14 +941,15 @@ private struct MetadataPeopleSectionView: View {
       .onDisappear { draggedPerson = nil }
       if let error = draft.validationErrors["credits"] {
         Label(error, systemImage: "exclamationmark.circle")
-          .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.caption)).foregroundStyle(.red).fixedSize(
+            horizontal: false, vertical: true)
       }
     }
   }
 
   private func personField(_ label: String, text: Binding<String>) -> some View {
     VStack(alignment: .leading, spacing: 5) {
-      Text(label).font(.caption).foregroundStyle(.secondary)
+      Text(label).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       TextField(label, text: text).textFieldStyle(.roundedBorder)
     }
   }
@@ -1010,8 +1013,8 @@ private struct MetadataMediaAndSourceSectionsView: View {
       }
       TarvenSettingsSection("Match with TMDB", symbol: "magnifyingglass") {
         Text("Find the correct movie or series. Saved manual changes stay in place.")
-          .font(.callout).foregroundStyle(.secondary)
-        Button("Find Metadata Match…") {
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
+        Button("Find metadata match…") {
           if draft.dirty { matchConfirmation = true } else { onOpenMatchEditor() }
         }
         .disabled(draft.document?.kind != .movie && draft.document?.kind != .series)
@@ -1029,7 +1032,7 @@ private struct MetadataMediaAndSourceSectionsView: View {
         draft.document?.kind == .episode || draft.document?.kind == .series
           || draft.document?.kind == .movie
       {
-        TarvenSettingsSection("Intro and Credits", symbol: "forward.end") {
+        TarvenSettingsSection("Intro and credits", symbol: "forward.end") {
           MediaSegmentsPanel(
             mediaId: metadata.mediaId, isSeries: draft.document?.kind == .series,
             isMovie: draft.document?.kind == .movie)
@@ -1037,17 +1040,18 @@ private struct MetadataMediaAndSourceSectionsView: View {
       }
       TarvenSettingsSection("Source", symbol: "doc") {
         VStack(alignment: .leading, spacing: 12) {
-          Text(draft.document?.kind == .series ? "Series Folder" : "Video File").font(.headline)
-          Text(draft.source ?? draft.document?.sourcePath ?? "").font(.callout.monospaced())
+          Text(draft.document?.kind == .series ? "Series Folder" : "Video File").font(
+            .tarven(.headline))
+          Text(draft.source ?? draft.document?.sourcePath ?? "").font(TarvenType.mono)
             .textSelection(.enabled)
           if draft.document?.kind == .movie || draft.document?.kind == .episode {
-            Button("Choose Server File…") { filePicker = true }
+            Button("Choose server file…") { filePicker = true }
             Text(
               "Select an existing video in this title's storage location. No video is uploaded, moved or modified."
-            ).font(.caption).foregroundStyle(.secondary)
+            ).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           } else {
-            Text("Edit an individual episode to change its video file.").font(.caption)
-              .foregroundStyle(.secondary)
+            Text("Edit an individual episode to change its video file.").font(.tarven(.caption))
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -1065,7 +1069,7 @@ private struct MetadataMediaAndSourceSectionsView: View {
     _ title: String, field: String, selection: EditorArtwork?, width: CGFloat, height: CGFloat
   ) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(title).font(.headline)
+      Text(title).font(.tarven(.headline))
       EditorImagePreview(
         client: client, mediaId: metadata.mediaId, selection: selection, width: width,
         height: height)
@@ -1074,7 +1078,7 @@ private struct MetadataMediaAndSourceSectionsView: View {
         Button("Crop…") { onRecrop(selection, field, nil) }.disabled(selection == nil)
           .accessibilityIdentifier("metadata-crop-\(field)")
         Menu {
-          Button("Remove Image", role: .destructive) { onSetArtwork(nil, field, nil) }
+          Button("Remove image", role: .destructive) { onSetArtwork(nil, field, nil) }
             .disabled(selection == nil)
         } label: {
           Image(systemName: "ellipsis")

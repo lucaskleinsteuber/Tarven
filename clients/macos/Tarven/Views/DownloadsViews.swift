@@ -58,7 +58,7 @@ struct DownloadsPage: View {
         if model.offlineTitles.isEmpty && downloads.active.isEmpty {
           // Centered in the page, not at the leading edge of the text column above it.
           TarvenUnavailableView(
-            title: "No Downloads",
+            title: "No downloads",
             systemImage: "arrow.down.circle",
             message: "Choose Download in a movie’s or episode’s menu to keep it on this Mac."
           )
@@ -98,14 +98,14 @@ private struct DownloadStorageSummary: View {
       VStack(alignment: .leading, spacing: 8) {
         HStack(alignment: .firstTextBaseline) {
           Text(ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file))
-            .font(.title3.weight(.semibold)).monospacedDigit()
-          Text("used by downloads").foregroundStyle(.secondary)
+            .font(.tarven(.title3, emphasized: true)).monospacedDigit()
+          Text("used by downloads").foregroundStyle(.tarvenTextMuted)
           Spacer()
           if let free {
             Text(
               "\(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) free on this Mac"
             )
-            .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+            .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).monospacedDigit()
           }
         }
         GeometryReader { geometry in
@@ -117,7 +117,7 @@ private struct DownloadStorageSummary: View {
         }
         .frame(height: 6)
         Text(summary(movies: movies, episodes: episodes))
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
     }
     .padding(18)
@@ -148,7 +148,7 @@ private struct DownloadStorageSummary: View {
     var parts: [String] = []
     if movies > 0 { parts.append(movies == 1 ? "1 movie" : "\(movies) movies") }
     if episodes > 0 { parts.append(episodes == 1 ? "1 episode" : "\(episodes) episodes") }
-    return parts.isEmpty ? "Nothing downloaded yet" : parts.joined(separator: " · ")
+    return parts.isEmpty ? "Nothing downloaded yet" : parts.joined(separator: ", ")
   }
 }
 
@@ -168,13 +168,13 @@ private struct ActiveDownloadCard: View {
         )
         .rotationEffect(.degrees(-90))
         .tarvenAnimation(.easeOut(duration: 0.3), value: share)
-        Image(systemName: "arrow.down").font(.system(size: 13, weight: .bold))
+        Image(systemName: "arrow.down").font(.system(size: 13, weight: .medium))
       }
       .frame(width: 38, height: 38)
       VStack(alignment: .leading, spacing: 3) {
-        Text(name).font(.headline).lineLimit(1)
-        Text(waiting ? "Waiting" : "\(Int(share * 100)) % downloaded").font(.caption)
-          .foregroundStyle(.secondary)
+        Text(name).font(.tarven(.headline)).lineLimit(1)
+        Text(waiting ? "Waiting" : "\(Int(share * 100)) % downloaded").font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
           .monospacedDigit()
       }
       Spacer(minLength: 8)
@@ -242,9 +242,9 @@ struct OfflineTitleList: View {
             VStack(alignment: .leading, spacing: 2) {
               Text(group.name).font(TarvenDesign.sectionTitle)
               Text(
-                "\(group.episodes.count == 1 ? "1 episode" : "\(group.episodes.count) episodes") · \(ByteCountFormatter.string(fromByteCount: group.episodes.reduce(0) { $0 + $1.bytes }, countStyle: .file))"
+                "\(group.episodes.count == 1 ? "1 episode" : "\(group.episodes.count) episodes"), \(ByteCountFormatter.string(fromByteCount: group.episodes.reduce(0) { $0 + $1.bytes }, countStyle: .file))"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
           }
           LazyVGrid(
@@ -273,7 +273,7 @@ struct OfflineTitleList: View {
       isPresented: Binding(
         get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing
     ) { title in
-      Button("Remove Download", role: .destructive) {
+      Button("Remove download", role: .destructive) {
         let profile = model.profile
         Task { await downloads.remove(title.id, profile: profile) }
       }
@@ -288,7 +288,7 @@ struct OfflineTitleList: View {
       model.playOffline(title)
     }
     Divider()
-    Button("Remove Download…", systemImage: "trash", role: .destructive) { removing = title }
+    Button("Remove download…", systemImage: "trash", role: .destructive) { removing = title }
   }
 }
 
@@ -334,7 +334,7 @@ enum OfflineTitlePresentation {
     return min(1, Double(title.positionMilliseconds) / Double(title.durationMilliseconds))
   }
 
-  /// "720p · 2.1 GB · Watched", "1.4 GB · 35 % watched", plus a note while progress waits for the server.
+  /// "720p, 2.1 GB, Watched", "1.4 GB, 35 % watched", plus a note while progress waits for the server.
   static func details(_ title: OfflineTitle) -> String {
     var parts = [ByteCountFormatter.string(fromByteCount: title.bytes, countStyle: .file)]
     if let quality = title.quality { parts.insert(quality, at: 0) }
@@ -344,7 +344,7 @@ enum OfflineTitlePresentation {
       parts.append("\(Int(progress * 100)) % watched")
     }
     if title.progressDirty { parts.append("Progress not yet on the server") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 
@@ -373,7 +373,7 @@ private struct OfflinePosterCard: View {
           colors: [.clear, .black.opacity(hovering ? 0.55 : 0.0)], startPoint: .center,
           endPoint: .bottom)
         Image(systemName: "play.fill")
-          .font(.title3)
+          .font(.tarven(.title3))
           .frame(width: 46, height: 46)
           .tarvenGlass(in: Circle())
           .opacity(hovering ? 1 : 0)
@@ -392,7 +392,7 @@ private struct OfflinePosterCard: View {
       .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
       .overlay(alignment: .topTrailing) {
         if title.isCompleted {
-          Image(systemName: "checkmark").font(.caption.weight(.bold))
+          Image(systemName: "checkmark").font(.tarven(.caption, emphasized: true))
             .frame(width: 24, height: 24).background(.black.opacity(0.56), in: Circle()).padding(8)
         }
       }
@@ -405,9 +405,11 @@ private struct OfflinePosterCard: View {
       .shadow(color: .black.opacity(hovering ? 0.42 : 0), radius: 18, y: 10)
       .offset(y: hovering && !reduceMotion ? -4 : 0)
       VStack(alignment: .leading, spacing: 2) {
-        Text(title.title).font(.callout.weight(.semibold)).lineLimit(1)
-        Text(OfflineTitlePresentation.details(title)).font(.caption).foregroundStyle(.secondary)
-          .lineLimit(1)
+        Text(title.title).font(.tarven(.callout, emphasized: true)).lineLimit(1)
+        Text(OfflineTitlePresentation.details(title)).font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted
+        )
+        .lineLimit(1)
       }
     }
     .contentShape(Rectangle())
@@ -440,18 +442,18 @@ private struct OfflineEpisodeCard: View {
       LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
       VStack(alignment: .leading, spacing: 3) {
         if let label = title.episodeLabel {
-          Text(label.uppercased()).font(.caption2.weight(.bold)).tracking(1.1)
+          Text(label).font(.tarven(.caption))
             .foregroundStyle(.white.opacity(0.8))
         }
-        Text(title.title).font(.headline).lineLimit(1)
-        Text(OfflineTitlePresentation.details(title)).font(.caption).foregroundStyle(
+        Text(title.title).font(.tarven(.headline)).lineLimit(1)
+        Text(OfflineTitlePresentation.details(title)).font(.tarven(.caption)).foregroundStyle(
           .white.opacity(0.72)
         ).lineLimit(1)
       }
       .padding(14)
       .padding(.trailing, 44)
       Image(systemName: "play.fill")
-        .font(.system(size: 14, weight: .bold))
+        .font(.system(size: 14, weight: .medium))
         .foregroundStyle(.black)
         .frame(width: 32, height: 32)
         .background(.white.opacity(0.92), in: Circle())
@@ -501,7 +503,7 @@ struct DownloadMenuItems: View {
           downloads.cancel(item.id)
         }
       } else if downloads.isDownloaded(item.id) {
-        Button("Remove Download…", systemImage: "trash") {
+        Button("Remove download…", systemImage: "trash") {
           // Asked as on the Downloads page; a menu can't hold a dialog, so this one is modal.
           let alert = NSAlert()
           alert.messageText = "Remove \(item.title)?"

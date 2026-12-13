@@ -21,10 +21,10 @@ final class FileWatchTextTests: XCTestCase {
     XCTAssertEqual(FileWatchText.status(settings(enabled: false, pending: 120)), "Off")
     XCTAssertEqual(FileWatchText.status(settings()), "All 120 files examined")
     XCTAssertEqual(
-      FileWatchText.status(settings(total: 1, problems: 1)), "All 1 file examined · 1 problem")
+      FileWatchText.status(settings(total: 1, problems: 1)), "All 1 file examined, 1 problem")
     XCTAssertEqual(
       FileWatchText.status(settings(pending: 80, problems: 2, paused: true, remaining: 12_000)),
-      "40 of 120 files · 2 problems · paused while someone watches · About 3 h 20 min left")
+      "40 of 120 files, 2 problems, paused while someone watches, About 3 h 20 min left")
     XCTAssertEqual(FileWatchText.remaining(3 * 86_400), "About 3 days left")
     XCTAssertEqual(settings(pending: 30).progress, 0.75)
   }
@@ -39,7 +39,7 @@ final class FileWatchTextTests: XCTestCase {
       "detail":"3 errors","depth":"container","checkedAt":"2026-11-15T20:00:00Z","ignored":false}
       """
     let problem = try JSONDecoder().decode(FileProblemSummary.self, from: Data(json.utf8))
-    XCTAssertEqual(FileWatchText.facts(problem), "At about 1:02:10 of 1:45:00 · 3 errors · Movies")
+    XCTAssertEqual(FileWatchText.facts(problem), "At about 1:02:10 of 1:45:00, 3 errors, Movies")
   }
 
   func testADriveShowsWhatItMeasured() throws {
@@ -50,7 +50,7 @@ final class FileWatchTextTests: XCTestCase {
     let answer = try JSONDecoder().decode(DriveHealthResponse.self, from: Data(json.utf8))
     XCTAssertEqual(FileWatchText.driveTitle(answer.drives[0].state), "Warning")
     XCTAssertEqual(
-      FileWatchText.driveFacts(answer.drives[0]), "35 °C · 10,000 hours · 12 bad sectors")
+      FileWatchText.driveFacts(answer.drives[0]), "35 °C, 10,000 hours, 12 bad sectors")
   }
 
   func testOnlyAServerWithTheWatchOffersItsTabs() {

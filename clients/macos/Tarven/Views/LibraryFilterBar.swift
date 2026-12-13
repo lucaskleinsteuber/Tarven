@@ -25,7 +25,7 @@ struct LibraryFilterBar: View {
             query.kind = query.kind == .movie ? nil : .movie
           }
           .accessibilityIdentifier("library-filter-kind-movies")
-          FilterChip(title: "TV Shows", selected: query.kind == .series) {
+          FilterChip(title: "TV shows", selected: query.kind == .series) {
             query.kind = query.kind == .series ? nil : .series
           }
           .accessibilityIdentifier("library-filter-kind-shows")
@@ -60,12 +60,12 @@ struct LibraryFilterBar: View {
           Button {
             query.clearFilters(preserving: section.fixedKind)
           } label: {
-            Label("Reset Filters", systemImage: "xmark.circle.fill")
-              .font(.callout.weight(.medium))
+            Label("Reset filters", systemImage: "xmark.circle.fill")
+              .font(.tarven(.callout, emphasized: true))
           }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .transition(.opacity)
-          .accessibilityLabel("Reset Filters")
+          .accessibilityLabel("Reset filters")
           .accessibilityIdentifier("library-clear-filters")
         }
       }
@@ -95,10 +95,10 @@ struct LibraryFilterBar: View {
 
   private var genrePopover: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Genre").font(.headline)
+      Text("Genre").font(.tarven(.headline))
       ScrollView {
         FlowLayout(spacing: 8) {
-          FilterChip(title: "All Genres", selected: query.genre == nil) {
+          FilterChip(title: "All genres", selected: query.genre == nil) {
             query.genre = nil
             showingGenres = false
           }
@@ -120,21 +120,21 @@ struct LibraryFilterBar: View {
 
   private var yearPopover: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text("Release Year").font(.headline)
+      Text("Release year").font(.tarven(.headline))
       Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
         GridRow {
-          Text("From").foregroundStyle(.secondary)
+          Text("From").foregroundStyle(.tarvenTextMuted)
           Picker("From", selection: fromYear) {
-            Text("Any Year").tag(Optional<Int>.none)
+            Text("Any year").tag(Optional<Int>.none)
             ForEach(years, id: \.self) { Text(String($0)).tag(Optional($0)) }
           }
           .labelsHidden()
           .accessibilityIdentifier("library-year-from")
         }
         GridRow {
-          Text("To").foregroundStyle(.secondary)
+          Text("To").foregroundStyle(.tarvenTextMuted)
           Picker("To", selection: toYear) {
-            Text("Any Year").tag(Optional<Int>.none)
+            Text("Any year").tag(Optional<Int>.none)
             ForEach(years, id: \.self) { Text(String($0)).tag(Optional($0)) }
           }
           .labelsHidden()
@@ -142,7 +142,7 @@ struct LibraryFilterBar: View {
         }
       }
       if yearSelected {
-        Button("Any Year") {
+        Button("Any year") {
           query.yearFrom = nil
           query.yearTo = nil
         }
@@ -195,7 +195,7 @@ struct LibrarySortButton: View {
 
   private var sortPopover: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Sort By").font(.headline).padding(.bottom, 6)
+      Text("Sort by").font(.tarven(.headline)).padding(.bottom, 6)
       sortRow(isSearching ? "Relevance" : "Default", selected: query.sort == nil) {
         query.sort = nil
       }
@@ -223,7 +223,7 @@ struct LibrarySortButton: View {
       HStack {
         Text(title)
         Spacer()
-        if selected { Image(systemName: "checkmark").font(.callout.weight(.semibold)) }
+        if selected { Image(systemName: "checkmark").font(.tarven(.callout, emphasized: true)) }
       }
       .padding(.horizontal, 10)
       .frame(height: 30)
@@ -250,14 +250,14 @@ struct FilterChip: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: 6) {
-        if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .semibold)) }
+        if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .medium)) }
         Text(title).lineLimit(1)
         if opensPopover {
-          Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+          Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
             .opacity(0.7)
         }
       }
-      .font(.callout.weight(.medium))
+      .font(.tarven(.callout, emphasized: true))
       .foregroundStyle(selected ? Color.black : Color.primary)
       .padding(.horizontal, 14)
       .frame(height: height)

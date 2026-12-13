@@ -36,14 +36,14 @@ struct ProfilePicturePicker: View {
         }
         .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 8) {
-          Button("Choose Photo…") { choosePhoto() }
+          Button("Choose photo…") { choosePhoto() }
             .accessibilityIdentifier("profile-picture-photo")
           if key == ProfilePictureCatalog.photoKey {
-            Button("Adjust Photo…") { adjustPhoto() }
+            Button("Adjust photo…") { adjustPhoto() }
               .help("Choose which part of the photo shows in the circle")
               .accessibilityIdentifier("profile-picture-adjust")
           }
-          Button("Use Initial") {
+          Button("Use initial") {
             key = nil
             photo = nil
             preview = nil
@@ -109,7 +109,7 @@ struct ProfilePicturePicker: View {
         }
       }
       if let problem {
-        Text(problem).font(.caption).foregroundStyle(.orange)
+        Text(problem).font(.tarven(.caption)).foregroundStyle(.orange)
       }
     }
     .onAppear {
@@ -118,7 +118,7 @@ struct ProfilePicturePicker: View {
     .sheet(item: $cropping) { target in
       ArtworkCropSheet(
         image: target.image, ratio: 1, roundPreview: true, initial: target.initial,
-        title: "Adjust Profile Photo",
+        title: "Adjust profile photo",
         previewAccessibilityLabel: "Circular Profile Preview",
         note: "Only the square shown goes to the server."
       ) { crop in

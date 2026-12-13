@@ -19,7 +19,7 @@ struct ServerUpdatesEditor: View {
     Group {
       if let status, status.available {
         TarvenSettingsSection(
-          "Server Updates",
+          "Server updates",
           symbol: "arrow.down.circle",
           description:
             "Tarven Server looks for a new version once a day and when you open this page. Installing waits for you."
@@ -44,13 +44,13 @@ struct ServerUpdatesEditor: View {
                 }
                 HStack(spacing: 8) {
                   Text(text)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.tarven(.callout))
+                    .foregroundStyle(.tarvenTextMuted)
                   Spacer(minLength: 8)
                   if let percent = status.displayPercent(reconnecting: reconnecting) {
                     Text("\(percent)%")
-                      .font(.callout.monospacedDigit())
-                      .foregroundStyle(.secondary)
+                      .font(.tarven(.callout).monospacedDigit())
+                      .foregroundStyle(.tarvenTextMuted)
                       .accessibilityIdentifier("server-update-percent")
                   }
                 }
@@ -67,7 +67,7 @@ struct ServerUpdatesEditor: View {
               // accent color, never the green of "all is well".
               Label(summary(status), systemImage: symbol(status))
                 .foregroundStyle(.tint)
-                .fontWeight(.semibold)
+                .fontWeight(.medium)
                 .accessibilityIdentifier("server-update-state")
             } else {
               Label(summary(status), systemImage: symbol(status))
@@ -75,14 +75,15 @@ struct ServerUpdatesEditor: View {
                 .accessibilityIdentifier("server-update-state")
             }
             if operation == nil, status.state == "failed", let failure = status.message {
-              Text(failure).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+              Text(failure).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).textSelection(
+                .enabled)
             }
             HStack {
-              Button("Check Now") { start(.check) }
+              Button("Check now") { start(.check) }
                 .disabled(operation != nil || busy(status) || working)
                 .accessibilityIdentifier("server-update-check")
               if status.updateAvailable {
-                Button("Install Update…") { confirmingInstall = true }
+                Button("Install update…") { confirmingInstall = true }
                   .buttonStyle(TarvenPrimaryActionButtonStyle())
                   .disabled(operation != nil || busy(status) || working)
                   .accessibilityIdentifier("server-update-install")
@@ -97,7 +98,7 @@ struct ServerUpdatesEditor: View {
           "Install Tarven Server \(status.newest ?? "")?",
           isPresented: $confirmingInstall, titleVisibility: .visible
         ) {
-          Button("Install Update") { start(.install) }
+          Button("Install update") { start(.install) }
           Button("Cancel", role: .cancel) {}
         } message: {
           Text(
@@ -105,7 +106,7 @@ struct ServerUpdatesEditor: View {
           )
         }
       } else {
-        TarvenSettingsSection("Server Updates", symbol: "arrow.down.circle") {
+        TarvenSettingsSection("Server updates", symbol: "arrow.down.circle") {
           if let message {
             ErrorBanner(
               message: message, retry: { Task { await load() } }, retryDisabled: working,
@@ -116,7 +117,7 @@ struct ServerUpdatesEditor: View {
                 ? "Checking server update support…"
                 : "This server is updated outside this page. A server hosted by this Mac is updated with the Mac app."
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -169,7 +170,7 @@ struct ServerUpdatesEditor: View {
     default:
       if status.updateAvailable { return "A new version is ready to install." }
       guard let checked = status.checkedDate else { return "Not checked yet." }
-      return "Up to date · checked \(checked.formatted(.relative(presentation: .named)))"
+      return "Up to date, checked \(checked.formatted(.relative(presentation: .named)))"
     }
   }
 

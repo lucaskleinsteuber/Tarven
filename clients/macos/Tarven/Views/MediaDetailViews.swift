@@ -110,11 +110,11 @@ struct MediaDetailView: View {
         .padding(.bottom, 48)
       } else if let errorMessage {
         TarvenUnavailableView(
-          title: "Media Unavailable",
+          title: "Media unavailable",
           systemImage: "exclamationmark.triangle",
           message: errorMessage,
           primaryAction: TarvenUnavailableAction(
-            title: "Try Again",
+            title: "Try again",
             shortcut: .defaultAction
           ) {
             self.errorMessage = nil
@@ -295,7 +295,7 @@ struct MediaDetailView: View {
       mediaId: episode.item.id,
       title: episode.item.title,
       subtitle:
-        "\(seriesTitle) · S\(String(format: "%02d", episode.seasonNumber)) E\(String(format: "%02d", episode.episodeNumber))",
+        "\(seriesTitle), S\(String(format: "%02d", episode.seasonNumber)) E\(String(format: "%02d", episode.episodeNumber))",
       queue: queue,
       previousItems: episode.seasonNumber == 0
         ? []
@@ -341,7 +341,7 @@ struct MediaDetailView: View {
       mediaId: episode.item.id,
       title: episode.item.title,
       subtitle:
-        "\(seriesTitle) · S\(String(format: "%02d", episode.seasonNumber)) E\(String(format: "%02d", episode.episodeNumber))",
+        "\(seriesTitle), S\(String(format: "%02d", episode.seasonNumber)) E\(String(format: "%02d", episode.episodeNumber))",
       artwork: CatalogPlaybackLogic.artwork(for: episode.item)
     )
   }
@@ -444,7 +444,7 @@ struct MediaDetailView: View {
         .transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 28)))
         MediaDetailSupplementsSection(
           supplements: season.supplements,
-          parentTitle: "\(detail.item.title) · Season \(season.number)")
+          parentTitle: "\(detail.item.title), Season \(season.number)")
       }
     }
   }
@@ -492,7 +492,7 @@ private struct MediaDetailDialogsModifier: ViewModifier {
         "Remove \(detail?.item.title ?? "Title")?", isPresented: $showingRemoveConfirmation,
         titleVisibility: .visible
       ) {
-        Button("Remove from Library", role: .destructive) {
+        Button("Remove from library", role: .destructive) {
           Task {
             do {
               try await model.removeMedia(id: mediaId)
@@ -506,7 +506,7 @@ private struct MediaDetailDialogsModifier: ViewModifier {
         )
       }
       .alert(
-        "Something Went Wrong",
+        "Something went wrong",
         isPresented: Binding(
           get: { detail != nil && (errorMessage != nil || watchActions.errorMessage != nil) },
           set: {
@@ -553,8 +553,8 @@ private struct MediaDetailFranchiseSection: View {
           Text(
             "\(TarvenCountText.format(franchise.items.count, singular: "title")) in your library"
           )
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
         Button(isSavingFranchise ? "Saving…" : "Save as Collection") {
@@ -623,7 +623,7 @@ private struct MediaDetailSupplementsSection: View {
                 LandscapeMediaCard(
                   item: supplement.item, width: 360, eyebrow: supplement.category)
                 Image(systemName: "play.fill")
-                  .font(.title2)
+                  .font(.tarven(.title2))
                   .frame(width: 50, height: 50)
                   .tarvenGlass(in: Circle())
               }
@@ -661,12 +661,12 @@ private struct MediaDetailCreditsSection: View {
     if !values.isEmpty {
       let people = CreditPresentation.people(values)
       VStack(alignment: .leading, spacing: 16) {
-        Text("Cast & Crew").font(TarvenDesign.sectionTitle)
+        Text("Cast & crew").font(TarvenDesign.sectionTitle)
           .padding(.horizontal, TarvenDesign.detailRailLeadingInset)
         TarvenHorizontalRail(
           spacing: 30,
           leadingInset: TarvenDesign.detailRailLeadingInset,
-          cardWidth: 132, itemCount: people.count, title: "Cast & Crew",
+          cardWidth: 132, itemCount: people.count, title: "Cast & crew",
           arrowHeight: 112
         ) {
           ForEach(people) { credit in
@@ -697,7 +697,8 @@ private struct MediaDetailAboutSection: View {
       if let overview = detail.metadata.overview, !overview.isEmpty {
         VStack(alignment: .leading, spacing: 9) {
           Text("About \(detail.metadata.title)").font(TarvenDesign.sectionTitle)
-          Text(overview).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          Text(overview).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         }
       }
       // Only what is known is listed, like the Linux app; unknown fields are left out.
@@ -799,17 +800,17 @@ enum MediaInformationPresentation {
           value: String(detail.seasons.reduce(0) { $0 + $1.episodes.count })),
         MediaInformationField(title: "Studio", value: studio),
         MediaInformationField(title: "Released", value: year.map(String.init)),
-        MediaInformationField(title: "Country of Origin", value: country),
+        MediaInformationField(title: "Country of origin", value: country),
         MediaInformationField(title: "Genres", value: genres),
         MediaInformationField(title: "FSK", value: metadata.fskAge.map { "FSK \($0)" }),
       ]
     }
 
     var fields = [
-      MediaInformationField(title: "Release Year", value: year.map(String.init)),
+      MediaInformationField(title: "Release year", value: year.map(String.init)),
       MediaInformationField(title: "Genres", value: genres),
       MediaInformationField(title: "Studio", value: studio),
-      MediaInformationField(title: "Country of Origin", value: country),
+      MediaInformationField(title: "Country of origin", value: country),
       MediaInformationField(title: "FSK", value: metadata.fskAge.map { "FSK \($0)" }),
     ]
     if detail.item.kind == .movie {
@@ -916,7 +917,7 @@ private struct DetailHero: View {
               libraryAvailability: playTarget.libraryAvailability)
             if MediaAvailabilityPresentation.isOffline(playTarget) {
               Text("Details and progress are kept.")
-                .font(.callout)
+                .font(.tarven(.callout))
                 .foregroundStyle(.white.opacity(0.82))
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -933,7 +934,7 @@ private struct DetailHero: View {
                 .accessibilityHidden(true)
             }
             Text(remainingText)
-              .font(.caption.weight(.medium))
+              .font(.tarven(.caption, emphasized: true))
               .foregroundStyle(.white.opacity(0.8))
               .monospacedDigit()
           }
@@ -949,17 +950,17 @@ private struct DetailHero: View {
           TarvenIconControl(symbol: "chevron.left", label: "Back", action: onBack)
           Spacer()
           HStack(spacing: 10) {
-            TarvenIconMenu(symbol: "ellipsis", label: "More Actions") {
+            TarvenIconMenu(symbol: "ellipsis", label: "More actions") {
               MediaContextMenuItems(
                 item: detail.item, controller: watchActions, onEdit: onEdit,
                 onRemove: onRemove, metadataReady: metadataReady,
                 seasonNumber: seasonNumber)
               if let onMatch {
-                Button("Find Metadata Match…", systemImage: "magnifyingglass", action: onMatch)
+                Button("Find metadata match…", systemImage: "magnifyingglass", action: onMatch)
                   .disabled(!metadataReady)
               }
             }
-            .help("More Actions")
+            .help("More actions")
             .accessibilityIdentifier("media-actions")
           }
         }
@@ -1175,9 +1176,9 @@ private struct PersonCreditCard: View {
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)
-      Text(credit.name).font(.callout.weight(.semibold)).lineLimit(1)
+      Text(credit.name).font(.tarven(.callout, emphasized: true)).lineLimit(1)
       if let subtitle = credit.subtitle {
-        Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        Text(subtitle).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(2)
       }
     }
     .frame(width: 132)
@@ -1194,7 +1195,7 @@ private struct InfoValue: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(title)
-        .font(.footnote.weight(.semibold))
+        .font(.tarven(.footnote, emphasized: true))
         .foregroundStyle(TarvenDesign.subtleText(for: contrast))
       Text(value?.isEmpty == false ? value! : "—")
         .foregroundStyle(contrast == .increased ? Color.white : Color.primary.opacity(0.9))

@@ -29,23 +29,24 @@ struct ServerDevicesSection: View {
           Text(
             "Signed-in devices are listed in Settings › Security, where you can sign them out or block them."
           )
-          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         } else if !sessions.isEmpty {
           Divider()
-          Text("Signed-In Devices").font(.headline)
+          Text("Signed-In devices").font(.tarven(.headline))
           Text(
             "Devices that can use this server now. Sign Out ends a device’s access; it then needs a new code."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           ForEach(sessions) { session in
             HStack {
               VStack(alignment: .leading) {
                 Text(session.deviceName)
-                lastUsed(session).font(.caption).foregroundStyle(.secondary)
+                lastUsed(session).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
               if !session.isCurrent && session.revokedAt == nil {
-                Button("Sign Out…", role: .destructive) {
+                Button("Sign out…", role: .destructive) {
                   sessionToSignOut = session
                 }
               }
@@ -63,7 +64,7 @@ struct ServerDevicesSection: View {
       titleVisibility: .visible
     ) {
       if let target = sessionToSignOut {
-        Button("Sign Out", role: .destructive) {
+        Button("Sign out", role: .destructive) {
           sessionToSignOut = nil
           Task { await model.revokeSession(id: target.id) }
         }
@@ -89,21 +90,23 @@ struct ServerDevicesSection: View {
   /// The server serves Tarven for web browsers itself; a browser signs in with a code too.
   private var browserAccess: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Label("Web Browser", systemImage: "safari").font(.headline)
+      Label("Web browser", systemImage: "safari").font(.tarven(.headline))
       if !model.libraryCapabilities.contains("web-app-v1") {
         Text("Using Tarven in a web browser requires Tarven Server 1.10.0.")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       } else if let address = browserAddress {
         if address.thisMacOnly {
           Text(
             "Open this address in a browser on this Mac. To use Tarven in browsers on other devices, turn on home network access for this server."
           )
-          .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         } else {
           Text(
             "Open this address in a browser on any device at home. The browser asks for a code; create one above."
           )
-          .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         }
         HStack {
           Text(address.url.absoluteString).font(.system(.body, design: .monospaced))
@@ -120,11 +123,12 @@ struct ServerDevicesSection: View {
           Text(
             "The first time, the browser warns that the connection isn’t private, because the server signs its own certificate. Continue to the page to use Tarven."
           )
-          .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+            horizontal: false, vertical: true)
         }
       } else {
         Text("Connect to a server to see its browser address.")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       }
     }
   }
@@ -142,7 +146,7 @@ struct ServerDevicesSection: View {
   /// Linux computer, an iPhone, iPad, Apple TV or a browser.
   private var macPairing: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label("Add a Device", systemImage: "plus.circle").font(.headline)
+      Label("Add a device", systemImage: "plus.circle").font(.tarven(.headline))
       PairingDirection(
         from: ("laptopcomputer", "This Mac shows the code"),
         to: ("appletv", "You type it on the new device"))
@@ -150,7 +154,7 @@ struct ServerDevicesSection: View {
         Text(
           "For a device that can't ask by itself, such as an older Tarven app, make a code instead:"
         )
-        .font(.callout).foregroundStyle(.secondary)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       }
       PairingSteps(steps: [
         "Click Create Code below.",
@@ -179,7 +183,8 @@ struct ServerDevicesSection: View {
         .disabled(creatingCode)
         .accessibilityIdentifier("pair-mac")
       } else {
-        Text("Only the owner can add a device.").font(.caption).foregroundStyle(.secondary)
+        Text("Only the owner can add a device.").font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted)
       }
     }
   }
@@ -203,7 +208,7 @@ struct ServerDevicesSection: View {
             .monospacedDigit()
           }
         }
-        .font(.caption).foregroundStyle(expired ? .orange : .secondary)
+        .font(.tarven(.caption)).foregroundStyle(expired ? .orange : .secondary)
         .accessibilityIdentifier("pairing-code-expiry")
       }
       Spacer()
@@ -230,7 +235,8 @@ private struct PairingDirection: View {
   var body: some View {
     HStack(spacing: 10) {
       side(from)
-      Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+      Image(systemName: "arrow.right").font(.tarven(.caption, emphasized: true)).foregroundStyle(
+        .tarvenTextMuted)
       side(to)
     }
     .padding(.vertical, 6)
@@ -242,7 +248,7 @@ private struct PairingDirection: View {
   }
 
   private func side(_ entry: (symbol: String, text: String)) -> some View {
-    Label(entry.text, systemImage: entry.symbol).font(.callout.weight(.medium))
+    Label(entry.text, systemImage: entry.symbol).font(.tarven(.callout, emphasized: true))
   }
 }
 
@@ -254,10 +260,10 @@ private struct PairingSteps: View {
     VStack(alignment: .leading, spacing: 4) {
       ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
+          Text("\(index + 1).").monospacedDigit().foregroundStyle(.tarvenTextMuted)
           Text(step).fixedSize(horizontal: false, vertical: true)
         }
-        .font(.callout)
+        .font(.tarven(.callout))
       }
     }
   }

@@ -27,7 +27,7 @@ struct ConnectionView: View {
           Text("Connect to Tarven")
             .font(TarvenDesign.pageTitle)
           Text("Find your server, verify it once, and keep your library private.")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
             .multilineTextAlignment(.center)
         }
 
@@ -40,7 +40,7 @@ struct ConnectionView: View {
         if let error = model.errorMessage {
           Label(error, systemImage: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
-            .font(.callout)
+            .font(.tarven(.callout))
             .multilineTextAlignment(.center)
             .accessibilityIdentifier("connection-error")
         }
@@ -102,15 +102,15 @@ struct ConnectionView: View {
 
   private var discoveryCard: some View {
     VStack(alignment: .leading, spacing: 18) {
-      Text("Servers Nearby")
-        .font(.headline)
+      Text("Servers nearby")
+        .font(.tarven(.headline))
 
       if browser.servers.isEmpty {
         HStack(spacing: 12) {
           ProgressView()
             .controlSize(.small)
           Text("Looking on your local network…")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
         }
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
       } else {
@@ -120,18 +120,18 @@ struct ConnectionView: View {
           } label: {
             HStack(spacing: 14) {
               Image(systemName: "externaldrive.connected.to.line.below")
-                .font(.title3)
+                .font(.tarven(.title3))
                 .frame(width: 28)
               VStack(alignment: .leading, spacing: 3) {
                 Text(server.name)
-                  .font(.headline)
+                  .font(.tarven(.headline))
                 Text(server.baseURL.host ?? "Local network")
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
               Image(systemName: "chevron.right")
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.tarvenTextMuted)
             }
             .contentShape(Rectangle())
           }
@@ -148,18 +148,18 @@ struct ConnectionView: View {
       } label: {
         HStack(spacing: 12) {
           Image(systemName: "macstudio.fill")
-            .font(.title3)
+            .font(.tarven(.title3))
             .frame(width: 28)
           VStack(alignment: .leading, spacing: 2) {
-            Text("Set Up a Server on This Mac")
-              .font(.headline)
+            Text("Set up a server on this Mac")
+              .font(.tarven(.headline))
             Text("Tarven will start it automatically whenever the app opens.")
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption))
+              .foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           Image(systemName: "chevron.right")
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.tarvenTextMuted)
         }
         .contentShape(Rectangle())
       }
@@ -171,7 +171,7 @@ struct ConnectionView: View {
       Divider()
 
       VStack(alignment: .leading, spacing: 8) {
-        Text("Connect by Address").font(.subheadline.weight(.semibold))
+        Text("Connect by address").font(.tarven(.subheadline, emphasized: true))
         HStack(spacing: 10) {
           TextField("192.168.1.20 or tarven.local", text: $manualAddress)
             .textFieldStyle(.roundedBorder)
@@ -212,21 +212,21 @@ struct ConnectionView: View {
         .buttonStyle(TarvenPressableButtonStyle())
         Spacer()
         Label("Encrypted", systemImage: "lock.fill")
-          .font(.caption.weight(.medium))
+          .font(.tarven(.caption, emphasized: true))
           .foregroundStyle(.green)
       }
 
       VStack(alignment: .leading, spacing: 5) {
         Text(inspected.info.name)
-          .font(.title2.bold())
+          .font(.tarven(.title2, emphasized: true))
         Text(inspected.baseURL.absoluteString)
-          .font(.caption.monospaced())
-          .foregroundStyle(.secondary)
+          .font(TarvenType.mono)
+          .foregroundStyle(.tarvenTextMuted)
       }
 
       VStack(alignment: .leading, spacing: 8) {
-        Text("1. Check the Verification Fingerprint")
-          .font(.subheadline.weight(.semibold))
+        Text("1. Check the verification fingerprint")
+          .font(.tarven(.subheadline, emphasized: true))
         Text(inspected.displayFingerprint)
           .font(.system(.title2, design: .monospaced, weight: .semibold))
           .textSelection(.enabled)
@@ -239,8 +239,8 @@ struct ConnectionView: View {
           )
           .accessibilityIdentifier("server-fingerprint")
         Text(FingerprintHint.text)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         Toggle("The fingerprints match", isOn: $fingerprintMatches)
           .accessibilityIdentifier("fingerprint-matches")
@@ -266,7 +266,7 @@ struct ConnectionView: View {
           .keyboardShortcut(.defaultAction)
           .disabled(!fingerprintMatches)
           .accessibilityIdentifier("device-request-continue")
-          Button("Enter a Code Instead") { stage = .code }
+          Button("Enter a code instead") { stage = .code }
             .buttonStyle(.link)
             .accessibilityIdentifier("device-request-enter-code")
         }
@@ -292,16 +292,16 @@ struct ConnectionView: View {
   private func codeEntry(_ inspected: InspectedServer) -> some View {
 
     VStack(alignment: .leading, spacing: 8) {
-      Text("2. Enter a Pairing Code")
-        .font(.subheadline.weight(.semibold))
+      Text("2. Enter a pairing code")
+        .font(.tarven(.subheadline, emphasized: true))
       TextField("8-digit pairing code", text: $pairingCode)
         .textFieldStyle(.roundedBorder)
         .accessibilityIdentifier("pairing-code")
       Text(
         "The server shows it, you type it here. On the Mac that runs the server, open Settings › Profiles and Devices › Add a Device and click Create Code; on a Linux server, run tarven pair."
       )
-      .font(.caption)
-      .foregroundStyle(.secondary)
+      .font(.tarven(.caption))
+      .foregroundStyle(.tarvenTextMuted)
     }
 
     Button {
@@ -311,7 +311,7 @@ struct ConnectionView: View {
         ProgressView()
           .controlSize(.small)
       } else {
-        Text("Pair This Mac")
+        Text("Pair this Mac")
           .frame(maxWidth: .infinity)
       }
     }
@@ -322,7 +322,7 @@ struct ConnectionView: View {
     )
     .accessibilityIdentifier("pair-this-mac")
     if supportsDeviceRequests(inspected) {
-      Button("Ask the Owner Instead") {
+      Button("Ask the owner instead") {
         stage = .verify
       }
       .buttonStyle(.link)

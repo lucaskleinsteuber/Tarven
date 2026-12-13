@@ -52,10 +52,10 @@ struct MetadataMatchSheet: View {
         if searchController.candidates.isEmpty {
           if let message = searchController.errorMessage {
             TarvenUnavailableView(
-              title: "Couldn't Find Matches",
+              title: "Couldn't find matches",
               systemImage: "exclamationmark.triangle",
               message: message,
-              primaryAction: TarvenUnavailableAction(title: "Try Again") {
+              primaryAction: TarvenUnavailableAction(title: "Try again") {
                 searchRequest = UUID()
               },
               minHeight: 240
@@ -77,18 +77,20 @@ struct MetadataMatchSheet: View {
                 .frame(width: 72, height: 108)
                 .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.compactRadius))
               VStack(alignment: .leading, spacing: 5) {
-                Text(candidate.title).font(.headline)
+                Text(candidate.title).font(.tarven(.headline))
                 Text(
                   [candidate.originalTitle, candidate.year.map(String.init)]
-                    .compactMap { $0 }.joined(separator: " · ")
+                    .compactMap { $0 }.joined(separator: ", ")
                 )
-                .font(.caption).foregroundStyle(.secondary)
-                if let overview = candidate.overview { Text(overview).font(.caption).lineLimit(3) }
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+                if let overview = candidate.overview {
+                  Text(overview).font(.tarven(.caption)).lineLimit(3)
+                }
                 Text("\(Int(candidate.confidence * 100))% match")
-                  .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                  .font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              Button("Use Match") { Task { await select(candidate) } }
+              Button("Use match") { Task { await select(candidate) } }
                 .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
                 .disabled(isWorking)
             }
@@ -106,7 +108,7 @@ struct MetadataMatchSheet: View {
       Divider()
       HStack {
         if providerMediaId != nil {
-          Button("Remove Match…", role: .destructive) {
+          Button("Remove match…", role: .destructive) {
             guard
               TarvenConfirm.ask(
                 "Remove the Match?",
@@ -286,16 +288,16 @@ struct CollectionEditorSheet: View {
         VStack(alignment: .leading, spacing: 14) {
           VStack(alignment: .leading, spacing: 4) {
             Text("Name")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption, emphasized: true))
+              .foregroundStyle(.tarvenTextMuted)
             TextField("Collection Name", text: $name)
               .textFieldStyle(.roundedBorder)
           }
 
           VStack(alignment: .leading, spacing: 4) {
             Text("Description")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption, emphasized: true))
+              .foregroundStyle(.tarvenTextMuted)
             TextField(
               "Optional description of this collection…", text: $overview, axis: .vertical
             )
@@ -304,20 +306,20 @@ struct CollectionEditorSheet: View {
           }
 
           HStack(spacing: 16) {
-            Picker("Collection Type", selection: $isSmart) {
-              Text("Box Set").tag(false)
-              Text("Smart List").tag(true)
+            Picker("Collection type", selection: $isSmart) {
+              Text("Box set").tag(false)
+              Text("Smart list").tag(true)
             }
             .pickerStyle(.segmented)
             .onChange(of: isSmart) { _, nowSmart in
               if nowSmart && sortMode == "custom" { sortMode = "release" }
             }
 
-            Picker("Sort Order", selection: $sortMode) {
+            Picker("Sort order", selection: $sortMode) {
               if !isSmart {
-                Text("Custom Order").tag("custom")
+                Text("Custom order").tag("custom")
               }
-              Text("Release Date").tag("release")
+              Text("Release date").tag("release")
               Text("Title").tag("title")
             }
             .frame(maxWidth: 220)
@@ -333,7 +335,7 @@ struct CollectionEditorSheet: View {
 
           if model.canManageMedia {
             Toggle("Shared Collection (visible to all profiles)", isOn: $isShared)
-              .font(.caption)
+              .font(.tarven(.caption))
           }
 
           if let errorMessage {
@@ -346,7 +348,7 @@ struct CollectionEditorSheet: View {
       Divider()
       HStack(spacing: 10) {
         if collection != nil {
-          Button("Delete Collection", role: .destructive) { showingDeleteConfirmation = true }
+          Button("Delete collection", role: .destructive) { showingDeleteConfirmation = true }
             .disabled(isSaving || isUploadingArtwork)
         }
         Spacer()
@@ -406,7 +408,7 @@ struct CollectionEditorSheet: View {
       isPresented: $showingDeleteConfirmation,
       titleVisibility: .visible
     ) {
-      Button("Delete Collection", role: .destructive) { Task { await deleteCollection() } }
+      Button("Delete collection", role: .destructive) { Task { await deleteCollection() } }
     } message: {
       Text("Only the collection is removed. Media and files remain untouched.")
     }
@@ -466,7 +468,7 @@ struct CollectionEditorSheet: View {
     onReset: @escaping () -> Void
   ) -> some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+      Text(title).font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 10) {
         Group {
           if let localImage {
@@ -493,7 +495,7 @@ struct CollectionEditorSheet: View {
             .controlSize(.small)
             .disabled(isSaving || isUploadingArtwork)
           if canReset {
-            Button("Use Automatic", action: onReset)
+            Button("Use automatic", action: onReset)
               .buttonStyle(.bordered)
               .controlSize(.small)
               .disabled(isSaving || isUploadingArtwork)
@@ -509,13 +511,13 @@ struct CollectionEditorSheet: View {
         VStack(alignment: .leading, spacing: 6) {
           HStack {
             Text("Selected Members (\(members.count))")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption, emphasized: true))
+              .foregroundStyle(.tarvenTextMuted)
             Spacer()
             if sortMode != "custom" {
               Text("Sorted on server by \(sortMode == "title" ? "Title" : "Release Date")")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption2))
+                .foregroundStyle(.tarvenTextMuted)
             }
           }
           List {
@@ -523,25 +525,25 @@ struct CollectionEditorSheet: View {
               HStack(spacing: 8) {
                 // The List moves a row dragged anywhere; the handle shows where to grab it.
                 Image(systemName: "equal")
-                  .foregroundStyle(.secondary)
-                  .font(.system(size: 13, weight: .semibold))
-                  .help("Drag to Move")
+                  .foregroundStyle(.tarvenTextMuted)
+                  .font(.system(size: 13, weight: .medium))
+                  .help("Drag to move")
                 Text(member.title)
                   .lineLimit(1)
                 Spacer()
                 Text(member.typeLabel)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
                 Button {
                   guard members.indices.contains(index) else { return }
                   members.remove(at: index)
                 } label: {
                   Image(systemName: "minus.circle.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.tarvenTextMuted)
                 }
                 .buttonStyle(.borderless)
-                .help("Remove from Collection")
-                .accessibilityLabel("Remove from Collection")
+                .help("Remove from collection")
+                .accessibilityLabel("Remove from collection")
               }
               .accessibilityElement(children: .contain)
               .accessibilityAction(named: "Move Up") { moveMember(index, by: -1) }
@@ -560,9 +562,9 @@ struct CollectionEditorSheet: View {
       }
 
       HStack {
-        Text("Library Titles & Seasons")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
+        Text("Library titles & seasons")
+          .font(.tarven(.caption, emphasized: true))
+          .foregroundStyle(.tarvenTextMuted)
         Spacer()
         TextField("Search library…", text: $searchQuery)
           .textFieldStyle(.roundedBorder)
@@ -584,8 +586,8 @@ struct CollectionEditorSheet: View {
                 Text(item.title)
                 Spacer()
                 Text(item.kind.displayName)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
               }
               .contentShape(Rectangle())
             }
@@ -602,7 +604,7 @@ struct CollectionEditorSheet: View {
                     systemName: openSeriesIds.contains(item.id)
                       ? "chevron.down" : "chevron.right"
                   )
-                  .foregroundStyle(.secondary)
+                  .foregroundStyle(.tarvenTextMuted)
                 }
               }
               .buttonStyle(.borderless)
@@ -618,7 +620,7 @@ struct CollectionEditorSheet: View {
                 mediaId: item.id,
                 seasonNumber: season.number,
                 title:
-                  "\(item.title) · \(season.number == 0 ? "Specials" : "Season \(season.number)")",
+                  "\(item.title), \(season.number == 0 ? "Specials" : "Season \(season.number)")",
                 kind: .series)
               let seasonSelected = isSelected(mediaId: item.id, seasonNumber: season.number)
               Button {
@@ -628,11 +630,11 @@ struct CollectionEditorSheet: View {
                   Image(systemName: seasonSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(seasonSelected ? Color.accentColor : .secondary)
                   Text(season.number == 0 ? "Specials (Season 0)" : "Season \(season.number)")
-                    .font(.callout.weight(.medium))
+                    .font(.tarven(.callout, emphasized: true))
                   Spacer()
                   Text(TarvenCountText.format(season.episodes.count, singular: "episode"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.tarven(.caption))
+                    .foregroundStyle(.tarvenTextMuted)
                 }
                 .padding(.leading, 22)
                 .contentShape(Rectangle())
@@ -645,7 +647,7 @@ struct CollectionEditorSheet: View {
                 let epDraft = CollectionMemberDraft(
                   mediaId: episode.id,
                   seasonNumber: nil,
-                  title: "\(item.title) · \(epCode) · \(episode.item.title)",
+                  title: "\(item.title), \(epCode), \(episode.item.title)",
                   kind: .episode)
                 let epSelected = isSelected(mediaId: episode.id, seasonNumber: nil)
                 Button {
@@ -654,13 +656,13 @@ struct CollectionEditorSheet: View {
                   HStack {
                     Image(systemName: epSelected ? "checkmark.circle.fill" : "circle")
                       .foregroundStyle(epSelected ? Color.accentColor : .secondary)
-                    Text("\(epCode) · \(episode.item.title)")
-                      .font(.caption)
-                      .foregroundStyle(.secondary)
+                    Text("\(epCode), \(episode.item.title)")
+                      .font(.tarven(.caption))
+                      .foregroundStyle(.tarvenTextMuted)
                     Spacer()
                     Text("Episode")
-                      .font(.caption2)
-                      .foregroundStyle(.tertiary)
+                      .font(.tarven(.caption2))
+                      .foregroundStyle(.tarvenTextMuted)
                   }
                   .padding(.leading, 42)
                   .contentShape(Rectangle())
@@ -688,7 +690,7 @@ struct CollectionEditorSheet: View {
   private var smartListRuleBuilder: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("Rules").font(.headline)
+        Text("Rules").font(.tarven(.headline))
         Spacer()
         Picker("Match", selection: $smartMatch) {
           Text("All rules (AND)").tag("all")
@@ -699,10 +701,10 @@ struct CollectionEditorSheet: View {
       }
 
       Form {
-        Picker("Media Type", selection: $smartKind) {
-          Text("All Titles").tag("all")
-          Text("Movies Only").tag("movies")
-          Text("TV Shows Only").tag("series")
+        Picker("Media type", selection: $smartKind) {
+          Text("All titles").tag("all")
+          Text("Movies only").tag("movies")
+          Text("TV shows only").tag("series")
         }
 
         TextField("Genre (comma separated)", text: $smartGenre)
@@ -722,13 +724,13 @@ struct CollectionEditorSheet: View {
         }
 
         HStack {
-          Picker("Added Within", selection: $smartDays) {
+          Picker("Added within", selection: $smartDays) {
             Text("Anytime").tag("any")
-            Text("Past 30 Days").tag("30")
-            Text("Past 90 Days").tag("90")
-            Text("Past 365 Days").tag("365")
+            Text("Past 30 days").tag("30")
+            Text("Past 90 days").tag("90")
+            Text("Past 365 days").tag("365")
           }
-          Toggle("Favorites Only", isOn: $smartFavoritesOnly)
+          Toggle("Favorites only", isOn: $smartFavoritesOnly)
         }
 
         TextField("Search Title Query", text: $smartSearch)
@@ -739,8 +741,8 @@ struct CollectionEditorSheet: View {
         Image(systemName: "sparkles")
           .foregroundStyle(.tint)
         Text(previewMatchText)
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
       }
       .padding(.top, 4)
     }
@@ -857,7 +859,7 @@ struct CollectionEditorSheet: View {
     let season = model.preselectedCollectionSeasonNumber
     let title: String
     if let season {
-      title = "\(preselected.title) · \(season == 0 ? "Specials" : "Season \(season)")"
+      title = "\(preselected.title), \(season == 0 ? "Specials" : "Season \(season)")"
     } else {
       title = preselected.title
     }
@@ -951,7 +953,7 @@ struct MetadataReviewQueueSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Review Queue",
+      title: "Review queue",
       subtitle: "Choose the right match for titles Tarven wasn't sure about.",
       symbol: "checklist",
       errorMessage: errorMessage,
@@ -961,7 +963,7 @@ struct MetadataReviewQueueSheet: View {
       if !hasLoaded && !loadFailed {
         TarvenDelayedProgress()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .accessibilityLabel("Loading Review Queue")
+          .accessibilityLabel("Loading review queue")
       } else if reviews.isEmpty {
         if !loadFailed {
           ContentUnavailableView(
@@ -975,26 +977,26 @@ struct MetadataReviewQueueSheet: View {
           VStack(alignment: .leading, spacing: 10) {
             HStack {
               VStack(alignment: .leading) {
-                Text(review.title).font(.headline)
-                Text(review.reason).font(.caption).foregroundStyle(.secondary)
+                Text(review.title).font(.tarven(.headline))
+                Text(review.reason).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
               Text(review.state == .needsReview ? "Needs Review" : "Resolved")
-                .font(.caption.weight(.semibold))
+                .font(.tarven(.caption, emphasized: true))
             }
             ForEach(review.candidates.prefix(3)) { candidate in
               HStack {
                 Text(candidate.title)
                 Spacer()
-                Text(candidate.year.map(String.init) ?? "").foregroundStyle(.secondary)
+                Text(candidate.year.map(String.init) ?? "").foregroundStyle(.tarvenTextMuted)
                 Text("\(Int((candidate.confidence * 100).rounded()))% match")
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-                Button("Use Match") { Task { await choose(review, candidate) } }
+                  .font(.tarven(.caption))
+                  .foregroundStyle(.tarvenTextMuted)
+                Button("Use match") { Task { await choose(review, candidate) } }
                   .disabled(review.state != .needsReview || busyReviewIDs.contains(review.id))
               }
             }
-            Button("Search Manually…") { manualReview = review }
+            Button("Search manually…") { manualReview = review }
               .disabled(review.state != .needsReview || busyReviewIDs.contains(review.id))
           }.padding(.vertical, 8)
         }

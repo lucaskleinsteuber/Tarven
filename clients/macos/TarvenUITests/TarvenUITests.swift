@@ -23,7 +23,7 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
 
-    XCTAssertTrue(app.staticTexts["Import Preview"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Import preview"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.staticTexts["17 files"].exists)
     XCTAssertTrue(app.staticTexts["12 extras · 0 trailers"].exists)
     XCTAssertFalse(app.webViews.firstMatch.exists)
@@ -45,7 +45,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(edit.exists)
     XCTAssertTrue(edit.isEnabled)
     edit.click()
-    XCTAssertTrue(app.staticTexts["Edit Import Assignment"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Edit import assignment"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.descendants(matching: .any)["import-assignment-parent"].exists)
     XCTAssertTrue(app.textFields["import-assignment-category"].exists)
     XCTAssertEqual(
@@ -60,8 +60,8 @@ final class TarvenUITests: XCTestCase {
     let season = app.textFields["import-assignment-season"]
     XCTAssertTrue(season.waitForExistence(timeout: 5))
     XCTAssertEqual(season.value as? String, "1")
-    XCTAssertTrue(app.descendants(matching: .any)["Choose Existing Season"].exists)
-    XCTAssertTrue(app.buttons["Save Assignment"].isEnabled)
+    XCTAssertTrue(app.descendants(matching: .any)["Choose existing season"].exists)
+    XCTAssertTrue(app.buttons["Save assignment"].isEnabled)
     recordImportScreenshot(app, named: "Import Assignment - Season Specific Extra")
 
     let kind = app.descendants(matching: .any)["import-assignment-kind"]
@@ -72,7 +72,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.textFields["import-assignment-episode"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.descendants(matching: .any)["import-entire-series"].exists)
     app.buttons["Cancel"].click()
-    XCTAssertTrue(app.staticTexts["Edit Import Assignment"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Edit import assignment"].waitForNonExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["12 extras · 0 trailers"].exists)
     assertNoUnexpectedDialog(in: app)
   }
@@ -95,7 +95,7 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
 
-    XCTAssertTrue(app.staticTexts["Starting Your Server"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Starting your server"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.buttons["switch-to-client"].exists)
     assertNoUnexpectedDialog(in: app)
   }
@@ -114,7 +114,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(retry.waitForExistence(timeout: 8))
     XCTAssertTrue(app.descendants(matching: .any)["switch-to-client"].exists)
     retry.click()
-    XCTAssertTrue(app.staticTexts["Set Up This Mac"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Set up this Mac"].waitForExistence(timeout: 5))
     assertNoUnexpectedDialog(in: app)
   }
 
@@ -147,12 +147,12 @@ final class TarvenUITests: XCTestCase {
     let recover = app.buttons["Start Local Server"]
     XCTAssertTrue(recover.waitForExistence(timeout: 8))
     XCTAssertTrue(app.staticTexts["Server Unavailable"].exists)
-    XCTAssertFalse(app.buttons["Add Media…"].exists)
+    XCTAssertFalse(app.buttons["Add media…"].exists)
     recordImportScreenshot(app, named: "Local server unavailable - saved connection recovery")
     recover.click()
     XCTAssertTrue(recover.waitForNonExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["Continue Watching"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["Set Up This Mac"].exists)
+    XCTAssertTrue(app.staticTexts["Continue watching"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["Set up this Mac"].exists)
     XCTAssertFalse(app.buttons["create-local-server"].exists)
     recordImportScreenshot(app, named: "Recovered local connection - existing library")
     assertNoUnexpectedDialog(in: app)
@@ -196,7 +196,7 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
 
-    XCTAssertTrue(app.staticTexts["Set Up This Mac"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Set up this Mac"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.secureTextFields["host-owner-password"].exists)
     XCTAssertFalse(app.textFields["host-server-name"].exists)
     XCTAssertFalse(app.secureTextFields["host-owner-confirmation"].exists)
@@ -253,12 +253,12 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(homeAction.isEnabled)
     homeAction.click()
     // Add Media opens Settings › Storage Locations (owner, 30.11.2026).
-    XCTAssertTrue(app.staticTexts["Storage Locations"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Storage locations"].waitForExistence(timeout: 5))
     XCTAssertTrue(
       app.descendants(matching: .any)[
         "library-menu-30000000-0000-0000-0000-000000000001"
       ].exists)
-    XCTAssertTrue(app.staticTexts["Waiting for Storage"].exists)
+    XCTAssertTrue(app.staticTexts["Waiting for storage"].exists)
     XCTAssertTrue(app.staticTexts["Scheduled Check"].exists)
     XCTAssertTrue(app.staticTexts["Attempt 2"].exists)
     XCTAssertTrue(app.buttons["Cancel"].exists)
@@ -272,7 +272,7 @@ final class TarvenUITests: XCTestCase {
     app.descendants(matching: .any)["sidebar-library"].click()
     XCTAssertTrue(app.buttons["library-add-media"].waitForExistence(timeout: 5))
     app.typeKey("o", modifierFlags: .command)
-    XCTAssertTrue(app.staticTexts["Storage Locations"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Storage locations"].waitForExistence(timeout: 5))
   }
 
   @MainActor
@@ -281,7 +281,7 @@ final class TarvenUITests: XCTestCase {
     defer { app.terminate() }
     XCTAssertFalse(app.buttons["library-add-media"].exists)
     XCTAssertFalse(app.buttons["library-review-metadata"].exists)
-    XCTAssertFalse(app.menuItems["Add Media…"].isEnabled)
+    XCTAssertFalse(app.menuItems["Add media…"].isEnabled)
   }
 
   @MainActor
@@ -315,10 +315,10 @@ final class TarvenUITests: XCTestCase {
 
     app.typeKey(",", modifierFlags: .command)
     // Movie & TV information is on Settings › Library Maintenance.
-    let metadataTab = app.buttons["Library Maintenance"]
+    let metadataTab = app.buttons["Library maintenance"]
     XCTAssertTrue(metadataTab.waitForExistence(timeout: 8))
     metadataTab.click()
-    XCTAssertTrue(app.staticTexts["Movie & TV Information"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Movie & TV information"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.buttons["metadata-enrich"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.buttons["metadata-remove-token"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.secureTextFields["tmdb-token"].exists)
@@ -349,7 +349,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["playback-seek-interval"].exists)
     XCTAssertTrue(app.buttons["playback-restore-defaults"].exists)
     // Remembered sound and subtitle choices are forgotten under Subtitles & Intros.
-    app.buttons["Subtitles & Intros"].click()
+    app.buttons["Subtitles & intros"].click()
     XCTAssertTrue(app.buttons["playback-forget-tracks"].waitForExistence(timeout: 8))
     assertNoUnexpectedDialog(in: app)
   }
@@ -367,11 +367,11 @@ final class TarvenUITests: XCTestCase {
     let serverTab = app.buttons["Server"]
     XCTAssertTrue(serverTab.waitForExistence(timeout: 8))
     serverTab.click()
-    XCTAssertTrue(app.staticTexts["Your Server"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["Your server"].waitForExistence(timeout: 8))
     // The essentials appear once the server's capabilities have loaded. This synthetic server
     // runs elsewhere, so it has no hosting section, and profiles live under Profiles and Devices.
     XCTAssertTrue(
-      app.staticTexts["Devices & Backups"].waitForExistence(timeout: 8),
+      app.staticTexts["Devices & backups"].waitForExistence(timeout: 8),
       "Missing everyday section: Devices & Backups")
     XCTAssertFalse(app.descendants(matching: .any)["server-hosting-mode"].exists)
     XCTAssertFalse(app.buttons["create-profile"].exists)
@@ -386,9 +386,9 @@ final class TarvenUITests: XCTestCase {
     add(everyday)
     // What used to be "advanced" has its own page, each with its sentence at the top.
     let pages = [
-      ("Library Maintenance", "Scans, movie and TV info, matches, previews and the file watch."),
+      ("Library maintenance", "Scans, movie and TV info, matches, previews and the file watch."),
       ("Diagnostics", "What the server runs on, its event log, and a report for troubleshooting."),
-      ("Server Updates", "Which version the server runs, and updating it."),
+      ("Server updates", "Which version the server runs, and updating it."),
     ]
     for (page, summary) in pages {
       let tab = app.buttons[page]
@@ -412,8 +412,8 @@ final class TarvenUITests: XCTestCase {
     app.activate()
     defer { app.terminate() }
     app.typeKey(",", modifierFlags: .command)
-    XCTAssertTrue(app.buttons["Library Maintenance"].waitForExistence(timeout: 8))
-    app.buttons["Library Maintenance"].click()
+    XCTAssertTrue(app.buttons["Library maintenance"].waitForExistence(timeout: 8))
+    app.buttons["Library maintenance"].click()
     let status = app.staticTexts["metadata-wait-status"].firstMatch
     XCTAssertTrue(status.waitForExistence(timeout: 8))
     let displayedStatus = status.value as? String ?? status.label
@@ -556,7 +556,7 @@ final class TarvenUITests: XCTestCase {
       window.frame.minY + 2,
       "The Home hero must reach the transparent titlebar; an empty top strip is a release blocker.")
     XCTAssertTrue(app.buttons["home-hero-action"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["Continue Watching"].exists)
+    XCTAssertTrue(app.staticTexts["Continue watching"].exists)
     XCTAssertTrue(
       app.descendants(matching: .any)["artwork-placeholder"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.webViews.firstMatch.exists)
@@ -623,7 +623,7 @@ final class TarvenUITests: XCTestCase {
     let reviewQueue = app.buttons["library-review-metadata"]
     XCTAssertTrue(reviewQueue.waitForExistence(timeout: 5))
     reviewQueue.click()
-    XCTAssertTrue(app.staticTexts["Review Queue"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Review queue"].waitForExistence(timeout: 5))
     app.buttons["Done"].click()
 
     let movie = app.buttons["media-10000000-0000-0000-0000-000000000001"]
@@ -636,7 +636,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(actions.frame.width, 40)
     XCTAssertGreaterThanOrEqual(actions.frame.height, 40)
     actions.click()
-    let editMetadata = app.menuItems["Edit Metadata…"]
+    let editMetadata = app.menuItems["Edit metadata…"]
     XCTAssertTrue(editMetadata.waitForExistence(timeout: 5))
     let enabled = expectation(
       for: NSPredicate(format: "isEnabled == true"), evaluatedWith: editMetadata)
@@ -650,7 +650,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(editMetadata.waitForExistence(timeout: 5))
     editMetadata.click()
     XCTAssertTrue(app.descendants(matching: .any)["metadata-editor"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["Edit Metadata"].exists)
+    XCTAssertTrue(app.staticTexts["Edit metadata"].exists)
     XCTAssertTrue(app.buttons["Save"].exists)
     XCTAssertTrue(app.buttons["Cancel"].exists)
     let title = app.textFields["metadata-title"]
@@ -659,12 +659,12 @@ final class TarvenUITests: XCTestCase {
     title.typeKey("a", modifierFlags: .command)
     title.typeText("Corrected Test Title")
     app.buttons["Cancel"].click()
-    let keepEditing = app.windows.firstMatch.buttons["Keep Editing"]
+    let keepEditing = app.windows.firstMatch.buttons["Keep editing"]
     XCTAssertTrue(keepEditing.waitForExistence(timeout: 5))
     keepEditing.click()
     XCTAssertEqual(title.value as? String, "Corrected Test Title")
     let editorScroll = app.descendants(matching: .any)["metadata-editor-scroll"]
-    for section in ["Production and Release", "Cast and Crew", "Artwork", "Source"] {
+    for section in ["Production and release", "Cast and crew", "Artwork", "Source"] {
       let heading = app.staticTexts[section].firstMatch
       for _ in 0..<24 {
         if heading.isHittable { break }
@@ -695,9 +695,9 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(movie.waitForExistence(timeout: 8))
     movie.rightClick()
     XCTAssertTrue(app.menuItems["Remove from Favorites"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.menuItems["Edit Metadata…"].exists)
-    XCTAssertTrue(app.menuItems["Remove from Library…"].exists)
-    app.menuItems["Edit Metadata…"].click()
+    XCTAssertTrue(app.menuItems["Edit metadata…"].exists)
+    XCTAssertTrue(app.menuItems["Remove from library…"].exists)
+    app.menuItems["Edit metadata…"].click()
     XCTAssertTrue(app.textFields["metadata-title"].waitForExistence(timeout: 5))
     app.buttons["Cancel"].click()
     movie.click()
@@ -723,8 +723,8 @@ final class TarvenUITests: XCTestCase {
     actions.click()
     XCTAssertTrue(app.menuItems["Mark as Watched"].exists)
     XCTAssertFalse(app.menuItems["Mark as Watched"].isEnabled)
-    XCTAssertFalse(app.menuItems["Edit Metadata"].exists)
-    XCTAssertFalse(app.menuItems["Remove from Library…"].exists)
+    XCTAssertFalse(app.menuItems["Edit metadata"].exists)
+    XCTAssertFalse(app.menuItems["Remove from library…"].exists)
     app.typeKey(.escape, modifierFlags: [])
     app.buttons["play-media"].click()
     assertNativePlayer(in: app)

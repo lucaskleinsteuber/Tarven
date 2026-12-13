@@ -371,7 +371,7 @@ struct AIHelperTests {
     #expect(decoded.helperDeviceId == nil)
     #expect(
       decoded.helpers.first?.summary(labels: AIModelNames.labels)
-        == "Online · Large Turbo · graphics chip")
+        == "Online, Large Turbo, graphics chip")
     let update =
       try JSONSerialization.jsonObject(with: JSONEncoder().encode(decoded.update))
       as? [String: Any]
@@ -384,7 +384,7 @@ struct AIHelperTests {
           .utf8))
     #expect(model.modelFit == .tooBig)
     #expect(
-      model.fitSummary == "Needs more memory than this server has · About an hour per episode")
+      model.fitSummary == "Needs more memory than this server has, About an hour per episode")
     let recommended = SpeechModelChoice(
       name: "small", label: "Small", bytes: 1, description: "d", fit: "recommended")
     #expect(SpeechModelChoice.recommended(in: [model, recommended])?.name == "small")

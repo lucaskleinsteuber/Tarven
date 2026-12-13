@@ -26,7 +26,7 @@ struct PeoplePage: View {
       VStack(alignment: .leading, spacing: TarvenDesign.sectionSpacing) {
         TarvenPageHeader(title: "People", count: hasLoaded ? total : nil)
         TarvenSearchField(
-          prompt: "Find a Person",
+          prompt: "Find a person",
           text: $query,
           focus: $searchFocused,
           identifier: "people-search-field"
@@ -61,13 +61,13 @@ struct PeoplePage: View {
     if !hasLoaded && errorMessage == nil {
       TarvenDelayedProgress()
         .frame(maxWidth: .infinity, minHeight: 260)
-        .accessibilityLabel("Loading People")
+        .accessibilityLabel("Loading people")
     } else if let errorMessage, people.isEmpty {
       TarvenUnavailableView(
-        title: "Couldn’t Load People",
+        title: "Couldn’t load people",
         systemImage: "exclamationmark.triangle",
         message: errorMessage,
-        primaryAction: TarvenUnavailableAction(title: "Try Again") {
+        primaryAction: TarvenUnavailableAction(title: "Try again") {
           Task { await load(reset: true) }
         })
     } else if people.isEmpty {
@@ -151,7 +151,7 @@ enum PeoplePresentation {
     guard let department = person.department, !department.isEmpty, department != "Acting" else {
       return titles
     }
-    return "\(department) · \(titles)"
+    return "\(department), \(titles)"
   }
 
   /// "Born May 1, 1970 (age 56) in Invented Town", or both dates for someone who died. TMDB writes
@@ -166,7 +166,7 @@ enum PeoplePresentation {
     let shownPlace = place?.isEmpty == false ? place : nil
     if let born, let died {
       let line = "\(format(born)) – \(format(died)) (aged \(age(from: born, to: died)))"
-      return shownPlace.map { "\(line) · \($0)" } ?? line
+      return shownPlace.map { "\(line), \($0)" } ?? line
     }
     if let born {
       let parts = calendar.dateComponents([.year, .month, .day], from: today)
@@ -221,8 +221,10 @@ private struct PeopleCard: View {
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
         .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)
-      Text(person.name).font(.callout.weight(.semibold)).lineLimit(1)
-      Text(PeoplePresentation.role(person)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+      Text(person.name).font(.tarven(.callout, emphasized: true)).lineLimit(1)
+      Text(PeoplePresentation.role(person)).font(.tarven(.caption)).foregroundStyle(
+        .tarvenTextMuted
+      ).lineLimit(1)
     }
     .frame(maxWidth: .infinity)
     .contentShape(Rectangle())

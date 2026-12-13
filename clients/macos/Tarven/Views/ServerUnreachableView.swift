@@ -16,7 +16,7 @@ struct ServerUnreachableView: View {
         ProgressView().controlSize(.small)
         HStack(spacing: 12) {
           if case .waking = status {
-            Button("Stop Waiting") { model.stopWaitingForServer() }
+            Button("Stop waiting") { model.stopWaitingForServer() }
           }
           WatchOfflineButton()
         }
@@ -29,16 +29,16 @@ struct ServerUnreachableView: View {
           .foregroundStyle(.white.opacity(0.86))
         VStack(spacing: 8) {
           Text("Start Tarven on Your \(computer)")
-            .font(.title2.weight(.semibold))
+            .font(.tarven(.title2, emphasized: true))
           Text(
             "\(serverName ?? "Your server") runs inside the Tarven app on a \(computer). Open Tarven there, or wake the \(computer), and this Mac connects by itself."
           )
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 440)
-        Button("Try Again") { Task { await model.retryConnection() } }
+        Button("Try again") { Task { await model.retryConnection() } }
           .buttonStyle(TarvenPrimaryActionButtonStyle())
           .keyboardShortcut(.defaultAction)
           .accessibilityIdentifier("server-retry")
@@ -54,7 +54,7 @@ struct ServerUnreachableView: View {
               ? "\(serverName ?? "Your Server") May Be Asleep"
               : "\(serverName ?? "Your Server") Isn’t Answering"
           )
-          .font(.title2.weight(.semibold))
+          .font(.tarven(.title2, emphasized: true))
           Text(
             model.canWakeCurrentServer
               ? "The server may be in standby. Tarven can send a wake packet or keep trying in the background."
@@ -62,20 +62,20 @@ struct ServerUnreachableView: View {
                 ? "Tarven tried to reach the local server on this Mac and keeps trying in the background."
                 : "Tarven tried to reach it and keeps trying in the background. Check that the server is switched on and connected to your network."
           )
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 440)
         HStack(spacing: 12) {
           if model.canWakeCurrentServer {
-            Button("Wake Server") { Task { await model.retryConnection() } }
+            Button("Wake server") { Task { await model.retryConnection() } }
               .buttonStyle(TarvenPrimaryActionButtonStyle())
               .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("server-wake")
           } else {
-            Button("Try Again") { Task { await model.retryConnection() } }
+            Button("Try again") { Task { await model.retryConnection() } }
               .buttonStyle(TarvenPrimaryActionButtonStyle())
               .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("server-retry")
@@ -88,7 +88,7 @@ struct ServerUnreachableView: View {
             Text(
               "Shows only the titles on this Mac, without the server. Progress goes back to it later."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           .padding(.top, 12)
           .accessibilityIdentifier("server-unreachable-downloads")

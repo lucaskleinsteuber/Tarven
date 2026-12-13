@@ -726,7 +726,7 @@ final class PlaybackController: ObservableObject {
   func setDialogueBoost(_ mode: DialogueBoost) -> Bool {
     let result = engine.applyDialogueBoost(mode)
     guard result != .unavailable else {
-      showNotice("Dialogue Boost is unavailable in this VLC installation.", clearAfter: 5)
+      showNotice("Dialogue boost is unavailable in this VLC installation.", clearAfter: 5)
       return false
     }
     PlaybackPreferencesStore.shared.preferences.dialogueBoost = mode

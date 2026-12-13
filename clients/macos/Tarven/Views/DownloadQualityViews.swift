@@ -9,7 +9,7 @@ struct PendingDownloadChoice: Identifiable {
 
   var title: String {
     others.isEmpty
-      ? item.title : "\(item.parentTitle ?? item.title) · \(others.count + 1) Episodes"
+      ? item.title : "\(item.parentTitle ?? item.title), \(others.count + 1) Episodes"
   }
 
   var id: UUID { item.id }
@@ -47,15 +47,16 @@ struct DownloadQualitySheet: View {
             VStack(alignment: .leading, spacing: 2) {
               Text("Original")
               Text(
-                "\(DownloadText.size(choice.options.originalBytes)) · the file as it is on the server"
+                "\(DownloadText.size(choice.options.originalBytes)), the file as it is on the server"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             .tag(DownloadQualityPreference.original)
             ForEach(choice.options.qualities) { option in
               VStack(alignment: .leading, spacing: 2) {
                 Text(option.id)
-                Text(DownloadText.detail(option)).font(.caption).foregroundStyle(.secondary)
+                Text(DownloadText.detail(option)).font(.tarven(.caption)).foregroundStyle(
+                  .tarvenTextMuted)
               }
               .tag(option.id)
             }
@@ -69,12 +70,12 @@ struct DownloadQualitySheet: View {
               }
             }
           }
-          Toggle("Use This Quality from Now On", isOn: $remember)
+          Toggle("Use this quality from now on", isOn: $remember)
         } footer: {
           Text(
             "A smaller copy is converted by the server while it downloads, with stereo sound; subtitles drawn as pictures are left out. Only this Mac keeps it. Settings › Downloads changes the quality later."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }
       .formStyle(.grouped)

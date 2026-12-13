@@ -172,7 +172,7 @@ final class OfflineDownloads: ObservableObject {
       queued[item.id] = request
       waiting.append(item.id)
       active[item.id] = 0
-      activeNames[item.id] = subtitle.map { "\(item.title) · \($0)" } ?? item.title
+      activeNames[item.id] = subtitle.map { "\(item.title), \($0)" } ?? item.title
       errorMessage = nil
       return
     }
@@ -188,7 +188,7 @@ final class OfflineDownloads: ObservableObject {
     )
     let (quality, audio, expectedBytes) = (request.quality, request.audio, request.expectedBytes)
     active[item.id] = 0
-    activeNames[item.id] = subtitle.map { "\(item.title) · \($0)" } ?? item.title
+    activeNames[item.id] = subtitle.map { "\(item.title), \($0)" } ?? item.title
     errorMessage = nil
     let attempt = UUID()
     attempts[item.id] = attempt

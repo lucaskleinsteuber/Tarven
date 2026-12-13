@@ -15,7 +15,7 @@ struct ServerMoveSection: View {
   var body: some View {
     if !unsupported {
       TarvenSettingsSection(
-        "Move to a New Server", symbol: "shippingbox.and.arrow.backward",
+        "Move to a new server", symbol: "shippingbox.and.arrow.backward",
         description:
           "Moves everything to another computer: titles, progress, profiles, settings and every device's sign-in. Media files are not copied; on the new computer you point each storage location at its folder."
       ) {
@@ -38,7 +38,7 @@ struct ServerMoveSection: View {
     if let status, status.isMoved {
       Text(ServerMoveText.movedSummary(status))
         .fixedSize(horizontal: false, vertical: true)
-      Button("Undo Move…", role: .destructive) { undo() }
+      Button("Undo move…", role: .destructive) { undo() }
         .disabled(working)
     } else if let status, status.isWaiting {
       Text(
@@ -50,11 +50,11 @@ struct ServerMoveSection: View {
         Button(status.method == "file" ? "Show Moving File Steps…" : "Show Move Code…") {
           showingSheet = true
         }
-        Button("Cancel Move") { Task { await perform { try await $0.cancelServerMove() } } }
+        Button("Cancel move") { Task { await perform { try await $0.cancelServerMove() } } }
           .disabled(working)
       }
     } else if status != nil {
-      Button("Move to a New Server…") { showingSheet = true }
+      Button("Move to a new server…") { showingSheet = true }
         .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .accessibilityIdentifier("server-move-start")
     } else {
@@ -127,7 +127,7 @@ struct ServerMoveSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Move to a New Server",
+      title: "Move to a new server",
       subtitle: subtitle,
       symbol: "shippingbox.and.arrow.backward",
       errorMessage: problem,
@@ -188,14 +188,14 @@ struct ServerMoveSheet: View {
     case .file:
       guard savedFile == nil else { return nil }
       return TarvenSheetAction(
-        title: "Save Moving File…", busyTitle: "Saving…", isBusy: working,
+        title: "Save moving file…", busyTitle: "Saving…", isBusy: working,
         isDisabled: !passphraseIsValid, action: { Task { await saveFile() } })
     }
   }
 
   @ViewBuilder private var leading: some View {
     if step != .choose, status?.isMoved != true {
-      Button("Cancel Move", role: .destructive) {
+      Button("Cancel move", role: .destructive) {
         Task {
           if await run({ try await $0.cancelServerMove() }) != nil {
             dismiss()
@@ -232,14 +232,14 @@ struct ServerMoveSheet: View {
       if target == .network { Task { await startNetwork() } }
     } label: {
       HStack(spacing: 14) {
-        Image(systemName: symbol).font(.title2).frame(width: 36)
+        Image(systemName: symbol).font(.tarven(.title2)).frame(width: 36)
         VStack(alignment: .leading, spacing: 3) {
-          Text(title).font(.headline)
-          Text(detail).font(.callout).foregroundStyle(.secondary)
+          Text(title).font(.tarven(.headline))
+          Text(detail).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
-        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+        Image(systemName: "chevron.right").foregroundStyle(.tarvenTextMuted)
       }
       .padding(14)
       .contentShape(Rectangle())
@@ -254,10 +254,10 @@ struct ServerMoveSheet: View {
     if status?.isMoved == true, let status {
       movedNotice(status)
     } else if let code, !isExpired {
-      Text("Move code").font(.callout).foregroundStyle(.secondary)
+      Text("Move code").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 12) {
         Text(ServerMoveText.grouped(code))
-          .font(.system(size: 40, weight: .semibold, design: .monospaced))
+          .font(.system(size: 40, weight: .medium, design: .monospaced))
           .textSelection(.enabled)
           .accessibilityLabel("Move code \(code.map { String($0) }.joined(separator: " "))")
         Spacer()
@@ -266,7 +266,7 @@ struct ServerMoveSheet: View {
       if let expiry {
         TimelineView(.periodic(from: .now, by: 1)) { context in
           Text(ServerMoveText.remaining(until: expiry, now: context.date) ?? "The code ran out")
-            .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+            .font(.tarven(.callout)).monospacedDigit().foregroundStyle(.tarvenTextMuted)
         }
       }
       Text(
@@ -274,7 +274,7 @@ struct ServerMoveSheet: View {
           ? "The new server is taking over the data…"
           : "Keep this window open or close it: the code stays valid until it runs out. The code works once."
       )
-      .font(.callout).foregroundStyle(.secondary)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
     } else if code != nil {
       Text("The code ran out. Make a new one when the new server is ready.")
@@ -287,22 +287,23 @@ struct ServerMoveSheet: View {
     if status?.isMoved == true, let status {
       movedNotice(status)
     } else if let savedFile {
-      Text("Moving file saved: \(savedFile.lastPathComponent)").font(.headline)
+      Text("Moving file saved: \(savedFile.lastPathComponent)").font(.tarven(.headline))
       Text(
         "On the new computer, choose Move from another Tarven server, then this file and its passphrase. When the new server runs and this one still answers, use Mark as Moved."
       )
       .fixedSize(horizontal: false, vertical: true)
-      Button("Mark as Moved…") { markMoved() }.disabled(working)
+      Button("Mark as moved…") { markMoved() }.disabled(working)
     } else {
       Text(
         "The file holds the whole server: its database, settings, identity, sign-ins and your own images. Anyone with the file and the passphrase could run your server, so choose a strong passphrase and delete the file after the move."
       )
-      .font(.callout).foregroundStyle(.secondary)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
       SecureField("Passphrase (at least 12 characters)", text: $passphrase)
       SecureField("Repeat Passphrase", text: $repeated)
       if !repeated.isEmpty, passphrase != repeated {
-        Text("The passphrases don't match.").font(.caption).foregroundStyle(.secondary)
+        Text("The passphrases don't match.").font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted)
       }
     }
   }
@@ -414,23 +415,23 @@ struct StorageLocationMovedSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Storage Location Moved",
+      title: "Storage location moved",
       subtitle: "Point “\(library.name)” at the folder where its files are now.",
       symbol: "externaldrive.badge.checkmark",
       errorMessage: problem,
       primary: TarvenSheetAction(
-        title: "Move Storage Location", busyTitle: "Moving…", isBusy: working,
+        title: "Move storage location", busyTitle: "Moving…", isBusy: working,
         isDisabled: preview == nil || previewedPath != trimmedPath,
         action: { Task { await relocate() } }),
       onCancel: { dismiss() }
     ) {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-          LabeledContent("Old Folder") {
+          LabeledContent("Old folder") {
             Text(library.path).textSelection(.enabled).lineLimit(2)
           }
           suggestionList
-          Text("New Folder").font(.headline)
+          Text("New folder").font(.tarven(.headline))
           HStack {
             TextField("/path/to/the/folder", text: $path)
               .textFieldStyle(.roundedBorder)
@@ -453,7 +454,7 @@ struct StorageLocationMovedSheet: View {
           Text(
             "Titles, progress and favorites stay with this storage location. Tarven then scans the new folder; the files themselves are only read."
           )
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
@@ -475,10 +476,10 @@ struct StorageLocationMovedSheet: View {
     if loading {
       HStack(spacing: 8) {
         TarvenDelayedProgress(controlSize: .small)
-        Text("Looking for the files…").foregroundStyle(.secondary)
+        Text("Looking for the files…").foregroundStyle(.tarvenTextMuted)
       }
     } else if let suggestions, !suggestions.suggestions.isEmpty {
-      Text("Found on the server").font(.headline)
+      Text("Found on the server").font(.tarven(.headline))
       ForEach(suggestions.suggestions.prefix(5)) { suggestion in
         Button {
           path = suggestion.path
@@ -491,7 +492,7 @@ struct StorageLocationMovedSheet: View {
             VStack(alignment: .leading, spacing: 2) {
               Text(suggestion.path).lineLimit(1).truncationMode(.middle)
               Text(ServerMoveText.match(suggestion.matched, of: suggestions.sampled))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             Spacer(minLength: 0)
           }
@@ -501,7 +502,7 @@ struct StorageLocationMovedSheet: View {
       }
     } else if suggestions != nil {
       Text("No folder with these files was found on the server. Type the new folder below.")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
     }
   }
 

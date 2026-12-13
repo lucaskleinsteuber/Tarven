@@ -21,14 +21,14 @@ struct ServerPowerEditor: View {
     Group {
       if let stored, stored.available, let draft {
         TarvenSettingsSection(
-          "When Nobody Uses Tarven",
+          "When nobody uses Tarven",
           symbol: "leaf",
           description: draft.hostedByApp
             ? "Tarven Server runs inside the Tarven app on \(draft.hostName). It can stop when nobody uses it, so the computer may sleep."
             : "What the server computer does while nobody watches, browses or changes anything."
         ) {
           VStack(alignment: .leading, spacing: 12) {
-            Picker("When Unused", selection: binding(\.mode)) {
+            Picker("When unused", selection: binding(\.mode)) {
               ForEach(Self.modes(hostedByApp: draft.hostedByApp), id: \.self) { mode in
                 Text(Self.label(mode: mode, hostedByApp: draft.hostedByApp)).tag(mode)
               }
@@ -38,7 +38,7 @@ struct ServerPowerEditor: View {
             Text(
               Self.explanation(draft.mode, hostedByApp: draft.hostedByApp, hostName: draft.hostName)
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
             if draft.mode != "off" {
               Divider()
@@ -54,15 +54,15 @@ struct ServerPowerEditor: View {
               Text(
                 "Without anyone watching, browsing or changing settings on any device. An app that is only open doesn't count, and nothing happens while a title plays."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .fixedSize(horizontal: false, vertical: true)
-              Toggle("Also After a Sleep Timer Ends", isOn: afterSleepTimer)
+              Toggle("Also after a sleep timer ends", isOn: afterSleepTimer)
                 .accessibilityIdentifier("server-power-sleep-timer")
               Text(
                 "When a player's sleep timer ends and nothing plays for five more minutes, it happens right away, at any time of day."
               )
-              .font(.caption).foregroundStyle(.secondary)
-              Toggle("Keep Running at Set Hours", isOn: awakeHoursEnabled)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+              Toggle("Keep running at set hours", isOn: awakeHoursEnabled)
                 .accessibilityIdentifier("server-power-awake-hours")
               if draft.awakeFrom != nil {
                 HStack(spacing: 12) {
@@ -73,20 +73,20 @@ struct ServerPowerEditor: View {
                 }
                 .fixedSize()
                 Text(Self.awakeHoursNote(draft))
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 if !isValid(draft) {
                   Text("Choose different From and Until times to save.")
-                    .font(.caption)
+                    .font(.tarven(.caption))
                     .foregroundStyle(.orange)
                 }
               }
               if draft.offersWakeOnAccess {
-                Toggle("Wake When a Device Connects", isOn: wakeOnAccess)
+                Toggle("Wake when a device connects", isOn: wakeOnAccess)
                   .accessibilityIdentifier("server-power-wake-on-access")
                 Text(
                   "Opening Tarven in a browser wakes the server too, from a device that reached it within the last minutes. Other devices still use Wake-on-LAN. Stray network traffic can wake it now and then; it powers down again after five unused minutes."
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .fixedSize(horizontal: false, vertical: true)
               }
             }
@@ -98,7 +98,7 @@ struct ServerPowerEditor: View {
                 draft == stored
                   ? "Saved on the server." : "Changes apply on the server when you save."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               Spacer()
               if working { ProgressView().controlSize(.small) }
               Button("Save") { save() }
@@ -117,10 +117,10 @@ struct ServerPowerEditor: View {
         Text(
           "This server can't save power from Tarven: it follows its computer's own energy settings."
         )
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
       } else if unsupported {
         Text("Power settings need Tarven Server 1.8.4 or newer. Update the server to use them.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
       } else if loadFailed {
         // A failed load used to leave the page empty; it now says so and can try again.
         ErrorBanner(
@@ -289,7 +289,7 @@ struct ServerWakeCheckSection: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "Wake-on-LAN Check",
+      "Wake-on-LAN check",
       symbol: "checkmark.shield",
       description:
         "Tarven on a Mac, Linux PC, iPhone or iPad wakes the server with a Wake-on-LAN call. What this server knows about it, for the choice above:"
@@ -301,15 +301,15 @@ struct ServerWakeCheckSection: View {
               .foregroundStyle(Self.color(item.state))
               .accessibilityLabel(Self.label(item.state))
             VStack(alignment: .leading, spacing: 2) {
-              Text(item.title).fontWeight(.semibold)
-              Text(item.detail).font(.caption).foregroundStyle(.secondary)
+              Text(item.title).fontWeight(.medium)
+              Text(item.detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }
           }
           .accessibilityElement(children: .combine)
         }
         Text(ServerPowerSettings.wakeCheckFooter)
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -361,7 +361,7 @@ struct ServerScrubPreviewsEditor: View {
     Group {
       if let stored, let draft {
         TarvenSettingsSection(
-          "Scrub Previews",
+          "Scrub previews",
           symbol: "film.stack",
           description:
             "Small timeline preview images prepared by the server so scrubbing shows a frame right away."
@@ -371,27 +371,27 @@ struct ServerScrubPreviewsEditor: View {
               Text(
                 "FFmpeg is not installed on this server, so timeline previews are decoded on each device instead."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
-            Picker("Generate Previews", selection: binding(\.mode)) {
+            Picker("Generate previews", selection: binding(\.mode)) {
               Text("Off").tag("off")
-              Text("When a Title Is Opened or Played").tag("onOpenOrPlay")
-              Text("After Import").tag("afterImport")
+              Text("When a title is opened or played").tag("onOpenOrPlay")
+              Text("After import").tag("afterImport")
             }
             .pickerStyle(.radioGroup)
             .accessibilityIdentifier("server-scrub-previews-mode")
             Text(Self.explanation(draft.mode))
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .fixedSize(horizontal: false, vertical: true)
             if draft.mode != "off" {
-              Picker("Frame Interval", selection: binding(\.intervalSeconds)) {
+              Picker("Frame interval", selection: binding(\.intervalSeconds)) {
                 ForEach(choices(Self.intervalChoices, including: draft.intervalSeconds), id: \.self)
                 { seconds in
                   Text("Every \(seconds) seconds").tag(seconds)
                 }
               }
               .frame(maxWidth: 320)
-              Picker("Storage Limit", selection: binding(\.storageCapMegabytes)) {
+              Picker("Storage limit", selection: binding(\.storageCapMegabytes)) {
                 ForEach(choices(Self.capChoices, including: draft.storageCapMegabytes), id: \.self)
                 { megabytes in
                   Text(Self.formatCap(megabytes)).tag(megabytes)
@@ -400,18 +400,18 @@ struct ServerScrubPreviewsEditor: View {
               .frame(maxWidth: 320)
             }
             Text(Self.usageSummary(stored: stored, capMegabytes: draft.storageCapMegabytes))
-              .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+              .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
               .accessibilityIdentifier("server-scrub-previews-usage")
             if let progress = Self.progressSummary(stored: stored) {
               Text(progress)
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
                 .accessibilityIdentifier("server-scrub-previews-progress")
             }
             HStack(spacing: 10) {
-              Button("Save Scrub Preview Settings") { save() }
+              Button("Save scrub preview settings") { save() }
                 .disabled(!hasChanges(draft: draft, stored: stored))
                 .accessibilityIdentifier("server-scrub-previews-save")
-              Button("Delete All Previews…", role: .destructive) {
+              Button("Delete all previews…", role: .destructive) {
                 guard
                   TarvenConfirm.ask(
                     "Delete All Scrub Previews?",
@@ -430,7 +430,7 @@ struct ServerScrubPreviewsEditor: View {
         }
         .accessibilityIdentifier("server-scrub-previews")
       } else if let message {
-        TarvenSettingsSection("Scrub Previews", symbol: "film.stack") {
+        TarvenSettingsSection("Scrub previews", symbol: "film.stack") {
           ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
         }
       }
@@ -542,7 +542,7 @@ struct ServerScrubPreviewsEditor: View {
   static func usageSummary(stored: ScrubPreviewSettings, capMegabytes: Int) -> String {
     let noun = stored.storedTitleCount == 1 ? "title" : "titles"
     return
-      "\(stored.storedTitleCount) \(noun) · \(formatBytes(stored.storedBytes)) of \(formatCap(capMegabytes))"
+      "\(stored.storedTitleCount) \(noun), \(formatBytes(stored.storedBytes)) of \(formatCap(capMegabytes))"
   }
 
   static func progressSummary(stored: ScrubPreviewSettings) -> String? {
@@ -569,7 +569,7 @@ struct ServerVideoConversionCard: View {
     Group {
       if let status {
         TarvenSettingsSection(
-          "Video Conversion",
+          "Video conversion",
           symbol: "cpu",
           description:
             "Converts titles for web browsers and for apps set to a streaming quality, in memory only."
@@ -578,23 +578,23 @@ struct ServerVideoConversionCard: View {
             LabeledContent("Encoder", value: status.encoderSummary)
             if let hint = status.hint {
               Label(hint, systemImage: "lightbulb")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }
             LabeledContent(
-              "Converting Now",
+              "Converting now",
               value: status.runningConversions == 0
                 ? "None" : "\(status.runningConversions) of \(status.videoLimit) at once")
             ForEach(Array(status.sessions.enumerated()), id: \.offset) { _, session in
               LabeledContent(session.title, value: TranscodingStatus.sessionSummary(session))
-                .font(.caption)
+                .font(.tarven(.caption))
             }
             if let message { ErrorBanner(message: message, inline: true) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
       } else if let message {
-        TarvenSettingsSection("Video Conversion", symbol: "cpu") {
+        TarvenSettingsSection("Video conversion", symbol: "cpu") {
           ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
         }
       }

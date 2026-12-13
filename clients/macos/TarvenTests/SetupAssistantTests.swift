@@ -125,8 +125,8 @@ struct ProfilePersonalizationTests {
   @Test func childrenOfEveryAgeStepAreDescribed() {
     #expect(ProfileAgeSteps.all.map(\.value) == [0, 6, 12, 16])
     #expect(ProfileAgeSteps.summary(for: nil) == nil)
-    #expect(ProfileAgeSteps.summary(for: 0) == "Children's profile · FSK 0")
-    #expect(ProfileAgeSteps.summary(for: 12) == "Children's profile · up to FSK 12")
+    #expect(ProfileAgeSteps.summary(for: 0) == "Children's profile, FSK 0")
+    #expect(ProfileAgeSteps.summary(for: 12) == "Children's profile, up to FSK 12")
   }
 
   @Test func namesPicturesAndAgeLimitsDecodeAndOldServersStillWork() throws {

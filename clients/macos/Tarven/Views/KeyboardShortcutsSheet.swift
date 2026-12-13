@@ -19,37 +19,37 @@ enum TarvenKeyboardShortcuts {
     Section(
       title: "Playback",
       entries: [
-        Entry(label: "Play or Pause", keys: ["Space", "K"]),
-        Entry(label: "Seek Back / Forward", keys: ["←", "→"]),
-        Entry(label: "Previous Episode", keys: ["P", "⇧⌘←"]),
-        Entry(label: "Next Episode", keys: ["N", "⇧⌘→"]),
-        Entry(label: "Skip Intro", keys: ["S", "Return"]),
-        Entry(label: "Play Now (Up Next)", keys: ["Return"]),
-        Entry(label: "Mute or Unmute", keys: ["M"]),
-        Entry(label: "Subtitle Timing Earlier / Later", keys: ["[", "]"]),
-        Entry(label: "Reset Subtitle Timing", keys: ["\\"]),
-        Entry(label: "Toggle Full Screen", keys: ["F"]),
-        Entry(label: "Fill Screen or Show Whole Picture", keys: ["Z"]),
-        Entry(label: "Exit Full Screen or Close", keys: ["Esc"]),
+        Entry(label: "Play or pause", keys: ["Space", "K"]),
+        Entry(label: "Seek back / forward", keys: ["←", "→"]),
+        Entry(label: "Previous episode", keys: ["P", "⇧⌘←"]),
+        Entry(label: "Next episode", keys: ["N", "⇧⌘→"]),
+        Entry(label: "Skip intro", keys: ["S", "Return"]),
+        Entry(label: "Play now (up next)", keys: ["Return"]),
+        Entry(label: "Mute or unmute", keys: ["M"]),
+        Entry(label: "Subtitle timing earlier / later", keys: ["[", "]"]),
+        Entry(label: "Reset subtitle timing", keys: ["\\"]),
+        Entry(label: "Toggle full screen", keys: ["F"]),
+        Entry(label: "Fill screen or show whole picture", keys: ["Z"]),
+        Entry(label: "Exit full screen or close", keys: ["Esc"]),
       ]),
     Section(
-      title: "Navigation & Commands",
+      title: "Navigation & commands",
       entries: [
-        Entry(label: "Search Library or Settings", keys: ["⌘F"]),
-        Entry(label: "Go Back", keys: ["⌘["]),
-        Entry(label: "Show or Hide Sidebar", keys: ["⌃⌘S"]),
+        Entry(label: "Search library or settings", keys: ["⌘F"]),
+        Entry(label: "Go back", keys: ["⌘["]),
+        Entry(label: "Show or hide sidebar", keys: ["⌃⌘S"]),
         Entry(label: "Settings…", keys: ["⌘,"]),
-        Entry(label: "Add Media…", keys: ["⌘O"]),
-        Entry(label: "Keyboard Shortcuts", keys: ["?", "⌘/"]),
-        Entry(label: "Dismiss Dialog", keys: ["Esc"]),
+        Entry(label: "Add media…", keys: ["⌘O"]),
+        Entry(label: "Keyboard shortcuts", keys: ["?", "⌘/"]),
+        Entry(label: "Dismiss dialog", keys: ["Esc"]),
       ]),
     Section(
-      title: "Editors & Stories",
+      title: "Editors & stories",
       entries: [
-        Entry(label: "Save Power Settings", keys: ["⌘S"]),
-        Entry(label: "Undo / Redo Artwork Crop", keys: ["⌘Z", "⇧⌘Z"]),
-        Entry(label: "Previous / Next in Wrapped", keys: ["←", "→"]),
-        Entry(label: "Pause or Resume Wrapped", keys: ["Space"]),
+        Entry(label: "Save power settings", keys: ["⌘S"]),
+        Entry(label: "Undo / redo artwork crop", keys: ["⌘Z", "⇧⌘Z"]),
+        Entry(label: "Previous / next in Wrapped", keys: ["←", "→"]),
+        Entry(label: "Pause or resume Wrapped", keys: ["Space"]),
       ]),
   ]
 }
@@ -89,14 +89,14 @@ struct KeyboardShortcutsSheet: View {
   private var header: some View {
     HStack(spacing: 14) {
       Image(systemName: "keyboard.fill")
-        .font(.system(size: 28, weight: .semibold))
+        .font(.system(size: 28, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .foregroundStyle(.white.opacity(0.88))
       VStack(alignment: .leading, spacing: 2) {
-        Text("Keyboard Shortcuts")
-          .font(.title2.weight(.bold))
+        Text("Keyboard shortcuts")
+          .font(.tarven(.title2, emphasized: true))
         Text("Controls for playback, navigation, editors, and stories")
-          .font(.subheadline)
+          .font(.tarven(.subheadline))
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
       }
       Spacer()
@@ -111,8 +111,7 @@ struct KeyboardShortcutsSheet: View {
   {
     VStack(alignment: .leading, spacing: 10) {
       Text(title)
-        .font(.caption.weight(.bold))
-        .tracking(1.0)
+        .font(.tarven(.caption, emphasized: true))
         .foregroundStyle(TarvenDesign.mutedText(for: contrast))
       VStack(spacing: 6) {
         content()
@@ -131,7 +130,7 @@ struct KeyboardShortcutsSheet: View {
   private func shortcutRow(_ label: String, keys: [String]) -> some View {
     HStack {
       Text(label)
-        .font(.subheadline)
+        .font(.tarven(.subheadline))
       Spacer(minLength: 12)
       HStack(spacing: 4) {
         ForEach(keys, id: \.self) { key in

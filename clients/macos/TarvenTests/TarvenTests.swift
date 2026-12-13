@@ -25,7 +25,7 @@ struct TarvenTests {
 
     #expect(
       fields.map(\.title) == [
-        "Seasons", "Episodes", "Studio", "Released", "Country of Origin", "Genres", "FSK",
+        "Seasons", "Episodes", "Studio", "Released", "Country of origin", "Genres", "FSK",
       ])
     #expect(fields.map(\.value) == ["1", "1", "Test Studio", "2019", "US", "Drama", "FSK 12"])
     #expect(!fields.map(\.title).contains("Content Rating"))
@@ -38,7 +38,7 @@ struct TarvenTests {
 
     #expect(
       fields.map(\.title) == [
-        "Runtime", "Release Year", "Genres", "Studio", "Country of Origin", "FSK",
+        "Runtime", "Release year", "Genres", "Studio", "Country of origin", "FSK",
       ])
     #expect(fields.map(\.value) == ["103 min", "2019", "Drama", "Test Studio", "US", "FSK 12"])
   }
@@ -131,7 +131,7 @@ struct TarvenTests {
     #expect(job.itemsSkipped == 1)
     #expect(
       job.waitingStatus(locale: Locale(identifier: "en_GB"), timeZone: .gmt)
-        == "Waiting for TMDB · Retry at 14:32")
+        == "Waiting for TMDB, Retry at 14:32")
     job.nextAttemptAt = "invalid"
     #expect(job.waitingStatus() == "Waiting for TMDB")
     job.waitReason = "storage"
@@ -155,12 +155,12 @@ struct TarvenTests {
     #expect(try job("running", matched: 3, review: 0).finishedSummary == nil)
     #expect(
       try job("completed", matched: 23, review: 2).finishedSummary
-        == "Done · 23 matched, 2 need review")
+        == "Done, 23 matched, 2 need review")
     #expect(
-      try job("completed", matched: 0, review: 0).finishedSummary == "Done · 25 titles checked")
+      try job("completed", matched: 0, review: 0).finishedSummary == "Done, 25 titles checked")
     #expect(
       try job("cancelled", matched: 1, review: 1).finishedSummary
-        == "Stopped · 1 matched, 1 needs review")
+        == "Stopped, 1 matched, 1 needs review")
   }
 
   @Test
@@ -181,16 +181,16 @@ struct TarvenTests {
         {"fileId":"101","language":"de","release":null,"hashMatch":true,"hearingImpaired":true,
         "foreignPartsOnly":false,"machineTranslated":false,"downloadCount":1204,"fromTrusted":false}
         """.utf8))
-    #expect(candidate.details.hasPrefix("Matches this file · SDH · "))
+    #expect(candidate.details.hasPrefix("Matches this file, SDH, "))
     let subtitle = try JSONDecoder().decode(
       DownloadedSubtitle.self,
       from: Data(
         """
-        {"id":"00000000-0000-0000-0000-000000000011","language":"de","title":"German · Downloaded",
+        {"id":"00000000-0000-0000-0000-000000000011","language":"de","title":"German, Downloaded",
         "hearingImpaired":false,"forced":false,"provider":"OpenSubtitles","release":"Invented.Release",
         "downloadedAt":"2026-11-07T02:00:00Z","automatic":false}
         """.utf8))
-    #expect(subtitle.title == "German · Downloaded")
+    #expect(subtitle.title == "German, Downloaded")
   }
 
   @Test

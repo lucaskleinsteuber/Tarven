@@ -100,7 +100,7 @@ enum CatalogPlaybackLogic {
     return episodes.prefix(index).filter { $0.availability == .available }.map {
       PlaybackQueueItem(
         mediaId: $0.id, title: $0.title,
-        subtitle: "\(series.title) · Season \($0.seasonNumber) · Episode \($0.episodeNumber)")
+        subtitle: "\(series.title), Season \($0.seasonNumber), Episode \($0.episodeNumber)")
     }
   }
 
@@ -108,7 +108,7 @@ enum CatalogPlaybackLogic {
     item.poster ?? item.backdrop
   }
 
-  /// "Show · S4 · E3" above an episode's title on a card; nil for anything else.
+  /// "Show, S4, E3" above an episode's title on a card; nil for anything else.
   static func episodeEyebrow(for item: CatalogItemSummary) -> String? {
     guard item.kind == .episode else { return nil }
     let parts = [
@@ -116,7 +116,7 @@ enum CatalogPlaybackLogic {
       item.seasonNumber.map { $0 == 0 ? "Special" : "S\($0)" },
       item.episodeNumber.map { "E\($0)" },
     ].compactMap { $0 }.filter { !$0.isEmpty }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 
   static func subtitle(for item: CatalogItemSummary) -> String? {
@@ -126,7 +126,7 @@ enum CatalogPlaybackLogic {
       item.seasonNumber.map { "Season \($0)" },
       item.episodeNumber.map { "Episode \($0)" },
     ].compactMap { $0 }.filter { !$0.isEmpty }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 }
 
@@ -387,10 +387,10 @@ enum SuggestionPolicy {
     return duration - position <= lead
   }
 
-  /// "Next in the Toy Story Collection · 2010"
+  /// "Next in the Toy Story Collection, 2010"
   static func caption(_ suggestion: MediaSuggestion) -> String {
     [suggestion.reason, suggestion.item.year.map(String.init)].compactMap { $0 }
-      .filter { !$0.isEmpty }.joined(separator: " · ")
+      .filter { !$0.isEmpty }.joined(separator: ", ")
   }
 }
 

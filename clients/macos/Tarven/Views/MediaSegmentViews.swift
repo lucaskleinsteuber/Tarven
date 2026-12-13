@@ -55,12 +55,12 @@ struct MediaSegmentsPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       if !isSeries, let times {
         HStack(spacing: 10) {
-          Button("Edit Intro…") { editing = .intro }
+          Button("Edit intro…") { editing = .intro }
             .help(
               "Opens the title's beginning with a film strip: drag the yellow handles to where the intro begins and ends, play it to check, then save."
             )
             .accessibilityIdentifier("segments-edit-intro")
-          Button("Edit Credits…") { editing = .credits }
+          Button("Edit credits…") { editing = .credits }
             .help(
               "Opens the title's ending with a film strip: drag the handle to where the credits begin, play it to check, then save."
             )
@@ -84,16 +84,16 @@ struct MediaSegmentsPanel: View {
         Text(
           "The server compares the sound of a season's episodes to find the intro and the credits. Times set by hand stay."
         )
-        .font(.callout).foregroundStyle(.secondary)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
       } else {
         Text(
           "Or type the times as minutes:seconds, for example 1:24. Leave a field empty when there is nothing to skip."
         )
-        .font(.callout).foregroundStyle(.secondary)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
           GridRow {
-            Text("Intro Starts")
+            Text("Intro starts")
             TextField("0:00", text: $introStart).textFieldStyle(.roundedBorder).frame(width: 110)
               .accessibilityIdentifier("segments-intro-start")
             Text(
@@ -101,17 +101,17 @@ struct MediaSegmentsPanel: View {
                 MediaSegmentTimeText.origin($0.introSource, confidence: $0.introConfidence)
               } ?? ""
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .accessibilityIdentifier("segments-intro-source")
           }
           GridRow {
-            Text("Intro Ends")
+            Text("Intro ends")
             TextField("1:30", text: $introEnd).textFieldStyle(.roundedBorder).frame(width: 110)
               .accessibilityIdentifier("segments-intro-end")
             Text("")
           }
           GridRow {
-            Text("Credits Start")
+            Text("Credits start")
             TextField("42:10", text: $creditsStart).textFieldStyle(.roundedBorder)
               .frame(width: 110)
               .accessibilityIdentifier("segments-credits-start")
@@ -121,22 +121,22 @@ struct MediaSegmentsPanel: View {
               }
                 ?? ""
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .accessibilityIdentifier("segments-credits-source")
           }
         }
         if let times, !times.analyzed, times.canAnalyze {
           Text("The server has not examined this \(isMovie ? "movie" : "episode") yet.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }
       HStack(spacing: 10) {
         if !isSeries {
-          Button("Save Times") { Task { await save() } }
+          Button("Save times") { Task { await save() } }
             .disabled(!hasChanges)
             .help("Saves the typed times as corrections; detection never replaces them.")
             .accessibilityIdentifier("segments-save")
-          Button("Reset to Detected") { Task { await reset() } }
+          Button("Reset to detected") { Task { await reset() } }
             .disabled(times?.hasManualPart != true)
             .help(
               "Removes the times set by hand; the server examines the \(isMovie ? "movie" : "episode") again and fills in what it finds."
@@ -158,7 +158,7 @@ struct MediaSegmentsPanel: View {
         }
         if working { ProgressView().controlSize(.small) }
       }
-      if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+      if let message { Text(message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted) }
       if let errorText { ErrorBanner(message: errorText, inline: true) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +273,7 @@ struct ServerMediaSegmentsEditor: View {
     Group {
       if let stored {
         TarvenSettingsSection(
-          "Intros and Credits",
+          "Intros and credits",
           symbol: "forward.end",
           description:
             "The server compares the sound and pictures of a season's episodes to find the intro and the credits. Only the times are stored; it waits while someone is watching."
@@ -281,17 +281,17 @@ struct ServerMediaSegmentsEditor: View {
           VStack(alignment: .leading, spacing: 12) {
             if !stored.available {
               Text("FFmpeg is not installed on this server, so intros and credits cannot be found.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             Toggle(
-              "Find Intros and Credits",
+              "Find intros and credits",
               isOn: Binding(get: { stored.enabled }, set: { save(enabled: $0) })
             )
             .accessibilityIdentifier("server-media-segments-enabled")
             if stored.usePictures != nil {
               VStack(alignment: .leading, spacing: 2) {
                 Toggle(
-                  "Also Look at Pictures for Credits",
+                  "Also look at pictures for credits",
                   isOn: Binding(
                     get: { stored.usePictures ?? true },
                     set: { save(enabled: stored.enabled, usePictures: $0) })
@@ -301,18 +301,18 @@ struct ServerMediaSegmentsEditor: View {
                 Text(
                   "Finds credits whose music differs in every episode, such as names on black. It reads the last minutes of each episode's picture, which takes a few minutes per episode on a small server, but only once."
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .fixedSize(horizontal: false, vertical: true)
               }
             }
             progress(stored)
             HStack(spacing: 10) {
-              Button("Re-analyze Everything") { reanalyze(nil) }
+              Button("Re-analyze everything") { reanalyze(nil) }
                 .disabled(!stored.enabled || !stored.available)
                 .help("Examines every episode and movie again; times set by hand stay")
                 .accessibilityIdentifier("server-media-segments-reanalyze")
               if stored.movieCount != nil {
-                Button("Re-analyze Movies") { run { try await client.reanalyzeMovieSegments() } }
+                Button("Re-analyze movies") { run { try await client.reanalyzeMovieSegments() } }
                   .disabled(!stored.enabled || !stored.available)
                   .help(
                     "Looks for every movie's credits again; episodes and times set by hand stay"
@@ -324,8 +324,8 @@ struct ServerMediaSegmentsEditor: View {
             if !series.isEmpty {
               Divider()
               Text("Series (\(series.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption, emphasized: true))
+                .foregroundStyle(.tarvenTextMuted)
               seriesList
                 .accessibilityIdentifier("server-media-segments-series")
             }
@@ -335,7 +335,7 @@ struct ServerMediaSegmentsEditor: View {
         }
         .accessibilityIdentifier("server-media-segments")
       } else if let loadError {
-        TarvenSettingsSection("Intros and Credits", symbol: "forward.end") {
+        TarvenSettingsSection("Intros and credits", symbol: "forward.end") {
           ErrorBanner(
             message: loadError, retry: { refreshRound += 1 }, retryDisabled: working, inline: true)
         }
@@ -353,25 +353,25 @@ struct ServerMediaSegmentsEditor: View {
       if total > 0 {
         ProgressView(value: settings.progress) {
           Text("\(total - settings.pendingCount) of \(total) episodes examined")
-            .font(.callout.monospacedDigit())
+            .font(.tarven(.callout).monospacedDigit())
         }
         .accessibilityIdentifier("server-media-segments-progress")
       }
       Text(Self.summary(settings))
-        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityIdentifier("server-media-segments-status")
       if let movies = Self.movieSummary(settings) {
         Text(movies)
-          .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
           .accessibilityIdentifier("server-media-segments-movies")
       }
       if settings.running, let title = settings.currentTitle {
         Label(
-          [title, settings.currentStep].compactMap { $0 }.joined(separator: " · "),
+          [title, settings.currentStep].compactMap { $0 }.joined(separator: ", "),
           systemImage: "waveform"
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .accessibilityIdentifier("server-media-segments-current")
       }
     }
@@ -384,7 +384,7 @@ struct ServerMediaSegmentsEditor: View {
           Text(item.title).lineLimit(1)
           Spacer()
           Text(Self.seriesSummary(item))
-            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
           Button("Re-analyze") { reanalyze(item.seriesId) }
             .controlSize(.small)
             .disabled(stored?.enabled != true)
@@ -399,17 +399,17 @@ struct ServerMediaSegmentsEditor: View {
 
   static func seriesSummary(_ item: MediaSegmentSeriesStatus) -> String {
     var text =
-      "Intro \(item.withIntro)/\(item.episodeCount) · Credits \(item.withCredits)/\(item.episodeCount)"
-    if item.pendingCount > 0 { text += " · \(item.pendingCount) to examine" }
+      "Intro \(item.withIntro)/\(item.episodeCount), Credits \(item.withCredits)/\(item.episodeCount)"
+    if item.pendingCount > 0 { text += ", \(item.pendingCount) to examine" }
     return text
   }
 
-  /// "Movies: 12 of 40 with credits · 3 still to examine", or nil for a server without movies.
+  /// "Movies: 12 of 40 with credits, 3 still to examine", or nil for a server without movies.
   static func movieSummary(_ settings: MediaSegmentSettings) -> String? {
     guard let count = settings.movieCount, count > 0 else { return nil }
     var text = "Movies: \(settings.moviesWithCredits ?? 0) of \(count) with credits"
     if let pending = settings.moviesPendingCount, pending > 0 {
-      text += " · \(pending) still to examine"
+      text += ", \(pending) still to examine"
     }
     return text
   }
@@ -420,7 +420,7 @@ struct ServerMediaSegmentsEditor: View {
       "\(settings.noResultCount) without a certain result",
     ]
     if settings.pendingCount > 0 { parts.append("\(settings.pendingCount) still to examine") }
-    var text = parts.joined(separator: " · ")
+    var text = parts.joined(separator: ", ")
     if !settings.enabled {
       text += ". Turned off: only times set by hand are used."
     } else if settings.pausedForPlayback {

@@ -468,20 +468,20 @@ struct TranscodingStatus: Decodable, Equatable, Sendable {
   let sessions: [Session]
   let hint: String?
 
-  /// "Nvidia NVENC · decodes on the chip", or "Not available".
+  /// "Nvidia NVENC, decodes on the chip", or "Not available".
   var encoderSummary: String {
     guard available else { return "Not available" }
     var parts = [encoderName + (device.map { " (\(($0 as NSString).lastPathComponent))" } ?? "")]
     if hardwareDecoding { parts.append("decodes on the chip") }
     if hardwareResting { parts.append("the processor stands in after a chip error") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func sessionSummary(_ session: Session) -> String {
     let state =
       session.converting
       ? session.speed.map { String(format: "%.1f× real time", $0) } ?? "starting" : "ready"
-    return "\(session.quality) · \(state)"
+    return "\(session.quality), \(state)"
   }
 }
 

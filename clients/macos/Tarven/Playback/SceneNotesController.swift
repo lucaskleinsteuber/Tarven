@@ -166,7 +166,7 @@ final class SceneNotesController: ObservableObject {
     let due = cuePolicy.advance(to: position, playing: playing, preparing: preparing, notes: notes)
     guard !due.isEmpty else { return }
     hideCue()
-    cueText = due.prefix(3).map { $0.text.isEmpty ? "Marked scene · \($0.timeLabel)" : $0.text }
+    cueText = due.prefix(3).map { $0.text.isEmpty ? "Marked scene, \($0.timeLabel)" : $0.text }
       .joined(separator: "\n")
     if due.count > 3 { cueText? += "\n+\(due.count - 3) more notes" }
     let expected = generation

@@ -15,12 +15,12 @@ enum TarvenGuide {
   static func pages(owner: Bool, downloads: Bool = true) -> [TarvenGuidePage] {
     var pages = [
       TarvenGuidePage(
-        id: "home", symbol: "house.fill", title: "Home and Continue Watching",
+        id: "home", symbol: "house.fill", title: "Home and continue watching",
         text:
           "Home shows what you were watching, what is new and what Tarven suggests. Continue Watching picks up where you stopped, on every device.",
         settings: .home),
       TarvenGuidePage(
-        id: "library", symbol: "square.grid.2x2.fill", title: "Library, Collections and Wishes",
+        id: "library", symbol: "square.grid.2x2.fill", title: "Library, collections and wishes",
         text:
           "Browse movies and shows, filter and sort them. Collections keep series of films together, and Wishes let everyone ask for what is missing.",
         settings: nil),
@@ -30,7 +30,7 @@ enum TarvenGuide {
           "Skip Intro jumps past openings. Subtitles and sound are in the player's menu, Night Sound keeps voices clear at night, and after two episodes nobody touched Tarven asks “Still watching?”.",
         settings: .playback),
       TarvenGuidePage(
-        id: "profiles", symbol: "person.2.fill", title: "Profiles, PINs and Screen Time",
+        id: "profiles", symbol: "person.2.fill", title: "Profiles, PINs and screen time",
         text:
           "Everyone gets a profile with their own progress, favorites and watchlist. A PIN keeps a profile private, and children's profiles can have a bedtime and a daily limit.",
         settings: .profile),
@@ -52,7 +52,7 @@ enum TarvenGuide {
     if owner {
       pages.append(
         TarvenGuidePage(
-          id: "server", symbol: "server.rack", title: "Your Server",
+          id: "server", symbol: "server.rack", title: "Your server",
           text:
             "As the owner you choose the Storage Locations Tarven reads, how it writes subtitles and finds intros, its Backups, and when it sleeps to save power.",
           settings: .library))
@@ -73,7 +73,7 @@ struct TarvenGuideSheet: View {
     let page = pages[index]
     VStack(spacing: 18) {
       Image(systemName: page.symbol)
-        .font(.system(size: 52, weight: .semibold))
+        .font(.system(size: 52, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .foregroundStyle(.white)
         .frame(width: 108, height: 108)
@@ -88,9 +88,9 @@ struct TarvenGuideSheet: View {
         .accessibilityHidden(true)
         .id(page.id)
         .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
-      Text(page.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+      Text(page.title).font(.tarven(.title2, emphasized: true)).multilineTextAlignment(.center)
       Text(page.text)
-        .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(.tarven(.body)).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 420)
       if let settings = page.settings {
@@ -109,13 +109,14 @@ struct TarvenGuideSheet: View {
       }
       .accessibilityHidden(true)
       HStack {
-        Button("Skip Tour") {
+        Button("Skip tour") {
           onSkip()
           dismiss()
         }
         .buttonStyle(.link)
         .keyboardShortcut(.cancelAction)
-        Text("\(index + 1) of \(pages.count)").font(.caption).foregroundStyle(.secondary)
+        Text("\(index + 1) of \(pages.count)").font(.tarven(.caption)).foregroundStyle(
+          .tarvenTextMuted)
         Spacer()
         Button("Back") { move(-1) }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))

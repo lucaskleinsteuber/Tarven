@@ -26,7 +26,7 @@ struct ServerFolderPicker: View {
         Divider()
         VStack(spacing: 8) {
           TarvenSearchField(
-            prompt: "Find in This Folder", text: $find, identifier: "server-folder-find",
+            prompt: "Find in this folder", text: $find, identifier: "server-folder-find",
             compact: true
           )
           .padding(.horizontal, 12).padding(.top, 8)
@@ -35,10 +35,10 @@ struct ServerFolderPicker: View {
       }
       Divider()
       HStack(spacing: 8) {
-        Text("Enter a Path").font(.callout).foregroundStyle(.secondary)
+        Text("Enter a path").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         TextField("/path/on/the/server", text: $typedPath)
           .textFieldStyle(.roundedBorder)
-          .font(.callout.monospaced())
+          .font(TarvenType.mono)
           .onSubmit { Task { await load(typedPath.trimmingCharacters(in: .whitespaces)) } }
           .accessibilityIdentifier("server-folder-path")
         Button("Go") { Task { await load(typedPath.trimmingCharacters(in: .whitespaces)) } }
@@ -48,8 +48,8 @@ struct ServerFolderPicker: View {
       Divider()
       HStack {
         Text("Folders are listed from the server. Their media files are only read.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
         Spacer()
         Button("Cancel") { dismiss() }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -88,7 +88,7 @@ struct ServerFolderPicker: View {
               Text(
                 "\(ByteCountFormatter.string(fromByteCount: drive.freeBytes, countStyle: .file)) free of \(ByteCountFormatter.string(fromByteCount: drive.totalBytes, countStyle: .file))"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -140,10 +140,10 @@ struct ServerFolderPicker: View {
       .accessibilityIdentifier("server-folder-up")
       VStack(alignment: .leading, spacing: 2) {
         Text("Folders on \(model.profile?.name ?? "the Server")")
-          .font(.headline)
+          .font(.tarven(.headline))
         Text(listing?.path ?? "Places")
-          .font(.caption.monospaced())
-          .foregroundStyle(.secondary)
+          .font(TarvenType.mono)
+          .foregroundStyle(.tarvenTextMuted)
           .lineLimit(1)
           .truncationMode(.middle)
           .textSelection(.enabled)
@@ -167,7 +167,7 @@ struct ServerFolderPicker: View {
       .padding(24)
     } else if listing != nil, shownFolders.isEmpty {
       Text(find.isEmpty ? "No folders here." : "No folder here matches.")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       ScrollView {
@@ -178,20 +178,20 @@ struct ServerFolderPicker: View {
             } label: {
               HStack(spacing: 12) {
                 Image(systemName: listing?.path == nil ? "externaldrive.fill" : "folder.fill")
-                  .foregroundStyle(.secondary)
+                  .foregroundStyle(.tarvenTextMuted)
                   .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                   Text(folder.name)
                   if listing?.path == nil {
                     Text(folder.path)
-                      .font(.caption.monospaced())
-                      .foregroundStyle(.secondary)
+                      .font(TarvenType.mono)
+                      .foregroundStyle(.tarvenTextMuted)
                   }
                 }
                 Spacer()
-                Text(folder.countText).font(.caption).foregroundStyle(.secondary)
+                Text(folder.countText).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 Image(systemName: "chevron.right")
-                  .foregroundStyle(.tertiary)
+                  .foregroundStyle(.tarvenTextMuted)
               }
               .padding(.horizontal, 16)
               .frame(minHeight: TarvenDesign.minimumControlSize)

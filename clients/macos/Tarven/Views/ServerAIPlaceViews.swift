@@ -14,12 +14,12 @@ struct ServerAIPlaceEditor: View {
     Group {
       if let stored, let draft {
         TarvenSettingsSection(
-          "Where AI Runs", symbol: "cpu",
+          "Where AI runs", symbol: "cpu",
           description:
             "Speech recognition and translation run on this server, or on a Mac or Linux PC with Tarven, which is often much faster. That computer fetches the work while Tarven is open there and its Settings › AI Subtitles › This Computer is on; text and sound stay in memory."
         ) {
           VStack(alignment: .leading, spacing: 12) {
-            Picker("Speech Recognition", selection: binding(\.speechPlace)) {
+            Picker("Speech recognition", selection: binding(\.speechPlace)) {
               ForEach(AIPlace.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .accessibilityIdentifier("server-ai-speech-place")
@@ -29,7 +29,7 @@ struct ServerAIPlaceEditor: View {
             .accessibilityIdentifier("server-ai-translation-place")
             if draft.speechPlace == .helper || draft.translationPlace == .helper {
               Picker("Computer", selection: binding(\.helperDeviceId)) {
-                Text("Any That Is On").tag(UUID?.none)
+                Text("Any that is on").tag(UUID?.none)
                 ForEach(draft.helpers) { helper in
                   Text(helper.name).tag(UUID?.some(helper.deviceId))
                 }
@@ -48,16 +48,16 @@ struct ServerAIPlaceEditor: View {
               Text(
                 "Until then, work waits for the computer. The server can only take over when it has its own model."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
-            Text("Mac and Linux PCs That Offered to Help").font(.headline)
+            Text("Mac and Linux PCs that offered to help").font(.tarven(.headline))
             if draft.helpers.isEmpty {
               Text(
                 "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on Help the Server with Subtitles in its settings."
               )
-              .font(.callout).foregroundStyle(.secondary)
+              .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
               .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(draft.helpers) { helper in
@@ -68,7 +68,7 @@ struct ServerAIPlaceEditor: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(helper.name)
                   Text(helper.summary(labels: modelLabels))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 }
               }
               .accessibilityElement(children: .combine)
@@ -76,7 +76,7 @@ struct ServerAIPlaceEditor: View {
             if let message { ErrorBanner(message: message, inline: true) }
             HStack {
               Text(draft.update == stored.update ? "Saved on the server." : "Not saved yet.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               Spacer()
               if working { ProgressView().controlSize(.small) }
               Button("Save") { save(draft) }
@@ -88,7 +88,7 @@ struct ServerAIPlaceEditor: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
       } else if let message {
-        TarvenSettingsSection("Where AI Runs", symbol: "cpu") {
+        TarvenSettingsSection("Where AI runs", symbol: "cpu") {
           ErrorBanner(message: message, retry: { Task { await load() } }, inline: true)
         }
       }

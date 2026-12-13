@@ -79,10 +79,11 @@ struct ServerSecuritySection: View {
             blockedRows
           }
           if owner {
-            Button("Show Security Log…") { showsLog = true }
+            Button("Show security log…") { showsLog = true }
           }
           if let message {
-            Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).textSelection(
+              .enabled)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,7 +120,7 @@ struct ServerSecuritySection: View {
         titleVisibility: .visible
       ) {
         if let target = sessionToSignOut {
-          Button("Sign Out", role: .destructive) {
+          Button("Sign out", role: .destructive) {
             sessionToSignOut = nil
             Task {
               working = true
@@ -155,10 +156,10 @@ struct ServerSecuritySection: View {
 
   @ViewBuilder private var touchID: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text("Touch ID").font(.headline)
+      Text("Touch ID").font(.tarven(.headline))
       Text("Confirm server changes with Touch ID instead of typing the Server Password.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
     }
     switch ServerSecurityTouchIDState.resolve(
       hardwareAvailable: SecureEnclavePasskeySigner.isAvailable,
@@ -168,7 +169,8 @@ struct ServerSecuritySection: View {
       serverPasskeyIDs: Set(passkeys.map(\.id)))
     {
     case .hardwareUnavailable:
-      Text("This Mac can't keep a Touch ID key.").font(.callout).foregroundStyle(.secondary)
+      Text("This Mac can't keep a Touch ID key.").font(.tarven(.callout)).foregroundStyle(
+        .tarvenTextMuted)
     case .failed(let error):
       ErrorBanner(message: error, retry: { Task { await reload() } }, inline: true)
     case .loading:
@@ -187,9 +189,10 @@ struct ServerSecuritySection: View {
         Text(
           "Confirm changes with Touch ID instead of the Server Password. Setting it up asks once for the password."
         )
-        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
+          horizontal: false, vertical: true)
         Spacer()
-        Button("Set Up Touch ID") { Task { await setUp() } }
+        Button("Set up Touch ID") { Task { await setUp() } }
       }
     }
     if passkeysError == nil, passkeys.contains(where: { !$0.isThisDevice }) {
@@ -197,8 +200,8 @@ struct ServerSecuritySection: View {
         HStack {
           VStack(alignment: .leading) {
             Text(passkey.name)
-            Text("\(passkey.userName) · added \(ServerDateText.display(passkey.createdAt))")
-              .font(.caption).foregroundStyle(.secondary)
+            Text("\(passkey.userName), added \(ServerDateText.display(passkey.createdAt))")
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           Button("Remove…", role: .destructive) {
@@ -212,7 +215,7 @@ struct ServerSecuritySection: View {
   @ViewBuilder private func settingsRows(_ settings: ServerSecuritySettings) -> some View {
     Divider()
     Toggle(
-      "Require Face ID or Touch ID for Administrators",
+      "Require face ID or Touch ID for administrators",
       isOn: Binding(
         get: { settings.requirePasskeysForAdministrators },
         set: { value in
@@ -221,7 +224,8 @@ struct ServerSecuritySection: View {
     Text(
       "When required, devices without a key ask one with a key to confirm. On the server computer itself the Server Password still works, the way back if every key is lost."
     )
-    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+      horizontal: false, vertical: true)
     HStack {
       Stepper(
         "Keep the log for \(logDays ?? settings.securityLogDays) days",
@@ -241,11 +245,12 @@ struct ServerSecuritySection: View {
     let sessions = model.sessions.filter(\.isActive)
     let others = devices.filter { device in !sessions.contains { $0.id == device.id } }
     Divider()
-    Text("Signed-In Devices").font(.headline)
+    Text("Signed-In devices").font(.tarven(.headline))
     Text(
       "Sign Out ends a device's access; it can connect again with a new code. Block also keeps it from signing in or pairing again until you unblock it."
     )
-    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
+      horizontal: false, vertical: true)
     if let devicesError, devicesError != passkeysError, devicesError != settingsError {
       ErrorBanner(message: devicesError, retry: { Task { await reload() } }, inline: true)
     }
@@ -270,7 +275,7 @@ struct ServerSecuritySection: View {
           Text(name + (isCurrent ? " (This Mac)" : ""))
           if security?.isNew == true {
             Text("New")
-              .font(.caption2.weight(.bold))
+              .font(.tarven(.caption2, emphasized: true))
               .foregroundStyle(.black.opacity(0.92))
               .padding(.horizontal, 6)
               .padding(.vertical, 1)
@@ -280,20 +285,20 @@ struct ServerSecuritySection: View {
         if let security {
           let line = SecurityText.deviceLine(
             platform: security.platform, ipAddress: security.ipAddress)
-          if !line.isEmpty { Text(line).font(.caption).foregroundStyle(.secondary) }
+          if !line.isEmpty { Text(line).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted) }
         }
         Text(
           [security?.userName, "last used \(ServerDateText.display(lastSeenAt))"]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: ", ")
         )
-        .font(.caption2).foregroundStyle(.secondary)
+        .font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
       }
       Spacer()
       if let security, security.isNew {
-        Button("That Was Me") { Task { await acknowledge(security) } }
+        Button("That was me") { Task { await acknowledge(security) } }
       }
       if !isCurrent {
-        Button("Sign Out…", role: .destructive) {
+        Button("Sign out…", role: .destructive) {
           sessionToSignOut = (id: id, name: name)
         }
       }
@@ -305,7 +310,7 @@ struct ServerSecuritySection: View {
 
   @ViewBuilder private var blockedRows: some View {
     Divider()
-    Text("Blocked Devices").font(.headline)
+    Text("Blocked devices").font(.tarven(.headline))
     if let blockedError {
       ErrorBanner(message: blockedError, retry: { Task { await reload() } }, inline: true)
     }
@@ -318,9 +323,9 @@ struct ServerSecuritySection: View {
               SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress),
               "blocked \(ServerDateText.display(device.blockedAt))",
             ]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+            .filter { !$0.isEmpty }.joined(separator: ", ")
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
         Button("Unblock") { Task { await unblock(device) } }
@@ -451,7 +456,7 @@ struct SecurityLogSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Security Log",
+      title: "Security log",
       subtitle:
         "Who signed in when and from which device, failed attempts and changes, newest first.",
       symbol: "list.bullet.rectangle", errorMessage: error,
@@ -471,7 +476,7 @@ struct SecurityLogSheet: View {
             if loading {
               TarvenDelayedProgress(controlSize: .small).frame(maxWidth: .infinity)
             } else if error == nil {
-              Text("Nothing logged yet.").foregroundStyle(.secondary)
+              Text("Nothing logged yet.").foregroundStyle(.tarvenTextMuted)
             }
           }
           ForEach(events) { event in
@@ -484,22 +489,23 @@ struct SecurityLogSheet: View {
               .foregroundStyle(event.outcome == "failed" ? Color.orange : .secondary)
               .frame(width: 20)
               VStack(alignment: .leading, spacing: 2) {
-                Text(SecurityText.kind(event.kind) + (event.detail.map { " · \($0)" } ?? ""))
+                Text(SecurityText.kind(event.kind) + (event.detail.map { ", \($0)" } ?? ""))
                 Text(
                   [
                     event.userName, event.deviceName,
                     SecurityText.deviceLine(platform: event.platform, ipAddress: event.ipAddress),
                   ]
-                  .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                  .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              Text(ServerDateText.display(event.at)).font(.caption).foregroundStyle(.secondary)
+              Text(ServerDateText.display(event.at)).font(.tarven(.caption)).foregroundStyle(
+                .tarvenTextMuted)
             }
           }
           if before != nil {
-            Button("Load More") { Task { await load(more: true) } }.disabled(loading)
+            Button("Load more") { Task { await load(more: true) } }.disabled(loading)
           }
         }
         .scrollContentBackground(.hidden)
@@ -602,7 +608,7 @@ final class SecurityAlertCenter: ObservableObject {
           device.deviceName,
           SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress),
         ]
-        .filter { !$0.isEmpty }.joined(separator: " · "), category: "tarven.security")
+        .filter { !$0.isEmpty }.joined(separator: ", "), category: "tarven.security")
     }
     for request in unlockRequests where notified.insert(request.id).inserted {
       await deliverer.post(
@@ -687,7 +693,7 @@ struct SecurityAlertBanner: View {
         let isBusy = busyIDs.contains(device.id)
         card {
           Label(
-            "New device signed in: \(device.deviceName)\(SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress).isEmpty ? "" : " · " + SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress)) · \(ServerDateText.display(device.createdAt))",
+            "New device signed in: \(device.deviceName)\(SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress).isEmpty ? "" : ", " + SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress)), \(ServerDateText.display(device.createdAt))",
             systemImage: "exclamationmark.shield")
           HStack {
             Spacer()
@@ -695,7 +701,7 @@ struct SecurityAlertBanner: View {
               deviceToBlock = device
             }
             .disabled(isBusy)
-            Button("That Was Me") {
+            Button("That was me") {
               guard busyIDs.insert(device.id).inserted else { return }
               Task {
                 defer { busyIDs.remove(device.id) }

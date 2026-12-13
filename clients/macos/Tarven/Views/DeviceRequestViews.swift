@@ -16,19 +16,19 @@ struct DeviceRequestWaitingView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text("2. Allow This Mac")
-        .font(.subheadline.weight(.semibold))
+      Text("2. Allow this Mac")
+        .font(.tarven(.subheadline, emphasized: true))
       switch controller.phase {
       case .requesting:
         HStack(spacing: 10) {
           ProgressView().controlSize(.small)
-          Text("Asking \(serverName)…").foregroundStyle(.secondary)
+          Text("Asking \(serverName)…").foregroundStyle(.tarvenTextMuted)
         }
       case .waiting(let code, _):
         Text("Allow this Mac on tarven.local or in another Tarven app")
-          .font(.headline)
+          .font(.tarven(.headline))
         Text(DeviceCodeText.grouped(code))
-          .font(.system(size: 40, weight: .bold, design: .monospaced))
+          .font(.system(size: 40, weight: .medium, design: .monospaced))
           .textSelection(.enabled)
           .frame(maxWidth: .infinity)
           .padding(.vertical, 12)
@@ -38,11 +38,11 @@ struct DeviceRequestWaitingView: View {
         Text(
           "Open tarven.local in a browser, or Tarven on another device signed in as the owner. “\(TarvenDeviceName.current)” asks to connect there; allow it if it shows this code. A new code follows every five minutes."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 10) {
           ProgressView().controlSize(.small)
-          Text("Waiting for the owner…").font(.callout).foregroundStyle(.secondary)
+          Text("Waiting for the owner…").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         }
         .accessibilityElement(children: .combine)
       case .approved:
@@ -53,19 +53,19 @@ struct DeviceRequestWaitingView: View {
       case .denied:
         Label("The owner didn't allow this Mac.", systemImage: "hand.raised.fill")
           .foregroundStyle(.orange)
-        Button("Ask Again", action: retry)
+        Button("Ask again", action: retry)
       case .cancelled:
         Label("The request was withdrawn.", systemImage: "xmark.circle")
-          .foregroundStyle(.secondary)
-        Button("Ask Again", action: retry)
+          .foregroundStyle(.tarvenTextMuted)
+        Button("Ask again", action: retry)
       case .failed(let message):
         Label(message, systemImage: "exclamationmark.triangle.fill")
           .foregroundStyle(.orange)
           .fixedSize(horizontal: false, vertical: true)
-        Button("Try Again", action: retry)
+        Button("Try again", action: retry)
       }
       if controller.phase != .approved {
-        Button("Enter a Code Instead", action: enterCode)
+        Button("Enter a code instead", action: enterCode)
           .buttonStyle(.link)
           .accessibilityIdentifier("device-request-enter-code")
       }
@@ -87,23 +87,23 @@ struct DeviceRequestBanner: View {
     if let notice = requests.notice {
       HStack(alignment: .center, spacing: 14) {
         Image(systemName: symbol(for: notice.request.platform))
-          .font(.system(size: 22, weight: .semibold))
+          .font(.system(size: 22, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .frame(width: 40, height: 40)
           .background(TarvenDesign.raisedSurface, in: Circle())
         VStack(alignment: .leading, spacing: 3) {
-          Text(notice.title).font(.headline)
-          Text(notice.detail).font(.callout).foregroundStyle(.secondary)
+          Text(notice.title).font(.tarven(.headline))
+          Text(notice.detail).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           if notice.othersWaiting > 0 {
             Text(
               notice.othersWaiting == 1
                 ? "One more device waits in Settings › Profiles and Devices."
                 : "\(notice.othersWaiting) more devices wait in Settings › Profiles and Devices."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           if let problem = requests.problem {
-            Text(problem).font(.caption).foregroundStyle(.orange)
+            Text(problem).font(.tarven(.caption)).foregroundStyle(.orange)
           }
         }
         Spacer(minLength: 12)
@@ -117,17 +117,17 @@ struct DeviceRequestBanner: View {
             .disabled(requests.working != nil)
             .accessibilityIdentifier("device-request-allow")
         } else {
-          Button("Enter Code…") { typingCode = true }
+          Button("Enter code…") { typingCode = true }
             .buttonStyle(TarvenPrimaryActionButtonStyle())
         }
         Button {
           requests.dismiss(notice.request.id)
         } label: {
-          Image(systemName: "xmark").font(.caption.weight(.bold))
+          Image(systemName: "xmark").font(.tarven(.caption, emphasized: true))
         }
         .buttonStyle(.borderless)
         .help("Hide this notice. The device stays in Settings › Profiles and Devices.")
-        .accessibilityLabel("Hide Notice")
+        .accessibilityLabel("Hide notice")
       }
       .padding(14)
       .frame(maxWidth: 640)
@@ -170,12 +170,13 @@ struct PendingDeviceRequestsList: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label("Waiting to Connect", systemImage: "hourglass").font(.headline)
+      Label("Waiting to connect", systemImage: "hourglass").font(.tarven(.headline))
       if requests.requests.isEmpty {
         Text(
           "No device is waiting. A new device that asks to connect shows up here and on this Mac's screen, with the code it shows."
         )
-        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted).fixedSize(
+          horizontal: false, vertical: true)
       }
       ForEach(requests.requests) { request in
         HStack(spacing: 12) {
@@ -186,7 +187,7 @@ struct PendingDeviceRequestsList: View {
               request.code.map { "Shows \(DeviceCodeText.grouped($0))" }
                 ?? "Type the code it shows to allow it"
             )
-            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           if requests.working == request.id { ProgressView().controlSize(.small) }
@@ -198,14 +199,14 @@ struct PendingDeviceRequestsList: View {
             Button("Allow") { Task { await model.decidePendingDevice(request, approve: true) } }
               .disabled(requests.working != nil)
           } else {
-            Button("Enter Code…") { typingCode = true }
+            Button("Enter code…") { typingCode = true }
           }
         }
       }
       if let problem = requests.problem {
-        Text(problem).font(.caption).foregroundStyle(.orange)
+        Text(problem).font(.tarven(.caption)).foregroundStyle(.orange)
       }
-      Button("Enter a Device's Code…") { typingCode = true }
+      Button("Enter a device's code…") { typingCode = true }
         .help("For a device that shows a code but isn't listed here")
     }
     .sheet(isPresented: $typingCode) {

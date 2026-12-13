@@ -71,10 +71,10 @@ struct WrappedStoryView: View {
           }
         case .failed(let message):
           TarvenUnavailableView(
-            title: "Wrapped Couldn't Load",
+            title: "Wrapped couldn't load",
             systemImage: "exclamationmark.triangle",
             message: message,
-            primaryAction: TarvenUnavailableAction(title: "Try Again") {
+            primaryAction: TarvenUnavailableAction(title: "Try again") {
               Task { await load(force: true) }
             },
             secondaryAction: TarvenUnavailableAction(title: "Close", prominent: false) {
@@ -84,7 +84,7 @@ struct WrappedStoryView: View {
           .padding(28)
         case .empty:
           TarvenUnavailableView(
-            title: "Nothing to Wrap Yet",
+            title: "Nothing to wrap yet",
             systemImage: "sparkles",
             message: "Watch a few movies or episodes first, then come back for your story.",
             primaryAction: TarvenUnavailableAction(title: "Close") { close() }
@@ -131,7 +131,7 @@ struct WrappedStoryView: View {
       close()
     } label: {
       Image(systemName: "xmark")
-        .font(.headline)
+        .font(.tarven(.headline))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .contentShape(Rectangle())
     }
@@ -151,16 +151,16 @@ struct WrappedStoryView: View {
     return ScrollView {
       HStack(alignment: .center, spacing: 56) {
         VStack(alignment: .leading, spacing: 14 * scale) {
-          Text(slide.eyebrow).font(.system(size: 17 * scale, weight: .bold)).opacity(0.8)
+          Text(slide.eyebrow).font(TarvenType.size(17 * scale, emphasized: true)).opacity(0.8)
           if slide.kind == "summary" {
-            Text(slide.headline).font(.system(size: 44 * scale, weight: .black)).tracking(-1)
+            Text(slide.headline).font(TarvenType.size(44 * scale, emphasized: true))
             if !wide { posterGrid(slide, width: 200) }
             if let facts = slide.facts {
               Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 ForEach(facts, id: \.label) { fact in
                   GridRow {
                     Text(fact.label).opacity(0.72)
-                    Text(fact.value).fontWeight(.heavy)
+                    Text(fact.value).fontWeight(.medium)
                   }
                 }
               }
@@ -170,18 +170,17 @@ struct WrappedStoryView: View {
             if !wide, let poster {
               posterView(poster, width: min(140, max(96, size.height * 0.2)))
             }
-            Text(slide.headline).font(.system(size: 40 * scale, weight: .black)).tracking(-1)
+            Text(slide.headline).font(TarvenType.size(40 * scale, emphasized: true))
               .lineLimit(3)
               .minimumScaleFactor(0.6)
             if let number = slide.bigNumber {
               VStack(alignment: .leading, spacing: 0) {
                 Text(shownNumber ?? number)
-                  .font(.system(size: 160 * scale, weight: .black).monospacedDigit())
-                  .tracking(-8 * scale)
+                  .font(TarvenType.size(160 * scale, emphasized: true).monospacedDigit())
                   .minimumScaleFactor(0.4)
                   .lineLimit(1)
                 if let unit = slide.unit {
-                  Text(unit).font(.system(size: 28 * scale, weight: .heavy))
+                  Text(unit).font(TarvenType.size(28 * scale, emphasized: true))
                 }
               }
               .accessibilityElement(children: .ignore)
@@ -190,7 +189,7 @@ struct WrappedStoryView: View {
             if let detail = slide.detail { Text(detail).font(.system(size: 20 * scale)) }
           }
           Text(slide.quip)
-            .font(.system(size: 20 * scale, weight: .heavy))
+            .font(TarvenType.size(20 * scale, emphasized: true))
             .foregroundStyle(Color(wrappedHex: accent.field))
             .padding(.horizontal, 16 * scale)
             .padding(.vertical, 10 * scale)
@@ -369,11 +368,12 @@ struct MonthlyWrappedButton: View {
       model.openWrapped(WrappedLaunch(year: ready.year, month: ready.month))
     } label: {
       HStack(spacing: 14) {
-        Text(String(ready.name.prefix(3))).font(.system(size: 26, weight: .black)).tracking(-1)
+        Text(String(ready.name.prefix(3))).font(TarvenType.size(26, emphasized: true))
           .foregroundStyle(.white)
         VStack(alignment: .leading, spacing: 2) {
-          Text("Your \(ready.name) Wrapped is here").font(.headline)
-          Text("Last month in slides. It's worse than you think.").font(.callout).opacity(0.85)
+          Text("Your \(ready.name) Wrapped is here").font(.tarven(.headline))
+          Text("Last month in slides. It's worse than you think.").font(.tarven(.callout)).opacity(
+            0.85)
         }
         Spacer()
         Image(systemName: "play.fill")
@@ -424,8 +424,9 @@ struct MonthlyWrappedArchive: View {
               } label: {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(String(WrappedStory.monthName(month).prefix(3)))
-                    .font(.system(size: 22, weight: .black)).tracking(-0.8)
-                  Text(WrappedStory.monthName(month)).font(.caption.weight(.semibold)).opacity(0.85)
+                    .font(TarvenType.size(22, emphasized: true))
+                  Text(WrappedStory.monthName(month)).font(.tarven(.caption, emphasized: true))
+                    .opacity(0.85)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)

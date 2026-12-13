@@ -27,13 +27,13 @@ struct ServerPerformanceCard: View {
           case .loading:
             HStack(spacing: 8) {
               TarvenDelayedProgress(controlSize: .small)
-              Text("Loading measurements…").foregroundStyle(.secondary)
+              Text("Loading measurements…").foregroundStyle(.tarvenTextMuted)
             }
           case .unavailable:
             Text(
               "This server doesn't measure its performance yet. Update the server to see it here."
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
           case .failed(let text):
             ErrorBanner(message: text, retry: { Task { await load() } }, inline: true)
           case .loaded:
@@ -54,13 +54,14 @@ struct ServerPerformanceCard: View {
           "95 % Answered Within", ServerPerformanceText.duration(performance.p95Milliseconds))
         metric("Slow Queries", "\(performance.slowQueries.filter { !$0.warmUp }.count)")
         Spacer()
-        Button("Reset Measurements") { Task { await reset() } }
+        Button("Reset measurements") { Task { await reset() } }
           .disabled(resetting || model.profile?.user?.role != .owner)
       }
       if performance.endpoints.isEmpty {
-        Text("Nothing measured yet.").font(.caption).foregroundStyle(.secondary)
+        Text("Nothing measured yet.").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       } else {
-        Text("Slowest Endpoints").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        Text("Slowest endpoints").font(.tarven(.caption, emphasized: true)).foregroundStyle(
+          .tarvenTextMuted)
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
           GridRow {
             Text("Endpoint")
@@ -70,7 +71,7 @@ struct ServerPerformanceCard: View {
             Text("Slowest").gridColumnAlignment(.trailing)
             Text("Queries").gridColumnAlignment(.trailing)
           }
-          .font(.caption2).foregroundStyle(.secondary)
+          .font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
           ForEach(performance.endpoints.prefix(10)) { endpoint in
             GridRow {
               Text("\(endpoint.method) \(ServerPerformanceText.route(endpoint.route))")
@@ -85,7 +86,7 @@ struct ServerPerformanceCard: View {
               Text(ServerPerformanceText.duration(endpoint.maxMilliseconds))
               Text(String(format: "%.1f", endpoint.queriesPerRequest))
             }
-            .font(.caption.monospacedDigit())
+            .font(.tarven(.caption).monospacedDigit())
           }
         }
       }
@@ -94,8 +95,8 @@ struct ServerPerformanceCard: View {
         Text(
           "Slow Database Queries (\(performance.slowQueries.count), over \(performance.slowQueryMilliseconds) ms)"
         )
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption, emphasized: true))
+        .foregroundStyle(.tarvenTextMuted)
         VStack(alignment: .leading, spacing: 8) {
           // Two slow runs of one statement in the same instant share an id, so the
           // place in the list is the identity.
@@ -104,27 +105,27 @@ struct ServerPerformanceCard: View {
             VStack(alignment: .leading, spacing: 2) {
               HStack {
                 Text(
-                  "\(ServerPerformanceText.duration(query.milliseconds)) · \(query.kind)"
+                  "\(ServerPerformanceText.duration(query.milliseconds)), \(query.kind)"
                 )
-                .font(.caption.weight(.semibold))
+                .font(.tarven(.caption, emphasized: true))
                 if query.warmUp {
-                  Text("while starting").font(.caption2).foregroundStyle(.secondary)
+                  Text("while starting").font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
                 }
                 Spacer()
-                Text(ServerDateText.display(query.at)).font(.caption2)
-                  .foregroundStyle(.secondary)
+                Text(ServerDateText.display(query.at)).font(.tarven(.caption2))
+                  .foregroundStyle(.tarvenTextMuted)
               }
               if let endpoint = query.endpoint {
-                Text(endpoint).font(.caption2).foregroundStyle(.secondary)
+                Text(endpoint).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
               }
-              Text(query.statement).font(.caption2.monospaced()).textSelection(.enabled)
+              Text(query.statement).font(TarvenType.mono).textSelection(.enabled)
                 .lineLimit(4)
             }
           }
           if performance.slowQueries.count > 10 {
             Text("Showing the 10 most recent of \(performance.slowQueries.count) slow queries.")
-              .font(.caption2)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption2))
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -134,8 +135,8 @@ struct ServerPerformanceCard: View {
 
   private func metric(_ title: String, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(value).font(.callout.weight(.semibold)).monospacedDigit()
-      Text(title).font(.caption2).foregroundStyle(.secondary)
+      Text(value).font(.tarven(.callout, emphasized: true)).monospacedDigit()
+      Text(title).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
     }
   }
 

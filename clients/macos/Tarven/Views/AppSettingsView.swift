@@ -11,22 +11,22 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case sidebar = "Sidebar"
   case activity = "Activity"
   case playback = "Playback"
-  case subtitles = "Subtitles & Intros"
+  case subtitles = "Subtitles & intros"
   case downloads = "Downloads"
   case profile = "Profile"
   case updates = "Updates"
   case about = "About"
   case server = "Server"
-  case library = "Storage Locations"
-  case maintenance = "Library Maintenance"
-  case aiSubtitles = "AI Subtitles"
+  case library = "Storage locations"
+  case maintenance = "Library maintenance"
+  case aiSubtitles = "AI subtitles"
   case backups = "Backups"
-  case move = "Move to a New Server"
-  case network = "Network & Remote Access"
+  case move = "Move to a new server"
+  case network = "Network & remote access"
   case power = "Power"
-  case profilesAndDevices = "Profiles and Devices"
+  case profilesAndDevices = "Profiles and devices"
   case security = "Security"
-  case serverUpdates = "Server Updates"
+  case serverUpdates = "Server updates"
   case performance = "Performance"
   case diagnostics = "Diagnostics"
 
@@ -44,27 +44,27 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
 
   var symbol: String {
     switch self {
-    case .general: "gearshape.fill"
+    case .general: "gearshape"
     case .appearance: "paintpalette"
-    case .home: "house.fill"
+    case .home: "house"
     case .sidebar: "sidebar.left"
     case .activity: "chart.bar.xaxis"
-    case .playback: "play.rectangle.fill"
-    case .subtitles: "captions.bubble.fill"
-    case .downloads: "arrow.down.circle.fill"
-    case .profile: "person.crop.circle.fill"
+    case .playback: "play.rectangle"
+    case .subtitles: "captions.bubble"
+    case .downloads: "arrow.down.circle"
+    case .profile: "person.crop.circle"
     case .updates: "arrow.triangle.2.circlepath"
-    case .about: "info.circle.fill"
+    case .about: "info.circle"
     case .server: "server.rack"
-    case .library: "externaldrive.fill"
-    case .maintenance: "wrench.and.screwdriver.fill"
-    case .aiSubtitles: "text.bubble.fill"
+    case .library: "externaldrive"
+    case .maintenance: "wrench.and.screwdriver"
+    case .aiSubtitles: "text.bubble"
     case .backups: "clock.arrow.circlepath"
-    case .move: "shippingbox.fill"
+    case .move: "shippingbox"
     case .network: "network"
-    case .power: "bolt.fill"
-    case .profilesAndDevices: "person.2.fill"
-    case .security: "lock.shield.fill"
+    case .power: "bolt"
+    case .profilesAndDevices: "person.2"
+    case .security: "lock.shield"
     case .serverUpdates: "arrow.down.circle"
     case .performance: "speedometer"
     case .diagnostics: "stethoscope"
@@ -264,12 +264,12 @@ struct AppSettingsView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(TarvenBackdrop())
     .background {
-      Button("Focus Settings Search") { searchFocused = true }
+      Button("Focus settings search") { searchFocused = true }
         .keyboardShortcut("f", modifiers: .command)
         .opacity(0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-      Button("Clear Search or Close Settings") {
+      Button("Clear search or close settings") {
         if !searchText.isEmpty {
           searchText = ""
           searchFocused = false
@@ -331,18 +331,18 @@ struct AppSettingsView: View {
       isPresented: $showingSwitchConfirmation,
       titleVisibility: .visible
     ) {
-      Button("Stop Server and Switch", role: .destructive) {
+      Button("Stop server and switch", role: .destructive) {
         Task { await model.switchToClientMode() }
       }
     } message: {
       Text("Server data and media files remain untouched.")
     }
     .confirmationDialog(
-      "Disconnect This Mac?",
+      "Disconnect this Mac?",
       isPresented: $showingDisconnectConfirmation,
       titleVisibility: .visible
     ) {
-      Button("Disconnect This Mac", role: .destructive) {
+      Button("Disconnect this Mac", role: .destructive) {
         Task { await model.disconnect() }
       }
     } message: {
@@ -639,13 +639,13 @@ struct AppSettingsView: View {
 
   private var interfaceDisplaySection: some View {
     TarvenSettingsSection(
-      "Interface & Display",
+      "Interface & display",
       symbol: "display",
       description: "Choose your preferred initial section, poster display, and animations."
     ) {
       VStack(alignment: .leading, spacing: 14) {
-        LabeledContent("Default Start Screen") {
-          TarvenSettingPicker("Default Start Screen", selection: $defaultStartScreen) {
+        LabeledContent("Default start screen") {
+          TarvenSettingPicker("Default start screen", selection: $defaultStartScreen) {
             ForEach(StartScreenPreference.allCases) { screen in
               Text(screen.label).tag(screen.rawValue)
             }
@@ -653,8 +653,8 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("interface-start-screen")
         }
 
-        LabeledContent("Poster Size") {
-          TarvenSettingPicker("Poster Size", selection: $posterSize) {
+        LabeledContent("Poster size") {
+          TarvenSettingPicker("Poster size", selection: $posterSize) {
             ForEach(PosterSizePreference.allCases) { size in
               Text(size.label).tag(size.rawValue)
             }
@@ -665,33 +665,33 @@ struct AppSettingsView: View {
         Divider()
 
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Show Watched Titles in Rows", isOn: $showWatchedInRows)
+          Toggle("Show watched titles in rows", isOn: $showWatchedInRows)
             .accessibilityIdentifier("interface-show-watched")
           Text("Keeps finished titles in Favorites, genre rows and Recently Added on Home.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Reduce Motion", isOn: $reduceHeroMotion)
+          Toggle("Reduce motion", isOn: $reduceHeroMotion)
             .accessibilityIdentifier("interface-hero-motion")
           Text("Turns off sliding and zooming animations in Tarven, as the system setting does.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
         if model.supportsWishes {
           Divider()
           VStack(alignment: .leading, spacing: 2) {
-            Toggle("Family Wish Notifications", isOn: $wishNotificationsEnabled)
+            Toggle("Family wish notifications", isOn: $wishNotificationsEnabled)
               .accessibilityIdentifier("interface-wish-notifications")
             Text(
               "Shows a macOS notification when someone adds a family wish or when your wish enters the library while Tarven is open."
             )
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.caption))
+            .foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
@@ -702,13 +702,13 @@ struct AppSettingsView: View {
 
   private var sidebarNavigationSection: some View {
     TarvenSettingsSection(
-      "Sidebar Navigation",
+      "Sidebar navigation",
       symbol: "sidebar.left",
       description: "Choose which pages the sidebar shows and in which order."
     ) {
       HStack {
         Spacer()
-        Button("Customize Sidebar…") {
+        Button("Customize sidebar…") {
           selectedCategory = .sidebar
         }
         .buttonStyle(.bordered)
@@ -731,28 +731,28 @@ struct AppSettingsView: View {
 
   private var windowSystemSection: some View {
     TarvenSettingsSection(
-      "Window & System",
+      "Window & system",
       symbol: "macwindow",
       description: "Window behavior and energy-saving rest rules for Tarven."
     ) {
       VStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Quit When the Window Closes", isOn: $quitsWhenWindowCloses)
+          Toggle("Quit when the window closes", isOn: $quitsWhenWindowCloses)
             .accessibilityIdentifier("interface-quit-on-close")
           Text(
             model.isLocalHost
               ? "Ends the connection to the server. A local server running only while Tarven is open stops too."
               : "Ends the connection to the server, allowing remote servers in sleep mode to rest."
           )
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
           .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         Divider()
 
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Let the Server Rest When Unused", isOn: $restsWhenUnused)
+          Toggle("Let the server rest when unused", isOn: $restsWhenUnused)
             .accessibilityIdentifier("interface-rest")
           LabeledContent("After") {
             TarvenSettingPicker("After", selection: $restMinutes) {
@@ -766,8 +766,8 @@ struct AppSettingsView: View {
           Text(
             "When Tarven is not used for this long, it disconnects so a server that saves power can sleep. Working in other apps does not count as using Tarven."
           )
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
       }
@@ -784,7 +784,7 @@ struct AppSettingsView: View {
     playerControlsSection
     HStack {
       Spacer()
-      Button("Restore Playback Defaults") {
+      Button("Restore playback defaults") {
         playbackPreferences.restoreDefaults()
       }
       .buttonStyle(.bordered)
@@ -794,27 +794,27 @@ struct AppSettingsView: View {
 
   private var cinemaModeSection: some View {
     TarvenSettingsSection(
-      "Cinema Mode",
+      "Cinema mode",
       symbol: "popcorn.fill",
       description: "A pre-show before a film, as at the cinema."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Cinema Mode", isOn: $playbackPreferences.preferences.cinemaMode)
+          Toggle("Cinema mode", isOn: $playbackPreferences.preferences.cinemaMode)
             .accessibilityIdentifier("playback-cinema-mode")
           Text(
             "When a film starts from the beginning, an ad and trailers of films in your library you haven't watched yet come first. Return starts the film at any time."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
         Group {
           VStack(alignment: .leading, spacing: 2) {
-            Toggle("Cinema Bumper", isOn: $playbackPreferences.preferences.cinemaAds)
+            Toggle("Cinema bumper", isOn: $playbackPreferences.preferences.cinemaAds)
               .accessibilityIdentifier("playback-cinema-ads")
             Text("Plays a short built-in Tarven cinema opener before the trailers.")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .tarvenSettingsDescriptionWidth()
           }
 
@@ -833,7 +833,7 @@ struct AppSettingsView: View {
             Text(
               "How many trailers for unwatched movies in your library play before the feature film."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
@@ -855,8 +855,8 @@ struct AppSettingsView: View {
       VStack(alignment: .leading, spacing: 14) {
         if model.libraryCapabilities.contains(ServerFeatureNames.convertedDownloads) {
           VStack(alignment: .leading, spacing: 2) {
-            LabeledContent("Download Quality") {
-              TarvenSettingPicker("Download Quality", selection: $downloadQuality) {
+            LabeledContent("Download quality") {
+              TarvenSettingPicker("Download quality", selection: $downloadQuality) {
                 ForEach(DownloadQualityPreference.choices, id: \.id) { choice in
                   Text(choice.title).tag(choice.id)
                 }
@@ -866,18 +866,18 @@ struct AppSettingsView: View {
             Text(
               "Original keeps the file itself. A smaller quality has the server convert a copy while it downloads, which saves space on this Mac; a title that is already small keeps its original."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
 
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+          Toggle("Remove watched downloads", isOn: $removeWatchedDownloads)
             .accessibilityIdentifier("playback-remove-watched-downloads")
           Text(
             "A download you watched to the end leaves this Mac when the player closes. What you watched reaches the server first, so nothing is lost."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
@@ -889,7 +889,7 @@ struct AppSettingsView: View {
   @ViewBuilder private var introsSection: some View {
     if model.supportsMediaSegments {
       TarvenSettingsSection(
-        "Skipping Intros & Credits",
+        "Skipping intros & credits",
         symbol: "forward.end.fill",
         description: "What happens when an episode's intro or credits begin."
       ) {
@@ -906,56 +906,56 @@ struct AppSettingsView: View {
             Text(
               "Your server finds where an episode's intro is. Show Skip Intro offers a button while it plays (Return or S); Skip Automatically jumps past it once per episode, but never when you go back into it yourself."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
           if playbackPreferences.preferences.introSkipping != .off {
             VStack(alignment: .leading, spacing: 2) {
-              LabeledContent("Land Before the Intro Ends") {
+              LabeledContent("Land before the intro ends") {
                 TarvenSettingPicker(
-                  "Land Before the Intro Ends",
+                  "Land before the intro ends",
                   selection: $playbackPreferences.preferences.introLandingLead
                 ) {
-                  Text("Right at the End").tag(0.0)
-                  Text("½ Second Before").tag(0.5)
-                  Text("1 Second Before").tag(1.0)
-                  Text("2 Seconds Before").tag(2.0)
-                  Text("3 Seconds Before").tag(3.0)
+                  Text("Right at the end").tag(0.0)
+                  Text("½ Second before").tag(0.5)
+                  Text("1 Second before").tag(1.0)
+                  Text("2 Seconds before").tag(2.0)
+                  Text("3 Seconds before").tag(3.0)
                 }
                 .accessibilityIdentifier("playback-intro-landing")
               }
               Text(
                 "Skipping lands a moment before the episode begins, so its first second isn't cut off."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               .tarvenSettingsDescriptionWidth()
             }
             if playbackPreferences.preferences.introSkipping == .automatic {
-              LabeledContent("Skip Automatically After") {
+              LabeledContent("Skip automatically after") {
                 TarvenSettingPicker(
-                  "Skip Automatically After",
+                  "Skip automatically after",
                   selection: $playbackPreferences.preferences.introSkipDelay
                 ) {
-                  Text("The Intro Begins").tag(0)
-                  Text("1 Second of It").tag(1)
-                  Text("2 Seconds of It").tag(2)
-                  Text("3 Seconds of It").tag(3)
-                  Text("5 Seconds of It").tag(5)
+                  Text("The intro begins").tag(0)
+                  Text("1 Second of it").tag(1)
+                  Text("2 Seconds of it").tag(2)
+                  Text("3 Seconds of it").tag(3)
+                  Text("5 Seconds of it").tag(5)
                 }
                 .accessibilityIdentifier("playback-intro-delay")
               }
             }
             VStack(alignment: .leading, spacing: 2) {
-              Toggle("Soft Skip", isOn: $playbackPreferences.preferences.softIntroSkip)
+              Toggle("Soft skip", isOn: $playbackPreferences.preferences.softIntroSkip)
                 .accessibilityIdentifier("playback-soft-skip")
               Text("The sound fades out and back in around the jump instead of cutting off.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .tarvenSettingsDescriptionWidth()
             }
           }
           VStack(alignment: .leading, spacing: 2) {
             Toggle(
-              "Offer Next Episode When Credits Begin",
+              "Offer next episode when credits begin",
               isOn: $playbackPreferences.preferences.upNextAtCredits
             )
             .disabled(!playbackPreferences.preferences.automaticallyPlayNextEpisode)
@@ -963,7 +963,7 @@ struct AppSettingsView: View {
             Text(
               "Up Next appears when the credits begin, with the countdown from Settings › Playback and Watch Credits. Turned off, or for episodes without known credits, it appears in the last seconds."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
@@ -973,24 +973,24 @@ struct AppSettingsView: View {
 
   private var playbackBehaviorSection: some View {
     TarvenSettingsSection(
-      "Playback Behavior",
+      "Playback behavior",
       symbol: "play.circle.fill",
       description: "Starting position, auto-play, and audio comfort for media playback on this Mac."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Automatic Resume", isOn: $playbackPreferences.preferences.automaticResume)
+          Toggle("Automatic resume", isOn: $playbackPreferences.preferences.automaticResume)
             .accessibilityIdentifier("playback-automatic-resume")
           Text("Play continues where you stopped instead of asking whether to start over.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
         if model.supportsAdaptiveStreaming {
           VStack(alignment: .leading, spacing: 2) {
-            LabeledContent("Streaming Quality") {
+            LabeledContent("Streaming quality") {
               TarvenSettingPicker(
-                "Streaming Quality", selection: $playbackPreferences.preferences.streamingQuality
+                "Streaming quality", selection: $playbackPreferences.preferences.streamingQuality
               ) {
                 ForEach(StreamingQuality.allCases) { quality in Text(quality.title).tag(quality) }
               }
@@ -999,25 +999,25 @@ struct AppSettingsView: View {
             Text(
               "Original plays the file itself. The other choices let the server convert the title while it plays, in the quality your connection carries, which helps away from home."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
 
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
-            "Automatically Play Next Episode",
+            "Automatically play next episode",
             isOn: $playbackPreferences.preferences.automaticallyPlayNextEpisode
           )
           .accessibilityIdentifier("playback-auto-next")
           Text("When an episode ends, the next one starts after the countdown below.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
-        LabeledContent("Up Next Countdown Duration") {
+        LabeledContent("Up next countdown duration") {
           TarvenSettingPicker(
-            "Up Next Countdown",
+            "Up next countdown",
             selection: $playbackPreferences.preferences.upNextCountdownSeconds
           ) {
             ForEach([5, 10, 15, 20, 30], id: \.self) { sec in
@@ -1031,22 +1031,22 @@ struct AppSettingsView: View {
         if model.supportsMediaSegments {
           VStack(alignment: .leading, spacing: 2) {
             Toggle(
-              "Play Suggestions Automatically",
+              "Play suggestions automatically",
               isOn: $playbackPreferences.preferences.playSuggestionsAutomatically
             )
             .accessibilityIdentifier("playback-play-suggestions")
             Text(
               "When a movie or a series' last episode reaches its credits, your server suggests what to watch next, with Watch Now, Watch Credits and Done. Turned on, the suggestion starts by itself when the title ends; otherwise an end screen shows it with two more."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
           }
         }
 
         VStack(alignment: .leading, spacing: 2) {
-          LabeledContent("Start Over If Barely Started") {
+          LabeledContent("Start over if barely started") {
             TarvenSettingPicker(
-              "Start Over Threshold",
+              "Start over threshold",
               selection: $playbackPreferences.preferences.resumeThresholdSeconds
             ) {
               Text("Never").tag(0)
@@ -1057,7 +1057,7 @@ struct AppSettingsView: View {
             .accessibilityIdentifier("playback-resume-threshold")
           }
           Text("A title stopped within this time starts from the beginning next time.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
@@ -1065,69 +1065,69 @@ struct AppSettingsView: View {
 
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
-            "Prevent Sleep During Playback",
+            "Prevent sleep during playback",
             isOn: $playbackPreferences.preferences.preventSleepDuringPlayback
           )
           .accessibilityIdentifier("playback-prevent-sleep")
           Text("Keeps this Mac and its display awake while a title plays.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
-            "Show Good Night When the Sleep Timer Ends",
+            "Show good night when the sleep timer ends",
             isOn: $playbackPreferences.preferences.showGoodNightOnSleepTimer
           )
           .accessibilityIdentifier("playback-sleep-good-night")
           Text(
             "Shows a quiet Good-Night screen for 5 minutes when the sleep timer finishes instead of closing right away."
           )
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
-            "Fill the Screen, Without Black Bars",
+            "Fill the screen, without black bars",
             isOn: $playbackPreferences.preferences.fillsScreen
           )
           .accessibilityIdentifier("playback-fill-screen")
           Text(
             "Cuts off the edges of pictures that are wider or narrower than the window. Z switches it in the player."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 8) {
-          LabeledContent("Dialogue Boost") {
+          LabeledContent("Dialogue boost") {
             TarvenSettingPicker(
-              "Dialogue Boost", selection: $playbackPreferences.preferences.dialogueBoost
+              "Dialogue boost", selection: $playbackPreferences.preferences.dialogueBoost
             ) {
               ForEach(DialogueBoost.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .accessibilityIdentifier("playback-dialogue-boost")
           }
-          LabeledContent("Volume Leveling") {
+          LabeledContent("Volume leveling") {
             TarvenSettingPicker(
-              "Volume Leveling", selection: $playbackPreferences.preferences.volumeLeveling
+              "Volume leveling", selection: $playbackPreferences.preferences.volumeLeveling
             ) {
               ForEach(VolumeLeveling.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .accessibilityIdentifier("playback-volume-leveling")
           }
           Text(
-            "Dialogue Boost makes speech clearer; Volume Leveling evens out quiet and loud passages, and Sleep evens them out more for late nights."
+            "Dialogue boost makes speech clearer; volume leveling evens out quiet and loud passages, and Sleep evens them out more for late nights."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
         VStack(alignment: .leading, spacing: 8) {
           Toggle(
-            "Night Sound at Set Hours", isOn: $playbackPreferences.preferences.nightSoundAtHours
+            "Night sound at set hours", isOn: $playbackPreferences.preferences.nightSoundAtHours
           )
           .accessibilityIdentifier("playback-night-sound")
           if playbackPreferences.preferences.nightSoundAtHours {
@@ -1151,7 +1151,7 @@ struct AppSettingsView: View {
           Text(
             "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
       }
@@ -1161,14 +1161,14 @@ struct AppSettingsView: View {
 
   private var playerControlsSection: some View {
     TarvenSettingsSection(
-      "Player Controls",
+      "Player controls",
       symbol: "slider.horizontal.below.rectangle",
       description: "Default playback speed, volume, skip steps, the time shown and full screen."
     ) {
       VStack(alignment: .leading, spacing: 14) {
-        LabeledContent("Default Playback Rate") {
+        LabeledContent("Default playback rate") {
           TarvenSettingPicker(
-            "Default Playback Rate",
+            "Default playback rate",
             selection: $playbackPreferences.preferences.defaultPlaybackRate
           ) {
             ForEach(PlaybackPreferences.supportedRates, id: \.self) { rate in
@@ -1178,11 +1178,11 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-default-rate")
         }
 
-        LabeledContent("Default Volume") {
+        LabeledContent("Default volume") {
           HStack(spacing: 10) {
             Slider(value: $playbackPreferences.preferences.defaultVolume, in: 0...1)
               .frame(width: 180)
-              .accessibilityLabel("Default Volume")
+              .accessibilityLabel("Default volume")
               .accessibilityIdentifier("playback-default-volume")
             Text("\(Int(playbackPreferences.preferences.defaultVolume * 100))%")
               .monospacedDigit()
@@ -1190,9 +1190,9 @@ struct AppSettingsView: View {
           }
         }
 
-        LabeledContent("Controls Auto-Hide Delay") {
+        LabeledContent("Controls auto-Hide delay") {
           TarvenSettingPicker(
-            "Controls Auto-Hide Delay",
+            "Controls auto-Hide delay",
             selection: Binding(
               get: {
                 SettingsChoiceNormalization.autoHideDelay(
@@ -1208,9 +1208,9 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-auto-hide-delay")
         }
 
-        LabeledContent("Skip Back") {
+        LabeledContent("Skip back") {
           TarvenSettingPicker(
-            "Skip Back",
+            "Skip back",
             selection: Binding(
               get: {
                 SettingsChoiceNormalization.seekInterval(
@@ -1226,9 +1226,9 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-seek-back-interval")
         }
 
-        LabeledContent("Skip Forward") {
+        LabeledContent("Skip forward") {
           TarvenSettingPicker(
-            "Skip Forward",
+            "Skip forward",
             selection: Binding(
               get: {
                 SettingsChoiceNormalization.seekInterval(
@@ -1247,16 +1247,16 @@ struct AppSettingsView: View {
         Divider()
 
         VStack(alignment: .leading, spacing: 2) {
-          Toggle("Show Time Left", isOn: $playbackPreferences.preferences.showRemainingTime)
+          Toggle("Show time left", isOn: $playbackPreferences.preferences.showRemainingTime)
             .accessibilityIdentifier("playback-show-remaining-time")
           Text(
             "The time right of the timeline shows what is left instead of the length. Clicking it in the player switches too."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .tarvenSettingsDescriptionWidth()
         }
 
-        Toggle("Open Player in Full Screen", isOn: $playbackPreferences.preferences.opensFullScreen)
+        Toggle("Open player in full screen", isOn: $playbackPreferences.preferences.opensFullScreen)
           .accessibilityIdentifier("playback-open-full-screen")
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -1265,15 +1265,15 @@ struct AppSettingsView: View {
 
   private var audioSubtitlesSection: some View {
     TarvenSettingsSection(
-      "Audio & Subtitles",
+      "Audio & subtitles",
       symbol: "captions.bubble.fill",
       description:
         "Default languages until you choose tracks for a series, and the remembered choices."
     ) {
       VStack(alignment: .leading, spacing: 14) {
-        LabeledContent("Default Audio Language") {
+        LabeledContent("Default audio language") {
           TarvenSettingPicker(
-            "Default Audio Language",
+            "Default audio language",
             selection: $playbackPreferences.preferences.defaultAudioLanguage
           ) {
             Text("Original").tag("original")
@@ -1284,12 +1284,12 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-audio-lang")
         }
 
-        LabeledContent("Default Subtitle Language") {
+        LabeledContent("Default subtitle language") {
           TarvenSettingPicker(
-            "Default Subtitle Language",
+            "Default subtitle language",
             selection: $playbackPreferences.preferences.defaultSubtitleLanguage
           ) {
-            Text("File Default").tag("off")
+            Text("File default").tag("off")
             ForEach(PlaybackLanguage.choices, id: \.self) {
               Text(PlaybackLanguage.title($0)).tag($0)
             }
@@ -1297,45 +1297,45 @@ struct AppSettingsView: View {
           .accessibilityIdentifier("playback-sub-lang")
         }
 
-        LabeledContent("Subtitle Size") {
+        LabeledContent("Subtitle size") {
           TarvenSettingPicker(
-            "Subtitle Size", selection: $playbackPreferences.preferences.subtitleSize
+            "Subtitle size", selection: $playbackPreferences.preferences.subtitleSize
           ) {
             ForEach(SubtitleSize.allCases) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("playback-subtitle-size")
         }
 
-        LabeledContent("Subtitle Background") {
+        LabeledContent("Subtitle background") {
           TarvenSettingPicker(
-            "Subtitle Background", selection: $playbackPreferences.preferences.subtitleBackground
+            "Subtitle background", selection: $playbackPreferences.preferences.subtitleBackground
           ) {
             ForEach(SubtitleBackground.allCases) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("playback-subtitle-background")
         }
 
-        LabeledContent("Subtitle Color") {
+        LabeledContent("Subtitle color") {
           TarvenSettingPicker(
-            "Subtitle Color", selection: $playbackPreferences.preferences.subtitleColor
+            "Subtitle color", selection: $playbackPreferences.preferences.subtitleColor
           ) {
             ForEach(SubtitleColor.allCases) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("playback-subtitle-color")
         }
 
-        LabeledContent("Subtitle Edge") {
+        LabeledContent("Subtitle edge") {
           TarvenSettingPicker(
-            "Subtitle Edge", selection: $playbackPreferences.preferences.subtitleEdge
+            "Subtitle edge", selection: $playbackPreferences.preferences.subtitleEdge
           ) {
             ForEach(SubtitleEdge.allCases) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("playback-subtitle-edge")
         }
 
-        LabeledContent("Subtitle Position") {
+        LabeledContent("Subtitle position") {
           TarvenSettingPicker(
-            "Subtitle Position", selection: $playbackPreferences.preferences.subtitlePosition
+            "Subtitle position", selection: $playbackPreferences.preferences.subtitlePosition
           ) {
             ForEach(SubtitlePosition.allCases) { Text($0.title).tag($0) }
           }
@@ -1344,22 +1344,22 @@ struct AppSettingsView: View {
         Text(
           "The subtitle look applies from the next title you open. Raised keeps subtitles clear of text that is part of the picture."
         )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
         .tarvenSettingsDescriptionWidth()
 
         Divider()
 
         HStack {
           VStack(alignment: .leading, spacing: 2) {
-            Text("Remembered Track Choices")
+            Text("Remembered track choices")
             Text("Tarven remembers the tracks you choose, separately for each series.")
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.caption))
+              .foregroundStyle(.tarvenTextMuted)
               .tarvenSettingsDescriptionWidth()
           }
           Spacer()
-          Button("Forget Track Choices") {
+          Button("Forget track choices") {
             PlaybackTrackPreferenceStore.shared.forgetAll()
           }
           .accessibilityIdentifier("playback-forget-tracks")
@@ -1385,14 +1385,14 @@ struct AppSettingsView: View {
 
   private var libraryHealthSection: some View {
     TarvenSettingsSection(
-      "Library Health & Maintenance",
+      "Library health & maintenance",
       symbol: "stethoscope",
       description:
         "Inspect duplicate titles, manage missing or offline files, and resolve unmatched metadata."
     ) {
       HStack {
         Spacer()
-        Button("Open Library Health…") {
+        Button("Open library health…") {
           showingLibraryHealth = true
         }
         .buttonStyle(.bordered)
@@ -1403,12 +1403,12 @@ struct AppSettingsView: View {
 
   private var catalogVisibilitySection: some View {
     TarvenSettingsSection(
-      "Offline Titles",
+      "Offline titles",
       symbol: "eye.slash",
       description:
         "Titles whose folder or drive can't be reached right now keep their details, favorites and progress."
     ) {
-      Toggle("Hide Them on This Mac", isOn: $hideOfflineTitles)
+      Toggle("Hide them on this Mac", isOn: $hideOfflineTitles)
         .accessibilityIdentifier("library-hide-offline")
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1419,7 +1419,7 @@ struct AppSettingsView: View {
   @ViewBuilder
   private var metadataSections: some View {
     TarvenSettingsSection(
-      "Movie & TV Information",
+      "Movie & TV information",
       symbol: "sparkles.rectangle.stack",
       description:
         "Use your own TMDB API Read Access Token to download metadata and artwork. File paths are never sent."
@@ -1427,12 +1427,12 @@ struct AppSettingsView: View {
       VStack(alignment: .leading, spacing: 14) {
         if model.profile?.user?.role != .owner {
           Text("An owner manages the metadata provider and its credentials.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Button(metadataJobRunning ? "Enriching…" : "Enrich Shared Libraries") {
             Task { await model.enrichLibrary() }
           }
           .disabled(model.libraries.isEmpty || metadataJobRunning)
-          Button("Review Queue") { showingReviewQueue = true }
+          Button("Review queue") { showingReviewQueue = true }
         } else if model.metadataProvider?.hasToken == true {
           LabeledContent(
             "TMDB", value: model.metadataProvider?.enabled == true ? "Enabled" : "Disabled")
@@ -1441,7 +1441,7 @@ struct AppSettingsView: View {
               "Artwork",
               value: ByteCountFormatter.string(
                 fromByteCount: status.artworkBytes, countStyle: .file))
-            Text(status.attribution).font(.caption2).foregroundStyle(.secondary)
+            Text(status.attribution).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
           }
           HStack {
             Button(metadataJobRunning ? "Enriching…" : "Enrich Library") {
@@ -1449,9 +1449,9 @@ struct AppSettingsView: View {
             }
             .disabled(metadataJobRunning)
             .accessibilityIdentifier("metadata-enrich")
-            Button("Review Queue") { showingReviewQueue = true }
-            Button("Remove Unused Artwork") { Task { await model.pruneArtwork() } }
-            Button("Remove TMDB Token…", role: .destructive) {
+            Button("Review queue") { showingReviewQueue = true }
+            Button("Remove unused artwork") { Task { await model.pruneArtwork() } }
+            Button("Remove TMDB token…", role: .destructive) {
               guard
                 TarvenConfirm.ask(
                   "Remove the TMDB Token?",
@@ -1477,12 +1477,12 @@ struct AppSettingsView: View {
             }
             if let status = job.waitingStatus() {
               Text(status)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
                 .accessibilityIdentifier("metadata-wait-status")
             }
             if let skipped = job.itemsSkipped, skipped > 0 {
-              Text("\(skipped) skipped").font(.caption).foregroundStyle(.secondary)
+              Text("\(skipped) skipped").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             }
           }
         } else {
@@ -1514,7 +1514,7 @@ struct AppSettingsView: View {
 
   private var currentProfileSection: some View {
     TarvenSettingsSection(
-      "Current Profile",
+      "Current profile",
       symbol: "person.crop.circle",
       description: "Change your name, picture and PIN."
     ) {
@@ -1523,13 +1523,13 @@ struct AppSettingsView: View {
           HStack(spacing: 14) {
             TarvenProfileAvatar(user: user, size: 44)
             VStack(alignment: .leading, spacing: 2) {
-              Text(user.shownName).font(.headline)
-              Text("Role: \(TarvenStateLabels.userRole(user.role))").font(.caption)
-                .foregroundStyle(.secondary)
+              Text(user.shownName).font(.tarven(.headline))
+              Text("Role: \(TarvenStateLabels.userRole(user.role))").font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
             }
             Spacer()
             if model.profile?.isViewingSession == true {
-              Button("Switch Profile") { Task { await model.switchWatchingProfile() } }
+              Button("Switch profile") { Task { await model.switchWatchingProfile() } }
             }
           }
           Divider()
@@ -1552,24 +1552,24 @@ struct AppSettingsView: View {
   @ViewBuilder
   private var updatesSections: some View {
     TarvenSettingsSection(
-      "Mac App Updates",
+      "Mac app updates",
       symbol: "macwindow.badge.plus",
       description:
         "App updates come directly from GitHub. No server connection or profile PIN is needed. Your library, settings, and sign-ins remain safe."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         LabeledContent(
-          "Installed Version", value: "\(updater.currentVersion) (\(updater.currentBuild))")
+          "Installed version", value: "\(updater.currentVersion) (\(updater.currentBuild))")
         LabeledContent("Status", value: updateStatusText)
 
         if let locationIssue = updater.installLocationIssue {
           Text(locationIssue.message)
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
         } else if updater.state == .downloading || updater.state == .installing {
           AppUpdateProgressBar(updater: updater)
           if updater.state == .downloading {
-            Button("Cancel Download") { updater.cancelInstall() }
+            Button("Cancel download") { updater.cancelInstall() }
               .accessibilityIdentifier("updates-cancel")
           }
         } else if case .available(let release) = updater.state {
@@ -1580,21 +1580,21 @@ struct AppSettingsView: View {
             Text(
               "Your server on this Mac will stop for about a minute during the update, so anyone watching will be interrupted."
             )
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
           }
         }
 
-        Toggle("Check for Updates Automatically", isOn: $automaticUpdateChecks)
+        Toggle("Check for updates automatically", isOn: $automaticUpdateChecks)
           .accessibilityIdentifier("updates-automatic")
 
-        Toggle("Beta Updates", isOn: $betaUpdates)
+        Toggle("Beta updates", isOn: $betaUpdates)
           .accessibilityIdentifier("updates-beta")
         Text(AppUpdateBetaText.explanation)
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
 
-        Button("Check for Updates…") {
+        Button("Check for updates…") {
           Task { await updater.check(userInitiated: true) }
         }
         .disabled(updater.isBusy)
@@ -1610,9 +1610,9 @@ struct AppSettingsView: View {
       ServerUpdatesEditor(client: APIClient(profile: profile))
         .id(profile.sessionId)
     } else {
-      TarvenSettingsSection("Server Updates", symbol: "arrow.down.circle") {
+      TarvenSettingsSection("Server updates", symbol: "arrow.down.circle") {
         Text("Connect to your server and unlock an administrator profile to manage its updates.")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
   }
@@ -1636,7 +1636,7 @@ struct AppSettingsView: View {
   private var serverConnectionSection: some View {
     if let profile = model.profile {
       TarvenSettingsSection(
-        "Server Connection",
+        "Server connection",
         symbol: "link",
         description: "The connection endpoint this Mac uses to access Tarven."
       ) {
@@ -1648,16 +1648,16 @@ struct AppSettingsView: View {
           if let user = profile.user {
             LabeledContent(
               model.requiresProfileSelection ? "Paired Device" : "Signed In",
-              value: "\(user.username) · \(TarvenStateLabels.userRole(user.role))")
+              value: "\(user.username), \(TarvenStateLabels.userRole(user.role))")
           }
           Divider()
           if model.operatingMode == .host {
             if profile.user?.role != .owner {
               LabeledContent(
                 "Status", value: TarvenStateLabels.hostState(model.hostSnapshot.state))
-              Button("Restart Server") { Task { await model.restartNativeHost() } }
+              Button("Restart server") { Task { await model.restartNativeHost() } }
             }
-            Button("Switch to Another Server…", role: .destructive) {
+            Button("Switch to another server…", role: .destructive) {
               showingSwitchConfirmation = true
             }
           } else {
@@ -1666,7 +1666,7 @@ struct AppSettingsView: View {
                 Text(
                   "This connection points to this Mac. Start its local server without signing out or resetting your library."
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 Button(
                   model.isRecoveringLocalHost ? "Starting Local Server…" : "Start Local Server"
                 ) {
@@ -1676,7 +1676,7 @@ struct AppSettingsView: View {
                 .accessibilityIdentifier("restore-local-host")
               }
             }
-            Button("Disconnect This Mac…", role: .destructive) {
+            Button("Disconnect this Mac…", role: .destructive) {
               showingDisconnectConfirmation = true
             }
             .accessibilityIdentifier("disconnect-server")
@@ -1693,21 +1693,21 @@ struct AppSettingsView: View {
 
   private var dangerZoneSection: some View {
     TarvenDangerZoneSection(
-      "Danger Zone",
+      "Danger zone",
       description:
         "These administrative operations are destructive and cannot be undone. They require the Server Password."
     ) {
       VStack(alignment: .leading, spacing: 14) {
         HStack {
           VStack(alignment: .leading, spacing: 2) {
-            Text("Reset Media Library").font(.headline)
+            Text("Reset media library").font(.tarven(.headline))
             Text(
               "Removes all indexed titles, scan history, progress and metadata from Tarven. Media files on disk are never touched."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
-          Button("Reset Library…", role: .destructive) {
+          Button("Reset library…", role: .destructive) {
             showingResetSheet = true
           }
           .disabled(model.libraries.isEmpty)
@@ -1769,7 +1769,7 @@ enum TarvenStateLabels {
   static func hostState(_ state: NativeHostState) -> String {
     switch state {
     case .starting: "Starting"
-    case .setupRequired: "Setup Required"
+    case .setupRequired: "Setup required"
     case .running: "Running"
     case .restarting: "Restarting"
     case .stopping: "Stopping"
@@ -1783,7 +1783,7 @@ enum TarvenStateLabels {
     switch availability {
     case .available: "Available"
     case .unavailable: "Unavailable"
-    case .error: "Access Error"
+    case .error: "Access error"
     case .unknown: "Unknown"
     }
   }
@@ -1812,7 +1812,7 @@ struct HomeRowsCustomizerSection: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "Customize Home",
+      "Customize home",
       symbol: "house",
       description:
         "Choose which rows Home shows and in which order. Drag a row by its handle to move it."
@@ -1824,7 +1824,7 @@ struct HomeRowsCustomizerSection: View {
             TarvenReorderHandle(payload: row.rawValue) { dragged = row }
               .accessibilityIdentifier("home-row-drag-\(row.rawValue)")
             Text(row.title)
-              .font(.system(size: 13, weight: .medium))
+              .font(TarvenType.size(13, emphasized: true))
               .foregroundStyle(hiddenRows.contains(row) ? Color.secondary : Color.primary)
             Spacer()
             Toggle(
@@ -1865,8 +1865,8 @@ struct HomeRowsCustomizerSection: View {
 
         Divider().padding(.vertical, 6)
 
-        LabeledContent("Remove from Continue Watching After") {
-          TarvenSettingPicker("Remove from Continue Watching After", selection: $months) {
+        LabeledContent("Remove from continue watching after") {
+          TarvenSettingPicker("Remove from continue watching after", selection: $months) {
             ForEach(HomeRowPreferences.continueWatchingMonthChoices, id: \.self) { value in
               Text(value == 0 ? "Never" : value == 1 ? "1 Month" : "\(value) Months").tag(value)
             }
@@ -1876,12 +1876,12 @@ struct HomeRowsCustomizerSection: View {
         Text(
           "A title nobody played for this long leaves the row. Its progress stays, and it comes back when you play it."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .tarvenSettingsDescriptionWidth()
 
         HStack {
           Spacer()
-          Button("Reset Home to Defaults") {
+          Button("Reset home to defaults") {
             order = ""
             hidden = ""
             months = 0
@@ -1916,7 +1916,7 @@ struct SidebarCustomizerView: View {
     VStack(alignment: .leading, spacing: 20) {
       // The start screen is chosen once, in General › Interface & Display.
       TarvenSettingsSection(
-        "Sidebar Items",
+        "Sidebar items",
         symbol: "sidebar.left",
         description:
           "Choose which pages appear in the sidebar and in which order. Drag an item by its handle to move it, or switch it off to hide it."
@@ -1933,7 +1933,7 @@ struct SidebarCustomizerView: View {
                 .foregroundStyle(isItemVisible(item) ? Color.accentColor : Color.secondary)
 
               Text(item.title)
-                .font(.system(size: 13, weight: .medium))
+                .font(TarvenType.size(13, emphasized: true))
                 .foregroundStyle(isItemVisible(item) ? Color.primary : Color.secondary)
 
               Spacer()
@@ -1974,7 +1974,7 @@ struct SidebarCustomizerView: View {
 
           HStack {
             Spacer()
-            Button("Reset Sidebar to Defaults") {
+            Button("Reset sidebar to defaults") {
               SidebarPreferences.resetToDefaults()
               items = SidebarPreferences.loadOrder()
               visibilityRevision += 1
@@ -2036,11 +2036,11 @@ struct TarvenReorderHandle: View {
 
   var body: some View {
     Image(systemName: "equal")
-      .font(.system(size: 14, weight: .semibold))
-      .foregroundStyle(.secondary)
+      .font(.system(size: 14, weight: .medium))
+      .foregroundStyle(.tarvenTextMuted)
       .frame(width: 22, height: 24)
       .contentShape(Rectangle())
-      .help("Drag to Move")
+      .help("Drag to move")
       .onDrag {
         onStart()
         return NSItemProvider(object: payload as NSString)

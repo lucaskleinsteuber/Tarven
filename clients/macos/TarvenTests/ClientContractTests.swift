@@ -140,7 +140,7 @@ struct ClientContractTests {
     let tmdb = try JSONDecoder().decode(CollectionSummary.self, from: tmdbData)
     #expect(!tmdb.canEdit)
     #expect(BoxSetLogic.providerLabel(tmdb.provider) == "TMDB Collection")
-    #expect(BoxSetLogic.cardSubtitle(for: tmdb) == "TMDB Collection · 1999 - 2003 · 1 of 3 watched")
+    #expect(BoxSetLogic.cardSubtitle(for: tmdb) == "TMDB Collection, 1999 - 2003, 1 of 3 watched")
 
     let detailJSON = #"""
       {
@@ -247,7 +247,7 @@ struct ClientContractTests {
       """#
     let detail = try JSONDecoder().decode(CollectionDetail.self, from: Data(detailJSON.utf8))
     #expect(detail.members[1].seasonNumber == 0)
-    #expect(BoxSetLogic.playLabel(for: detail.nextItem) == "Resume · S00 E01")
+    #expect(BoxSetLogic.playLabel(for: detail.nextItem) == "Resume, S00 E01")
     #expect(BoxSetLogic.statsLine(for: detail).contains("1 h 30 min"))
 
     let playlist = BoxSetLogic.playableItems(from: detail.members)

@@ -30,7 +30,7 @@ struct MediaContextMenuTests {
 
   @Test func aiTasksDecodeAndSayWhyTheyWait() throws {
     let json = #"""
-      {"items":[{"mediaId":"00000000-0000-0000-0000-000000000001","title":"Show · S01E01","kind":"translate",
+      {"items":[{"mediaId":"00000000-0000-0000-0000-000000000001","title":"Show, S01E01","kind":"translate",
         "language":"de","state":"working","progress":0.4,"pausedForPlayback":true,"message":null,
         "pausedBecause":"owner"}],"speechWorker":"server","translationWorker":"Living Room Mac",
        "preparing":0,"paused":true}

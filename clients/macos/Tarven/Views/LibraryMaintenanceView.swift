@@ -57,7 +57,7 @@ struct LibraryHealthView: View {
 
   var body: some View {
     TarvenSheet(
-      title: "Library Health & Maintenance",
+      title: "Library health & maintenance",
       subtitle:
         "Find duplicate, missing, unmatched and damaged titles, and bring back excluded ones.",
       symbol: "stethoscope",
@@ -111,7 +111,7 @@ struct LibraryHealthView: View {
       isPresented: $showingMergeConfirmation,
       titleVisibility: .visible
     ) {
-      Button("Move and Remove Missing Copy", role: .destructive) {
+      Button("Move and remove missing copy", role: .destructive) {
         if let source = mergeSource, let target = mergeTarget {
           Task { await executeMerge(source: source, target: target) }
         }
@@ -135,13 +135,13 @@ struct LibraryHealthView: View {
   @ViewBuilder
   private var duplicatesContent: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text("Duplicate Titles")
-        .font(.headline)
+      Text("Duplicate titles")
+        .font(.tarven(.headline))
       Text(
         "Movies and episodes that exist as several files. Tarven never deletes files: remove an unwanted file yourself, or move the watch data of a missing copy to the one you still have."
       )
-      .font(.caption)
-      .foregroundStyle(.secondary)
+      .font(.tarven(.caption))
+      .foregroundStyle(.tarvenTextMuted)
 
       if let duplicateError {
         ErrorBanner(
@@ -167,15 +167,15 @@ struct LibraryHealthView: View {
           VStack(alignment: .leading, spacing: 10) {
             HStack {
               Text(group.title)
-                .font(.headline)
+                .font(.tarven(.headline))
               if let year = group.year {
                 Text("(\(year))")
-                  .foregroundStyle(.secondary)
+                  .foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
               Text("\(group.items.count) versions")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption))
+                .foregroundStyle(.tarvenTextMuted)
             }
 
             VStack(spacing: 8) {
@@ -186,7 +186,7 @@ struct LibraryHealthView: View {
 
                   VStack(alignment: .leading, spacing: 2) {
                     Text(item.fileName)
-                      .font(.body.weight(.medium))
+                      .font(.tarven(.body, emphasized: true))
                       .lineLimit(1)
                     HStack(spacing: 10) {
                       if let size = item.fileSize {
@@ -194,14 +194,14 @@ struct LibraryHealthView: View {
                       }
                       Text(item.isAvailable ? "Available" : "File missing")
                     }
-                    .font(.caption2)
+                    .font(.tarven(.caption2))
                     .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
                   }
 
                   Spacer()
 
                   if !item.isAvailable, let available = group.items.first(where: \.isAvailable) {
-                    Button("Move Watch Data…") {
+                    Button("Move watch data…") {
                       mergeSource = item
                       mergeTarget = available
                       showingMergeConfirmation = true
@@ -235,13 +235,13 @@ struct LibraryHealthView: View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading, spacing: 4) {
-          Text("Missing & Offline Titles")
-            .font(.headline)
+          Text("Missing & offline titles")
+            .font(.tarven(.headline))
           Text(
             "Titles whose file has not been found for a while. Removing one deletes its favorites, progress and history for every profile; the file is never touched."
           )
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(.tarven(.caption))
+          .foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
         Picker("Offline for", selection: $offlineDays) {
@@ -278,19 +278,19 @@ struct LibraryHealthView: View {
         ForEach(offlineTitles) { title in
           HStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle")
-              .font(.title2)
+              .font(.tarven(.title2))
               .foregroundStyle(.orange)
               .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 4) {
-              Text(title.title).font(.body.weight(.medium))
-              Text(title.fileName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-              HStack(spacing: 8) {
+              Text(title.title).font(.tarven(.body, emphasized: true))
+              Text(title.fileName).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
+                .lineLimit(1)
+              HStack(spacing: 16) {
                 Text("Library: \(title.libraryName)")
-                Text("·")
                 Text("Offline for \(title.daysOffline) days")
               }
-              .font(.caption2)
+              .font(.tarven(.caption2))
               .foregroundStyle(.orange)
             }
 
@@ -317,7 +317,7 @@ struct LibraryHealthView: View {
         get: { offlineRemoval != nil }, set: { if !$0 { offlineRemoval = nil } }),
       titleVisibility: .visible
     ) {
-      Button("Remove from Library", role: .destructive) {
+      Button("Remove from library", role: .destructive) {
         if let title = offlineRemoval { Task { await removeOfflineEntry(title) } }
       }
     } message: {
@@ -332,11 +332,11 @@ struct LibraryHealthView: View {
   @ViewBuilder
   private var unmatchedContent: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text("Unmatched Metadata")
-        .font(.headline)
+      Text("Unmatched metadata")
+        .font(.tarven(.headline))
       Text("Files in your storage locations that have not been identified by TMDB.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
 
       if let unmatchedError {
         ErrorBanner(
@@ -361,16 +361,17 @@ struct LibraryHealthView: View {
         ForEach(unmatchedTitles) { title in
           HStack(spacing: 12) {
             Image(systemName: "questionmark.folder")
-              .font(.title2)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.title2))
+              .foregroundStyle(.tarvenTextMuted)
               .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 4) {
-              Text(title.title).font(.body.weight(.medium))
-              Text(title.fileName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+              Text(title.title).font(.tarven(.body, emphasized: true))
+              Text(title.fileName).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
+                .lineLimit(1)
               Text(title.issueReason)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(.tarven(.caption2))
+                .foregroundStyle(.tarvenTextMuted)
             }
 
             Spacer()
@@ -396,13 +397,13 @@ struct LibraryHealthView: View {
   @ViewBuilder
   private var exclusionsContent: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text("Excluded Items")
-        .font(.headline)
+      Text("Excluded items")
+        .font(.tarven(.headline))
       Text("Removed sources stay excluded from scans until you explicitly reimport them.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.tarven(.caption))
+        .foregroundStyle(.tarvenTextMuted)
 
-      Picker("Storage Location", selection: $library) {
+      Picker("Storage location", selection: $library) {
         Text("Select location").tag(UUID?.none)
         ForEach(model.libraries) { Text($0.name).tag(Optional($0.id)) }
       }
@@ -428,7 +429,7 @@ struct LibraryHealthView: View {
       }
 
       if library != nil && exclusions.isEmpty {
-        Text("No excluded items.").foregroundStyle(.secondary).padding(.top, 8)
+        Text("No excluded items.").foregroundStyle(.tarvenTextMuted).padding(.top, 8)
       }
       if let exclusionError {
         ErrorBanner(
@@ -441,7 +442,7 @@ struct LibraryHealthView: View {
         get: { selectedExclusion != nil }, set: { if !$0 { selectedExclusion = nil } }),
       titleVisibility: .visible
     ) {
-      Button("Reimport with Scan") {
+      Button("Reimport with scan") {
         guard !isMutating, let excluded = selectedExclusion, let profile = model.profile else {
           return
         }
@@ -593,7 +594,7 @@ struct LibraryResetSheet: View {
   var body: some View {
     VStack(spacing: 0) {
       TarvenSheetHeader(
-        title: "Reset Library",
+        title: "Reset library",
         subtitle: "Remove storage locations and everything Tarven knows about their titles.",
         symbol: "exclamationmark.triangle")
       Divider()
@@ -613,7 +614,7 @@ struct LibraryResetSheet: View {
       "Permanently reset the selected libraries?", isPresented: $confirmation,
       titleVisibility: .visible
     ) {
-      Button("Reset Selected Libraries", role: .destructive) {
+      Button("Reset selected libraries", role: .destructive) {
         operationTask = Task { await reset() }
       }
     } message: {
@@ -642,11 +643,11 @@ struct LibraryResetSheet: View {
       Text(
         "Videos, accounts, device sessions, server settings and TLS identity are never deleted. Existing backups are retained and may contain earlier library data."
       )
-      .font(.callout).foregroundStyle(.secondary)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       if let preview {
         Text(
-          "\(preview.titles) catalog entries · \(preview.artwork) artwork assets · \(preview.storageLocations) storage locations"
-        ).font(.headline)
+          "\(preview.titles) catalog entries, \(preview.artwork) artwork assets, \(preview.storageLocations) storage locations"
+        ).font(.tarven(.headline))
       }
       if let result {
         Text(
@@ -655,7 +656,7 @@ struct LibraryResetSheet: View {
             : working
               ? "Catalog removed. Waiting for the server to clean up its artwork…"
               : "Catalog removed. The server finishes cleaning up its artwork later; your video files were not changed."
-        ).foregroundStyle(.secondary)
+        ).foregroundStyle(.tarvenTextMuted)
         if let serverError = result.error { ErrorBanner(message: serverError, inline: true) }
       }
       if let error { ErrorBanner(message: error, inline: true) }

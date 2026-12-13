@@ -12,23 +12,23 @@ struct ScreenTimeSection: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "Screen Time", symbol: "hourglass", description: "Bedtimes and daily limits for this profile."
+      "Screen time", symbol: "hourglass", description: "Bedtimes and daily limits for this profile."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        Toggle("Screen Time", isOn: $rules.enabled)
+        Toggle("Screen time", isOn: $rules.enabled)
           .accessibilityIdentifier("profile-editor-screen-time")
         Text(
           "A bedtime and a daily limit. The next episode does not start, and a good-night screen shows instead."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         if rules.enabled {
-          Picker("When Time Is Up, Close", selection: $rules.lockScope) {
+          Picker("When time is up, close", selection: $rules.lockScope) {
             ForEach(ScreenTimeLockScope.allCases, id: \.self) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("profile-editor-screen-time-scope")
           Text("Playback only keeps browsing open. The whole profile closes until the wake time.")
-            .font(.caption).foregroundStyle(.secondary)
-          Picker("When a Title Is Playing", selection: $rules.ending) {
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+          Picker("When a title is playing", selection: $rules.ending) {
             ForEach(ScreenTimeEnding.allCases, id: \.self) { Text($0.title).tag($0) }
           }
           .accessibilityIdentifier("profile-editor-screen-time-ending")
@@ -37,14 +37,14 @@ struct ScreenTimeSection: View {
               "Finish within \(rules.maxOvertimeMinutes) minutes",
               value: $rules.maxOvertimeMinutes, in: 0...180, step: 5)
             Text("A title that runs longer stops after this many minutes past the time.")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
-          Toggle("Allow Offline Downloads", isOn: $rules.allowOfflineDownloads)
+          Toggle("Allow offline downloads", isOn: $rules.allowOfflineDownloads)
             .accessibilityIdentifier("profile-editor-screen-time-downloads")
           Text(
             "Off by default so offline downloads cannot bypass bedtime or daily limits. Existing downloads stay on devices."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Divider()
           evening("School Nights", "Sunday to Thursday evening.", $rules.schoolNight)
           Divider()
@@ -63,8 +63,8 @@ struct ScreenTimeSection: View {
     -> some View
   {
     VStack(alignment: .leading, spacing: 8) {
-      Text(title).font(.headline)
-      Text(help).font(.caption).foregroundStyle(.secondary)
+      Text(title).font(.tarven(.headline))
+      Text(help).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 12) {
         Toggle(
           "Bedtime",
@@ -80,11 +80,11 @@ struct ScreenTimeSection: View {
         }
         Spacer(minLength: 20)
         DatePicker(
-          "Wake Time", selection: Self.time(rule.wakeTime), displayedComponents: .hourAndMinute)
+          "Wake time", selection: Self.time(rule.wakeTime), displayedComponents: .hourAndMinute)
       }
       HStack(spacing: 12) {
         Toggle(
-          "Daily Limit",
+          "Daily limit",
           isOn: Binding(
             get: { rule.wrappedValue.dailyLimitMinutes != nil },
             set: {
@@ -107,20 +107,23 @@ struct ScreenTimeSection: View {
     grant: @escaping (ScreenTimeGrant) async -> Void
   ) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Today").font(.headline)
-      Text(ScreenTimeText.todaySummary(status)).font(.callout).foregroundStyle(.secondary)
-        .accessibilityIdentifier("profile-editor-screen-time-today")
+      Text("Today").font(.tarven(.headline))
+      Text(ScreenTimeText.todaySummary(status)).font(.tarven(.callout)).foregroundStyle(
+        .tarvenTextMuted
+      )
+      .accessibilityIdentifier("profile-editor-screen-time-today")
       HStack {
         ForEach([15, 30, 60], id: \.self) { minutes in
           Button("+\(minutes) min") { run(grant, ScreenTimeGrant(addMinutes: minutes)) }
         }
         if !today.bedtimeLifted {
-          Button("No Bedtime Tonight") { run(grant, ScreenTimeGrant(liftBedtime: true)) }
+          Button("No bedtime tonight") { run(grant, ScreenTimeGrant(liftBedtime: true)) }
         }
-        Button("One More Episode") { run(grant, ScreenTimeGrant(oneMoreTitle: true)) }
+        Button("One more episode") { run(grant, ScreenTimeGrant(oneMoreTitle: true)) }
       }
       .disabled(granting)
-      Text("Exceptions last until the next wake time.").font(.caption).foregroundStyle(.secondary)
+      Text("Exceptions last until the next wake time.").font(.tarven(.caption)).foregroundStyle(
+        .tarvenTextMuted)
     }
   }
 

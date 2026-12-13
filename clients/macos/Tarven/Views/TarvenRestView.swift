@@ -20,7 +20,7 @@ struct TarvenRestView: View {
           ProgressView().controlSize(.small)
           HStack(spacing: 12) {
             if case .waking = model.connectionStatus {
-              Button("Stop Waiting") { model.stopWaitingForServer() }
+              Button("Stop waiting") { model.stopWaitingForServer() }
                 .accessibilityIdentifier("rest-stop-waiting")
             }
             WatchOfflineButton()
@@ -31,16 +31,16 @@ struct TarvenRestView: View {
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.white.opacity(0.86))
           VStack(spacing: 8) {
-            Text("Tarven Is Resting")
-              .font(.title2.weight(.semibold))
+            Text("Tarven is resting")
+              .font(.tarven(.title2, emphasized: true))
             Text(
               "Nothing played and no one used this Mac's Tarven for \(TarvenRest.minutes()) minutes, so it disconnected from \(serverName.map { "the server “\($0)”" } ?? "your server"). The server can save power now."
             )
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.tarven(.callout))
+            .foregroundStyle(.tarvenTextMuted)
             Text("Switch to Tarven, click anywhere, or press any key to connect again.")
-              .font(.callout)
-              .foregroundStyle(.secondary)
+              .font(.tarven(.callout))
+              .foregroundStyle(.tarvenTextMuted)
           }
           .multilineTextAlignment(.center)
           .frame(maxWidth: 460)

@@ -219,6 +219,8 @@ struct TarvenPalette: Equatable, Sendable {
   static let darkWindow = TarvenRGB(hex: "#1C262E")!
   /// The scrim over artwork, the same in light and dark.
   static let darkScrim = Color(red: 7 / 255, green: 15 / 255, blue: 24 / 255)
+  /// The dark window colour, for places that are always dark (the player, the cinema).
+  static let darkWindowColor = Color(red: 28 / 255, green: 38 / 255, blue: 46 / 255)
   static let lightWindow = TarvenRGB(hex: "#FBFCFD")!
 
   func rgb(_ token: TarvenToken) -> TarvenRGB {
@@ -438,6 +440,15 @@ enum TarvenType {
 extension Font {
   /// The Tarven role for a system text style, so existing `.font(.headline)` call sites move over
   /// one to one: headings to medium, everything at least 13 px.
+  static func tarven(_ style: Font.TextStyle, emphasized: Bool) -> Font {
+    guard emphasized else { return tarven(style) }
+    switch style {
+    case .largeTitle, .title, .title2: return tarven(style)
+    case .title3, .headline, .body, .callout: return TarvenType.bodyEmphasis
+    default: return TarvenType.captionEmphasis
+    }
+  }
+
   static func tarven(_ style: Font.TextStyle) -> Font {
     switch style {
     case .largeTitle, .title: TarvenType.pageTitle

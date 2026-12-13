@@ -46,7 +46,7 @@ final class ProfileAndNotesUITests: XCTestCase {
     XCTAssertTrue(app.buttons["recover-owner-pin"].waitForExistence(timeout: 5))
     shot(app, "Profile PIN - Owner With Forgot PIN")
     app.buttons["recover-owner-pin"].click()
-    XCTAssertTrue(app.staticTexts["Recover Owner PIN"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Recover owner PIN"].waitForExistence(timeout: 5))
     app.buttons["Cancel"].click()
     XCTAssertTrue(viewer.waitForExistence(timeout: 5))
     viewer.click()

@@ -8,7 +8,7 @@ struct SceneNotesPopover: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Label("Scene Notes", systemImage: "bookmark").font(.headline)
+        Label("Scene notes", systemImage: "bookmark").font(.tarven(.headline))
         Spacer()
         if notes.isLoading { ProgressView().controlSize(.small) }
         Button {
@@ -21,17 +21,17 @@ struct SceneNotesPopover: View {
       if notes.draft != nil {
         editor
       } else {
-        Button("Mark Current Position", systemImage: "plus") { notes.create(at: currentPosition()) }
+        Button("Mark current position", systemImage: "plus") { notes.create(at: currentPosition()) }
           .accessibilityIdentifier("scene-note-create")
       }
       if let error = notes.error {
-        Text(error).font(.caption).foregroundStyle(.orange).fixedSize(
+        Text(error).font(.tarven(.caption)).foregroundStyle(.orange).fixedSize(
           horizontal: false, vertical: true)
       }
       Divider()
       if notes.notes.isEmpty {
         Text(notes.isLoading ? "Loading your notes…" : "No scene notes yet.")
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 12) {
@@ -41,9 +41,10 @@ struct SceneNotesPopover: View {
                   seek(note.startMilliseconds)
                 } label: {
                   VStack(alignment: .leading, spacing: 3) {
-                    Text(note.timeLabel).font(.caption.monospacedDigit()).foregroundStyle(
+                    Text(note.timeLabel).font(.tarven(.caption).monospacedDigit()).foregroundStyle(
                       .secondary)
-                    Text(note.text.isEmpty ? "Marked scene" : note.text).font(.callout).lineLimit(3)
+                    Text(note.text.isEmpty ? "Marked scene" : note.text).font(.tarven(.callout))
+                      .lineLimit(3)
                   }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain).help("Jump to this scene")
@@ -64,7 +65,7 @@ struct SceneNotesPopover: View {
         }.frame(height: min(CGFloat(notes.notes.count) * 72, 180)).scrollIndicators(.hidden)
       }
       Text("Private to your profile. Playback keeps running.")
-        .font(.caption2).foregroundStyle(.secondary)
+        .font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
     }
     .padding(16).frame(width: 330)
     .accessibilityElement(children: .contain)
@@ -75,7 +76,7 @@ struct SceneNotesPopover: View {
     VStack(alignment: .leading, spacing: 9) {
       Picker("Mark", selection: binding(\.isRange, fallback: false)) {
         Text("Moment").tag(false)
-        Text("Time Range").tag(true)
+        Text("Time range").tag(true)
       }.pickerStyle(.segmented)
       timeInput("Start", value: binding(\.start, fallback: ""), id: "scene-note-start")
       if notes.draft?.isRange == true {
@@ -96,9 +97,9 @@ struct SceneNotesPopover: View {
 
   private func timeInput(_ label: String, value: Binding<String>, id: String) -> some View {
     HStack {
-      Text(label).frame(width: 38, alignment: .leading).font(.caption)
+      Text(label).frame(width: 38, alignment: .leading).font(.tarven(.caption))
       TextField("m:ss or h:mm:ss", text: value).textFieldStyle(.roundedBorder)
-        .font(.body.monospacedDigit()).accessibilityIdentifier(id)
+        .font(.tarven(.body).monospacedDigit()).accessibilityIdentifier(id)
       Button {
         value.wrappedValue = SceneNoteTime.format(currentPosition())
       } label: {

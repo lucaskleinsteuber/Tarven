@@ -359,7 +359,7 @@ final class VLCPlaybackEngine: PlaybackEngine {
       processing.filters.isEmpty || VLCAudioFilter.apply(processing, on: created, output: "auhal")
     else {
       onConfigurationError?(
-        "Dialogue Boost or Volume Leveling is unavailable in this VLC installation. Turn it off in Playback settings."
+        "Dialogue boost or volume leveling is unavailable in this VLC installation. Turn it off in Playback settings."
       )
       return
     }

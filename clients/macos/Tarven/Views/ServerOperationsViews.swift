@@ -122,15 +122,15 @@ struct ServerNetworkEditor: View {
       description: "Which networks may reach the server and how it shows up in your home network."
     ) {
       VStack(alignment: .leading, spacing: 12) {
-        LabeledContent("Active Name", value: configuration.active.serverName)
-        LabeledContent("Connected Address", value: model.profile?.baseURL.absoluteString ?? "—")
-        LabeledContent("Server Name") {
+        LabeledContent("Active name", value: configuration.active.serverName)
+        LabeledContent("Connected address", value: model.profile?.baseURL.absoluteString ?? "—")
+        LabeledContent("Server name") {
           TextField("Server Name", text: $draft.value.serverName)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .frame(maxWidth: 320)
         }
-        Toggle("Allow Devices on Your Network or VPN", isOn: $draft.value.lanAccessEnabled)
+        Toggle("Allow devices on your network or VPN", isOn: $draft.value.lanAccessEnabled)
           .disabled(!model.isLocalHost && configuration.active.lanAccessEnabled)
         caption(
           "Other devices at home, or connected through your own private VPN, reach the server "
@@ -141,11 +141,11 @@ struct ServerNetworkEditor: View {
           in: 1024...65535
         )
         .fixedSize()
-        Toggle("Show the Server on Your Network (Bonjour)", isOn: $draft.value.bonjourEnabled)
+        Toggle("Show the server on your network (Bonjour)", isOn: $draft.value.bonjourEnabled)
         caption(
           "Devices on the same network find the server by themselves, without typing its address. "
             + "A Linux server is then also reached as tarven.local in a browser.")
-        Text("Allowed networks (optional)").font(.caption.weight(.semibold))
+        Text("Allowed networks (optional)").font(.tarven(.caption, emphasized: true))
         TextEditor(text: $networks).font(.system(.caption, design: .monospaced)).frame(height: 64)
         caption(
           "Only devices in these networks may connect. Write one network per line in CIDR form, "
@@ -156,7 +156,7 @@ struct ServerNetworkEditor: View {
             + "always blocked, and there is no unencrypted way around that.")
         if let profile = model.profile {
           Text("Server fingerprint (pinned TLS public key): \(profile.publicKeyFingerprint)")
-            .font(.caption)
+            .font(.tarven(.caption))
             .textSelection(.enabled)
           caption(
             "Tarven remembers this fingerprint and refuses to connect when a different server "
@@ -169,12 +169,12 @@ struct ServerNetworkEditor: View {
           Text(
             "Trial started. Reconnect and confirm before \(operation.confirmBefore.map(ServerDateText.display) ?? "the deadline"). Otherwise the previous network settings return automatically."
           )
-          .font(.caption).foregroundStyle(.orange)
+          .font(.tarven(.caption)).foregroundStyle(.orange)
           Text(
             "The trial restarts the server and ends its in-memory sessions. Confirm your Profile PIN and Server Password on the new connection to establish a new management window."
           )
-          .font(.caption).foregroundStyle(.secondary)
-          Button("Verify New Connection & Keep Settings") {
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+          Button("Verify new connection & keep settings") {
             perform { scope in
               var abandonedProfile: APIClient?
               var adopted = false
@@ -229,7 +229,7 @@ struct ServerNetworkEditor: View {
             "Network changes are tried first: the server restarts with the new settings, and you "
               + "confirm them on the new connection with your Profile PIN and Server Password. "
               + "Without that confirmation the previous settings return by themselves.")
-          Button("Try Network Settings") {
+          Button("Try network settings") {
             perform { scope in
               guard let profile = model.profile,
                 var parts = URLComponents(url: profile.baseURL, resolvingAgainstBaseURL: false)
@@ -266,9 +266,9 @@ struct ServerNetworkEditor: View {
         if !nativeHostAvailable {
           Text(
             "This server has no native Mac host control channel. Network changes are unavailable here."
-          ).font(.caption).foregroundStyle(.secondary)
+          ).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
-        if let message { Text(message).font(.caption).textSelection(.enabled) }
+        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }.frame(maxWidth: .infinity, alignment: .leading)
     }
     .onChange(of: configuration.stored) { _, latest in
@@ -279,7 +279,7 @@ struct ServerNetworkEditor: View {
     .onDisappear { actionTask?.cancel() }
   }
   private func caption(_ text: String) -> some View {
-    Text(text).font(.caption).foregroundStyle(.secondary)
+    Text(text).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
   }
   private func perform(
@@ -315,7 +315,7 @@ struct ServerHostingEditor: View {
   @State private var message: String?
   var body: some View {
     TarvenSettingsSection(
-      "When the Server Runs",
+      "When the server runs",
       symbol: "power",
       description: "The server can't be reached while this Mac is asleep or turned off."
     ) {
@@ -349,22 +349,22 @@ struct ServerHostingEditor: View {
                 "macOS must allow Tarven to run in the background (\(permission)).",
                 systemImage: "exclamationmark.triangle"
               )
-              .font(.caption).foregroundStyle(.orange)
+              .font(.tarven(.caption)).foregroundStyle(.orange)
               Spacer()
-              Button("Open Login Items Settings") { BackgroundHostingController.openPermissions() }
+              Button("Open login items settings") { BackgroundHostingController.openPermissions() }
             }
           }
           if let pending {
             Label(
               "A trusted owner requested a hosting change.", systemImage: "exclamationmark.triangle"
             )
-            Button("Review Requested Mode") { settings = pending.settings }
+            Button("Review requested mode") { settings = pending.settings }
           }
         } else {
           Text(
             "Changes made from another device are sent as a request. Open Tarven on the server Mac to approve it."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         HStack {
           if let activeHosting {
@@ -372,7 +372,7 @@ struct ServerHostingEditor: View {
               activeHosting.backgroundEnabled
                 ? "Currently runs in the background." : "Currently runs while the app is open."
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           Button(model.isLocalHost ? "Apply" : "Request Change") {
@@ -400,10 +400,10 @@ struct ServerHostingEditor: View {
           Text(
             "This server doesn't offer changing how it runs from here. Change it in Tarven on the server Mac."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
-        if let message { Text(message).font(.caption).textSelection(.enabled) }
+        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }.task(id: model.administrationGeneration) {
@@ -469,13 +469,13 @@ struct ServerLibraryJobsEditor: View {
   }
   var body: some View {
     TarvenSettingsSection(
-      "Library Maintenance", symbol: "wrench.and.screwdriver",
+      "Library maintenance", symbol: "wrench.and.screwdriver",
       description:
         "When the server checks the library and tidies up, and how much work it may queue."
     ) {
       VStack(alignment: .leading, spacing: 12) {
         Toggle(
-          "Notice New and Removed Files Automatically", isOn: $draft.value.monitoringEnabled)
+          "Notice new and removed files automatically", isOn: $draft.value.monitoringEnabled)
         Stepper(
           "Full check every \(Self.interval(draft.value.reconciliationMinutes))",
           value: $draft.value.reconciliationMinutes, in: 15...10080, step: 15)
@@ -506,7 +506,7 @@ struct ServerLibraryJobsEditor: View {
           "How many scans and information lookups may wait in line. When the line is full, new "
             + "ones are turned away until it shrinks.")
         caption("Media is read directly; Tarven never copies or changes videos.")
-        Button("Save Maintenance Settings") {
+        Button("Save maintenance settings") {
           let settings = draft.merged(onto: configuration.stored)
           run { scope in
             saved(try await scope.request { try await client.saveServerSettings(settings) })
@@ -535,13 +535,13 @@ struct ServerLibraryJobsEditor: View {
             }
           }
         }
-        Button("Manage Storage Locations…") { model.showMediaManager() }
+        Button("Manage storage locations…") { model.showMediaManager() }
         if let jobs {
           ForEach(jobs.scans.prefix(12)) { scan in
             HStack {
               Text(
-                "Scan · \(ReadableState.text(scan.state.rawValue)) · \(TarvenCountText.format(scan.filesDiscovered, singular: "file"))"
-              ).font(.caption)
+                "Scan, \(ReadableState.text(scan.state.rawValue)), \(TarvenCountText.format(scan.filesDiscovered, singular: "file"))"
+              ).font(.tarven(.caption))
               Spacer()
               if [.queued, .running, .waitingForStorage].contains(scan.state) {
                 Button("Cancel") {
@@ -566,15 +566,16 @@ struct ServerLibraryJobsEditor: View {
             HStack {
               VStack(alignment: .leading, spacing: 3) {
                 Text(
-                  "Metadata · \(ReadableState.text(job.state.rawValue)) · \(job.itemsProcessed)/\(job.itemsTotal)"
+                  "Metadata, \(ReadableState.text(job.state.rawValue)), \(job.itemsProcessed)/\(job.itemsTotal)"
                 )
-                .font(.caption)
+                .font(.tarven(.caption))
                 if let status = job.waitingStatus() {
-                  Text(status).font(.caption).foregroundStyle(.secondary)
+                  Text(status).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                     .accessibilityIdentifier("metadata-wait-status")
                 }
                 if let skipped = job.itemsSkipped, skipped > 0 {
-                  Text("\(skipped) skipped").font(.caption).foregroundStyle(.secondary)
+                  Text("\(skipped) skipped").font(.tarven(.caption)).foregroundStyle(
+                    .tarvenTextMuted)
                 }
               }
               Spacer()
@@ -596,8 +597,8 @@ struct ServerLibraryJobsEditor: View {
             }
           }
         }
-        Button("Refresh Queue") { run { scope in try await refresh(scope) } }.disabled(working)
-        if let message { Text(message).font(.caption).textSelection(.enabled) }
+        Button("Refresh queue") { run { scope in try await refresh(scope) } }.disabled(working)
+        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
     }
     .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
@@ -610,7 +611,7 @@ struct ServerLibraryJobsEditor: View {
     }.onDisappear { actionTask?.cancel() }
   }
   private func caption(_ text: String) -> some View {
-    Text(text).font(.caption).foregroundStyle(.secondary)
+    Text(text).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
   }
   static func interval(_ minutes: Int) -> String {
@@ -680,19 +681,19 @@ struct ServerBackupsEditor: View {
   }
   var body: some View {
     TarvenSettingsSection(
-      "Backup Details", symbol: "externaldrive",
+      "Backup details", symbol: "externaldrive",
       description: "Encrypted backups you keep yourself, and restoring from one."
     ) {
       VStack(alignment: .leading, spacing: 12) {
         if draft.value.backupHour != nil {
-          Picker("Back Up At", selection: backupHour) {
-            Text("Any Time").tag(-1)
+          Picker("Back up at", selection: backupHour) {
+            Text("Any time").tag(-1)
             ForEach(0..<24, id: \.self) { hour in Text(ServerBackupHour.label(hour)).tag(hour) }
           }
           Text(
             "With a time, the server backs up once a day from then on, in its own local time; while someone watches, it waits until they finish."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
         }
         if (draft.value.backupHour ?? -1) < 0 {
@@ -707,25 +708,25 @@ struct ServerBackupsEditor: View {
         Stepper(
           "Keep \(draft.value.weeklyBackupsRetained) weekly backups",
           value: $draft.value.weeklyBackupsRetained, in: 1...12)
-        Button("Save Backup Settings") {
+        Button("Save backup settings") {
           let settings = draft.merged(onto: configuration.stored)
           run { scope in
             saved(try await scope.request { try await client.saveServerSettings(settings) })
           }
         }.disabled(!draft.isDirty)
-        Button("Refresh Backups") {
+        Button("Refresh backups") {
           run { scope in backups = try await scope.request { try await client.serverBackups() } }
         }
         if let backupFolder {
-          LabeledContent("Stored In") {
-            Text(backupFolder).font(.caption).textSelection(.enabled)
+          LabeledContent("Stored in") {
+            Text(backupFolder).font(.tarven(.caption)).textSelection(.enabled)
           }
         }
         ForEach(backups.prefix(8)) { backup in
           HStack {
             Text(
-              "\(backup.kind.capitalized) · \(ServerDateText.display(backup.createdAt)) · \(ByteCountFormatter.string(fromByteCount: backup.bytes, countStyle: .file))"
-            ).font(.caption)
+              "\(backup.kind.capitalized), \(ServerDateText.display(backup.createdAt)), \(ByteCountFormatter.string(fromByteCount: backup.bytes, countStyle: .file))"
+            ).font(.tarven(.caption))
             Spacer()
             Button("Verify") {
               run { scope in
@@ -736,19 +737,20 @@ struct ServerBackupsEditor: View {
           }
         }
         Divider()
-        Text("Encrypted Full Server Backup").font(.headline)
+        Text("Encrypted full server backup").font(.tarven(.headline))
         Text(
           "Includes the database, configuration, TLS identity, server secrets, and your imported images and crops. Videos and downloadable artwork are excluded. Keep the passphrase safely; it cannot be recovered."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
-        Text("Export a Backup").font(.subheadline.weight(.semibold))
+        Text("Export a backup").font(.tarven(.subheadline, emphasized: true))
         SecureField("New backup passphrase (at least 12 characters)", text: $passphrase)
         SecureField("Repeat the new backup passphrase", text: $confirmation)
         if !confirmation.isEmpty, passphrase != confirmation {
-          Text("The passphrases don't match.").font(.caption).foregroundStyle(.secondary)
+          Text("The passphrases don't match.").font(.tarven(.caption)).foregroundStyle(
+            .tarvenTextMuted)
         }
-        Button("Export Encrypted Backup…") {
+        Button("Export encrypted backup…") {
           run { scope in
             let panel = NSSavePanel()
             panel.nameFieldStringValue = "Tarven-Server.tarvenbackup"
@@ -763,7 +765,7 @@ struct ServerBackupsEditor: View {
           }
         }.disabled(passphrase.count < 12 || passphrase != confirmation)
         Divider()
-        Text("Restore a Backup").font(.subheadline.weight(.semibold))
+        Text("Restore a backup").font(.tarven(.subheadline, emphasized: true))
         SecureField("Passphrase of the backup to restore", text: $restorePassphrase)
         Toggle(
           "Restoring signs out every device; I will sign in and review trust again",
@@ -771,7 +773,7 @@ struct ServerBackupsEditor: View {
         Toggle(
           "Allow a backup from another server (changes server identity and trust)",
           isOn: $acceptDifferentIdentity)
-        Button("Choose Backup & Verify Restore…") {
+        Button("Choose backup & verify restore…") {
           run { scope in
             let panel = NSOpenPanel()
             panel.canChooseDirectories = false
@@ -787,7 +789,7 @@ struct ServerBackupsEditor: View {
           }
         }.disabled(restorePassphrase.count < 12 || !restoreConfirmed || !nativeHostAvailable)
         if let prepared {
-          Button("Restore Verified Backup & Restart", role: .destructive) {
+          Button("Restore verified backup & restart", role: .destructive) {
             run { scope in
               try await scope.request { try await client.applyServerRestore(id: prepared.id) }
               self.prepared = nil
@@ -795,12 +797,12 @@ struct ServerBackupsEditor: View {
             }
           }.disabled(!restoreConfirmed)
         }
-        if let message { Text(message).font(.caption).textSelection(.enabled) }
+        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
       if working {
         HStack(spacing: 8) {
           TarvenDelayedProgress(controlSize: .small)
-          Text("Working on the server…").font(.caption).foregroundStyle(.secondary)
+          Text("Working on the server…").font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -880,18 +882,18 @@ struct ServerDiagnosticsEditor: View {
         Stepper(
           "Maximum events: \(draft.value.maximumEvents)", value: $draft.value.maximumEvents,
           in: 100...10000, step: 100)
-        Button("Save Diagnostic Settings") {
+        Button("Save diagnostic settings") {
           let settings = draft.merged(onto: configuration.stored)
           run { scope in
             saved(try await scope.request { try await client.saveServerSettings(settings) })
           }
         }.disabled(!draft.isDirty)
         HStack {
-          Button("Refresh Events") {
+          Button("Refresh events") {
             run { scope in events = try await scope.request { try await client.serverDiagnostics() }
             }
           }
-          Button("Export Sanitized Diagnostics…") {
+          Button("Export sanitized diagnostics…") {
             run { scope in
               let data = try await scope.request { try await client.serverDiagnosticsExport() }
               let panel = NSSavePanel()
@@ -908,16 +910,16 @@ struct ServerDiagnosticsEditor: View {
         Text(
           "The export contains bounded event codes and non-secret limits, not passwords, tokens, private keys, media paths or request bodies."
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         ForEach(Array(events.prefix(20).enumerated()), id: \.offset) { _, event in
           Text(
-            "\(ServerDateText.display(event.at)) · \(ReadableState.text(event.severity)) · "
+            "\(ServerDateText.display(event.at)), \(ReadableState.text(event.severity)), "
               + ServerIssueText.title(for: event.code)
           )
-          .font(.caption).textSelection(.enabled)
+          .font(.tarven(.caption)).textSelection(.enabled)
           .help(event.code)
         }
-        if let message { Text(message).font(.caption).textSelection(.enabled) }
+        if let message { Text(message).font(.tarven(.caption)).textSelection(.enabled) }
       }.frame(maxWidth: .infinity, alignment: .leading).disabled(working)
     }
     .onChange(of: configuration.stored) { _, latest in draft.follow(latest) }
@@ -950,10 +952,10 @@ struct ServerDiagnosticsEditor: View {
   }
 }
 
-/// The backup hour as Settings shows it: "Any Time" for -1, otherwise "03:00" (server time).
+/// The backup hour as Settings shows it: "Any time" for -1, otherwise "03:00" (server time).
 enum ServerBackupHour {
   static func label(_ hour: Int) -> String {
-    (0...23).contains(hour) ? String(format: "%02d:00", hour) : "Any Time"
+    (0...23).contains(hour) ? String(format: "%02d:00", hour) : "Any time"
   }
 }
 
@@ -986,7 +988,7 @@ struct TarvenCopyButton: View {
       if iconOnly {
         if copied {
           Label("Copied", systemImage: "checkmark")
-            .font(.caption.weight(.medium))
+            .font(.tarven(.caption, emphasized: true))
             .foregroundStyle(.green)
         } else {
           Image(systemName: "doc.on.doc")
@@ -1022,13 +1024,13 @@ struct ServerAddressesBox: View {
         } else if let addresses {
           if addresses.isEmpty {
             Text("Home network access is off, so only the server computer itself can connect.")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
           ForEach(addresses, id: \.self) { address in
             HStack {
-              Text(ServerAddressText.label(address)).foregroundStyle(.secondary)
+              Text(ServerAddressText.label(address)).foregroundStyle(.tarvenTextMuted)
                 .frame(width: 110, alignment: .leading)
-              Text(address).textSelection(.enabled).font(.callout.monospaced())
+              Text(address).textSelection(.enabled).font(TarvenType.mono)
               Spacer()
               TarvenCopyButton(
                 value: address, iconOnly: true, accessibilityLabelText: "Copy \(address)"

@@ -88,14 +88,14 @@ enum DownloadText {
     return "about \(minutes / 60) h" + (rest > 0 ? " \(rest) min" : "")
   }
 
-  /// "About 1.8 GB · the server needs about 20 min".
+  /// "About 1.8 GB, the server needs about 20 min".
   static func detail(_ quality: DownloadQualityOption) -> String {
     var text = "About \(size(quality.estimatedBytes))"
-    if let seconds = quality.estimatedSeconds { text += " · the server needs \(time(seconds))" }
+    if let seconds = quality.estimatedSeconds { text += ", the server needs \(time(seconds))" }
     return text
   }
 
-  /// "English · 5.1", "Track 2 · Stereo".
+  /// "English, 5.1", "Track 2, Stereo".
   static func audio(_ track: DownloadAudioTrack) -> String {
     let name =
       track.title?.isEmpty == false
@@ -104,7 +104,7 @@ enum DownloadText {
         ?? "Track \(track.index)"
     let layout =
       track.channels >= 6 ? "\(track.channels - 1).1" : track.channels == 1 ? "Mono" : "Stereo"
-    return "\(name) · \(layout)"
+    return "\(name), \(layout)"
   }
 }
 

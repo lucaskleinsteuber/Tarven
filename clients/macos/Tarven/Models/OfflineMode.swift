@@ -80,7 +80,7 @@ struct OfflineLibraryLayout: Equatable {
   static func seriesName(_ episode: OfflineTitle) -> String {
     if let parent = episode.parentTitle, !parent.isEmpty { return parent }
     if let subtitle = episode.subtitle,
-      let name = subtitle.components(separatedBy: " · ").first, !name.isEmpty
+      let name = subtitle.components(separatedBy: ", ").first, !name.isEmpty
     {
       return name
     }

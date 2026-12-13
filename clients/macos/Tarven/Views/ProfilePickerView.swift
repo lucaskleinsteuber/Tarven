@@ -40,11 +40,11 @@ struct ProfilePickerView: View {
           {
             ServerUnreachableView()
           } else if model.managementSetupRequired {
-            Text("Set Up Viewing Profiles").font(.largeTitle.weight(.semibold))
+            Text("Set up viewing profiles").font(.tarven(.largeTitle, emphasized: true))
             firstSetup
             selectionFeedback
           } else if recoveringOwner {
-            Text("Recover Owner PIN").font(.largeTitle.weight(.semibold))
+            Text("Recover owner PIN").font(.tarven(.largeTitle, emphasized: true))
             ownerRecovery
             selectionFeedback
           } else if let choice {
@@ -56,8 +56,7 @@ struct ProfilePickerView: View {
               .accessibilityIdentifier("profile-start-waiting")
           } else {
             Text("Who’s watching?")
-              .font(.system(size: 40, weight: .bold))
-              .tracking(-0.5)
+              .font(TarvenType.size(40, emphasized: true))
               .tarvenRiseIn(0)
             profiles
             selectionFeedback
@@ -128,11 +127,11 @@ struct ProfilePickerView: View {
                 .opacity(asleep == nil ? 1 : 0.65)
                 .saturation(asleep == nil ? 1 : 0.4)
               HStack(spacing: 5) {
-                Text(profile.name).font(.headline).lineLimit(2)
+                Text(profile.name).font(.tarven(.headline)).lineLimit(2)
                   .multilineTextAlignment(.center)
                 if profile.pinProtectionEnabled || profile.needsPinSetup {
                   Image(systemName: "lock.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(TarvenDesign.mutedText(for: contrast))
                 }
               }
@@ -170,7 +169,7 @@ struct ProfilePickerView: View {
   /// "Start with This Profile": this Mac opens the profile by itself when Tarven starts.
   private func startWithToggle(_ profile: WatchingProfile) -> some View {
     Toggle(
-      "Start with This Profile",
+      "Start with this profile",
       isOn: Binding(
         get: { defaultProfileIDs.contains(profile.id) },
         set: { setDefault(profile, $0) }))
@@ -226,9 +225,9 @@ struct ProfilePickerView: View {
       .accessibilityLabel("Choose another profile")
       .accessibilityIdentifier("profile-back")
       VStack(spacing: 6) {
-        Text(choice.name).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+        Text(choice.name).font(.tarven(.title2, emphasized: true)).multilineTextAlignment(.center)
           .frame(maxWidth: 360)
-        Text("Enter your PIN").font(.callout).foregroundStyle(.secondary)
+        Text("Enter your PIN").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       }
       pinField(choice)
         .modifier(PINShake(attempts: failedAttempts, reduceMotion: reduceMotion))
@@ -237,8 +236,10 @@ struct ProfilePickerView: View {
           ProgressView().controlSize(.small).accessibilityLabel("Opening profile")
             .accessibilityIdentifier("profile-unlock-progress")
         } else if let error = validationError ?? model.profileSelectionError {
-          Text(error).font(.callout).foregroundStyle(.orange).multilineTextAlignment(.center)
-            .frame(maxWidth: 360).accessibilityIdentifier("profile-pin-error")
+          Text(error).font(.tarven(.callout)).foregroundStyle(.orange).multilineTextAlignment(
+            .center
+          )
+          .frame(maxWidth: 360).accessibilityIdentifier("profile-pin-error")
         }
       }
       .frame(minHeight: 22)
@@ -254,14 +255,14 @@ struct ProfilePickerView: View {
           password = ""
           confirmation = ""
         }
-        .buttonStyle(.plain).font(.callout).foregroundStyle(.tint)
+        .buttonStyle(.plain).font(.tarven(.callout)).foregroundStyle(.tint)
         .disabled(isSubmitting)
         .help("Set a new owner PIN with the Server Password on this Mac")
         .accessibilityIdentifier("recover-owner-pin")
       } else {
         // The server runs elsewhere: say who can set a new PIN, as on iPhone, Apple TV and the web.
         Button("Forgot PIN?") { showingRecoveryHelp = true }
-          .buttonStyle(.plain).font(.callout).foregroundStyle(.tint)
+          .buttonStyle(.plain).font(.tarven(.callout)).foregroundStyle(.tint)
           .disabled(isSubmitting)
           .accessibilityIdentifier("profile-forgot-pin")
           .alert("Forgot PIN?", isPresented: $showingRecoveryHelp) {
@@ -272,11 +273,11 @@ struct ProfilePickerView: View {
       }
       VStack(spacing: 10) {
         startWithToggle(choice)
-          .toggleStyle(.checkbox).font(.callout)
+          .toggleStyle(.checkbox).font(.tarven(.callout))
           .help("Open this profile by itself when Tarven starts on this Mac")
           .accessibilityIdentifier("profile-start-with")
-        Button("Choose Another Profile") { returnToProfiles() }
-          .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
+        Button("Choose another profile") { returnToProfiles() }
+          .buttonStyle(.plain).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           .disabled(isSubmitting)
           .accessibilityIdentifier("profile-choose-another")
       }
@@ -298,7 +299,7 @@ struct ProfilePickerView: View {
         Text(text)
       }
     }
-    .font(.footnote.weight(.medium))
+    .font(.tarven(.footnote, emphasized: true))
     .foregroundStyle(.white.opacity(contrast == .increased ? 0.98 : 0.90))
     .multilineTextAlignment(.center)
     .lineLimit(2)
@@ -346,7 +347,7 @@ struct ProfilePickerView: View {
       Text(
         "Confirm the existing Server Password once, then choose a separate Profile PIN for the owner. Your PIN opens your profile; the Server Password unlocks management."
       )
-      .font(.callout).foregroundStyle(.secondary)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       SecureField("Server Password", text: $password).textFieldStyle(.roundedBorder)
       SecureField("Owner PIN (4–8 digits)", text: $pin).textFieldStyle(.roundedBorder)
       SecureField("Confirm owner PIN", text: $confirmation).textFieldStyle(.roundedBorder)
@@ -354,8 +355,8 @@ struct ProfilePickerView: View {
       Text(
         "Other profiles stay locked until the owner sets their PIN protection in Settings › Profiles and Devices. Your library and paired devices stay unchanged."
       )
-      .font(.caption).foregroundStyle(.secondary)
-      Button("Set Up Profiles") {
+      .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+      Button("Set up profiles") {
         Task {
           if await model.initializeWatchingProfiles(password: password, pin: pin) {
             password = ""
@@ -428,7 +429,7 @@ struct ProfilePickerView: View {
       Text(
         "Recovery is available only on the server Mac when there is one active owner. The Server Password is required; paired devices and library data are not changed."
       )
-      .font(.callout).foregroundStyle(.secondary)
+      .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       SecureField("Server Password", text: $password)
       SecureField("New owner PIN (4–8 digits)", text: $pin)
       SecureField("Confirm new owner PIN", text: $confirmation)
@@ -614,15 +615,15 @@ struct ChangeProfilePINView: View {
             || !ProfilePIN.isValid(new) || new != confirmation)
         if mandatory {
           Text("Owner and administrator profiles always require a PIN.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else if protected {
-          Button("Remove PIN Protection") { updateProtection(enabled: false) }
+          Button("Remove PIN protection") { updateProtection(enabled: false) }
             .disabled(working || !ProfilePIN.isValid(current))
           Text("Without a PIN, anyone on a paired device can open this profile.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else {
           Text("This profile has no PIN. Add one to protect it on paired devices.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         if let error { ErrorBanner(message: error, inline: true) }
       }
@@ -667,7 +668,7 @@ struct PINRequirementNote: View {
     if let problem = ProfilePIN.problem(pin, confirmation: confirmation) {
       PINProblemText(message: problem)
     } else {
-      Text(ProfilePIN.requirement).font(.caption).foregroundStyle(.secondary)
+      Text(ProfilePIN.requirement).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .accessibilityIdentifier("pin-requirement")
     }
   }
@@ -676,7 +677,7 @@ struct PINRequirementNote: View {
 struct PINProblemText: View {
   let message: String
   var body: some View {
-    Label(message, systemImage: "exclamationmark.triangle.fill").font(.caption)
+    Label(message, systemImage: "exclamationmark.triangle.fill").font(.tarven(.caption))
       .foregroundStyle(.orange).accessibilityIdentifier("pin-requirement-error")
   }
 }
@@ -727,8 +728,8 @@ struct TarvenPINEntry: View {
           .buttonStyle(TarvenPressableButtonStyle())
           .disabled(isBusy)
           .padding(.trailing, Self.arrowInset)
-          .help("Open Profile")
-          .accessibilityLabel("Open Profile")
+          .help("Open profile")
+          .accessibilityLabel("Open profile")
           .accessibilityIdentifier(submitIdentifier)
           .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 0.8)))
         }

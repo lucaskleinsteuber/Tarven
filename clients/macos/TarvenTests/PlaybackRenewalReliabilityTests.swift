@@ -267,7 +267,7 @@ struct PlaybackRenewalReliabilityTests {
     fixture.engine.dialogueBoostResult = .unavailable
     #expect(!fixture.controller.setDialogueBoost(.standard))
     #expect(fixture.controller.errorMessage == nil)
-    #expect(fixture.controller.noticeMessage?.contains("Dialogue Boost") == true)
+    #expect(fixture.controller.noticeMessage?.contains("Dialogue boost") == true)
 
     // Audio change reload re-attaches previously discovered sidecar subtitles.
     fixture.engine.currentTimeMilliseconds = 5_000

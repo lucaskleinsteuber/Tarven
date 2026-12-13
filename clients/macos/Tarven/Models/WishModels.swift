@@ -204,7 +204,7 @@ enum WishPresentation {
   static func stateLabel(_ state: WishState) -> String {
     switch state {
     case .open: "Waiting"
-    case .fulfilled: "In Library"
+    case .fulfilled: "In library"
     case .declined: "Declined"
     }
   }

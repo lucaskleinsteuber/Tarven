@@ -30,23 +30,23 @@ struct ServerSummaryCard: View {
       VStack(alignment: .leading, spacing: 16) {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
           Image(systemName: "server.rack")
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.secondary)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(.tarvenTextMuted)
             .frame(width: 22)
           VStack(alignment: .leading, spacing: 4) {
-            Text("Your Server").font(TarvenDesign.sectionTitle)
+            Text("Your server").font(TarvenDesign.sectionTitle)
             Text(
               [
                 configuration?.active.serverName ?? model.profile?.name ?? "Tarven Server",
                 hosting.location,
-              ].compactMap { $0 }.joined(separator: " · ")
+              ].compactMap { $0 }.joined(separator: ", ")
             )
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           HStack(spacing: 6) {
             Circle().fill(isHealthy ? Color.green : Color.orange).frame(width: 8, height: 8)
-            Text(state.capitalized).font(.callout.weight(.semibold))
+            Text(state.capitalized).font(.tarven(.callout, emphasized: true))
           }
         }
         ForEach(problems) { component in
@@ -61,7 +61,7 @@ struct ServerSummaryCard: View {
                 ? "Only this Mac can connect." : "Only the server computer itself can connect.",
             systemImage: configuration.active.lanAccessEnabled ? "wifi" : "laptopcomputer"
           )
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         }
         HStack(spacing: 12) {
           fact("Profiles", "\(status.users)")
@@ -78,8 +78,8 @@ struct ServerSummaryCard: View {
           ).foregroundStyle(.orange)
         }
         HStack {
-          Text("Version \(status.version) · Running for \(uptime)")
-            .font(.caption).foregroundStyle(.secondary)
+          Text("Version \(status.version), Running for \(uptime)")
+            .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Spacer()
           Button("Refresh") { refresh() }.disabled(refreshing)
           Button(restarting ? "Restarting…" : "Restart Server…") { confirmingRestart = true }
@@ -87,16 +87,17 @@ struct ServerSummaryCard: View {
             .accessibilityIdentifier("server-restart")
         }
         .confirmationDialog(
-          "Restart the Server?", isPresented: $confirmingRestart, titleVisibility: .visible
+          "Restart the server?", isPresented: $confirmingRestart, titleVisibility: .visible
         ) {
-          Button("Restart Server", role: .destructive) { restart() }
+          Button("Restart server", role: .destructive) { restart() }
         } message: {
           Text(
             "Everything playing on any device stops for a moment, and apps reconnect by themselves."
           )
         }
         if let message {
-          Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+          Text(message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).textSelection(
+            .enabled)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,8 +112,8 @@ struct ServerSummaryCard: View {
 
   private func fact(_ title: String, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(value).font(.title3.weight(.semibold)).monospacedDigit()
-      Text(title).font(.caption).foregroundStyle(.secondary)
+      Text(value).font(.tarven(.title3, emphasized: true)).monospacedDigit()
+      Text(title).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, 10)
@@ -175,7 +176,7 @@ struct ServerEssentialsEditor: View {
   }
 
   var body: some View {
-    TarvenSettingsSection("Devices & Backups", symbol: "externaldrive.badge.checkmark") {
+    TarvenSettingsSection("Devices & backups", symbol: "externaldrive.badge.checkmark") {
       VStack(alignment: .leading, spacing: 14) {
         ServerSwitchRow(
           "Allow New Devices to Connect",
@@ -189,9 +190,9 @@ struct ServerEssentialsEditor: View {
             "Tarven regularly saves a checked copy of its library database. Your videos are never copied.",
           isOn: $automaticBackups, identifier: "server-automatic-backups")
         HStack {
-          Text(lastBackupText).font(.caption).foregroundStyle(.secondary)
+          Text(lastBackupText).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Spacer()
-          Button("Back Up Now") {
+          Button("Back up now") {
             run { scope in
               try await scope.request { try await client.createDatabaseBackup() }
               lastBackup = try await scope.request { try await client.serverBackups() }.first
@@ -202,7 +203,8 @@ struct ServerEssentialsEditor: View {
           .accessibilityIdentifier("server-backup-now")
         }
         if let message {
-          Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+          Text(message).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).textSelection(
+            .enabled)
         }
       }
       .disabled(working)
@@ -292,7 +294,7 @@ struct ServerSwitchRow: View {
       VStack(alignment: .leading, spacing: 3) {
         Text(title)
         if let detail {
-          Text(detail).font(.caption).foregroundStyle(.secondary)
+          Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -310,7 +312,7 @@ struct ServerDetailsBox: View {
 
   var body: some View {
     TarvenSettingsSection(
-      "Server Details", symbol: "info.circle",
+      "Server details", symbol: "info.circle",
       description: "Version and technical details of this server."
     ) {
       VStack(alignment: .leading, spacing: 10) {
@@ -326,14 +328,14 @@ struct ServerDetailsBox: View {
           "Uptime",
           value: Duration.seconds(status.uptimeSeconds).formatted(
             .time(pattern: .hourMinuteSecond)))
-        LabeledContent("Active Stream Requests", value: "\(status.activeStreams)")
+        LabeledContent("Active stream requests", value: "\(status.activeStreams)")
         LabeledContent(
           "Database",
           value: ByteCountFormatter.string(fromByteCount: status.databaseBytes, countStyle: .file))
         if let expires = status.certificateExpiresAt {
-          LabeledContent("TLS Certificate Expires", value: ServerDateText.display(expires))
+          LabeledContent("TLS certificate expires", value: ServerDateText.display(expires))
         }
-        LabeledContent("Host Addresses", value: status.networkAddresses.joined(separator: ", "))
+        LabeledContent("Host addresses", value: status.networkAddresses.joined(separator: ", "))
       }.frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -352,7 +354,7 @@ struct ServerHealthCard: View {
     TarvenSurface {
       VStack(alignment: .leading, spacing: 14) {
         HStack {
-          Label("Server Health", systemImage: "heart.text.square")
+          Label("Server health", systemImage: "heart.text.square")
             .font(TarvenDesign.sectionTitle)
           Spacer()
         }
@@ -377,8 +379,9 @@ struct ServerHealthCard: View {
         }
         if !health.recentIssues.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
-            Text("Recent Warnings & Errors").font(.caption.weight(.semibold)).foregroundStyle(
-              .secondary)
+            Text("Recent warnings & errors").font(.tarven(.caption, emphasized: true))
+              .foregroundStyle(
+                .secondary)
             ForEach(health.recentIssues.prefix(5)) { issue in
               HStack(spacing: 8) {
                 Image(
@@ -386,14 +389,14 @@ struct ServerHealthCard: View {
                     ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill"
                 )
                 .foregroundStyle(issue.severity == "error" ? .red : .orange)
-                .font(.caption)
+                .font(.tarven(.caption))
                 Text(ServerIssueText.title(for: issue.code))
-                  .font(.caption)
+                  .font(.tarven(.caption))
                   .help(issue.code)
                 Spacer()
                 Text(ServerDateText.display(issue.at))
-                  .font(.caption2)
-                  .foregroundStyle(.secondary)
+                  .font(.tarven(.caption2))
+                  .foregroundStyle(.tarvenTextMuted)
               }
             }
           }
@@ -418,9 +421,9 @@ struct ServerHealthCard: View {
 
   private var scanSummary: String {
     guard let scan = health.lastScan else { return "None" }
-    // "Completed · 24 new, 2 missing" instead of the cryptic "(+24, -2)".
+    // "Completed, 24 new, 2 missing" instead of the cryptic "(+24, -2)".
     let missing = scan.missingFiles > 0 ? ", \(scan.missingFiles) missing" : ""
-    return "\(scan.state.capitalized) · \(scan.addedFiles) new\(missing)"
+    return "\(scan.state.capitalized), \(scan.addedFiles) new\(missing)"
   }
 
   private var backgroundJobsSummary: String {
@@ -441,8 +444,8 @@ struct ServerHealthCard: View {
 
   private func metric(_ title: String, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(value).font(.callout.weight(.semibold)).monospacedDigit()
-      Text(title).font(.caption2).foregroundStyle(.secondary)
+      Text(value).font(.tarven(.callout, emphasized: true)).monospacedDigit()
+      Text(title).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, 8)

@@ -44,7 +44,7 @@ final class ServerSecurityTests: XCTestCase {
     XCTAssertEqual(SecurityText.kind("library_removed"), "Storage location removed")
     XCTAssertEqual(SecurityText.kind("something_new"), "Something New")
     XCTAssertEqual(
-      SecurityText.deviceLine(platform: "iOS", ipAddress: "192.0.2.40"), "iOS · 192.0.2.40")
+      SecurityText.deviceLine(platform: "iOS", ipAddress: "192.0.2.40"), "iOS, 192.0.2.40")
     XCTAssertEqual(SecurityText.deviceLine(platform: nil, ipAddress: nil), "")
   }
 

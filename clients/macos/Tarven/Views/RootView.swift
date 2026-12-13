@@ -55,7 +55,7 @@ struct RootView: View {
               .controlSize(.small)
             HStack(spacing: 12) {
               if case .waking = model.connectionStatus {
-                Button("Stop Waiting") { model.stopWaitingForServer() }
+                Button("Stop waiting") { model.stopWaitingForServer() }
                   .accessibilityIdentifier("server-stop-waiting")
               }
               WatchOfflineButton()
@@ -281,7 +281,7 @@ struct WatchOfflineButton: View {
     Button {
       model.openOfflineMode()
     } label: {
-      Label("Watch Downloads Offline", systemImage: "arrow.down.circle")
+      Label("Watch downloads offline", systemImage: "arrow.down.circle")
     }
     .help("Stop looking for the server and show only the titles downloaded to this Mac")
     .accessibilityIdentifier("open-offline-mode")
@@ -353,38 +353,38 @@ struct ServerConnectionStatusText: View {
       switch status {
       case .waking(let since):
         Text("Waking \(name)…")
-          .font(.title2.weight(.semibold))
+          .font(.tarven(.title2, emphasized: true))
         TimelineView(.periodic(from: since, by: 1)) { context in
           let elapsed = max(0, Int(context.date.timeIntervalSince(since)))
           VStack(spacing: 8) {
             Text(ServerWakeStatusPresentation.guidance(elapsedSeconds: elapsed))
-              .font(.callout)
+              .font(.tarven(.callout))
               .foregroundStyle(TarvenDesign.mutedText(for: contrast))
               .fixedSize(horizontal: false, vertical: true)
             Text(ServerWakeStatusPresentation.elapsedText(seconds: elapsed))
-              .font(.footnote.monospacedDigit())
+              .font(.tarven(.footnote).monospacedDigit())
               .foregroundStyle(TarvenDesign.subtleText(for: contrast))
           }
         }
       case .loading:
         Text("Opening Tarven")
-          .font(.title2.weight(.semibold))
+          .font(.tarven(.title2, emphasized: true))
         Text("Loading your library from \(name)…")
-          .font(.callout)
+          .font(.tarven(.callout))
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
           .fixedSize(horizontal: false, vertical: true)
       case .connecting:
         Text("Opening Tarven")
-          .font(.title2.weight(.semibold))
+          .font(.tarven(.title2, emphasized: true))
         Text("Connecting to \(name)…")
-          .font(.callout)
+          .font(.tarven(.callout))
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
           .fixedSize(horizontal: false, vertical: true)
       case nil:
         Text("Opening Tarven")
-          .font(.title2.weight(.semibold))
+          .font(.tarven(.title2, emphasized: true))
         Text("Preparing your private library…")
-          .font(.callout)
+          .font(.tarven(.callout))
           .foregroundStyle(TarvenDesign.mutedText(for: contrast))
           .fixedSize(horizontal: false, vertical: true)
       }

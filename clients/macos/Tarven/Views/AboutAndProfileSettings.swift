@@ -20,9 +20,9 @@ struct AboutTarvenSections: View {
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(AppEdition.isTest ? "Tarven Test for Mac" : "Tarven for Mac")
-            .font(.title2.weight(.semibold))
+            .font(.tarven(.title2, emphasized: true))
           Text("Version \(updater.currentVersion) (Build \(updater.currentBuild))")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
             .textSelection(.enabled)
             .accessibilityIdentifier("about-version")
         }
@@ -30,14 +30,14 @@ struct AboutTarvenSections: View {
 
       if !ReleaseNotes.current.isEmpty {
         TarvenSettingsSection(
-          "What's New in This Version", symbol: "list.bullet.rectangle",
+          "What's new in this version", symbol: "list.bullet.rectangle",
           description:
             "The changes in version \(updater.currentVersion). Every version is in the release notes on GitHub."
         ) {
           VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(ReleaseNotes.current.enumerated()), id: \.offset) { _, change in
               HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("•").foregroundStyle(.secondary)
+                Text("•").foregroundStyle(.tarvenTextMuted)
                 Text(change).fixedSize(horizontal: false, vertical: true)
                   .textSelection(.enabled)
               }
@@ -54,15 +54,15 @@ struct AboutTarvenSections: View {
       // real app shows them once, at setup (as on iPhone, iPad and Apple TV).
       if AppEdition.isTest {
         TarvenSettingsSection(
-          "Getting Started", symbol: "sparkles",
+          "Getting started", symbol: "sparkles",
           description: "See again how Tarven works, or take the short tour of the library."
         ) {
           HStack(spacing: 10) {
-            Button("Show Introduction") {
+            Button("Show introduction") {
               NotificationCenter.default.post(name: .tarvenShowIntroduction, object: nil)
             }
             .accessibilityIdentifier("about-show-introduction")
-            Button("Show Tour") {
+            Button("Show tour") {
               model.isSettingsPresented = false
               model.isGuidePresented = true
             }
@@ -75,18 +75,18 @@ struct AboutTarvenSections: View {
 
       if AppEdition.isTest {
         TarvenSettingsSection(
-          "Test Tools", symbol: "hammer.fill",
+          "Test tools", symbol: "hammer.fill",
           description:
             "Only in Tarven Test. Run the setup again and again without touching the real Tarven app. Tarven Test does not update itself."
         ) {
-          Button("Reset App Data…", role: .destructive) { confirmingReset = true }
+          Button("Reset app data…", role: .destructive) { confirmingReset = true }
             .accessibilityIdentifier("test-reset-app-data")
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .confirmationDialog(
           "Erase Tarven Test's data?", isPresented: $confirmingReset, titleVisibility: .visible
         ) {
-          Button("Reset App Data", role: .destructive) {
+          Button("Reset app data", role: .destructive) {
             Task { await model.resetTestEditionData() }
           }
           Button("Cancel", role: .cancel) {}
@@ -98,12 +98,12 @@ struct AboutTarvenSections: View {
       }
 
       TarvenSettingsSection(
-        "Source Code", symbol: "chevron.left.forwardslash.chevron.right",
+        "Source code", symbol: "chevron.left.forwardslash.chevron.right",
         description:
           "Tarven is open source. Its code, releases and full change history are on GitHub."
       ) {
         VStack(alignment: .leading, spacing: 8) {
-          Text(Self.repository.absoluteString).font(.callout).textSelection(.enabled)
+          Text(Self.repository.absoluteString).font(.tarven(.callout)).textSelection(.enabled)
           HStack(spacing: 16) {
             Link("Open on GitHub", destination: Self.repository)
             if ReleaseNotes.current.isEmpty {
@@ -122,7 +122,7 @@ struct AboutTarvenSections: View {
               Button(license.title) { shownLicense = license }
             }
             if let others = MacLicense.otherNotices {
-              Button("Other Components…") { NSWorkspace.shared.open(others) }
+              Button("Other components…") { NSWorkspace.shared.open(others) }
                 .help(
                   "The licenses and notices of .NET, SQLite, SkiaSharp and the other parts of the server"
                 )
@@ -136,7 +136,7 @@ struct AboutTarvenSections: View {
           Text(
             "Movie and series details and pictures can come from TMDB when the server's owner turns it on; subtitles can come from OpenSubtitles. This product uses the TMDB API but is not endorsed or certified by TMDB, and Tarven is not endorsed by OpenSubtitles."
           )
-          .font(.callout).foregroundStyle(.secondary)
+          .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,7 +199,7 @@ private struct MacLicenseSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text(license.title).font(.title2.weight(.semibold))
+        Text(license.title).font(.tarven(.title2, emphasized: true))
         Spacer()
         if let source = license.source { Link("Source Code", destination: source) }
       }
@@ -256,12 +256,12 @@ struct OwnProfileEditor: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Name and Picture").font(.headline)
+      Text("Name and picture").font(.tarven(.headline))
       TextField("Your Name", text: $name).textFieldStyle(.roundedBorder)
         .frame(maxWidth: 420)
         .accessibilityIdentifier("own-profile-name")
       Text("The name everyone sees on every device.")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       ProfilePicturePicker(
         id: user.id, name: trimmed, pictureRevision: user.pictureRevision, key: $pictureKey,
         photo: $photo)
@@ -270,7 +270,7 @@ struct OwnProfileEditor: View {
           .disabled(!changed || working || !(1...40).contains(trimmed.count))
           .accessibilityIdentifier("own-profile-save")
         if let message {
-          Text(message).font(.caption).foregroundStyle(failed ? .orange : .secondary)
+          Text(message).font(.tarven(.caption)).foregroundStyle(failed ? .orange : .secondary)
         }
       }
     }

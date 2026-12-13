@@ -468,9 +468,9 @@ enum IntroSkipping: String, Codable, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .off: "Don't Offer"
-    case .button: "Show Skip Intro"
-    case .automatic: "Skip Automatically"
+    case .off: "Don't offer"
+    case .button: "Show skip intro"
+    case .automatic: "Skip automatically"
     }
   }
 }

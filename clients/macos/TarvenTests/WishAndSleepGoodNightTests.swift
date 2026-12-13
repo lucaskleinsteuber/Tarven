@@ -57,7 +57,7 @@ final class WishAndSleepGoodNightTests: XCTestCase {
   func testSleepTimerEndOfTitleLabelMatchesMovieAndEpisode() {
     let movie = PlaybackPresentation(mediaId: UUID(), title: "Night Film", subtitle: "2026")
     let episode = PlaybackPresentation(
-      mediaId: UUID(), title: "Pilot", subtitle: "Series · S01 E01", trackScope: UUID())
+      mediaId: UUID(), title: "Pilot", subtitle: "Series, S01 E01", trackScope: UUID())
     XCTAssertFalse(movie.isEpisode)
     XCTAssertTrue(episode.isEpisode)
     XCTAssertEqual(

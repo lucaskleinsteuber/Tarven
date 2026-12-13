@@ -39,7 +39,7 @@ struct MediaActionsModifier: ViewModifier {
     }
     .confirmationDialog("Remove \(item.title)?", isPresented: $removing, titleVisibility: .visible)
     {
-      Button("Remove from Library", role: .destructive) {
+      Button("Remove from library", role: .destructive) {
         Task {
           do {
             try await model.removeMedia(id: item.id)
@@ -53,7 +53,7 @@ struct MediaActionsModifier: ViewModifier {
       )
     }
     .alert(
-      "Something Went Wrong",
+      "Something went wrong",
       isPresented: Binding(
         get: { error != nil || watchActions.errorMessage != nil },
         set: {
@@ -112,7 +112,7 @@ struct AddToCollectionMenu: View {
       if !groups.own.isEmpty || !groups.automatic.isEmpty {
         Divider()
       }
-      Button("New Collection…", systemImage: "plus") {
+      Button("New collection…", systemImage: "plus") {
         model.presentNewCollection(with: item, seasonNumber: seasonNumber)
       }
     }
@@ -184,7 +184,7 @@ struct MediaContextMenuItems: View {
       .disabled(item.kind != .series && !item.isPlayable)
     }
     if showGoToSeries, let series = MediaContextMenuPolicy.seriesID(item) {
-      Button("Go to Series", systemImage: "tv") {
+      Button("Go to series", systemImage: "tv") {
         if let onGoToSeries { onGoToSeries(series) } else { model.requestedMediaDetail = series }
       }
     }
@@ -233,17 +233,17 @@ struct MediaContextMenuItems: View {
             model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
           }
           Divider()
-          Button("Translate Whole Series…") {
+          Button("Translate whole series…") {
             model.presentAITask(for: item, seasonNumber: nil, kind: .translate)
           }
-          Button("Write Whole Series from Speech…") {
+          Button("Write whole series from speech…") {
             model.presentAITask(for: item, seasonNumber: nil, kind: .speech)
           }
         } else {
-          Button("Translate Subtitles…") {
+          Button("Translate subtitles…") {
             model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .translate)
           }
-          Button("Write Subtitles from Speech…") {
+          Button("Write subtitles from speech…") {
             model.presentAITask(for: item, seasonNumber: seasonNumber, kind: .speech)
           }
         }
@@ -253,12 +253,12 @@ struct MediaContextMenuItems: View {
     DownloadMenuItems(item: item)
     if model.canEditMetadata, let onEdit {
       Divider()
-      Button("Edit Metadata…", systemImage: "pencil", action: onEdit)
+      Button("Edit metadata…", systemImage: "pencil", action: onEdit)
         .disabled(!metadataReady)
     }
     if model.canEditMetadata, let onRemove {
       Divider()
-      Button("Remove from Library…", systemImage: "trash", role: .destructive, action: onRemove)
+      Button("Remove from library…", systemImage: "trash", role: .destructive, action: onRemove)
     }
   }
 }
@@ -425,7 +425,7 @@ struct MediaWatchMenuItems: View {
       if includeContinueWatching {
         MediaContinueWatchingMenuItem(item: item, controller: controller)
       }
-      if !model.supportsLibraryState { Text("Requires Tarven Server 1.5.3") }
+      if !model.supportsLibraryState { Text("Requires Tarven server 1.5.3") }
     }
   }
 

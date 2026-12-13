@@ -45,7 +45,7 @@ final class PlaybackControllerTests: XCTestCase {
     let controller = PlaybackController(
       client: client,
       presentation: PlaybackPresentation(
-        mediaId: mediaID, title: "Pilot", subtitle: "Breaking Bad · S01 E01",
+        mediaId: mediaID, title: "Pilot", subtitle: "Breaking Bad, S01 E01",
         trackScope: seriesID),
       engine: engine,
       relayFactory: { _, _ in relay })
@@ -352,7 +352,7 @@ final class PlaybackControllerTests: XCTestCase {
       presentation: PlaybackPresentation(
         mediaId: mediaID,
         title: "Pilot",
-        subtitle: "Breaking Bad · S01 E01", startIntent: .resume),
+        subtitle: "Breaking Bad, S01 E01", startIntent: .resume),
       engine: engine,
       relayFactory: { _, _ in relay })
 
@@ -594,14 +594,14 @@ final class PlaybackControllerTests: XCTestCase {
       presentation: PlaybackPresentation(
         mediaId: source.mediaId,
         title: "Episode 1",
-        subtitle: "Series · S01 E01",
+        subtitle: "Series, S01 E01",
         queue: [
           PlaybackQueueItem(
             mediaId: source.mediaId, title: "Episode 1", subtitle: nil, artwork: currentArtwork),
           PlaybackQueueItem(
             mediaId: nextID,
             title: "Episode 2",
-            subtitle: "Series · S01 E02", artwork: nextArtwork),
+            subtitle: "Series, S01 E02", artwork: nextArtwork),
         ], artwork: currentArtwork),
       engine: engine,
       preferences: preferences,
@@ -952,9 +952,9 @@ final class PlaybackControllerTests: XCTestCase {
     return PlaybackController(
       client: client,
       presentation: PlaybackPresentation(
-        mediaId: client.source.mediaId, title: "Episode 1", subtitle: "Series · S01 E01",
+        mediaId: client.source.mediaId, title: "Episode 1", subtitle: "Series, S01 E01",
         queue: [
-          PlaybackQueueItem(mediaId: nextID, title: "Episode 2", subtitle: "Series · S01 E02")
+          PlaybackQueueItem(mediaId: nextID, title: "Episode 2", subtitle: "Series, S01 E02")
         ]),
       engine: engine, preferences: preferences, relayFactory: { _, _ in relay })
   }
@@ -974,7 +974,7 @@ final class PlaybackControllerTests: XCTestCase {
     engine.onUpdate?()
     XCTAssertEqual(
       controller.upNext,
-      PlaybackUpNext(title: "Episode 2", subtitle: "Series · S01 E02", seconds: 15))
+      PlaybackUpNext(title: "Episode 2", subtitle: "Series, S01 E02", seconds: 15))
 
     controller.playNextNow()
     XCTAssertNil(controller.upNext)
@@ -1052,9 +1052,9 @@ final class PlaybackControllerTests: XCTestCase {
     return PlaybackController(
       client: client,
       presentation: PlaybackPresentation(
-        mediaId: client.source.mediaId, title: "Episode 1", subtitle: "Series · S01 E01",
+        mediaId: client.source.mediaId, title: "Episode 1", subtitle: "Series, S01 E01",
         queue: nextID.map {
-          [PlaybackQueueItem(mediaId: $0, title: "Episode 2", subtitle: "Series · S01 E02")]
+          [PlaybackQueueItem(mediaId: $0, title: "Episode 2", subtitle: "Series, S01 E02")]
         } ?? []),
       engine: engine, preferences: preferences, relayFactory: { _, _ in relay })
   }
@@ -1189,7 +1189,7 @@ final class PlaybackControllerTests: XCTestCase {
     XCTAssertEqual(
       controller.upNext,
       PlaybackUpNext(
-        title: "Episode 2", subtitle: "Series · S01 E02", seconds: 20, duringCredits: true))
+        title: "Episode 2", subtitle: "Series, S01 E02", seconds: 20, duringCredits: true))
     engine.currentTimeMilliseconds = 2_410_000
     engine.onUpdate?()
     XCTAssertEqual(controller.upNext?.seconds, 10)
@@ -1312,7 +1312,7 @@ final class PlaybackControllerTests: XCTestCase {
     engine.onUpdate?()
     XCTAssertEqual(
       controller.upNext,
-      PlaybackUpNext(title: "Episode 2", subtitle: "Series · S01 E02", seconds: 15))
+      PlaybackUpNext(title: "Episode 2", subtitle: "Series, S01 E02", seconds: 15))
     XCTAssertTrue(engine.seekTargets.isEmpty)
     await controller.shutdown(saveProgress: false)
   }

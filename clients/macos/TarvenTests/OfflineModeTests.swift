@@ -54,7 +54,7 @@ struct OfflineModeTests {
   ) -> OfflineTitle {
     var title = OfflineTitle(
       id: UUID(), serverId: server, userId: UUID(), title: name,
-      subtitle: episode.map { "\($0.series) · S\($0.season) E\($0.number)" },
+      subtitle: episode.map { "\($0.series), S\($0.season) E\($0.number)" },
       kind: episode == nil ? "movie" : "episode",
       fileName: "title.mkv", contentType: "video/x-matroska", bytes: 1, downloadedAt: Date(),
       positionMilliseconds: position, durationMilliseconds: 1_000_000, isCompleted: false,

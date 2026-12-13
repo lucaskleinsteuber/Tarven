@@ -41,15 +41,15 @@ enum StartScreenPreference: String, CaseIterable, Identifiable, Sendable {
 
   var label: String {
     switch self {
-    case .lastScreen: "Where I Left Off"
+    case .lastScreen: "Where I left off"
     case .home: "Home"
     case .library: "Library"
     case .movies: "Movies"
-    case .series: "TV Shows"
-    case .continueWatching: "Continue Watching"
+    case .series: "TV shows"
+    case .continueWatching: "Continue watching"
     case .collections: "Collections"
     case .watchlist: "Watchlist"
-    case .recentlyAdded: "Recently Added"
+    case .recentlyAdded: "Recently added"
     }
   }
 }
@@ -210,12 +210,12 @@ enum HomeRow: String, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .continueWatching: "Continue Watching"
-    case .becauseYouWatched: "Because You Watched"
+    case .continueWatching: "Continue watching"
+    case .becauseYouWatched: "Because you watched"
     case .genres: "Genres"
     case .favorites: "Favorites"
     case .collections: "Collections"
-    case .recentlyAdded: "Recently Added"
+    case .recentlyAdded: "Recently added"
     }
   }
 }

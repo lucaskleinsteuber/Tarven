@@ -68,10 +68,10 @@ final class ConvertedDownloadTests: XCTestCase {
     XCTAssertEqual(DownloadText.time(6000), "about 1 h 40 min")
     XCTAssertEqual(
       DownloadText.detail(options(["720p"]).qualities[0]),
-      "About 1.8 GB · the server needs about 20 min")
+      "About 1.8 GB, the server needs about 20 min")
     let json =
       #"{"originalBytes":100,"durationSeconds":null,"canConvert":false,"qualities":[],"audioTracks":[{"index":1,"format":"ac3","channels":6,"language":"eng","title":null,"isDefault":true,"mode":"aac","codec":"mp4a.40.2"}],"audioTrack":1}"#
     let decoded = try JSONDecoder().decode(DownloadOptionsResponse.self, from: Data(json.utf8))
-    XCTAssertTrue(DownloadText.audio(decoded.audioTracks[0]).hasSuffix("· 5.1"))
+    XCTAssertTrue(DownloadText.audio(decoded.audioTracks[0]).hasSuffix(", 5.1"))
   }
 }
