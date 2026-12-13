@@ -13,6 +13,17 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Apple TV 3.6.0 (57)] - 14.12.2026
+
+### Added
+
+- Apple TV: Settings › Appearance chooses the theme (Dark, Light or Auto), the accent colour (six presets) and the corners (Square, Sharp, Medium or Round).
+
+### Fixed
+
+- Apple TV: opening an actor or crew member profile now starts focus on the header so the portrait and name stay visible instead of scrolling off the top edge, and selecting the header opens the full biography.
+- Apple TV: the title description sheet keeps focus on Done and pins the button cleanly at the bottom without shifting after presentation.
+
 ## [Apple TV 3.5.0 (56) and iPhone & iPad 3.7.0 (51)] - 13.12.2026
 
 ### Added
