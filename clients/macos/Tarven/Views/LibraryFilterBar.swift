@@ -18,7 +18,7 @@ struct LibraryFilterBar: View {
   var body: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
-        if section == .library {
+        if section == .library || section == .search {
           FilterChip(title: "All", selected: query.kind == nil) { query.kind = nil }
             .accessibilityIdentifier("library-filter-kind-all")
           FilterChip(title: "Movies", selected: query.kind == .movie) {
@@ -177,12 +177,13 @@ struct LibraryFilterBar: View {
 struct LibrarySortButton: View {
   @Binding var query: CatalogBrowseQuery
   let isSearching: Bool
+  var height: CGFloat = 38
   @State private var showingSort = false
 
   var body: some View {
     FilterChip(
       title: sortTitle, symbol: "arrow.up.arrow.down", selected: false, opensPopover: true,
-      height: 38
+      height: height
     ) { showingSort = true }
     .popover(isPresented: $showingSort, arrowEdge: .bottom) { sortPopover }
     .accessibilityLabel("Sort: \(sortTitle)")

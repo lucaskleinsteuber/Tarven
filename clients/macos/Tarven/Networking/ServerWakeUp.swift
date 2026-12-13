@@ -5,6 +5,11 @@ enum ServerConnectionStatus: Equatable {
   case connecting
   case waking(since: Date)
   case loading
+
+  var isWaking: Bool {
+    if case .waking = self { return true }
+    return false
+  }
 }
 
 enum ServerWakeResult: Equatable {

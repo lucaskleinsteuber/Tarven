@@ -112,7 +112,10 @@ who fell asleep keeps their place and the server can rest. In the subtitle menu,
 **Later** move a title's subtitles by half a second (up to 30 seconds), kept on this Mac for that
 title; **Reset Timing** puts them back.
 
-Search shows this profile's last five searches on this Mac while its field is empty and selected.
+The search field sits at the top of the sidebar (⌘F) and searches the whole library: titles the Mac
+already knows appear with the first key press, then the server's results with episodes, one page at
+a time. It shows this profile's last five searches on this Mac while its field is empty and
+selected. Wishes and People keep their own search.
 
 ## Downloads and the offline mode
 

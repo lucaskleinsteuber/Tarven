@@ -13,6 +13,14 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Mac 3.9.0 (202)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.9.0-202) - 13.12.2026
+
+### Changed
+
+- Mac: the library search moves to the top of the sidebar, as in the design, and searches the whole library on its own results page; Library, Movies, TV shows and Recently added keep their filters and sort order, and ⌘F focuses the sidebar search.
+- Mac: searching is faster: matching titles appear with the first key press, and the server's results (with episodes) arrive one page at a time instead of after every page has loaded.
+- Mac: opening Tarven shows the library as soon as the server answers instead of after the whole library has loaded, and "Opening Tarven" only appears when connecting takes longer or a sleeping server is woken.
+
 ## [Mac 3.8.0 (201)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.8.0-201) - 13.12.2026
 
 ### Added

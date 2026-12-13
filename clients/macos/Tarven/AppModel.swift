@@ -224,6 +224,8 @@ final class AppModel: ObservableObject {
   @Published private(set) var metadataJob: MetadataJobSummary?
   @Published private(set) var needsInitialLibrarySetup = false
   @Published private(set) var isStarting = true
+  /// The library already shows while opening Tarven still loads its first complete snapshot.
+  private var isFinishingStart = false
   /// What connecting to a remote server is doing right now, shown instead of a bare spinner.
   @Published private(set) var connectionStatus: ServerConnectionStatus?
   /// The server stayed silent even after being woken: shown as a calm hint with Try Again.
@@ -286,6 +288,8 @@ final class AppModel: ObservableObject {
   private let homeRefresher = HomeRefreshCoordinator()
   /// The last list of every library page (without search), so switching pages shows it at once.
   private var browseResults: [String: [CatalogItemSummary]] = [:]
+  /// The last answers of the library search, per search text.
+  private var searchResults: [String: LibrarySearchPage] = [:]
   private var browseWarmup: Task<Void, Never>?
   private struct PreparedDetail {
     let detail: CatalogDetailPresentation
@@ -908,7 +912,21 @@ final class AppModel: ObservableObject {
     }
     connectionStatus = nil
     isStarting = false
+    isFinishingStart = false
     watchForRest()
+  }
+
+  /// Opening Tarven shows the library as soon as the server answered and proved to be the one this
+  /// Mac knows, as on Apple TV and iPhone. Home, the library, collections, the watchlist and wishes
+  /// then arrive while it shows, instead of behind "Opening Tarven" until every page has loaded.
+  /// Hosting on this Mac, choosing a profile and setting up a library keep their own screens.
+  private func revealLibraryIfStarting() {
+    guard isStarting, operatingMode != .host, !requiresProfileSelection,
+      !needsInitialLibrarySetup, offlineMode == nil
+    else { return }
+    isFinishingStart = true
+    connectionStatus = nil
+    isStarting = false
   }
 
   // MARK: Rest
@@ -968,7 +986,7 @@ final class AppModel: ObservableObject {
   }
 
   func shouldRest() -> Bool {
-    !isResting && !isLeavingRest && !isStarting && offlineMode == nil
+    !isResting && !isLeavingRest && !isStarting && !isFinishingStart && offlineMode == nil
       && TarvenRest.shouldRest(
         enabled: TarvenRest.isEnabled(defaults: restDefaults),
         minutes: TarvenRest.minutes(defaults: restDefaults),
@@ -2150,10 +2168,13 @@ final class AppModel: ObservableObject {
       if !updated.isViewingSession { try store.save(updated) }
       self.profile = updated
     }
+    revealLibraryIfStarting()
     let catalogClient = client.pagingCatalog(for: info.capabilities)
     async let loadedCatalog = catalogClient.catalogItems()
     async let loadedHome = homeRefresher.load(request: homeRequest, profile: profile)
     async let loadedCollections = catalogClient.collections()
+    // The watchlist loads beside them instead of after the whole library.
+    async let loadedWatchlist = Self.watchlistIfSupported(client, capabilities: info.capabilities)
     // Home answers long before every catalog page has arrived; on the first load it shows at once
     // while the rest loads, instead of waiting for the whole library.
     let earlyHome = try await loadedHome
@@ -2190,20 +2211,26 @@ final class AppModel: ObservableObject {
     if home != newHome { home = newHome }
     if !libraryLoaded { libraryLoaded = true }
     prefetchArtwork()
-    if (info.capabilities ?? []).contains("watchlist-people-v1"),
-      let loadedWatchlist = try? await client.watchlist(), isCurrent(generation)
-    {
+    async let wishesRefreshed: Void = refreshWishSummary(notify: false)
+    if let loadedWatchlist = await loadedWatchlist, isCurrent(generation) {
       if watchlistItems != loadedWatchlist.items { watchlistItems = loadedWatchlist.items }
       let nextWatchlistIds = Set(loadedWatchlist.mediaIds)
       if watchlistIds != nextWatchlistIds { watchlistIds = nextWatchlistIds }
     }
-    await refreshWishSummary(notify: false)
+    await wishesRefreshed
     scheduleHomeRefresh()
     warmLibraryBrowsing()
     if !Self.isTestProcess, !NativePreflightIsolation.isRequested, let current = self.profile {
       PlaybackProgressOutbox.shared.activate(profile: current)
       PlaybackProgressOutbox.shared.retryAfterReconnect()
     }
+  }
+
+  private nonisolated static func watchlistIfSupported(
+    _ client: APIClient, capabilities: [String]?
+  ) async -> WatchlistResponse? {
+    guard (capabilities ?? []).contains("watchlist-people-v1") else { return nil }
+    return try? await client.watchlist()
   }
 
   func refreshHome() async {
@@ -2226,7 +2253,8 @@ final class AppModel: ObservableObject {
     #endif
     // The library view can appear as soon as its saved profile is loaded.
     // Its task/activation must not supersede the initial coherent snapshot.
-    guard !isResting, offlineMode == nil, !isStarting, !isRecoveringLocalHost else { return }
+    guard !isResting, offlineMode == nil, !isStarting, !isFinishingStart, !isRecoveringLocalHost
+    else { return }
     guard !requiresProfileSelection else { return }
     guard let profile else { return }
     let generation = connectionGeneration
@@ -2294,6 +2322,47 @@ final class AppModel: ObservableObject {
     }
   }
 
+  /// One page of library search results, best matches first.
+  func searchCatalogPage(
+    query: CatalogBrowseQuery, search: String, offset: Int, revision: String? = nil
+  ) async throws -> LibrarySearchPage {
+    let limit = LibrarySearchLogic.pageSize
+    #if DEBUG
+      if AuditRenderFixture.enabled || Self.uiTestMode == "library"
+        || Self.uiTestMode == "library-admin"
+      {
+        let all = try await browseCatalog(query: query, search: search)
+        let slice = Array(all.dropFirst(offset).prefix(limit))
+        return LibrarySearchPage(items: slice, total: all.count, revision: nil)
+      }
+    #endif
+    guard let profile else { throw CancellationError() }
+    let client = APIClient(profile: profile)
+    let page = try await currentConnection {
+      try await client.searchCatalogPage(
+        query: query, search: search, offset: offset, limit: limit, revision: revision)
+    }
+    return LibrarySearchPage(items: page.items, total: page.total, revision: page.revision)
+  }
+
+  private func searchKey(query: CatalogBrowseQuery, search: String) -> String? {
+    let normalized = LibrarySearchLogic.normalized(search)
+    guard let profile, !normalized.isEmpty else { return nil }
+    let scope = "\(profile.serverId):\(profile.sessionId):\(catalogVisibilityRevision)"
+    return "\(scope):\(query.requestKey):\(normalized)"
+  }
+
+  /// The last answer for this search text, so typing back ("brea" → "bre") shows it at once.
+  func cachedSearch(query: CatalogBrowseQuery, search: String) -> LibrarySearchPage? {
+    searchKey(query: query, search: search).flatMap { searchResults[$0] }
+  }
+
+  func storeSearch(_ page: LibrarySearchPage, query: CatalogBrowseQuery, search: String) {
+    guard let key = searchKey(query: query, search: search) else { return }
+    if searchResults.count >= 40, searchResults[key] == nil { searchResults.removeAll() }
+    searchResults[key] = page
+  }
+
   private func browseKey(section: CatalogBrowseSection, query: CatalogBrowseQuery, search: String)
     -> String?
   {
@@ -2333,7 +2402,7 @@ final class AppModel: ObservableObject {
       if query == section.defaultQuery {
         let localItems: [CatalogItemSummary]
         switch section {
-        case .library:
+        case .library, .search:
           localItems = catalogItems
         case .movies:
           localItems = catalogItems.filter { $0.kind == .movie }
@@ -3132,7 +3201,9 @@ final class AppModel: ObservableObject {
       }
     }
     if isResting || isLeavingRest || offlineMode != nil { return }
-    let canObserve = !isStarting && !isRecoveringLocalHost && !requiresProfileSelection
+    // While opening Tarven still loads its first snapshot (the library already shows), sync waits.
+    let canObserve =
+      !isStarting && !isFinishingStart && !isRecoveringLocalHost && !requiresProfileSelection
     // Opening Tarven while its server sleeps wakes it now instead of at the next retry.
     if active, operatingMode != .host, reconnectTask != nil {
       reconnectTask?.cancel()
@@ -3610,7 +3681,7 @@ final class AppModel: ObservableObject {
     offlineMode = nil
     offlineProfileChoices = []
     // Opening Tarven may still be on its first attempt; it shows its own progress.
-    guard !isStarting else { return }
+    guard !isStarting, !isFinishingStart else { return }
     await retryConnection()
   }
 
@@ -4120,6 +4191,7 @@ final class AppModel: ObservableObject {
     browseWarmup?.cancel()
     browseWarmup = nil
     browseResults.removeAll()
+    searchResults.removeAll()
     for preparation in detailPreparations.values { preparation.cancel() }
     detailPreparations.removeAll()
     preparedDetails.removeAll()
@@ -4231,6 +4303,7 @@ final class AppModel: ObservableObject {
     browseWarmup?.cancel()
     browseWarmup = nil
     browseResults.removeAll()
+    searchResults.removeAll()
     for preparation in detailPreparations.values { preparation.cancel() }
     detailPreparations.removeAll()
     preparedDetails.removeAll()

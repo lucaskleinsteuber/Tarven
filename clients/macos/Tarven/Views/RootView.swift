@@ -44,7 +44,9 @@ struct RootView: View {
         } else if model.offlineMode != nil {
           OfflineModeView()
         } else if model.isStarting {
-          VStack(spacing: 22) {
+          // Opening Tarven usually finishes before anything could be read: the progress appears
+          // only when it takes longer, or at once while a sleeping server is woken.
+          DelayedStartupProgress(immediate: model.connectionStatus?.isWaking == true) {
             TarvenIcon("play.rectangle.on.rectangle.fill")
               .font(.system(size: 46, weight: .medium))
               .symbolRenderingMode(.hierarchical)
@@ -61,7 +63,6 @@ struct RootView: View {
               WatchOfflineButton()
             }
           }
-          .accessibilityIdentifier("startup-progress")
         } else if model.operatingMode == nil {
           if guide.introSeen {
             OperatingModeView()
@@ -339,6 +340,24 @@ enum ServerWakeStatusPresentation {
     }
     return
       "From sleep it usually answers within half a minute. If it was turned off, the computer needs one to two minutes to start."
+  }
+}
+
+/// The startup progress, shown only after a moment, so a quick start shows no flash of text.
+private struct DelayedStartupProgress<Content: View>: View {
+  let immediate: Bool
+  @ViewBuilder let content: () -> Content
+  @State private var visible = false
+
+  var body: some View {
+    VStack(spacing: 22) { content() }
+      .opacity(visible || immediate ? 1 : 0)
+      .accessibilityIdentifier("startup-progress")
+      .task {
+        try? await Task.sleep(for: .milliseconds(700))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.25)) { visible = true }
+      }
   }
 }
 

@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Cmd-F focuses the library search; coming from Home or a detail page starts a new search.
+/// Cmd-F on Wishes and People focuses their own search; everywhere else it focuses the search
+/// field at the top of the sidebar.
 private struct FindRequest: Hashable {
   let id = UUID()
   let startsNewSearch: Bool
@@ -58,6 +59,10 @@ struct LibraryShellView: View {
   @State private var resizeStartWidth: CGFloat?
   @State private var hoveringSidebarResize = false
   @State private var findRequest: FindRequest?
+  /// The library search at the top of the sidebar. While it has text, its results cover the page.
+  @State private var librarySearch = ""
+  @FocusState private var librarySearchFocused: Bool
+  @State private var recentSearches: [String] = []
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenContrast) private var contrast
   @Environment(\.tarvenCorners) private var corners
@@ -164,17 +169,15 @@ struct LibraryShellView: View {
         canGoBack: { selection != nil },
         back: { goBack() }
       ) {
-        // Wishes and People have their own search; every page without a library search switches
-        // to Library.
-        let searchesHere: Set<LibraryDestination> = [
-          .library, .recentlyAdded, .tvShows, .movies, .wishes, .people,
-        ]
-        let leaving = !searchesHere.contains(destination) || selection != nil
-        if leaving {
-          selection = nil
-          if destination != .wishes && destination != .people { destination = .library }
+        // Wishes and People search what they show; every other page uses the library search
+        // at the top of the sidebar.
+        if selection == nil, librarySearch.isEmpty,
+          destination == .wishes || destination == .people
+        {
+          findRequest = FindRequest(startsNewSearch: false)
+        } else {
+          focusLibrarySearch()
         }
-        findRequest = FindRequest(startsNewSearch: leaving)
       }
       .frame(width: 0, height: 0)
     }
@@ -244,6 +247,7 @@ struct LibraryShellView: View {
       }
       selection = nil
       findRequest = nil
+      clearLibrarySearch()
       destination = target
       model.requestedDestination = nil
     }
@@ -261,6 +265,7 @@ struct LibraryShellView: View {
       restoreDestination()
     }
     .onChange(of: model.profile?.sessionId) {
+      clearLibrarySearch()
       restoreDestination()
     }
     .onChange(of: destination) { _, newDestination in
@@ -322,8 +327,83 @@ struct LibraryShellView: View {
       newDestination, serverId: profile.serverId, userId: profile.user?.id ?? profile.sessionId)
   }
 
+  private var isSearchingLibrary: Bool {
+    !librarySearch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private func focusLibrarySearch() {
+    sidebarVisible = true
+    librarySearchFocused = false
+    // The field may only just have appeared with the sidebar.
+    Task { @MainActor in
+      await Task.yield()
+      librarySearchFocused = true
+    }
+  }
+
+  private func clearLibrarySearch() {
+    librarySearch = ""
+    librarySearchFocused = false
+  }
+
+  /// The search field at the top of the sidebar, as in the design: it searches the whole library
+  /// (Settings have their own search). While it is empty and focused it offers this profile's
+  /// recent searches on this Mac.
+  private var sidebarSearch: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      TarvenSearchField(
+        prompt: "Search",
+        text: $librarySearch,
+        focus: $librarySearchFocused,
+        identifier: "library-search",
+        compact: true,
+        onSubmit: {
+          let text = librarySearch.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !text.isEmpty else { return }
+          RecentSearches.remember(text, userID: model.profile?.user?.id)
+        }
+      )
+      .onExitCommand { clearLibrarySearch() }
+      .help("Search the library (⌘F)")
+      if librarySearchFocused, librarySearch.isEmpty, !recentSearches.isEmpty {
+        VStack(alignment: .leading, spacing: 2) {
+          ForEach(recentSearches, id: \.self) { recent in
+            Button {
+              librarySearch = recent
+            } label: {
+              Label(recent, tarvenIcon: "clock.arrow.circlepath")
+                .font(TarvenType.body)
+                .foregroundStyle(.tarvenTextMuted)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(TarvenPressableButtonStyle())
+          }
+          Button("Clear recent searches") {
+            RecentSearches.clear(userID: model.profile?.user?.id)
+            recentSearches = []
+          }
+          .buttonStyle(.plain)
+          .font(.tarven(.callout))
+          .foregroundStyle(.tarvenTextMuted)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 4)
+          .accessibilityIdentifier("library-recent-searches-clear")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("library-recent-searches")
+      }
+    }
+  }
+
   private var sidebar: some View {
     VStack(spacing: 0) {
+      sidebarSearch
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 14)
       ScrollView {
         VStack(spacing: 4) {
           ForEach(visibleSidebarItems) { item in
@@ -331,7 +411,6 @@ struct LibraryShellView: View {
           }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 46)
         .padding(.bottom, 12)
       }
       .scrollIndicators(.hidden)
@@ -403,10 +482,11 @@ struct LibraryShellView: View {
   }
 
   private func sidebarButton(_ item: LibraryDestination) -> some View {
-    let isSelected = destination == item
+    let isSelected = destination == item && !isSearchingLibrary
     return Button {
       selection = nil
       findRequest = nil
+      clearLibrarySearch()
       destination = item
       if item == .home { Task { await model.refreshHome() } }
     } label: {
@@ -457,9 +537,24 @@ struct LibraryShellView: View {
       .equatable()
       .id(destination)
       .transition(.opacity)
-      .opacity(selection == nil ? 1 : 0)
-      .allowsHitTesting(selection == nil)
-      .accessibilityHidden(selection != nil)
+      .opacity(selection == nil && !isSearchingLibrary ? 1 : 0)
+      .allowsHitTesting(selection == nil && !isSearchingLibrary)
+      .accessibilityHidden(selection != nil || isSearchingLibrary)
+      // The sidebar's search covers the page while it has text; the page stays alive beneath it,
+      // so clearing the search returns to it exactly as it was.
+      if isSearchingLibrary {
+        StablePage(key: librarySearch) {
+          LibraryPage(
+            section: .search, search: librarySearch,
+            onSelect: { open(.media($0)) },
+            onSelectCollection: { open(.collection($0)) })
+        }
+        .equatable()
+        .transition(.opacity)
+        .opacity(selection == nil ? 1 : 0)
+        .allowsHitTesting(selection == nil)
+        .accessibilityHidden(selection != nil)
+      }
       // A detail page fades in briefly; going back fades it away over the page. The pages it was
       // opened from stay alive underneath, hidden, so Back returns to them exactly where they were
       // scrolled, as the browsing page does. Every animation frame updates this whole window, so
@@ -481,6 +576,19 @@ struct LibraryShellView: View {
     .onExitCommand { if selection != nil { goBack() } }
     .animation(.easeOut(duration: reduceMotion ? 0.1 : 0.15), value: selection)
     .animation(.easeOut(duration: reduceMotion ? 0.1 : 0.15), value: destination)
+    .animation(.easeOut(duration: reduceMotion ? 0.1 : 0.15), value: isSearchingLibrary)
+    .onChange(of: librarySearch) { _, text in
+      // Typing a new search while a title is open shows the results instead.
+      if selection != nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        selection = nil
+      }
+    }
+    .onChange(of: librarySearchFocused) { _, focused in
+      if focused { recentSearches = RecentSearches.stored(userID: model.profile?.user?.id) }
+    }
+    #if DEBUG
+      .onReceive(AuditRenderSignals.search) { librarySearch = $0 }
+    #endif
     .onChange(of: selection) { _, value in
       if value == nil { backStack.removeAll() }
       if value == nil, destination == .home { Task { await model.refreshHome() } }
@@ -563,7 +671,7 @@ struct LibraryShellView: View {
       .task { await model.refreshHome() }
     case .library:
       LibraryPage(
-        section: .library, findRequest: findRequest,
+        section: .library,
         onSelect: { open(.media($0)) },
         onSelectCollection: { open(.collection($0)) })
     case .watchlist:
@@ -574,17 +682,17 @@ struct LibraryShellView: View {
       PeoplePage(onSelectPerson: { open(.person($0)) }, findRequestID: findRequest?.id)
     case .recentlyAdded:
       LibraryPage(
-        section: .recentlyAdded, findRequest: findRequest,
+        section: .recentlyAdded,
         onSelect: { open(.media($0)) },
         onSelectCollection: { open(.collection($0)) })
     case .tvShows:
       LibraryPage(
-        section: .tvShows, findRequest: findRequest,
+        section: .tvShows,
         onSelect: { open(.media($0)) },
         onSelectCollection: { open(.collection($0)) })
     case .movies:
       LibraryPage(
-        section: .movies, findRequest: findRequest,
+        section: .movies,
         onSelect: { open(.media($0)) },
         onSelectCollection: { open(.collection($0)) })
     case .collections:
@@ -918,11 +1026,11 @@ private struct LibraryPage: View {
 
   @EnvironmentObject private var model: AppModel
   let section: CatalogBrowseSection
-  let findRequest: FindRequest?
+  /// The text of the sidebar's search field on the search page; empty on every other page.
+  var search: String = ""
   let onSelect: (UUID) -> Void
   let onSelectCollection: (UUID) -> Void
   @StateObject private var browser = LibraryBrowseController()
-  @State private var search = ""
   @State private var query = CatalogBrowseQuery()
   @State private var loadedContext = ""
   @State private var completedRequestKey = ""
@@ -931,8 +1039,6 @@ private struct LibraryPage: View {
   @State private var showingMetadataReviewQueue = false
   @State private var cachedGenres: [String] = []
   @State private var cachedYears: [Int] = []
-  @State private var recentSearches: [String] = []
-  @FocusState private var searchFocused: Bool
 
   private var context: String {
     [
@@ -948,34 +1054,11 @@ private struct LibraryPage: View {
 
   private var hasFilters: Bool { section.hasUserFilters(query) }
 
-  /// This profile's last searches on this Mac, while the search field is empty and focused.
-  private var recentSearchRow: some View {
-    HStack(spacing: 8) {
-      Text("Recent").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
-      ForEach(recentSearches, id: \.self) { recent in
-        Button {
-          search = recent
-          searchFocused = true
-        } label: {
-          Label(recent, tarvenIcon: "clock.arrow.circlepath").lineLimit(1)
-        }
-        .buttonStyle(.bordered).controlSize(.small)
-      }
-      Button("Clear") {
-        RecentSearches.clear(userID: model.profile?.user?.id)
-        recentSearches = []
-      }
-      .buttonStyle(.plain).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
-      .accessibilityIdentifier("library-recent-searches-clear")
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("library-recent-searches")
-  }
-
+  /// A title opened from the search page puts its search text among the recent searches.
   private func rememberSearch() {
-    guard !search.isEmpty else { return }
-    RecentSearches.remember(search, userID: model.profile?.user?.id)
-    recentSearches = RecentSearches.stored(userID: model.profile?.user?.id)
+    let text = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard section == .search, !text.isEmpty else { return }
+    RecentSearches.remember(text, userID: model.profile?.user?.id)
   }
 
   private func openResult(_ id: UUID) {
@@ -1039,19 +1122,12 @@ private struct LibraryPage: View {
     }
     .tarvenOverlayScrollbars()
     .accessibilityIdentifier("browse-\(section.rawValue)")
-    #if DEBUG
-      .onReceive(AuditRenderSignals.search) { search = $0 }
-    #endif
-    .onAppear {
-      recentSearches = RecentSearches.stored(userID: model.profile?.user?.id)
-      updateFilterChoices()
-    }
+    .onAppear { updateFilterChoices() }
     .onChange(of: model.catalogItems) { updateFilterChoices() }
     .task(id: requestKey) {
       if loadedContext != context {
         browser.invalidate()
-        search = ""
-        if let profile = model.profile {
+        if let profile = model.profile, section != .search {
           query = LibraryBrowsePreferenceStore(
             defaults: LibraryBrowsePreferenceStore.applicationDefaults
           ).load(
@@ -1061,6 +1137,10 @@ private struct LibraryPage: View {
           query = section.defaultQuery
         }
         loadedContext = context
+        return
+      }
+      if section == .search {
+        await loadSearchResults()
         return
       }
       let profile = model.profile
@@ -1088,16 +1168,10 @@ private struct LibraryPage: View {
       }
       completedRequestKey = request
     }
-    .task(id: "\(context):\(loadedContext):\(findRequest?.id.uuidString ?? "none")") {
-      guard loadedContext == context, let findRequest else { return }
-      if findRequest.startsNewSearch { search = "" }
-      searchFocused = false
-      await Task.yield()
-      guard !Task.isCancelled, loadedContext == context else { return }
-      searchFocused = true
-    }
     .onChange(of: query) {
-      guard loadedContext == context, let profile = model.profile else { return }
+      guard loadedContext == context, section != .search, let profile = model.profile else {
+        return
+      }
       LibraryBrowsePreferenceStore(defaults: LibraryBrowsePreferenceStore.applicationDefaults).save(
         query, serverId: profile.serverId, userId: profile.user?.id ?? profile.sessionId,
         section: section)
@@ -1114,31 +1188,79 @@ private struct LibraryPage: View {
   private var libraryHeader: some View {
     VStack(alignment: .leading, spacing: 18) {
       TarvenPageHeader(
-        title: section.title,
+        title: pageTitle,
         count: hasResultForContext && !(browser.isLoading && browser.items.isEmpty)
-          ? browser.items.count : nil,
+          ? (browser.searchTotal ?? browser.items.count) : nil,
         titleIdentifier: "library-title"
       ) {
         if model.canManageMedia, section == .library { managementActions }
       }
+      // Searching happens in the sidebar's field; the page keeps its filters and sort order.
       HStack(spacing: 10) {
-        TarvenSearchField(
-          prompt: "Search \(section.title)",
-          text: $search,
-          focus: $searchFocused,
-          identifier: "library-search",
-          onSubmit: { rememberSearch() }
-        )
-        .frame(maxWidth: 520)
-        LibrarySortButton(query: $query, isSearching: !search.isEmpty)
+        LibraryFilterBar(
+          section: section, query: $query, genres: genres, years: years,
+          isSearching: section == .search, supportsWatchState: model.supportsLibraryState)
+        LibrarySortButton(query: $query, isSearching: section == .search, height: 32)
       }
-      if searchFocused, search.isEmpty, !recentSearches.isEmpty {
-        recentSearchRow
-      }
-      LibraryFilterBar(
-        section: section, query: $query, genres: genres, years: years,
-        isSearching: !search.isEmpty, supportsWatchState: model.supportsLibraryState)
     }
+  }
+
+  private var pageTitle: String {
+    let text = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    return section == .search && !text.isEmpty ? "Results for “\(text)”" : section.title
+  }
+
+  /// Titles this Mac already knows show with the key press; the server's first page of results
+  /// (with episodes) replaces them after a short pause in typing. More pages load on request.
+  private func loadSearchResults() async {
+    let request = requestKey
+    let loadedQuery = query
+    let text = search
+    let profile = model.profile
+    let revision = model.catalogVisibilityRevision
+    let cached = model.cachedSearch(query: loadedQuery, search: text)
+    let local =
+      cached == nil && !hasFilters
+      ? LibrarySearchLogic.localMatches(text, in: model.catalogItems) : []
+    browser.showSearch(cached, local: local)
+    if cached != nil || !local.isEmpty { completedRequestKey = request }
+    guard cached == nil else { return }
+    let page = await browser.loadSearch(quietly: !local.isEmpty) {
+      let page = try await model.searchCatalogPage(query: loadedQuery, search: text, offset: 0)
+      guard profile?.sessionId == model.profile?.sessionId,
+        revision == model.catalogVisibilityRevision
+      else { throw CancellationError() }
+      return page
+    }
+    guard !Task.isCancelled, request == requestKey else { return }
+    if let page { model.storeSearch(page, query: loadedQuery, search: text) }
+    completedRequestKey = request
+  }
+
+  private func loadMoreSearchResults() async {
+    let loadedQuery = query
+    let text = search
+    let page = await browser.loadMoreSearchResults { offset, revision in
+      try await model.searchCatalogPage(
+        query: loadedQuery, search: text, offset: offset, revision: revision)
+    }
+    if let page { model.storeSearch(page, query: loadedQuery, search: text) }
+  }
+
+  private var moreResultsButton: some View {
+    Button {
+      Task { await loadMoreSearchResults() }
+    } label: {
+      if browser.isLoadingMore {
+        ProgressView().controlSize(.small)
+      } else {
+        Text("Show more results")
+      }
+    }
+    .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
+    .disabled(browser.isLoadingMore)
+    .frame(maxWidth: .infinity)
+    .accessibilityIdentifier("search-more-results")
   }
 
   private func updateFilterChoices() {
@@ -1271,6 +1393,7 @@ private struct LibraryPage: View {
             episodeResults(episodes)
           }
         }
+        if section == .search, browser.canLoadMore { moreResultsButton }
       }
     }
   }
@@ -1334,7 +1457,7 @@ private struct EmptyCatalogResults: View {
     switch section {
     case .movies: return "No movies yet"
     case .tvShows: return "No TV shows yet"
-    case .library, .recentlyAdded: return "No media yet"
+    case .library, .recentlyAdded, .search: return "No media yet"
     }
   }
 
@@ -1345,7 +1468,7 @@ private struct EmptyCatalogResults: View {
     switch section {
     case .movies: return "Movies appear after a storage location is scanned."
     case .tvShows: return "TV shows appear after a storage location is scanned."
-    case .library, .recentlyAdded:
+    case .library, .recentlyAdded, .search:
       return "Movies and TV shows appear after a storage location is scanned."
     }
   }

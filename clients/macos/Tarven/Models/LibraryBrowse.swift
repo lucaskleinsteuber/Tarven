@@ -72,6 +72,8 @@ enum CatalogBrowseSection: String, Codable, CaseIterable, Sendable {
   case movies
   case tvShows
   case recentlyAdded
+  /// The results of the search field at the top of the sidebar, across the whole library.
+  case search
 
   var title: String {
     switch self {
@@ -79,6 +81,7 @@ enum CatalogBrowseSection: String, Codable, CaseIterable, Sendable {
     case .movies: "Movies"
     case .tvShows: "TV shows"
     case .recentlyAdded: "Recently added"
+    case .search: "Search"
     }
   }
 
@@ -86,7 +89,7 @@ enum CatalogBrowseSection: String, Codable, CaseIterable, Sendable {
     switch self {
     case .movies: .movie
     case .tvShows: .series
-    case .library, .recentlyAdded: nil
+    case .library, .recentlyAdded, .search: nil
     }
   }
 
@@ -225,18 +228,91 @@ struct LibraryDestinationStore {
   }
 }
 
+/// One page of library search results and how many there are in all.
+struct LibrarySearchPage: Equatable, Sendable {
+  var items: [CatalogItemSummary]
+  var total: Int
+  var revision: String?
+}
+
+/// The library search at the top of the sidebar. Titles this Mac already knows appear with the
+/// first key press; the server's answer (with episodes, original titles and descriptions) then
+/// replaces them, one page at a time.
+enum LibrarySearchLogic {
+  static let pageSize = 100
+  static let localLimit = 60
+
+  /// Lower case, without accents and with single spaces, so "Amélie" matches "amelie".
+  static func normalized(_ text: String) -> String {
+    let folded = text.folding(
+      options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+    return folded.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  }
+
+  /// Letters and digits only, so "spiderman" finds "Spider-Man".
+  private static func compact(_ normalized: String) -> String {
+    let scalars = normalized.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+    return String(String.UnicodeScalarView(scalars))
+  }
+
+  /// How well a title matches an already `normalized` search: 0 starts with it, 1 a word starts
+  /// with it, 2 contains it, 3 contains it once spaces and punctuation are ignored; nil is none.
+  static func rank(title: String, search: String) -> Int? {
+    let title = normalized(title)
+    guard !search.isEmpty, !title.isEmpty else { return nil }
+    if title.hasPrefix(search) { return 0 }
+    if title.split(separator: " ").contains(where: { $0.hasPrefix(search) }) { return 1 }
+    if title.contains(search) { return 2 }
+    let compactSearch = compact(search)
+    if !compactSearch.isEmpty, compact(title).contains(compactSearch) { return 3 }
+    return nil
+  }
+
+  /// Movies and series whose title or original title matches, best matches first.
+  static func localMatches(
+    _ search: String, in items: [CatalogItemSummary], limit: Int = localLimit
+  ) -> [CatalogItemSummary] {
+    let search = normalized(search)
+    guard !search.isEmpty, limit > 0 else { return [] }
+    var ranked: [(rank: Int, item: CatalogItemSummary)] = []
+    for item in items where item.kind == .movie || item.kind == .series {
+      let best = [item.title, item.originalTitle ?? ""]
+        .compactMap { rank(title: $0, search: search) }.min()
+      if let best { ranked.append((best, item)) }
+    }
+    return
+      ranked
+      .sorted {
+        $0.rank != $1.rank
+          ? $0.rank < $1.rank
+          : $0.item.title.localizedCaseInsensitiveCompare($1.item.title) == .orderedAscending
+      }
+      .prefix(limit)
+      .map(\.item)
+  }
+}
+
 /// An older query, a profile switch, and a view teardown cannot publish stale cards.
 @MainActor final class LibraryBrowseController: ObservableObject {
   @Published private(set) var items: [CatalogItemSummary] = []
   @Published private(set) var isLoading = false
   @Published private(set) var errorMessage: String?
+  /// How many search results there are in all; more pages load only when asked.
+  @Published private(set) var searchTotal: Int?
+  @Published private(set) var isLoadingMore = false
+  private var searchRevision: String?
   private var generation = UUID()
+
+  var canLoadMore: Bool { searchTotal.map { items.count < $0 } ?? false }
 
   func invalidate() {
     generation = UUID()
     items = []
     errorMessage = nil
     isLoading = false
+    isLoadingMore = false
+    searchTotal = nil
+    searchRevision = nil
   }
 
   /// Shows a list that is already known, for example the last result of this page.
@@ -244,6 +320,78 @@ struct LibraryDestinationStore {
     generation = UUID()
     items = cached
     errorMessage = nil
+    searchTotal = nil
+    searchRevision = nil
+    isLoadingMore = false
+  }
+
+  /// Shows search results already known: the last answer for this text, or matching titles
+  /// this Mac already has while the server answers.
+  func showSearch(_ page: LibrarySearchPage?, local: [CatalogItemSummary]) {
+    generation = UUID()
+    items = page?.items ?? local
+    searchTotal = page?.total
+    searchRevision = page?.revision
+    errorMessage = nil
+    isLoadingMore = false
+  }
+
+  /// Asks the server for the first page of results after a short pause in typing. The shown
+  /// titles stay until the answer replaces them; with `quietly`, a failure keeps them.
+  @discardableResult
+  func loadSearch(
+    debounce: Duration = .milliseconds(120), quietly: Bool,
+    operation: () async throws -> LibrarySearchPage
+  ) async -> LibrarySearchPage? {
+    generation = UUID()
+    let request = generation
+    isLoading = true
+    defer { if request == generation { isLoading = false } }
+    do {
+      try await Task.sleep(for: debounce)
+      try Task.checkCancellation()
+      let page = try await operation()
+      try Task.checkCancellation()
+      guard request == generation else { return nil }
+      if items != page.items { items = page.items }
+      searchTotal = page.total
+      searchRevision = page.revision
+      errorMessage = nil
+      return page
+    } catch {
+      guard request == generation, !Task.isCancelled, !(error is CancellationError) else {
+        return nil
+      }
+      if !quietly || items.isEmpty {
+        items = []
+        errorMessage = error.localizedDescription
+      }
+      return nil
+    }
+  }
+
+  /// Adds the next page of search results.
+  @discardableResult
+  func loadMoreSearchResults(
+    operation: (_ offset: Int, _ revision: String?) async throws -> LibrarySearchPage
+  ) async -> LibrarySearchPage? {
+    guard canLoadMore, !isLoadingMore, !isLoading else { return nil }
+    let request = generation
+    isLoadingMore = true
+    defer { if request == generation { isLoadingMore = false } }
+    do {
+      let page = try await operation(items.count, searchRevision)
+      guard request == generation, !Task.isCancelled else { return nil }
+      let known = Set(items.map(\.id))
+      items += page.items.filter { !known.contains($0.id) }
+      searchTotal = page.items.isEmpty ? items.count : page.total
+      return LibrarySearchPage(
+        items: items, total: searchTotal ?? items.count, revision: searchRevision)
+    } catch {
+      // The library changed meanwhile: the next try asks without the old revision.
+      if request == generation { searchRevision = nil }
+      return nil
+    }
   }
 
   /// Loads a list. The visible items stay until the new result replaces them, so pages never

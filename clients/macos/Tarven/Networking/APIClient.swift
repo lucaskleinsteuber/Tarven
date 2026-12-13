@@ -896,6 +896,25 @@ struct APIClient: Sendable {
       query: Self.catalogQuery(query, search: search))
   }
 
+  /// One page of search results, best matches first. Search shows the first page at once and
+  /// loads more only when asked, instead of waiting for every page (a single letter matches
+  /// hundreds of episodes).
+  func searchCatalogPage(
+    query: CatalogBrowseQuery, search: String, offset: Int, limit: Int, revision: String? = nil
+  ) async throws -> PagedResponse<CatalogItemSummary> {
+    let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !search.isEmpty, offset >= 0, limit > 0 else { throw APIClientError.invalidResponse }
+    let prefix = try Self.catalogQuery(query, search: search).map { "\($0)&" } ?? ""
+    let revisionQuery =
+      try revision.map { "&" + (try Self.query(name: "revision", value: $0)) } ?? ""
+    let page: PagedResponse<CatalogItemSummary> = try await get(
+      "/api/v1/catalog/search?\(prefix)offset=\(offset)&limit=\(limit)\(revisionQuery)")
+    guard page.offset == offset, page.limit > 0, page.total >= 0,
+      page.items.count <= page.limit
+    else { throw APIClientError.invalidResponse }
+    return page
+  }
+
   func playbackPlan(mediaId: UUID) async throws -> PlaybackPlanResponse {
     let result: PlaybackPlanResponse = try await get(
       "/api/v1/media/\(mediaId.uuidString.lowercased())/playback-plan")

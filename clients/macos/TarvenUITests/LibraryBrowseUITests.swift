@@ -2,29 +2,33 @@ import Foundation
 import XCTest
 
 final class LibraryBrowseUITests: XCTestCase {
-  @MainActor func testEveryOverviewHasSearchAndCommandFUsesItsCurrentScope() throws {
+  @MainActor func testSidebarSearchFindsTheWholeLibraryFromEveryOverview() throws {
     let app = launch()
     defer { app.terminate() }
     for (destination, query, expectedID) in [
       ("library", "chemistry", "20000000-0000-0000-0000-000000000001"),
-      ("movies", "Camino", "10000000-0000-0000-0000-000000000001"),
-      ("tvShows", "chemistry", "20000000-0000-0000-0000-000000000001"),
+      ("movies", "chemistry", "20000000-0000-0000-0000-000000000001"),
+      ("tvShows", "Camino", "10000000-0000-0000-0000-000000000001"),
       ("recentlyAdded", "Camino", "10000000-0000-0000-0000-000000000001"),
     ] {
+      // Choosing a page in the sidebar ends the previous search.
       app.descendants(matching: .any)["sidebar-\(destination)"].click()
       let search = app.textFields["library-search"]
       XCTAssertTrue(search.waitForExistence(timeout: 5))
+      XCTAssertEqual(search.value as? String, "")
       XCTAssertTrue(app.descendants(matching: .any)["library-filters"].exists)
       XCTAssertTrue(app.descendants(matching: .any)["library-sort"].exists)
       app.typeKey("f", modifierFlags: .command)
       app.typeText(query)
       XCTAssertEqual(search.value as? String, query)
+      XCTAssertTrue(
+        app.descendants(matching: .any)["browse-search"].waitForExistence(timeout: 5))
       XCTAssertTrue(app.buttons["media-\(expectedID)"].waitForExistence(timeout: 5))
-      screenshot(app, "1.5.3 - \(destination) Search")
+      screenshot(app, "1.5.3 - Search from \(destination)")
     }
   }
 
-  @MainActor func testCommandFFromHomeAndDetailReturnsToLibraryAndFocusesSearch() throws {
+  @MainActor func testCommandFFromHomeAndDetailFocusesTheSidebarSearch() throws {
     let app = launch()
     defer { app.terminate() }
     app.typeKey("f", modifierFlags: .command)
@@ -35,14 +39,15 @@ final class LibraryBrowseUITests: XCTestCase {
     XCTAssertTrue(movie.waitForExistence(timeout: 5))
     movie.click()
     XCTAssertTrue(app.buttons["play-media"].waitForExistence(timeout: 5))
-    // The library stays alive underneath the detail page, but its search is out of reach.
-    XCTAssertFalse(search.isHittable)
+    // Opening a title takes the keyboard away from the search; its text stays for Back.
     XCTAssertNotEqual(search.value(forKey: "hasKeyboardFocus") as? Bool, true)
+    XCTAssertEqual(search.value as? String, "Camino")
     app.typeKey("f", modifierFlags: .command)
-    XCTAssertTrue(search.waitForExistence(timeout: 5))
-    XCTAssertEqual(search.value as? String, "")
+    app.typeKey("a", modifierFlags: .command)
     app.typeText("chemistry")
     XCTAssertEqual(search.value as? String, "chemistry")
+    // Typing a new search shows its results instead of the title.
+    XCTAssertTrue(app.buttons["play-media"].waitForNonExistence(timeout: 5))
     XCTAssertTrue(
       app.buttons["media-20000000-0000-0000-0000-000000000001"]
         .waitForExistence(timeout: 5))
