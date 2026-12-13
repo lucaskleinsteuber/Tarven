@@ -169,9 +169,10 @@ struct TVButtonStyle: ButtonStyle {
   @Environment(\.isFocused) private var focused
   @Environment(\.isEnabled) private var enabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.tarvenCorners) private var corners
 
   func makeBody(configuration: Configuration) -> some View {
-    let shape = RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     let lift: CGFloat = kind == .row ? 1.03 : 1.07
     return configuration.label
       .font(TVType.bodyEmphasis)
@@ -188,7 +189,7 @@ struct TVButtonStyle: ButtonStyle {
               .padding(-6)
               .allowsHitTesting(false)
           } else {
-            RoundedRectangle(cornerRadius: TVCorners.control + 6, style: .continuous)
+            RoundedRectangle(cornerRadius: corners.control + 6, style: .continuous)
               .strokeBorder(.tarvenAccentText, lineWidth: 4)
               .padding(-6)
               .allowsHitTesting(false)
@@ -237,9 +238,10 @@ struct TVPlainButtonStyle: ButtonStyle {
   @Environment(\.isFocused) private var focused
   @Environment(\.isEnabled) private var enabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.tarvenCorners) private var corners
 
   func makeBody(configuration: Configuration) -> some View {
-    let shape = RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     configuration.label
       .font(muted ? TVType.body : TVType.bodyEmphasis)
       .foregroundStyle(muted ? AnyShapeStyle(.tarvenTextMuted) : AnyShapeStyle(.tarvenAccentText))
@@ -252,7 +254,7 @@ struct TVPlainButtonStyle: ButtonStyle {
       }
       .overlay {
         if focused {
-          RoundedRectangle(cornerRadius: TVCorners.control + 6, style: .continuous)
+          RoundedRectangle(cornerRadius: corners.control + 6, style: .continuous)
             .strokeBorder(.tarvenAccentText, lineWidth: 4)
             .padding(-6)
             .allowsHitTesting(false)

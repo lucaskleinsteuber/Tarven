@@ -36,7 +36,7 @@ struct TVDetailPresentationTests {
       uniqueKeysWithValues: TVDetailPresentation.information(movie).map { ($0.title, $0.value) })
     #expect(fields["Runtime"] == "47 min")
     #expect(fields["Studio"] == "Synthetic Studio, Second Studio")
-    #expect(fields["Country of Origin"] == "US")
+    #expect(fields["Country of origin"] == "US")
     #expect(fields["Rating"] == "FSK 16")
     #expect(fields["Seasons"] == nil)
 

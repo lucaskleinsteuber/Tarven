@@ -815,9 +815,11 @@ private struct TVPortraitButtonStyle: ButtonStyle {
 private struct TVAboutSheet: View {
   let detail: TVCatalogDetail
   @Environment(\.dismiss) private var dismiss
+  @FocusState private var doneFocused: Bool
+
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 34) {
+    VStack(alignment: .leading, spacing: 28) {
+      VStack(alignment: .leading, spacing: 8) {
         Text(detail.metadata.title)
           .font(TVType.pageTitle)
           .foregroundStyle(.tarvenText)
@@ -826,29 +828,44 @@ private struct TVAboutSheet: View {
             .font(TVType.caption)
             .foregroundStyle(.tarvenTextMuted)
         }
-        Text(detail.metadata.overview ?? detail.item.overview ?? "No description available.")
-          .font(TVType.body)
-          .foregroundStyle(.tarvenText)
-          .frame(maxWidth: 1200, alignment: .leading)
-        LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3),
-          alignment: .leading, spacing: 30
-        ) {
-          ForEach(TVDetailPresentation.information(detail), id: \.title) { field in
-            VStack(alignment: .leading, spacing: 6) {
-              Text(field.title)
-                .font(TVType.caption)
-                .foregroundStyle(.tarvenTextMuted)
-              Text(field.value)
-                .font(TVType.bodyEmphasis)
-                .foregroundStyle(.tarvenText)
+      }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 28) {
+          Text(detail.metadata.overview ?? detail.item.overview ?? "No description available.")
+            .font(TVType.body)
+            .foregroundStyle(.tarvenText)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 1200, alignment: .leading)
+          LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3),
+            alignment: .leading, spacing: 24
+          ) {
+            ForEach(TVDetailPresentation.information(detail), id: \.title) { field in
+              VStack(alignment: .leading, spacing: 6) {
+                Text(field.title)
+                  .font(TVType.caption)
+                  .foregroundStyle(.tarvenTextMuted)
+                Text(field.value)
+                  .font(TVType.bodyEmphasis)
+                  .foregroundStyle(.tarvenText)
+              }
             }
           }
         }
-        Button("Done") { dismiss() }.buttonStyle(TVButtonStyle(kind: .primary))
-          .accessibilityIdentifier("about-done")
-      }.padding(TVDesign.pagePadding).frame(maxWidth: .infinity, alignment: .leading)
-    }.background(TVDesign.canvas.ignoresSafeArea())
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .contentMargins(.all, 0, for: .scrollContent)
+      Button("Done") { dismiss() }
+        .buttonStyle(TVButtonStyle(kind: .primary))
+        .focused($doneFocused)
+        .accessibilityIdentifier("about-done")
+    }
+    .padding(52)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background(TVDesign.canvas.ignoresSafeArea())
+    .defaultFocus($doneFocused, true)
+    .onAppear { doneFocused = true }
   }
 }
 

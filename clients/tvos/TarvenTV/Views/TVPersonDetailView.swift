@@ -10,40 +10,22 @@ struct TVPersonDetailView: View {
   @State private var wishMessage: String?
   @State private var loading = true
   @State private var error: String?
+  @State private var showingBiography = false
+  @FocusState private var focused: Focus?
+
+  private enum Focus: Hashable {
+    case header
+    case work(UUID)
+  }
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 36) {
+      VStack(alignment: .leading, spacing: 32) {
         if let person {
-          HStack(spacing: 36) {
-            if let profile = person.profile {
-              TVArtworkView(
-                artwork: profile, width: 240, symbol: "person.fill", placeholderTitle: person.name
-              )
-              .frame(width: 240, height: 240)
-              .clipShape(Circle())
-              .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-              Text(person.name)
-                .font(TVType.pageTitle)
-                .foregroundStyle(.tarvenText)
-              if let subtitle = person.subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                  .font(TVType.bodyEmphasis)
-                  .foregroundStyle(.tarvenTextMuted)
-              }
-              if let life = TVPeoplePresentation.life(profile?.about) {
-                Text(life).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
-              }
-              if let biography = profile?.about?.biography, !biography.isEmpty {
-                Text(biography).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
-                  .lineLimit(4).frame(maxWidth: 1200, alignment: .leading)
-              }
-            }
-          }
-          .padding(.horizontal, TVDesign.pagePadding)
-          .padding(.top, 40)
+          personHeader(person)
+            .padding(.horizontal, TVDesign.pagePadding)
+            .padding(.top, 28)
+            .focusSection()
 
           if !person.items.isEmpty {
             VStack(alignment: .leading, spacing: 24) {
@@ -58,6 +40,7 @@ struct TVPersonDetailView: View {
                       TVPosterLabel(item: item).frame(width: TVDesign.posterWidth)
                     }
                     .buttonStyle(TVContentButtonStyle())
+                    .focused($focused, equals: .work(item.id))
                     .accessibilityIdentifier("person-work-\(item.id)")
                   }
                 }
@@ -94,7 +77,63 @@ struct TVPersonDetailView: View {
       .padding(.bottom, 60)
     }
     .background(TVDesign.canvas.ignoresSafeArea())
+    .defaultFocus($focused, .header)
+    .onChange(of: person?.name) { _, loaded in
+      if loaded != nil, focused == nil { focused = .header }
+    }
+    .sheet(isPresented: $showingBiography) {
+      if let person {
+        TVPersonBiographySheet(person: person, about: profile?.about)
+      }
+    }
     .task { await load() }
+  }
+
+  /// Focusable top header so opening a person's page never scrolls the portrait off the top edge.
+  @ViewBuilder
+  private func personHeader(_ person: TVPersonDetailResponse) -> some View {
+    let hasBiography = !(profile?.about?.biography?.isEmpty ?? true)
+    Button {
+      if hasBiography { showingBiography = true }
+    } label: {
+      HStack(alignment: .center, spacing: 36) {
+        if let profile = person.profile {
+          TVArtworkView(
+            artwork: profile, width: 240, symbol: "person.fill", placeholderTitle: person.name
+          )
+          .frame(width: 200, height: 200)
+          .clipShape(Circle())
+          .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
+        }
+        VStack(alignment: .leading, spacing: 10) {
+          Text(person.name)
+            .font(TVType.pageTitle)
+            .foregroundStyle(.tarvenText)
+          if let subtitle = person.subtitle, !subtitle.isEmpty {
+            Text(subtitle)
+              .font(TVType.bodyEmphasis)
+              .foregroundStyle(.tarvenTextMuted)
+          }
+          if let life = TVPeoplePresentation.life(profile?.about) {
+            Text(life).font(TVType.caption).foregroundStyle(.tarvenTextMuted)
+          }
+          if let biography = profile?.about?.biography, !biography.isEmpty {
+            Text(biography)
+              .font(TVType.caption)
+              .foregroundStyle(.tarvenTextMuted)
+              .lineLimit(3)
+              .multilineTextAlignment(.leading)
+              .frame(maxWidth: 1200, alignment: .leading)
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(24)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .buttonStyle(TVButtonStyle(kind: .row))
+    .focused($focused, equals: .header)
+    .accessibilityIdentifier("person-header")
   }
 
   /// Titles TMDB knows this person for that the library doesn't have, each to wish for.
@@ -210,5 +249,46 @@ private struct TVKnownForCard: View {
       .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
     }
     .frame(width: TVDesign.posterWidth, alignment: .leading)
+  }
+}
+
+/// Full biography sheet opened when selecting a person's header on Apple TV.
+private struct TVPersonBiographySheet: View {
+  let person: TVPersonDetailResponse
+  let about: TVPersonAbout?
+  @Environment(\.dismiss) private var dismiss
+  @FocusState private var doneFocused: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 28) {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(person.name)
+          .font(TVType.pageTitle)
+          .foregroundStyle(.tarvenText)
+        if let life = TVPeoplePresentation.life(about) {
+          Text(life)
+            .font(TVType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+        }
+      }
+      ScrollView {
+        Text(about?.biography ?? "")
+          .font(TVType.body)
+          .foregroundStyle(.tarvenText)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: 1200, alignment: .leading)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .contentMargins(.all, 0, for: .scrollContent)
+      Button("Done") { dismiss() }
+        .buttonStyle(TVButtonStyle(kind: .primary))
+        .focused($doneFocused)
+        .accessibilityIdentifier("person-biography-done")
+    }
+    .padding(52)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background(TVDesign.canvas.ignoresSafeArea())
+    .defaultFocus($doneFocused, true)
+    .onAppear { doneFocused = true }
   }
 }

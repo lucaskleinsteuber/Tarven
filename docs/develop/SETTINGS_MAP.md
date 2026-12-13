@@ -23,7 +23,7 @@ Two rules hold on every client:
 
 | Page | Mac | Linux | Browser | iPhone & iPad | Apple TV |
 |---|---|---|---|---|---|
-| General | ✓ (start screen, appearance, window & system, rest rules) | follows in its own round | follows in its own round | follows in its own round (alerts & stored artwork; Appearance is a page after General with theme, accent color, corners and alternate app icons) | — (follows the TV's light or dark setting) |
+| General | ✓ (start screen, appearance, window & system, rest rules) | follows in its own round | follows in its own round | follows in its own round (alerts & stored artwork; Appearance is a page after General with theme, accent color, corners and alternate app icons) | Appearance (theme, accent colour and corners; no app icon) |
 | Home & sidebar | ✓ (Home rows & sidebar order) | follows in its own round | follows in its own round | follows in its own round (Home rows; tab bar has no order) | — (follows the profile) |
 | Playback | ✓ (playback, cinema, controls, personal audio & subtitles, skipping intros & credits) | follows in its own round | follows in its own round | follows in its own round | ✓ (Playback + Subtitles & intros) |
 | Downloads | ✓ | follows in its own round | — (no offline titles) | follows in its own round | — |

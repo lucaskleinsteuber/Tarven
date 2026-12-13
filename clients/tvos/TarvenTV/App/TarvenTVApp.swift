@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct TarvenTVApp: App {
   @StateObject private var model = TVAppModel()
+  @ObservedObject private var appearanceStore = TVAppearanceStore.shared
   @Environment(\.scenePhase) private var scenePhase
 
   init() {
@@ -13,8 +14,7 @@ struct TarvenTVApp: App {
     WindowGroup {
       TVRootView()
         .environmentObject(model)
-        .font(TVType.body)
-        .tint(TVDynamicColor.color(.accentText))
+        .tarvenAppearanceRoot(appearanceStore.appearance)
         .task {
           await model.start()
           TVVideoEngine.warmUp()

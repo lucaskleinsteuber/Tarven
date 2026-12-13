@@ -542,6 +542,11 @@ struct TVConnectionMenu: View {
         // and disconnecting. Home, the sidebar, the PIN and the server are set in the other apps.
         VStack(spacing: 22) {
           NavigationLink {
+            TVAppearanceSettingsView()
+          } label: {
+            Label("Appearance", tarvenIcon: "paintpalette").frame(width: 560)
+          }.accessibilityIdentifier("profile-appearance-settings")
+          NavigationLink {
             TVPlaybackSettingsView()
           } label: {
             Label("Playback", tarvenIcon: "play.rectangle").frame(width: 560)

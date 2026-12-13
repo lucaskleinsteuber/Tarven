@@ -430,9 +430,8 @@ The pattern for every settings page on every client:
 ## Appearance settings
 
 A new page **Appearance**, directly after General, on the Mac, Linux, in the browser and on iPhone
-and iPad. The Apple TV has no Appearance page (owner, 01.12.2026: the TV keeps only Playback,
-Subtitles & intros, profiles and disconnecting); it follows the system's light or dark setting with
-the default accent, corners and mark.
+and iPad, and as an **Appearance** page on Apple TV (Theme, Accent colour and Corners; no App icon
+option).
 
 The choices are stored on this device, like the other display preferences.
 
