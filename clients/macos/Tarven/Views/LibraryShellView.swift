@@ -816,6 +816,11 @@ private struct HomeHero: View {
   let item: CatalogItemSummary
   let action: () -> Void
 
+  private var metadata: [String] {
+    ["Suggested for you", item.kind.displayName, item.year.map(String.init)].compactMap { $0 }
+      + item.genres.prefix(2)
+  }
+
   /// Same rule as the action at Home: a started movie or episode plays on.
   private var continues: Bool {
     item.progressFraction != nil && item.kind != .series && item.isPlayable
@@ -836,60 +841,49 @@ private struct HomeHero: View {
         placeholderSymbolSize: 64
       )
       .backgroundExtensionEffect()
+      // DESIGN.md's functional scrim: the left side darkened so the text reads on any picture,
+      // and a 96 pt fade at the bottom into the window.
       LinearGradient(
         stops: [
-          .init(color: .black.opacity(0.88), location: 0),
-          .init(color: .black.opacity(0.54), location: 0.34),
-          .init(color: .clear, location: 0.72),
+          .init(color: TarvenPalette.darkScrim.opacity(0.82), location: 0),
+          .init(color: TarvenPalette.darkScrim.opacity(0.5), location: 0.38),
+          .init(color: .clear, location: 0.7),
         ],
         startPoint: .leading,
         endPoint: .trailing)
-      LinearGradient(
-        stops: [
-          .init(color: .clear, location: 0.48),
-          .init(color: TarvenDesign.canvas.opacity(0.35), location: 0.76),
-          .init(color: TarvenDesign.canvas, location: 1),
-        ],
-        startPoint: .top,
-        endPoint: .bottom)
-
-      VStack(alignment: .leading, spacing: 12) {
-        // Home's hero is the server's suggestion; a quiet label says so (owner, 30.11.2026).
-        Text("Suggested for You")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.white.opacity(0.62))
-          .tarvenRiseIn(0)
-        Text(
-          [item.kind == .movie ? "MOVIE" : "TV SHOW", item.year.map(String.init)]
-            .compactMap { $0 }
-            .joined(separator: "  ·  ")
+      VStack(spacing: 0) {
+        Spacer(minLength: 0)
+        LinearGradient(
+          colors: [.clear, TarvenDesign.canvas], startPoint: .top, endPoint: .bottom
         )
-        .font(.caption.weight(.bold))
-        .tracking(1)
-        .foregroundStyle(.white.opacity(0.72))
+        .frame(height: 96)
+      }
+
+      VStack(alignment: .leading, spacing: 16) {
+        // Home's hero is the server's suggestion; the first word of the line says so
+        // (owner, 30.11.2026). Words with space between them, no dots and no capitals.
+        HStack(spacing: 16) {
+          ForEach(metadata, id: \.self) { Text($0) }
+        }
+        .font(TarvenType.body)
+        .foregroundStyle(.white.opacity(0.82))
+        .lineLimit(1)
         .tarvenRiseIn(0)
 
         Text(item.title)
-          .font(TarvenDesign.heroTitle)
-          .tracking(-0.6)
+          .font(TarvenType.hero)
+          .foregroundStyle(.white)
           .lineLimit(2)
           .tarvenRiseIn(1)
 
-        if !item.genres.isEmpty {
-          Text(item.genres.prefix(3).joined(separator: "  ·  "))
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(.white.opacity(0.8))
-            .tarvenRiseIn(2)
-        }
-
         if let overview = item.overview, !overview.isEmpty {
           Text(overview)
-            .font(.body)
-            .foregroundStyle(.white.opacity(0.78))
+            .font(TarvenType.size(17))
+            .foregroundStyle(.white.opacity(0.86))
             .lineLimit(2)
-            .lineSpacing(2)
-            .frame(maxWidth: 610, alignment: .leading)
-            .tarvenRiseIn(3)
+            .lineSpacing(5)
+            .frame(maxWidth: 620, alignment: .leading)
+            .tarvenRiseIn(2)
         }
 
         Button(action: action) {
@@ -897,18 +891,20 @@ private struct HomeHero: View {
             continues ? "Continue" : "Open",
             systemImage: continues ? "play.fill" : "arrow.right"
           )
-          .font(.headline)
-          .padding(.horizontal, 5)
+          .font(TarvenType.size(17, emphasized: true))
+          .padding(.horizontal, 6)
+          .frame(minHeight: 46)
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .accessibilityIdentifier("home-hero-action")
-        .tarvenRiseIn(4)
+        .padding(.top, 8)
+        .tarvenRiseIn(3)
       }
-      .padding(TarvenDesign.pagePadding)
-      .padding(.bottom, 22)
+      .padding(.horizontal, TarvenDesign.pagePadding)
+      .padding(.bottom, 96)
     }
     .frame(maxWidth: .infinity)
-    .frame(height: 420)
+    .frame(height: 520)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("home-hero")
   }

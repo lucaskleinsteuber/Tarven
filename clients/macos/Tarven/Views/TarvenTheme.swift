@@ -217,6 +217,8 @@ struct TarvenPalette: Equatable, Sendable {
   static let minimumTextContrast = 5.0
 
   static let darkWindow = TarvenRGB(hex: "#1C262E")!
+  /// The scrim over artwork, the same in light and dark.
+  static let darkScrim = Color(red: 7 / 255, green: 15 / 255, blue: 24 / 255)
   static let lightWindow = TarvenRGB(hex: "#FBFCFD")!
 
   func rgb(_ token: TarvenToken) -> TarvenRGB {
