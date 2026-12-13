@@ -72,11 +72,13 @@ enum TarvenDesign {
   static let rowSpacing: CGFloat = 20
   // Corner radii: tiny for tags and thumbnails, small for rows and fields, compact for tiles,
   // card for cards and panels, hero for hero artwork. Literal radii map to the nearest one.
-  static let cardRadius: CGFloat = 18
-  static let tinyRadius: CGFloat = 5
-  static let smallRadius: CGFloat = 8
-  static let compactRadius: CGFloat = 12
-  static let heroRadius: CGFloat = 24
+  // These follow the Medium corner set (DESIGN.md); views that read `tarvenCorners` follow the
+  // person's choice in Settings › Appearance.
+  static let cardRadius: CGFloat = TarvenCorners.medium.artwork
+  static let tinyRadius: CGFloat = TarvenCorners.medium.control / 2
+  static let smallRadius: CGFloat = TarvenCorners.medium.control
+  static let compactRadius: CGFloat = TarvenCorners.medium.control
+  static let heroRadius: CGFloat = TarvenCorners.medium.panel
   static let sidebarWidth: CGFloat = 236
   static let sidebarMinWidth: CGFloat = 210
   static let sidebarMaxWidth: CGFloat = 300
@@ -172,19 +174,21 @@ struct TarvenAnimated<Value: Equatable>: ViewModifier {
 
 /// For buttons that draw their own look: they give way a little under the pointer, like cards,
 /// instead of doing nothing (the plain style) or dimming.
+/// Pressing dims a control to 85 %; nothing scales or springs (DESIGN.md › Motion).
 struct TarvenPressableButtonStyle: ButtonStyle {
   @Environment(\.tarvenReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.8 : 1)
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+      .opacity(configuration.isPressed ? 0.85 : 1)
       .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
   }
 }
 
 /// A dark, blurred panel like the Apple TV app's sidebar: artwork and rails that pass beneath it
 /// stay softly visible. Reduce Transparency falls back to the opaque canvas.
+/// The sidebar: the `sidebar` slate at 66 % over a blur, so hero artwork passes beneath it softly;
+/// opaque with Reduce Transparency.
 struct TarvenSidebarBackground: View {
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
   @Environment(\.tarvenContrast) private var contrast
@@ -192,38 +196,27 @@ struct TarvenSidebarBackground: View {
   var body: some View {
     Group {
       if reduceTransparency {
-        TarvenDesign.canvas
+        Rectangle().fill(.tarvenSidebar)
       } else {
         ZStack {
           Rectangle().fill(.ultraThinMaterial)
-          TarvenDesign.canvas.opacity(TarvenDesign.sidebarTint)
-          // Bright hero artwork sits at the top, so the tint deepens there.
-          LinearGradient(
-            stops: [
-              .init(color: TarvenDesign.canvas.opacity(0.5), location: 0),
-              .init(color: TarvenDesign.canvas.opacity(0.0), location: 0.6),
-            ],
-            startPoint: .top, endPoint: .bottom)
+          Rectangle().fill(.tarvenSidebar).opacity(TarvenDesign.sidebarTint)
         }
-        .environment(\.colorScheme, .dark)
       }
     }
     .overlay(alignment: .trailing) {
       if contrast == .increased {
-        TarvenDesign.hairline(for: contrast).frame(width: 1)
+        Rectangle().fill(.tarvenLine).frame(width: 1)
       }
     }
   }
 }
 
+/// The window: flat `window` slate, no gradient.
 struct TarvenBackdrop: View {
   var body: some View {
-    LinearGradient(
-      colors: [TarvenDesign.canvasTop, TarvenDesign.canvas, TarvenDesign.canvas],
-      startPoint: .top,
-      endPoint: .bottom
-    )
-    .ignoresSafeArea()
+    Rectangle().fill(.tarvenWindow)
+      .ignoresSafeArea()
   }
 }
 
@@ -465,17 +458,18 @@ extension View {
   }
 }
 
+/// A panel: `field` slate with the panel radius and a line. Settings use rows instead.
 struct TarvenSurface<Content: View>: View {
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let material: Bool
-  let radius: CGFloat
+  let radius: CGFloat?
   let padding: CGFloat
   let content: Content
 
   init(
     material: Bool = false,
-    radius: CGFloat = TarvenDesign.cardRadius,
+    radius: CGFloat? = nil,
     padding: CGFloat = 20,
     @ViewBuilder content: () -> Content
   ) {
@@ -486,22 +480,18 @@ struct TarvenSurface<Content: View>: View {
   }
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: radius ?? corners.panel, style: .continuous)
     content
       .padding(padding)
       .background {
         if material && !reduceTransparency {
           Rectangle().fill(.regularMaterial)
         } else {
-          Rectangle().fill(TarvenDesign.surface.opacity(material ? 0.98 : 1))
+          Rectangle().fill(.tarvenField)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-          .strokeBorder(
-            TarvenDesign.hairline(for: contrast),
-            lineWidth: TarvenDesign.strokeWidth(for: contrast))
-      }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 }
 
@@ -557,26 +547,15 @@ struct CinemaMaterialCard<Content: View>: View {
 }
 
 /// Readable count pill beside page and section headings (replaces dim 10 pt tertiary numerals).
+/// A count beside a title: plain muted figures, no pill.
 struct TarvenCountBadge: View {
-  @Environment(\.tarvenContrast) private var contrast
   let count: Int
 
   var body: some View {
     Text(String(count))
-      .font(.footnote.weight(.semibold))
+      .font(TarvenType.caption)
       .monospacedDigit()
-      .foregroundStyle(contrast == .increased ? Color.white : Color.white.opacity(0.82))
-      .padding(.horizontal, 8)
-      .padding(.vertical, 2)
-      .background(
-        Color.white.opacity(contrast == .increased ? 0.22 : 0.11),
-        in: Capsule()
-      )
-      .overlay {
-        if contrast == .increased {
-          Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
-        }
-      }
+      .foregroundStyle(.tarvenTextMuted)
   }
 }
 
@@ -600,8 +579,8 @@ struct TarvenPageHeader<Trailing: View>: View {
       }
       if let subtitle {
         Text(subtitle)
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(TarvenType.body)
+          .foregroundStyle(.tarvenTextMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -610,8 +589,8 @@ struct TarvenPageHeader<Trailing: View>: View {
   @ViewBuilder
   private var headerTitle: some View {
     let text = Text(title)
-      .font(TarvenDesign.pageTitle)
-      .tracking(-0.35)
+      .font(TarvenType.pageTitle)
+      .foregroundStyle(.tarvenText)
       .accessibilityAddTraits(.isHeader)
     if let titleIdentifier {
       text.accessibilityIdentifier(titleIdentifier)
@@ -654,18 +633,19 @@ struct TarvenUnavailableView: View {
   var body: some View {
     VStack(spacing: 16) {
       Image(systemName: systemImage)
-        .font(.system(size: 44, weight: .light))
-        .symbolRenderingMode(.hierarchical)
-        .foregroundStyle(.secondary)
+        .font(.system(size: 40, weight: .light))
+        .symbolRenderingMode(.monochrome)
+        .foregroundStyle(.tarvenTextMuted)
         .accessibilityHidden(true)
-      VStack(spacing: 6) {
+      VStack(spacing: 8) {
         Text(title)
-          .font(.title2.weight(.semibold))
+          .font(TarvenType.section)
+          .foregroundStyle(.tarvenText)
           .multilineTextAlignment(.center)
         if let message, !message.isEmpty {
           Text(message)
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(TarvenType.body)
+            .foregroundStyle(.tarvenTextMuted)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 460)
@@ -695,7 +675,7 @@ struct TarvenUnavailableView: View {
       if spec.prominent {
         base.buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
       } else {
-        base.buttonStyle(.bordered)
+        base.buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
       }
     }
     let withShortcut = Group {
@@ -733,7 +713,8 @@ struct TarvenSectionHeading: View {
   var body: some View {
     HStack(alignment: .center, spacing: 8) {
       Text(title)
-        .font(TarvenDesign.sectionTitle)
+        .font(TarvenType.section)
+        .foregroundStyle(.tarvenText)
       if let count {
         TarvenCountBadge(count: count)
       }
@@ -851,8 +832,9 @@ extension View {
   }
 }
 
+/// A group of settings rows: a heading, an optional sentence, the rows, and a line below. Never a
+/// card (DESIGN.md › Settings). `symbol` is kept for call sites and not drawn.
 struct TarvenSettingsSection<Content: View>: View {
-  @Environment(\.tarvenContrast) private var contrast
   let title: String
   let symbol: String?
   let description: String?
@@ -871,41 +853,39 @@ struct TarvenSettingsSection<Content: View>: View {
   }
 
   var body: some View {
-    TarvenSurface {
-      VStack(alignment: .leading, spacing: 16) {
-        HStack(spacing: 10) {
-          if let symbol {
-            Image(systemName: symbol)
-              .font(.system(size: 16, weight: .semibold))
-              .foregroundStyle(TarvenDesign.mutedText(for: contrast))
-              .frame(width: 22)
-          }
-          Text(title)
-            .font(TarvenDesign.sectionTitle)
-        }
+    VStack(alignment: .leading, spacing: 16) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(title)
+          .font(TarvenType.section)
+          .foregroundStyle(.tarvenText)
+          .accessibilityAddTraits(.isHeader)
         if let description {
           Text(description)
-            .font(.callout)
-            .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+            .font(TarvenType.caption)
+            .foregroundStyle(.tarvenTextMuted)
             .tarvenSettingsDescriptionWidth()
         }
-        content
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      content
+    }
+    .padding(.vertical, 24)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(.tarvenLine).frame(height: 1)
     }
   }
 }
 
+/// The destructive group at the end of a page: the same rows, with the heading in `dangerText`.
 struct TarvenDangerZoneSection<Content: View>: View {
-  @Environment(\.tarvenContrast) private var contrast
   let title: String
   let description: String?
   let content: Content
 
   init(
-    _ title: String = "Danger Zone",
+    _ title: String = "Danger zone",
     description: String? =
-      "These actions are destructive and cannot be undone. They require the Server Password.",
+      "These actions can't be undone. They ask for the server password.",
     @ViewBuilder content: () -> Content
   ) {
     self.title = title
@@ -915,41 +895,28 @@ struct TarvenDangerZoneSection<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 10) {
-        Image(systemName: "exclamationmark.triangle.fill")
-          .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(.red)
-          .frame(width: 22)
+      VStack(alignment: .leading, spacing: 4) {
         Text(title)
-          .font(TarvenDesign.sectionTitle)
-          .foregroundStyle(.red)
-      }
-      if let description {
-        Text(description)
-          .font(.callout)
-          .foregroundStyle(TarvenDesign.mutedText(for: contrast))
-          .tarvenSettingsDescriptionWidth()
+          .font(TarvenType.section)
+          .foregroundStyle(.tarvenDangerText)
+          .accessibilityAddTraits(.isHeader)
+        if let description {
+          Text(description)
+            .font(TarvenType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+            .tarvenSettingsDescriptionWidth()
+        }
       }
       content
     }
-    .padding(20)
+    .padding(.vertical, 24)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(
-      TarvenDesign.canvas,
-      in: RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-    )
-    .overlay(
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-        .strokeBorder(
-          Color.red.opacity(contrast == .increased ? 0.85 : 0.35),
-          lineWidth: TarvenDesign.strokeWidth(for: contrast))
-    )
   }
 }
 
 /// Shared search field used across Library, Movies, TV Shows, People, Wishes, and Settings.
 struct TarvenSearchField: View {
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let prompt: String
   @Binding var text: String
   var focus: FocusState<Bool>.Binding? = nil
@@ -958,31 +925,27 @@ struct TarvenSearchField: View {
   var onSubmit: (() -> Void)? = nil
 
   var body: some View {
-    HStack(spacing: 9) {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    HStack(spacing: 8) {
       Image(systemName: "magnifyingglass")
-        .foregroundStyle(TarvenDesign.mutedText(for: contrast))
+        .foregroundStyle(.tarvenTextMuted)
       field
       if !text.isEmpty {
         Button {
           text = ""
         } label: {
           Image(systemName: "xmark.circle.fill")
-            .foregroundStyle(TarvenDesign.subtleText(for: contrast))
+            .foregroundStyle(.tarvenTextMuted)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Clear Search")
+        .accessibilityLabel("Clear search")
       }
     }
-    .padding(.horizontal, compact ? 12 : 14)
-    .frame(height: compact ? 34 : 38)
-    .background(Color.white.opacity(contrast == .increased ? 0.14 : 0.08), in: Capsule())
-    .clipShape(Capsule())
-    .overlay {
-      Capsule()
-        .strokeBorder(
-          TarvenDesign.hairline(for: contrast),
-          lineWidth: TarvenDesign.strokeWidth(for: contrast))
-    }
+    .font(TarvenType.body)
+    .padding(.horizontal, 12)
+    .frame(height: compact ? 32 : 38)
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   @ViewBuilder
@@ -1016,7 +979,7 @@ struct TarvenIconControl: View {
   var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .font(.system(size: 15, weight: .semibold))
+        .font(.system(size: 15, weight: .regular))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .tarvenGlass(in: Circle(), selected: selected)
         .opacity(isEnabled ? 1 : TarvenDesign.disabledOpacity(for: contrast))
@@ -1079,7 +1042,7 @@ struct TarvenIconMenu<Content: View>: View {
   var body: some View {
     Menu(content: content) {
       Image(systemName: symbol)
-        .font(.system(size: 15, weight: .semibold))
+        .font(.system(size: 15, weight: .regular))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .tarvenGlass(in: Circle())
         .contentShape(Circle())
@@ -1094,60 +1057,101 @@ struct TarvenIconMenu<Content: View>: View {
 
 /// The one main button of a page, sheet or row: white on the dark canvas. `compact` fits a row of
 /// a list (wishes, notes) next to regular buttons.
+/// The one main button of a page, sheet or row: the accent with `onAccent` text (DESIGN.md ›
+/// Buttons). `compact` fits a row of a list (32 pt) next to regular buttons (38 pt).
 struct TarvenPrimaryActionButtonStyle: ButtonStyle {
   var compact = false
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
 
   func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     configuration.label
-      .font(compact ? .callout.weight(.semibold) : nil)
-      .foregroundStyle(.black.opacity(isEnabled ? 0.94 : (contrast == .increased ? 0.88 : 0.78)))
-      .padding(.horizontal, compact ? 12 : 18)
-      .frame(minHeight: compact ? 32 : TarvenDesign.minimumControlSize)
-      .background(
-        .white.opacity(isEnabled ? 0.96 : (contrast == .increased ? 0.66 : 0.52)), in: Capsule()
-      )
-      .clipShape(Capsule())
-      .overlay {
-        if contrast == .increased {
-          Capsule().strokeBorder(.white.opacity(isEnabled ? 1 : 0.8), lineWidth: 1.5)
-        }
-      }
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+      .font(TarvenType.bodyEmphasis)
+      .foregroundStyle(.tarvenOnAccent)
+      .padding(.horizontal, compact ? 12 : 16)
+      .frame(minHeight: compact ? 32 : 38)
+      .background(.tarvenAccent, in: shape)
+      .contentShape(shape)
+      .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
       .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
   }
 }
 
 /// Matching secondary capsule button so toolbar and action-bar buttons share one height and shape.
+/// A secondary button: `field` slate with a line, the same height and shape as the primary one.
 struct TarvenSecondaryActionButtonStyle: ButtonStyle {
   var compact = false
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    configuration.label
+      .font(TarvenType.bodyEmphasis)
+      .foregroundStyle(.tarvenText)
+      .padding(.horizontal, compact ? 12 : 16)
+      .frame(minHeight: compact ? 32 : 38)
+      .background(.tarvenField, in: shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+      .contentShape(shape)
+      .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
+  }
+}
+
+/// A button laid over artwork (the hero): white at 14 % with white text, so it reads on any picture.
+struct TarvenOnArtworkButtonStyle: ButtonStyle {
+  var compact = false
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenCorners) private var corners
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    configuration.label
+      .font(TarvenType.bodyEmphasis)
+      .foregroundStyle(.white)
+      .padding(.horizontal, compact ? 12 : 16)
+      .frame(minHeight: compact ? 32 : 38)
+      .background(Color.white.opacity(0.14), in: shape)
+      .contentShape(shape)
+      .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
+  }
+}
+
+/// A destructive button: the `danger` red with white text. Its title repeats the verb.
+struct TarvenDestructiveButtonStyle: ButtonStyle {
+  var compact = false
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.tarvenCorners) private var corners
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    configuration.label
+      .font(TarvenType.bodyEmphasis)
+      .foregroundStyle(.white)
+      .padding(.horizontal, compact ? 12 : 16)
+      .frame(minHeight: compact ? 32 : 38)
+      .background(.tarvenDanger, in: shape)
+      .contentShape(shape)
+      .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+  }
+}
+
+/// A text button without a surface, in `accentText` (Reset, Show all).
+struct TarvenPlainButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(compact ? .callout.weight(.medium) : nil)
-      .foregroundStyle(
-        .white.opacity(isEnabled ? 0.92 : TarvenDesign.disabledOpacity(for: contrast))
-      )
-      .padding(.horizontal, compact ? 12 : 16)
-      .frame(minHeight: compact ? 32 : TarvenDesign.minimumControlSize)
-      .background(
-        Color.white.opacity(
-          configuration.isPressed ? 0.18 : (contrast == .increased ? 0.16 : 0.10)),
-        in: Capsule()
-      )
-      .clipShape(Capsule())
-      .overlay {
-        Capsule().strokeBorder(
-          TarvenDesign.controlBorder(for: contrast),
-          lineWidth: TarvenDesign.strokeWidth(for: contrast))
-      }
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
-      .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
+      .font(TarvenType.bodyEmphasis)
+      .foregroundStyle(.tarvenAccentText)
+      .contentShape(Rectangle())
+      .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
   }
 }
 
@@ -1221,34 +1225,29 @@ struct AuthenticatedArtwork: View {
   }
 }
 
+/// Artwork that has not loaded or does not exist: `field` slate with the title's first letter, or
+/// the symbol when there is no title.
 struct MediaArtworkPlaceholder: View {
   let symbol: String
   var symbolSize: CGFloat = 36
-  /// Shown under a smaller symbol when there is no picture, so a poster still says what it is.
+  /// Shown when there is no picture, so a poster still says what it is.
   var title: String? = nil
 
   var body: some View {
     ZStack {
-      LinearGradient(
-        colors: [
-          TarvenDesign.surface,
-          TarvenDesign.canvasTop,
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing)
-      if let title, !title.isEmpty {
+      Rectangle().fill(.tarvenField)
+      if let title, let initial = title.trimmingCharacters(in: .whitespaces).first {
         GeometryReader { geometry in
-          VStack(spacing: geometry.size.width * 0.07) {
-            Image(systemName: symbol)
-              .font(.system(size: min(symbolSize, geometry.size.width * 0.18), weight: .light))
-              .symbolRenderingMode(.hierarchical)
-              .foregroundStyle(.white.opacity(0.42))
+          VStack(spacing: geometry.size.width * 0.05) {
+            Text(String(initial).uppercased())
+              .font(TarvenType.size(max(20, geometry.size.width * 0.32), emphasized: true))
+              .foregroundStyle(.tarvenTextMuted)
             Text(title)
-              .font(.system(size: max(11, geometry.size.width * 0.11), weight: .bold))
-              .foregroundStyle(.white.opacity(0.86))
+              .font(TarvenType.size(max(13, geometry.size.width * 0.09)))
+              .foregroundStyle(.tarvenTextMuted)
               .multilineTextAlignment(.center)
-              .lineLimit(4)
-              .minimumScaleFactor(0.6)
+              .lineLimit(3)
+              .minimumScaleFactor(0.7)
           }
           .padding(geometry.size.width * 0.1)
           .frame(width: geometry.size.width, height: geometry.size.height)
@@ -1256,8 +1255,7 @@ struct MediaArtworkPlaceholder: View {
       } else {
         Image(systemName: symbol)
           .font(.system(size: symbolSize, weight: .light))
-          .symbolRenderingMode(.hierarchical)
-          .foregroundStyle(.white.opacity(0.54))
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
   }
@@ -1320,14 +1318,66 @@ struct TarvenDelayedProgress: View {
 }
 
 /// Cards stay fully lit when pressed and sink slightly with a spring instead of dimming.
+/// Cards dim to 85 % when pressed; nothing sinks or springs.
 struct TarvenCardButtonStyle: ButtonStyle {
   @Environment(\.tarvenReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-      .brightness(configuration.isPressed ? -0.03 : 0)
+      .opacity(configuration.isPressed ? 0.85 : 1)
       .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
+  }
+}
+
+/// Progress on artwork: a 4 pt pill, white 28 % track, `accentText` fill (white in light mode).
+struct TarvenProgressPill: View {
+  let fraction: Double
+  @Environment(\.colorScheme) private var colorScheme
+
+  var body: some View {
+    GeometryReader { geometry in
+      Capsule()
+        .fill(Color.white.opacity(0.28))
+        .overlay(alignment: .leading) {
+          Capsule()
+            .fill(colorScheme == .dark ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white))
+            .frame(width: geometry.size.width * min(max(fraction, 0), 1))
+        }
+    }
+    .frame(height: 4)
+    .accessibilityElement()
+    .accessibilityLabel("\(Int((fraction * 100).rounded())) percent watched")
+  }
+}
+
+/// Watched (24 pt accent circle with a check) and favourite (26 pt circle with a star) markers.
+struct TarvenArtworkMarker: View {
+  enum Kind { case watched, favorite, unavailable }
+  let kind: Kind
+
+  var body: some View {
+    switch kind {
+    case .watched:
+      Image(systemName: "checkmark")
+        .font(.system(size: 11, weight: .bold))
+        .foregroundStyle(.tarvenOnAccent)
+        .frame(width: 24, height: 24)
+        .background(.tarvenAccent, in: Circle())
+        .accessibilityLabel("Watched")
+    case .favorite:
+      Image(systemName: "star.fill")
+        .font(.system(size: 12))
+        .foregroundStyle(.white)
+        .frame(width: 26, height: 26)
+        .background(Color.black.opacity(0.45), in: Circle())
+        .accessibilityLabel("Favorite")
+    case .unavailable:
+      Image(systemName: "exclamationmark")
+        .font(.system(size: 12, weight: .bold))
+        .foregroundStyle(.black)
+        .frame(width: 24, height: 24)
+        .background(.tarvenWarningText, in: Circle())
+    }
   }
 }
 
@@ -1337,61 +1387,50 @@ struct MediaPosterCard: View {
   var width: CGFloat = 154
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 9) {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 8) {
       ZStack(alignment: .bottom) {
         AuthenticatedArtwork(
           artwork: item.poster, symbol: item.kind == .movie ? "film" : "tv",
           placeholderTitle: item.title)
+        if MediaWatchPresentation.isWatched(item) {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
+        }
         if let progress = item.progressFraction {
-          GeometryReader { geometry in
-            VStack {
-              Spacer()
-              Capsule()
-                .fill(.black.opacity(0.42))
-                .frame(height: 4)
-                .overlay(alignment: .leading) {
-                  Capsule()
-                    .fill(.white)
-                    .frame(width: geometry.size.width * progress, height: 4)
-                }
-                .padding(8)
-            }
-          }
+          TarvenProgressPill(fraction: progress).padding(8)
         }
       }
       .frame(width: width, height: width * 1.5)
-      .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
+      .clipShape(shape)
       .overlay(alignment: .topTrailing) {
         if hasBadges { badges }
       }
       .overlay {
-        RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-          .strokeBorder(
-            TarvenDesign.cardStroke(for: contrast, hovering: hovering),
-            lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))
+        shape.strokeBorder(
+          hovering ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenLine),
+          lineWidth: hovering ? 2 : 1)
       }
-      .shadow(color: .black.opacity(hovering ? 0.42 : 0), radius: 18, y: 10)
 
-      Text(item.title)
-        .font(.headline)
-        .foregroundStyle(.primary)
-        .lineLimit(1)
-        .frame(width: width, alignment: .leading)
-      Text(secondaryLine)
-        .font(.caption)
-        .foregroundStyle(TarvenDesign.mutedText(for: contrast))
-        .lineLimit(1)
-        .frame(width: width, alignment: .leading)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.title)
+          .font(TarvenType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(secondaryLine)
+          .font(TarvenType.caption)
+          .foregroundStyle(
+            MediaAvailabilityPresentation.message(for: item) != nil
+              ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+          )
+          .lineLimit(1)
+      }
+      .frame(width: width, alignment: .leading)
     }
     .contentShape(Rectangle())
-    .scaleEffect(hovering && !reduceMotion ? 1.035 : 1)
-    .offset(y: hovering && !reduceMotion ? -3 : 0)
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.78), value: hovering
-    )
+    .animation(reduceMotion ? nil : TarvenMotion.quick, value: hovering)
     .onHover { hovering = $0 }
     .task(id: hovering) {
       // Once the pointer rests on a title, prepare its detail page so it opens complete.
@@ -1402,35 +1441,23 @@ struct MediaPosterCard: View {
     }
   }
 
-  /// Favorite, unavailable and watched markers; the box is drawn only when one applies.
+  /// Favorite, unavailable and watched markers, drawn only when one applies.
   private var hasBadges: Bool {
     item.isFavorite || MediaAvailabilityPresentation.message(for: item) != nil
       || MediaWatchPresentation.isWatched(item)
   }
 
   private var badges: some View {
-    VStack(spacing: 7) {
-      if item.isFavorite {
-        Image(systemName: "star.fill")
-          .foregroundStyle(.white)
-          .accessibilityLabel("Favorite")
-      }
+    VStack(spacing: 6) {
+      if item.isFavorite { TarvenArtworkMarker(kind: .favorite) }
       if MediaAvailabilityPresentation.message(for: item) != nil {
-        Image(systemName: "exclamationmark.triangle.fill")
-          .foregroundStyle(.orange)
+        TarvenArtworkMarker(kind: .unavailable)
           .accessibilityLabel(
             MediaAvailabilityPresentation.message(for: item) ?? "Media unavailable")
       }
-      if MediaWatchPresentation.isWatched(item) {
-        Image(systemName: "checkmark.circle.fill")
-          .foregroundStyle(.white)
-          .accessibilityLabel("Watched")
-      }
+      if MediaWatchPresentation.isWatched(item) { TarvenArtworkMarker(kind: .watched) }
     }
-    .font(.caption.weight(.bold))
-    .padding(9)
-    .background(.black.opacity(0.44), in: RoundedRectangle(cornerRadius: TarvenDesign.smallRadius))
-    .padding(9)
+    .padding(8)
   }
 
   private var secondaryLine: String {
@@ -1440,84 +1467,66 @@ struct MediaPosterCard: View {
   }
 }
 
+/// A wide card (Continue watching, episodes): the still, then the title and one line below it.
+/// `eyebrow` (an episode number, "Up next") becomes that line instead of a label on the picture.
 struct LandscapeMediaCard: View {
   let item: CatalogItemSummary
   var width: CGFloat = 320
   var eyebrow: String?
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
-    ZStack(alignment: .bottomLeading) {
-      AuthenticatedArtwork(
-        artwork: item.backdrop ?? item.poster,
-        symbol: item.kind == .movie ? "film" : item.kind == .episode ? "play.rectangle" : "tv")
-      LinearGradient(
-        colors: [.clear, .black.opacity(0.2), .black.opacity(0.9)],
-        startPoint: .top,
-        endPoint: .bottom)
-      VStack(alignment: .leading, spacing: 3) {
-        if let eyebrow {
-          Text(eyebrow.uppercased())
-            .font(.caption2.weight(.bold))
-            .tracking(1)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.7))
-        }
-        Text(item.title)
-          .font(.headline)
-          .foregroundStyle(.white)
-          .lineLimit(1)
-        Text(item.year.map(String.init) ?? item.kind.displayName)
-          .font(.caption)
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.9 : 0.68))
-      }
-      .padding(16)
-      VStack(alignment: .trailing, spacing: 6) {
-        AvailabilityBadge(
-          availability: item.availability, libraryAvailability: item.libraryAvailability)
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 8) {
+      ZStack(alignment: .bottom) {
+        AuthenticatedArtwork(
+          artwork: item.backdrop ?? item.poster,
+          symbol: item.kind == .movie ? "film" : item.kind == .episode ? "play.rectangle" : "tv",
+          placeholderTitle: item.title)
         if MediaWatchPresentation.isWatched(item) {
-          Label("Watched", systemImage: "checkmark.circle.fill")
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 9).padding(.vertical, 5)
-            .background(.black.opacity(0.56), in: Capsule())
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
+        }
+        if let progress = item.progressFraction {
+          TarvenProgressPill(fraction: progress).padding(.horizontal, 10).padding(.bottom, 8)
         }
       }
-      .padding(12)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-      if let progress = item.progressFraction {
-        GeometryReader { geometry in
-          VStack {
-            Spacer()
-            Capsule()
-              .fill(.white.opacity(0.22))
-              .frame(height: 4)
-              .overlay(alignment: .leading) {
-                Capsule().fill(.white).frame(width: geometry.size.width * progress, height: 4)
-              }
-          }
+      .frame(width: width, height: width * 0.5625)
+      .clipShape(shape)
+      .overlay(alignment: .topTrailing) {
+        HStack(spacing: 6) {
+          AvailabilityBadge(
+            availability: item.availability, libraryAvailability: item.libraryAvailability)
+          if MediaWatchPresentation.isWatched(item) { TarvenArtworkMarker(kind: .watched) }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 7)
+        .padding(8)
       }
+      .overlay {
+        shape.strokeBorder(
+          hovering ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenLine),
+          lineWidth: hovering ? 2 : 1)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.title)
+          .font(TarvenType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(eyebrow ?? item.year.map(String.init) ?? item.kind.displayName)
+          .font(TarvenType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+          .lineLimit(1)
+      }
+      .frame(width: width, alignment: .leading)
     }
-    .frame(width: width, height: width * 0.5625)
-    .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius, style: .continuous)
-        .strokeBorder(
-          TarvenDesign.cardStroke(for: contrast, hovering: hovering),
-          lineWidth: TarvenDesign.strokeWidth(for: contrast, hovering: hovering))
-    }
-    .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
-    .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)
-    .animation(reduceMotion ? nil : TarvenDesign.responsiveSpring, value: hovering)
+    .contentShape(Rectangle())
+    .animation(reduceMotion ? nil : TarvenMotion.quick, value: hovering)
     .onHover { hovering = $0 }
   }
 }
 
 struct AvailabilityBadge: View {
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let availability: MediaAvailability
   var libraryAvailability: LibraryAvailability? = nil
 
@@ -1525,19 +1534,16 @@ struct AvailabilityBadge: View {
     if let message = MediaAvailabilityPresentation.message(
       availability: availability, libraryAvailability: libraryAvailability)
     {
-      Label(message, systemImage: "exclamationmark.triangle.fill")
-        .font(.caption.weight(.medium))
-        .foregroundStyle(.orange)
+      Label(message, systemImage: "exclamationmark.triangle")
+        .font(TarvenType.caption)
+        .foregroundStyle(.tarvenWarningText)
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(.black.opacity(contrast == .increased ? 0.82 : 0.56), in: Capsule())
-        .overlay {
-          Capsule().strokeBorder(
-            .orange.opacity(contrast == .increased ? 0.85 : 0.28),
-            lineWidth: TarvenDesign.strokeWidth(for: contrast))
-        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+          .tarvenScrim.opacity(0.82),
+          in: RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     }
   }
 }
@@ -1615,69 +1621,67 @@ struct TarvenSheetDoneButton: View {
 
 /// The one way Tarven shows a problem: an orange sign, what went wrong and, where it helps, Try
 /// Again. Floating over a page by default; `inline` places it in a settings section or a sheet.
+/// The one way Tarven shows a problem: a sign in `warningText`, what went wrong and, where it helps,
+/// Try again. Floating over a page by default; `inline` places it in a settings group or a sheet.
 struct ErrorBanner: View {
   let message: String
   var retry: (() -> Void)?
-  var retryLabel = "Try Again"
+  var retryLabel = "Try again"
   var retryDisabled = false
   var inline = false
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     let banner = HStack(spacing: 12) {
-      Image(systemName: "exclamationmark.triangle.fill")
-        .foregroundStyle(.orange)
+      Image(systemName: "exclamationmark.triangle")
+        .foregroundStyle(.tarvenWarningText)
         .accessibilityHidden(true)
       Text(message)
-        .font(.callout)
+        .font(TarvenType.body)
+        .foregroundStyle(.tarvenText)
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
       if let retry {
         Button(retryLabel, action: retry)
+          .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .disabled(retryDisabled)
       }
     }
-    .padding(inline ? 12 : 14)
-    .tarvenGlass(
-      in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous),
-      material: .regularMaterial,
-      opaqueFill: TarvenDesign.surface
-    )
+    .padding(12)
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .accessibilityElement(children: .contain)
     if inline {
       banner.frame(maxWidth: .infinity, alignment: .leading)
     } else {
       banner
         .frame(maxWidth: 760)
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 7)
         .padding(.horizontal, TarvenDesign.pagePadding)
-        .padding(.bottom, 18)
+        .padding(.bottom, 16)
     }
   }
 }
 
 /// The header every sheet shares: a symbol tile, the title and one sentence saying what it is for.
+/// The header every sheet shares: the title and one sentence saying what it is for. `symbol` is
+/// kept for call sites and not drawn.
 struct TarvenSheetHeader: View {
   let title: String
   let subtitle: String
   let symbol: String
 
   var body: some View {
-    HStack(spacing: 14) {
-      Image(systemName: symbol).font(.title2).frame(width: 42, height: 42)
-        .background(
-          .white.opacity(0.075), in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius)
-        )
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(title).font(.title2.bold())
-          .accessibilityAddTraits(.isHeader)
-        Text(subtitle).font(.callout).foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      Spacer(minLength: 0)
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).font(TarvenType.pageTitle)
+        .foregroundStyle(.tarvenText)
+        .accessibilityAddTraits(.isHeader)
+      Text(subtitle).font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(20)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(24)
   }
 }
 
@@ -1742,7 +1746,7 @@ struct TarvenSheet<Content: View, Leading: View>: View {
       }
       .padding(16)
     }
-    .background(TarvenBackdrop())
+    .background(.tarvenWindow)
     .interactiveDismissDisabled(primary?.isBusy == true)
   }
 }

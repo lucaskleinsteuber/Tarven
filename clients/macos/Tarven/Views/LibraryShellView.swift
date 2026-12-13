@@ -60,6 +60,7 @@ struct LibraryShellView: View {
   @State private var findRequest: FindRequest?
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   @AppStorage(GeneralPreferenceKeys.sidebarVisibilityRevision) private
     var sidebarVisibilityRevision = 0
   @AppStorage(GeneralPreferenceKeys.sidebarItemOrder) private var sidebarItemOrder = ""
@@ -409,38 +410,33 @@ struct LibraryShellView: View {
       destination = item
       if item == .home { Task { await model.refreshHome() } }
     } label: {
-      HStack(spacing: 10) {
+      HStack(spacing: 12) {
         Image(systemName: item.symbol)
-          .font(.system(size: 15, weight: .medium))
+          .font(.system(size: 15, weight: .regular))
           .frame(width: 22)
-          .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+          .foregroundStyle(
+            isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted))
         Text(item.title)
-          .font(.body.weight(isSelected ? .semibold : .regular))
-          .foregroundStyle(isSelected ? Color.white : Color.primary)
+          .font(isSelected ? TarvenType.bodyEmphasis : TarvenType.body)
+          .foregroundStyle(isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
           .lineLimit(1)
         Spacer(minLength: 4)
         if item == .wishes && model.wishBadgeCount > 0 {
           Text("\(model.wishBadgeCount)")
-            .font(.caption2.weight(.semibold))
+            .font(TarvenType.caption)
             .monospacedDigit()
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(Color.accentColor.opacity(isSelected ? 0.35 : 0.2)))
+            .foregroundStyle(
+              isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenAccentText)
+            )
             .accessibilityIdentifier("sidebar-wishes-badge")
         }
       }
-      .padding(.horizontal, 10)
-      .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+      .padding(.horizontal, 12)
+      .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
       .background(
-        RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
-          .fill(isSelected ? TarvenDesign.selection : Color.clear)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+          .fill(isSelected ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(Color.clear))
       )
-      .overlay {
-        if isSelected && contrast == .increased {
-          RoundedRectangle(cornerRadius: TarvenDesign.smallRadius, style: .continuous)
-            .strokeBorder(TarvenDesign.controlBorder(for: contrast, selected: true), lineWidth: 1.5)
-        }
-      }
       .contentShape(Rectangle())
     }
     .buttonStyle(TarvenPressableButtonStyle())
