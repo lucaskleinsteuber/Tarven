@@ -73,7 +73,8 @@ license its maker chose; Tarven neither provides nor checks it.
 
 The server includes .NET and ASP.NET Core, Entity Framework Core, Microsoft.Data.Sqlite,
 SkiaSharp, SQLitePCLRaw with SQLite, and Haukcode.Mdns. The Linux app additionally includes
-Avalonia (MIT), Tmds.DBus (MIT), BouncyCastle (MIT) and the Inter font (SIL Open Font License 1.1). Release builds
+Avalonia (MIT), Tmds.DBus (MIT), BouncyCastle (MIT) and the Inter font (SIL Open Font License 1.1). The Mac app includes the
+Schibsted Grotesk and JetBrains Mono fonts (SIL Open Font License 1.1, `docs/licenses/`). Release builds
 include the resolved package metadata and the available upstream license and notice files: in the
 Mac app under `Contents/Resources/ThirdPartyNotices`, in the Linux packages under
 `/usr/share/doc/tarven-desktop/notices`, including the .NET runtime packs' complete notices and

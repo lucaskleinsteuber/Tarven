@@ -17,10 +17,12 @@
 
   private struct AuditRenderHost: View {
     @ObservedObject var environment: AuditRenderEnvironment
+    @ObservedObject private var appearanceStore = TarvenAppearanceStore.shared
     let content: AnyView
 
     var body: some View {
       content
+        .tarvenAppearanceRoot(appearanceStore.appearance)
         .environment(\.auditRenderIncreasedContrast, environment.contrast)
         .environment(\.auditRenderReduceTransparency, environment.reduceTransparency)
     }
@@ -191,6 +193,9 @@
         }
         let host = current.host
         current.window.appearance = NSAppearance(named: variant.appearance)
+        TarvenAppearanceStore.shared.preview(
+          theme: variant.appearance == .darkAqua
+            || variant.appearance == .accessibilityHighContrastDarkAqua ? .dark : .light)
         current.environment.contrast = variant.contrast
         current.environment.reduceTransparency = variant.reduceTransparency
         var size = fixedSize ?? first
@@ -291,13 +296,12 @@
     private static func sheet(
       _ name: String, _ make: @escaping @MainActor (AppModel) -> AnyView
     ) -> Screen {
-      // Sheets open from the root view, which asks for dark, so they are drawn in dark too.
+      // Sheets open from the root view and follow its light or dark theme.
       Screen(
         name: name, scenario: .library, sheet: true,
         content: { model in
           AnyView(
-            make(model).environmentObject(model).background(TarvenDesign.canvas)
-              .environment(\.colorScheme, .dark))
+            make(model).environmentObject(model).background(TarvenDesign.canvas))
         })
     }
 
@@ -402,7 +406,7 @@
             content: { model in
               AnyView(
                 SetupIntroductionView(guide: model.setupGuide, startPage: page)
-                  .environmentObject(model).preferredColorScheme(.dark))
+                  .environmentObject(model))
             }))
       }
       list += SettingsCategory.allCases.map { settings($0) }

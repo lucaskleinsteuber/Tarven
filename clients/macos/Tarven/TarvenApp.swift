@@ -10,6 +10,7 @@ struct TarvenApp: App {
   @FocusedObject private var player: PlaybackController?
 
   init() {
+    TarvenFonts.register()
     // Before AppModel reads the connection: takes over what Aurelia, Tarven's former name, kept.
     if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
       AureliaHandover.runOnce()

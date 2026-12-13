@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
   @EnvironmentObject private var model: AppModel
+  @ObservedObject private var appearanceStore = TarvenAppearanceStore.shared
   @AppStorage(GeneralPreferenceKeys.reduceHeroMotion) private var appReduceMotion = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @State private var introductionReplay: UUID?
@@ -159,7 +160,7 @@ struct RootView: View {
           .zIndex(20)
       }
     }
-    .background(TarvenWindowChrome())
+    .background(TarvenWindowChrome(theme: appearanceStore.appearance.theme))
     .environment(\.tarvenAppReduceMotion, appReduceMotion)
     .tarvenFullWindowCanvas()
     .tarvenRemoveEmptyWindowToolbar()
@@ -173,7 +174,7 @@ struct RootView: View {
     .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.isResting)
     .tarvenAnimation(TarvenMotion.page, value: model.wrappedLaunch)
     .tarvenAnimation(TarvenMotion.standard, value: phase)
-    .preferredColorScheme(.dark)
+    .tarvenAppearanceRoot(appearanceStore.appearance)
     // While playing, the window may shrink to a 16:9 picture-in-picture size; a library minimum
     // combined with the 16:9 ratio would leave macOS no valid size when the edge is dragged.
     .frame(

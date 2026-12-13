@@ -59,7 +59,8 @@ extension View {
 }
 
 enum TarvenDesign {
-  static let canvasRGB = (red: UInt8(32), green: UInt8(35), blue: UInt8(38))
+  /// The dark `window` token, slate #1C262E (DESIGN.md).
+  static let canvasRGB = (red: UInt8(28), green: UInt8(38), blue: UInt8(46))
   static let pagePadding: CGFloat = 32
   /// How far a detail page scrolls before the compact header (Back and title) appears: the moment the
   /// hero's own round Back button (page padding plus its 44 pt circle) has scrolled away.
@@ -85,55 +86,43 @@ enum TarvenDesign {
   static let sidebarTint: Double = 0.66
   static let minimumControlSize: CGFloat = 44
 
-  static let pageTitle = Font.system(size: 34, weight: .bold, design: .default)
-  static let heroTitle = Font.system(size: 44, weight: .bold, design: .default)
-  static let sectionTitle = Font.system(size: 20, weight: .semibold, design: .default)
+  // Older names for the DESIGN.md roles; new code uses TarvenType and the TarvenColor styles.
+  static let pageTitle = TarvenType.pageTitle
+  static let heroTitle = TarvenType.hero
+  static let sectionTitle = TarvenType.section
 
-  // The neutral canvas is a measured reference value, not an approximate
-  // "cinema blue". Artwork is responsible for all strong color in Tarven.
-  static let canvas = Color(
-    red: Double(canvasRGB.red) / 255,
-    green: Double(canvasRGB.green) / 255,
-    blue: Double(canvasRGB.blue) / 255)
-  static let canvasTop = Color(red: 27 / 255, green: 30 / 255, blue: 33 / 255)
-  static let surface = Color(red: 40 / 255, green: 44 / 255, blue: 47 / 255)
-  static let raisedSurface = Color(red: 52 / 255, green: 56 / 255, blue: 60 / 255)
-  static let hairline = Color(nsColor: .separatorColor).opacity(0.72)
-  static let hover = Color(nsColor: .labelColor).opacity(0.08)
-  static let selection = Color.white.opacity(0.14)
-  static let subduedText = Color(nsColor: .secondaryLabelColor)
+  // Token colours that follow the window's light or dark appearance (TarvenTheme.swift).
+  static let canvas = TarvenDynamicColor.color(.window)
+  static let canvasTop = TarvenDynamicColor.color(.window)
+  static let surface = TarvenDynamicColor.color(.field)
+  static let raisedSurface = TarvenDynamicColor.color(.field)
+  static let hairline = TarvenDynamicColor.color(.line)
+  static let hover = TarvenDynamicColor.color(.hover)
+  static let selection = TarvenDynamicColor.color(.hover)
+  static let subduedText = TarvenDynamicColor.color(.textMuted)
 
   static func hairline(for contrast: ColorSchemeContrast) -> Color {
-    contrast == .increased ? Color.white.opacity(0.46) : hairline
+    contrast == .increased ? Color.white.opacity(0.24) : hairline
   }
 
   static func cardStroke(for contrast: ColorSchemeContrast, hovering: Bool = false) -> Color {
-    if contrast == .increased {
-      return Color.white.opacity(hovering ? 0.85 : 0.48)
-    }
-    return hovering ? Color.white.opacity(0.32) : hairline
+    contrast == .increased ? Color.white.opacity(0.24) : Color.white.opacity(0.06)
   }
 
   static func controlBorder(for contrast: ColorSchemeContrast, selected: Bool = false) -> Color {
-    if contrast == .increased {
-      return Color.white.opacity(selected ? 0.88 : 0.54)
-    }
-    return selected ? Color.white.opacity(0.28) : hairline
+    hairline(for: contrast)
   }
 
   static func strokeWidth(for contrast: ColorSchemeContrast, hovering: Bool = false) -> CGFloat {
-    if contrast == .increased {
-      return hovering ? 2 : 1.5
-    }
-    return 1
+    contrast == .increased ? 1.5 : 1
   }
 
   static func mutedText(for contrast: ColorSchemeContrast) -> Color {
-    contrast == .increased ? Color.white.opacity(0.88) : subduedText
+    subduedText
   }
 
   static func subtleText(for contrast: ColorSchemeContrast) -> Color {
-    contrast == .increased ? Color.white.opacity(0.82) : Color.white.opacity(0.64)
+    subduedText
   }
 
   static func disabledOpacity(for contrast: ColorSchemeContrast) -> Double {
@@ -147,18 +136,18 @@ enum TarvenDesign {
   static let responsiveSpring = TarvenMotion.quick
 }
 
-/// Tarven's motion: a handful of curves for everything that moves, so the whole app moves
-/// alike. `press` for a button or card under the pointer, `quick` for hover and small toggles,
-/// `standard` for content that changes in place (lists, sections, something that finished
-/// loading), `page` for pages and full-window layers, `emphasis` for a moment worth celebrating.
-/// With Reduce Motion every one of them becomes the same short fade (`reduced`).
+/// Tarven's motion (DESIGN.md): short ease-out curves, no overshoot. `press` for a button or card
+/// under the pointer, `quick` for hover and small toggles, `standard` for content that changes in
+/// place, `page` for pages and full-window layers, `emphasis` for a moment worth marking. With
+/// Reduce Motion every one of them becomes the same short fade (`reduced`).
 enum TarvenMotion {
-  static let press = Animation.spring(response: 0.22, dampingFraction: 0.72)
-  static let quick = Animation.spring(response: 0.3, dampingFraction: 1)
-  static let standard = Animation.smooth(duration: 0.32)
-  static let page = Animation.spring(response: 0.42, dampingFraction: 0.86)
-  static let emphasis = Animation.spring(response: 0.5, dampingFraction: 0.72)
-  static let reduced = Animation.easeOut(duration: 0.15)
+  static let curve = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.15)
+  static let press = Animation.easeOut(duration: 0.12)
+  static let quick = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.15)
+  static let standard = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.18)
+  static let page = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.24)
+  static let emphasis = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.24)
+  static let reduced = Animation.easeOut(duration: 0.1)
 
   static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation {
     reduceMotion ? reduced : animation
@@ -374,10 +363,16 @@ struct TarvenHorizontalRail<Content: View>: View {
 }
 
 struct TarvenWindowChrome: NSViewRepresentable {
+  var theme: TarvenThemeChoice = .dark
+
   func makeNSView(context: Context) -> WindowChromeView { WindowChromeView() }
-  func updateNSView(_ nsView: WindowChromeView, context: Context) { nsView.apply() }
+  func updateNSView(_ nsView: WindowChromeView, context: Context) {
+    nsView.theme = theme
+    nsView.apply()
+  }
 
   final class WindowChromeView: NSView {
+    var theme: TarvenThemeChoice = .dark
     private var configuredFixtureSize = false
     private let controls = TarvenWindowControls()
     private var accessibilityObserver: NSObjectProtocol?
@@ -420,13 +415,13 @@ struct TarvenWindowChrome: NSViewRepresentable {
       window.titlebarSeparatorStyle = .none
       window.toolbar?.isVisible = false
       window.isMovableByWindowBackground = true
-      window.backgroundColor = NSColor(TarvenDesign.canvas)
+      window.backgroundColor = TarvenDynamicColor.nsColor(.window)
       let increaseContrast =
         NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
         || TarvenAccessibilityFixture.enabled
-      if let appearance = TarvenWindowAppearance.resolved(increaseContrast: increaseContrast),
-        window.appearance?.name != appearance.name
-      {
+      let appearance = TarvenWindowAppearance.resolved(
+        increaseContrast: increaseContrast, theme: theme)
+      if window.appearance?.name != appearance?.name {
         window.appearance = appearance
       }
       controls.attach(to: window)

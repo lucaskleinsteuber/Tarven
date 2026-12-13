@@ -361,6 +361,11 @@ fi
 mkdir -p "$candidate/Contents/Resources/Server"
 mkdir -p "$candidate/Contents/Resources/ThirdPartyNotices"
 cp "$repository_root/LICENSE" "$candidate/Contents/Resources/LICENSE"
+# The interface fonts (DESIGN.md) are bundled with the app under the SIL Open Font License.
+mkdir -p "$candidate/Contents/Resources/ThirdPartyNotices/Fonts"
+cp "$repository_root/docs/licenses/SchibstedGrotesk-OFL.txt" \
+  "$repository_root/docs/licenses/JetBrainsMono-OFL.txt" \
+  "$candidate/Contents/Resources/ThirdPartyNotices/Fonts/"
 for runtime in $server_runtime; do
   /usr/bin/ditto "$publish_root/$runtime" "$candidate/Contents/Resources/Server/$runtime"
   assets_path=$("$dotnet_bin" msbuild "$repository_root/src/Tarven.Server/Tarven.Server.csproj" \

@@ -14,13 +14,24 @@ enum TarvenAccessibilityFixture {
   }
 }
 
+/// The window's appearance from Settings › Appearance: dark (the default) or light, or the Mac's
+/// own setting for Auto (`nil`), each in its high-contrast form when Increase Contrast is on.
 enum TarvenWindowAppearance {
-  static func name(increaseContrast: Bool) -> NSAppearance.Name {
-    increaseContrast ? .accessibilityHighContrastDarkAqua : .darkAqua
+  static func name(increaseContrast: Bool, dark: Bool = true) -> NSAppearance.Name {
+    switch (dark, increaseContrast) {
+    case (true, true): .accessibilityHighContrastDarkAqua
+    case (true, false): .darkAqua
+    case (false, true): .accessibilityHighContrastAqua
+    case (false, false): .aqua
+    }
   }
 
-  static func resolved(increaseContrast: Bool) -> NSAppearance? {
-    NSAppearance(named: name(increaseContrast: increaseContrast))
+  static func resolved(increaseContrast: Bool, theme: TarvenThemeChoice = .dark) -> NSAppearance? {
+    switch theme {
+    case .dark: NSAppearance(named: name(increaseContrast: increaseContrast, dark: true))
+    case .light: NSAppearance(named: name(increaseContrast: increaseContrast, dark: false))
+    case .auto: nil
+    }
   }
 }
 

@@ -78,10 +78,11 @@ struct TarvenTests {
   }
 
   @Test
-  func classicCanvasUsesTheMeasuredReferenceColor() {
-    #expect(TarvenDesign.canvasRGB.red == 32)
-    #expect(TarvenDesign.canvasRGB.green == 35)
-    #expect(TarvenDesign.canvasRGB.blue == 38)
+  func canvasIsTheSlateWindowToken() {
+    #expect(TarvenDesign.canvasRGB.red == 28)
+    #expect(TarvenDesign.canvasRGB.green == 38)
+    #expect(TarvenDesign.canvasRGB.blue == 46)
+    #expect(TarvenPalette.darkWindow.hex == "#1C262E")
   }
 
   @Test
