@@ -2,10 +2,12 @@ import AppKit
 import SwiftUI
 
 struct WishesPage: View {
+  @Environment(\.tarvenAppearance) private var appearance
+  @Environment(\.tarvenCorners) private var corners
   enum Filter: String, CaseIterable, Identifiable {
     case all = "All"
     case open = "Open"
-    case fulfilled = "In Library"
+    case fulfilled = "In library"
     case declined = "Declined"
 
     var id: String { rawValue }
@@ -278,11 +280,11 @@ struct WishesPage: View {
       poster(hit.posterPath)
         .overlay(alignment: .topLeading) {
           if hit.alreadyInLibrary {
-            badgePill("In library", tint: .green)
+            badgePill("In library", tint: stateTint(.fulfilled))
               .background(Capsule().fill(.black.opacity(0.55)))
               .padding(8)
           } else if hit.alreadyWished {
-            badgePill("Wished", tint: .orange)
+            badgePill("Wished", tint: stateTint(.open))
               .background(Capsule().fill(.black.opacity(0.55)))
               .padding(8)
           }
@@ -498,7 +500,6 @@ struct WishesPage: View {
       poster(wish.posterPath)
         .overlay(alignment: .topLeading) {
           badgePill(WishPresentation.stateLabel(wish.state), tint: stateTint(wish.state))
-            .background(Capsule().fill(.black.opacity(0.45)))
             .padding(8)
         }
         .overlay(alignment: .bottomTrailing) {
@@ -669,21 +670,32 @@ struct WishesPage: View {
     .background(TarvenBackdrop())
   }
 
+  /// The state's mark: a small dot, warm while waiting, the accent once it is in the library.
   private func stateTint(_ state: WishState) -> Color {
     switch state {
-    case .open: .orange
-    case .fulfilled: .green
-    case .declined: .secondary
+    case .open: Color(red: 217 / 255, green: 164 / 255, blue: 65 / 255)
+    case .fulfilled:
+      TarvenPalette(dark: true, accentColor: appearance.accent, increasedContrast: false)
+        .color(.accentText)
+    case .declined: .white.opacity(0.55)
     }
   }
 
+  /// A label on artwork: always light text on the dark scrim, so it reads on any poster in either
+  /// theme, with the state as a dot instead of coloured text.
   private func badgePill(_ text: String, tint: Color) -> some View {
-    Text(text)
-      .font(.tarven(.caption, emphasized: true))
-      .padding(.horizontal, 8)
-      .padding(.vertical, 3)
-      .background(Capsule().fill(tint.opacity(0.16)))
-      .foregroundStyle(tint == .secondary ? .secondary : tint)
+    HStack(spacing: 6) {
+      Circle().fill(tint).frame(width: 7, height: 7)
+      Text(text)
+    }
+    .font(.tarven(.caption))
+    .padding(.horizontal, 8)
+    .padding(.vertical, 3)
+    .background(
+      TarvenPalette.darkScrim.opacity(0.72),
+      in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    )
+    .foregroundStyle(.white)
   }
 
   // MARK: - Actions
