@@ -53,7 +53,10 @@ struct IOSSettingsPagesTests {
         ])
     #expect(
       visibility.pages(in: .you)
-        == [.general, .home, .activity, .playback, .subtitles, .downloads, .profile, .about])
+        == [
+          .general, .appearance, .home, .activity, .playback, .subtitles, .downloads, .profile,
+          .about,
+        ])
     #expect(visibility.pages(in: .connection) == [.connection])
     #expect(IOSSettingsPage.aiSubtitles.title == "AI subtitles")
     #expect(IOSSettingsPage.network.title == "Network & remote access")

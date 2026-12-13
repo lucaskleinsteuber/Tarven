@@ -61,15 +61,17 @@ its screens are its own:
   all from the next title). Skip Back and Skip Forward have their own steps, **Show Time Left**
   (or a tap on the time right of the timeline) shows what is left, and **Night Sound at Set
   Hours** plays titles started in those hours with Sleep leveling while the setting stays.
-  Settings has the Mac's pages with the Mac's names and order (General, Home, Activity, Playback,
-  Subtitles & Intros, Downloads, Profile, About and, for the owner, Server, Storage Locations,
-  Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power,
-  Profiles and Devices, Security, Server Updates, Performance and Diagnostics). **Settings ›
-  General** chooses the start screen, whether rows on Home show watched titles and the poster size
-  (iPad); **Settings › Home** shows or hides Home's rows, sorts them by dragging their handle and
-  sets after how many months untouched titles leave Continue Watching; all per profile on this
-  device. The lock screen and Control Center show the title with its poster, and play,
-  pause, skip, seek and the next episode work from there.
+  Settings has the Mac's pages with sentence-case names (General, Appearance, Home, Activity,
+  Playback, Subtitles & intros, Downloads, Profile, About and, for the owner, Server, Storage
+  locations, Library maintenance, AI subtitles, Backups, Move to a new server, Network & remote
+  access, Power, Profiles and devices, Security, Server updates, Performance and Diagnostics).
+  **Settings › Appearance** chooses Theme (Dark, Light or Auto), Accent color (six Nordic presets
+  or a custom color), Corners (Square, Sharp, Medium or Round) and App icon (Cabin, Lit window or
+  Pier via iOS alternate icons). **Settings › General** chooses the start screen, whether rows on
+  Home show watched titles and the poster size (iPad); **Settings › Home** shows or hides Home's
+  rows, sorts them by dragging their handle and sets after how many months untouched titles leave
+  Continue watching; all per profile on this device. The lock screen and Control Center show the
+  title with its poster, and play, pause, skip, seek and the next episode work from there.
 - **Picture in Picture and AirPlay**: VLC can't hand its picture to either, so tapping one moves
   the title to Apple's player at the same position, over the server's live conversion
   (`adaptive-streaming-v1`), and back to VLC when it ends. That stream has the title's default
@@ -83,13 +85,15 @@ its screens are its own:
   matching all rules or any.
 - **Name and Picture** crops a chosen photo to a circle (drag and pinch) before it is uploaded.
 - **Screens** are built for iPhone and iPad rather than taken from the TV: a tab bar with Home,
-  Movies, TV Shows, Search and Settings (People opens from Search, so the tab bar keeps five
-  tabs on iPhone), iOS text sizes and margins, the PIN entered on a keypad
-  like the iPhone passcode (or typed on an iPad keyboard, Return opens and Escape goes back), seasons as a menu with the episodes listed below, and settings as an
-  iOS form. The player works by touch; a hardware keyboard adds the arrow keys, Space and Escape.
-  These keys are keyboard shortcuts (`IOSKeyCommand`), not `onKeyPress`, which only hears a key
-  while something has the focus and on iPad nothing does on most screens.
-  The app icon is the Mac app's Liquid Glass icon.
+  Movies, TV shows, Search and Settings (People opens from Search, so the tab bar keeps five
+  tabs on iPhone), iOS Dynamic Type roles in Schibsted Grotesk and JetBrains Mono, the PIN entered
+  in a Mac-style field using the system number pad (or typed on an iPad keyboard, Return opens and
+  Escape goes back), seasons as a menu with the episodes listed below, and settings as an iOS form.
+  The player works by touch and stays dark in both themes; a hardware keyboard adds the arrow keys,
+  Space and Escape. These keys are keyboard shortcuts (`IOSKeyCommand`), not `onKeyPress`, which
+  only hears a key while something has the focus and on iPad nothing does on most screens.
+  The app icon is the Nordic Cabin mark on flat slate (`TarvenAppIcon.icon`), with Lit window and
+  Pier available as alternate icons in Settings › Appearance.
 - **Settings** (rebuilt in 2.12.0) is one list of pages, each with a line that says what it is
   for; on an iPad the list is a sidebar like the Mac's, and the chosen page opens beside it with
   its own back navigation. For the owner and administrators *Server* comes first, then *You*

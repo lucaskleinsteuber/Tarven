@@ -287,8 +287,9 @@ struct TVDetailView: View {
   @ViewBuilder
   private func supplementRails(_ supplements: [TVSupplement], prefix: String) -> some View {
     ForEach(TVDetailPresentation.supplementGroups(supplements), id: \.title) { group in
+      let heading = prefix.isEmpty ? group.title : prefix + group.title.lowercased()
       VStack(alignment: .leading, spacing: 24) {
-        TVSectionHeader(title: prefix + group.title, count: group.items.count)
+        TVSectionHeader(title: heading, count: group.items.count)
           .padding(.horizontal, TVDesign.pagePadding)
         ScrollView(.horizontal) {
           LazyHStack(alignment: .top, spacing: 40) {

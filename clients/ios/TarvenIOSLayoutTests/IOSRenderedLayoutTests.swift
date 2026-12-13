@@ -80,17 +80,21 @@ struct IOSRenderedLayoutTests {
     screenName: String,
     viewport: Viewport,
     model: IOSAppModel,
+    theme: IOSThemeChoice = .dark,
     @ViewBuilder content: () -> Content
   ) async throws {
+    var appearance = IOSAppearance.standard
+    appearance.theme = theme
     let root = content()
       .environmentObject(model)
-      .tarvenAppearanceRoot(.standard)
+      .tarvenAppearanceRoot(appearance)
       .environment(\.horizontalSizeClass, viewport.horizontal)
       .environment(\.verticalSizeClass, viewport.vertical)
       .environment(\.dynamicTypeSize, viewport.dynamicType)
 
+    let style: UIUserInterfaceStyle = theme == .light ? .light : .dark
     let controller = UIHostingController(rootView: root)
-    controller.traitOverrides.userInterfaceStyle = .dark
+    controller.traitOverrides.userInterfaceStyle = style
     controller.traitOverrides.horizontalSizeClass =
       viewport.horizontal == .regular ? .regular : .compact
     controller.traitOverrides.verticalSizeClass =
@@ -102,7 +106,7 @@ struct IOSRenderedLayoutTests {
       "Expected an active UIWindowScene in hosted iOS Simulator test runner")
     let window = UIWindow(windowScene: scene)
     window.frame = CGRect(origin: .zero, size: viewport.size)
-    window.overrideUserInterfaceStyle = .dark
+    window.overrideUserInterfaceStyle = style
     window.rootViewController = controller
     window.makeKeyAndVisible()
     defer {
@@ -116,6 +120,22 @@ struct IOSRenderedLayoutTests {
     try await Task.sleep(for: .milliseconds(80))
     controller.view.setNeedsLayout()
     controller.view.layoutIfNeeded()
+
+    if let dumpDir = ProcessInfo.processInfo.environment["TARVEN_IOS_RENDER_DIR"], !dumpDir.isEmpty
+    {
+      let safeViewport = viewport.name.replacingOccurrences(of: " ", with: "-")
+      let filename = "\(screenName)_\(theme.rawValue)_\(safeViewport).png"
+      let url = URL(fileURLWithPath: dumpDir, isDirectory: true).appendingPathComponent(filename)
+      let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+      let image = renderer.image { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+      }
+      if let png = image.pngData() {
+        try? FileManager.default.createDirectory(
+          at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? png.write(to: url)
+      }
+    }
 
     var audit = LayoutAuditResult()
     inspect(
@@ -280,6 +300,46 @@ struct IOSRenderedLayoutTests {
       ) {
         IOSSettingsTab()
       }
+
+      try await assertScreenFits(
+        screenName: "Appearance", viewport: viewport, model: libraryModel
+      ) {
+        NavigationStack { IOSAppearanceSettingsView() }
+      }
+    }
+
+    // Light mode verification across key phone, AX5, and iPad screens.
+    for viewport in [Viewport.phoneMatrix[2], Viewport.phoneMatrix[3], Viewport.padMatrix[2]] {
+      try await assertScreenFits(
+        screenName: "Home", viewport: viewport, model: libraryModel, theme: .light
+      ) {
+        NavigationStack { IOSHomeView() }
+      }
+      try await assertScreenFits(
+        screenName: "SeriesDetail", viewport: viewport, model: libraryModel, theme: .light
+      ) {
+        NavigationStack {
+          IOSDetailView(id: initialSeries.detailID, initial: initialSeries)
+        }
+      }
+      try await assertScreenFits(
+        screenName: "Appearance", viewport: viewport, model: libraryModel, theme: .light
+      ) {
+        NavigationStack { IOSAppearanceSettingsView() }
+      }
+      try await assertScreenFits(
+        screenName: "AdminSettings", viewport: viewport, model: adminModel, theme: .light
+      ) {
+        IOSSettingsTab()
+      }
+    }
+
+    let profilesModel = await IOSAppModel.layoutFixture(scenario: .profiles, phase: .profiles)
+    profilesModel.selectedProfile = profilesModel.profiles.first
+    try await assertScreenFits(
+      screenName: "PINEntry", viewport: Viewport.phoneMatrix[2], model: profilesModel, theme: .light
+    ) {
+      IOSProfilesView()
     }
   }
 

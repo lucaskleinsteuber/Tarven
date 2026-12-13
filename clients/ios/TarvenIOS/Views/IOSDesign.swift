@@ -108,7 +108,7 @@ struct IOSMetadataLine: View {
 }
 
 /// Flows short items horizontally and wraps to the next line when the container is narrower.
-private struct IOSWrapLayout: Layout {
+struct IOSWrapLayout: Layout {
   var horizontalSpacing: CGFloat = 16
   var verticalSpacing: CGFloat = 4
   var alignment: HorizontalAlignment = .leading

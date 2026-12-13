@@ -1,8 +1,8 @@
-#!/usr/bin/swift
-// Draws the Apple TV app icon layers (the T and its light echo) and the Top Shelf images (the T
-// and the name) from the outline in docs/assets/tarven-icon.svg. No window opens.
+#!/usr/bin/swift  // Draws the Apple TV app icon layers (flat slate back, transparent middle, white Cabin mark front)  // and the Top Shelf images (flat slate with white Cabin mark and "Tarven" in Schibsted Grotesk 500)
+// per DESIGN.md. No window opens.
 //   swift scripts/build/make-tv-brand-images.swift <brandassets folder>
 import AppKit
+import CoreText
 import Foundation
 
 guard CommandLine.arguments.count == 2 else {
@@ -13,10 +13,13 @@ guard CommandLine.arguments.count == 2 else {
 }
 let assets = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 
-// The T in the icon's 1024-unit square, as in docs/assets/tarven-icon.svg.
-let outline =
-  "M328 232 L696 232 Q762 232 762 298 L762 306 Q762 372 696 372 L610 372 Q580 372 580 402 L580 724 Q580 792 512 792 Q444 792 444 724 L444 402 Q444 372 414 372 L328 372 Q262 372 262 306 L262 298 Q262 232 328 232 Z"
-let echoOffset = CGPoint(x: 34, y: 30)
+// The Cabin mark from DESIGN.md, drawn on a 32-unit grid (even-odd fill rule).
+let cabinSource =
+  "M16 2.5 L29 12.5 H26 V20.5 H6 V12.5 H3 Z M13.6 11.2 V18.8 L19.7 15 Z "
+  + "M6 22.5 H26 V24.1 L19.6 27.7 L17.7 26.6 L15.7 30.5 L6 24.1 Z"
+
+let slateHex: UInt32 = 0x1C262E
+let whiteHex: UInt32 = 0xFFFFFF
 
 func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
   CGColor(
@@ -24,44 +27,85 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
     blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
 }
 
-/// The outline in image pixels: icon unit (u, v) lands at center + (u - 512, v - 512) * scale.
-func letter(center: CGPoint, scale: CGFloat, offset: CGPoint = .zero) -> CGPath {
+/// Parses absolute M, L, H, V, Z commands on the 32-unit grid into a CGPath in image pixels.
+func cabinPath(center: CGPoint, side: CGFloat) -> CGPath {
   let path = CGMutablePath()
-  var numbers: [CGFloat] = []
-  var command: Character = "M"
-  func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-    CGPoint(x: center.x + (x + offset.x - 512) * scale, y: center.y + (y + offset.y - 512) * scale)
+  let scale = side / 32
+  let originX = center.x - 16 * scale
+  let originY = center.y - 16 * scale
+  var tokens = cabinSource.replacingOccurrences(of: ",", with: " ")
+    .split(separator: " ").map(String.init)[...]
+  var current = CGPoint.zero
+  var command = "M"
+  func number() -> CGFloat { CGFloat(Double(tokens.popFirst() ?? "0") ?? 0) }
+  func map(_ p: CGPoint) -> CGPoint {
+    CGPoint(x: originX + p.x * scale, y: originY + p.y * scale)
   }
-  func flush() {
+  while let token = tokens.first {
+    if let letter = token.first, letter.isLetter {
+      command = String(letter)
+      tokens.removeFirst()
+      let rest = token.dropFirst()
+      if !rest.isEmpty { tokens.insert(String(rest), at: tokens.startIndex) }
+      if command == "Z" {
+        path.closeSubpath()
+        continue
+      }
+    }
     switch command {
-    case "M" where numbers.count >= 2: path.move(to: point(numbers[0], numbers[1]))
-    case "L" where numbers.count >= 2: path.addLine(to: point(numbers[0], numbers[1]))
-    case "Q" where numbers.count >= 4:
-      path.addQuadCurve(to: point(numbers[2], numbers[3]), control: point(numbers[0], numbers[1]))
-    default: break
+    case "M":
+      current = CGPoint(x: number(), y: number())
+      path.move(to: map(current))
+      command = "L"
+    case "L":
+      current = CGPoint(x: number(), y: number())
+      path.addLine(to: map(current))
+    case "H":
+      current.x = number()
+      path.addLine(to: map(current))
+    case "V":
+      current.y = number()
+      path.addLine(to: map(current))
+    default:
+      tokens.removeFirst()
     }
-    numbers = []
   }
-  for token in outline.split(separator: " ") {
-    if let first = token.first, first.isLetter {
-      flush()
-      command = first
-      if first == "Z" { path.closeSubpath() }
-      if let value = Double(token.dropFirst()) { numbers.append(CGFloat(value)) }
-    } else if let value = Double(token) {
-      numbers.append(CGFloat(value))
-    }
-  }
-  flush()
   return path
 }
 
-/// Draws into a transparent canvas whose y axis points down, like the SVG, and saves a PNG.
-func render(width: Int, height: Int, to url: URL, _ draw: (CGContext) -> Void) {
+/// Registers the bundled Schibsted Grotesk variable font and returns a weight-500 CTFont.
+func wordmarkFont(size: CGFloat) -> CTFont {
+  let scriptDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+  let repoRoot = scriptDir.deletingLastPathComponent().deletingLastPathComponent()
+  let candidates = [
+    repoRoot.appendingPathComponent("clients/tvos/TarvenTV/Fonts/SchibstedGrotesk-Variable.ttf"),
+    repoRoot.appendingPathComponent("clients/macos/Tarven/Fonts/SchibstedGrotesk-Variable.ttf"),
+  ]
+  for url in candidates where FileManager.default.fileExists(atPath: url.path) {
+    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    if let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL)
+      as? [CTFontDescriptor],
+      let base = descriptors.first
+    {
+      let wghtAxis = NSNumber(value: 0x7767_6874)  // 'wght'
+      let attrs: [CFString: Any] = [
+        kCTFontVariationAttribute: [wghtAxis: NSNumber(value: 500.0)]
+      ]
+      let weighted = CTFontDescriptorCreateCopyWithAttributes(base, attrs as CFDictionary)
+      return CTFontCreateWithFontDescriptor(weighted, size, nil)
+    }
+  }
+  return NSFont.systemFont(ofSize: size, weight: .medium) as CTFont
+}
+
+/// Draws into a canvas whose y axis points down, like SVG, and saves a PNG.
+func render(width: Int, height: Int, opaque: Bool = false, to url: URL, _ draw: (CGContext) -> Void)
+{
+  let alphaInfo: CGImageAlphaInfo = opaque ? .noneSkipLast : .premultipliedLast
   let context = CGContext(
     data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
     space: CGColorSpace(name: CGColorSpace.sRGB)!,
-    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    bitmapInfo: alphaInfo.rawValue)!
   context.translateBy(x: 0, y: CGFloat(height))
   context.scaleBy(x: 1, y: -1)
   draw(context)
@@ -71,86 +115,74 @@ func render(width: Int, height: Int, to url: URL, _ draw: (CGContext) -> Void) {
   guard CGImageDestinationFinalize(destination) else { fatalError("Could not write \(url.path)") }
 }
 
-/// Fills a path with a vertical gradient across its own height.
-func fill(_ path: CGPath, in context: CGContext, top: CGColor, bottom: CGColor) {
-  let box = path.boundingBox
+func fillCabin(_ context: CGContext, center: CGPoint, side: CGFloat) {
   context.saveGState()
-  context.addPath(path)
-  context.clip()
-  let gradient = CGGradient(
-    colorsSpace: nil, colors: [top, bottom] as CFArray, locations: [0, 1])!
-  context.drawLinearGradient(
-    gradient, start: CGPoint(x: box.midX, y: box.minY), end: CGPoint(x: box.midX, y: box.maxY),
-    options: [])
+  context.addPath(cabinPath(center: center, side: side))
+  context.setFillColor(color(whiteHex))
+  context.fillPath(using: .evenOdd)
   context.restoreGState()
 }
 
-func drawMark(_ context: CGContext, center: CGPoint, scale: CGFloat, front: Bool, echo: Bool) {
-  if echo {
-    fill(
-      letter(center: center, scale: scale, offset: echoOffset), in: context,
-      top: color(0x8EC5FF), bottom: color(0x5B4FE0))
-  }
-  if front {
-    fill(
-      letter(center: center, scale: scale), in: context, top: color(0xFFFFFF),
-      bottom: color(0xE3E8EE))
-  }
-}
-
-// The app icon layers: the letter (front) and its echo (middle); the back layer stays.
+// App icon layers: solid slate Back, transparent Middle, white Cabin Front.
 for (stack, base) in [("App Icon - Large", (1280, 768)), ("App Icon - Small", (400, 240))] {
   for (suffix, factor) in stack.hasSuffix("Large") ? [("", 1)] : [("", 1), ("@2x", 2)] {
     let width = base.0 * factor
     let height = base.1 * factor
-    let scale = 0.8125 * CGFloat(width) / 1280
-    let center = CGPoint(x: CGFloat(width) / 2, y: CGFloat(height) * 387.5 / 768)
-    for (layer, front) in [("Front", true), ("Middle", false)] {
-      let url = assets.appendingPathComponent(
-        "\(stack).imagestack/\(layer).imagestacklayer/Content.imageset/Tarven\(suffix).png")
-      render(width: width, height: height, to: url) { context in
-        drawMark(context, center: center, scale: scale, front: front, echo: !front)
-      }
+    let side = CGFloat(height) * 0.58
+    let center = CGPoint(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
+
+    let backURL = assets.appendingPathComponent(
+      "\(stack).imagestack/Back.imagestacklayer/Content.imageset/Tarven\(suffix).png")
+    render(width: width, height: height, opaque: true, to: backURL) { context in
+      context.setFillColor(color(slateHex))
+      context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    }
+
+    let middleURL = assets.appendingPathComponent(
+      "\(stack).imagestack/Middle.imagestacklayer/Content.imageset/Tarven\(suffix).png")
+    render(width: width, height: height, to: middleURL) { _ in }
+
+    let frontURL = assets.appendingPathComponent(
+      "\(stack).imagestack/Front.imagestacklayer/Content.imageset/Tarven\(suffix).png")
+    render(width: width, height: height, to: frontURL) { context in
+      fillCabin(context, center: center, side: side)
     }
   }
 }
 
-// The Top Shelf: the dark canvas with a soft glow, the T with its echo and the name beside it.
+// Top Shelf: flat slate canvas with the white Cabin mark and "Tarven" in Schibsted Grotesk 500.
 for (set, base) in [("Top Shelf Image", (1920, 720)), ("Top Shelf Image Wide", (2320, 720))] {
   for (suffix, factor) in [("", 1), ("@2x", 2)] {
     let width = CGFloat(base.0 * factor)
     let height = CGFloat(base.1 * factor)
     let unit = height / 720
+    let font = wordmarkFont(size: 148 * unit)
     let name = NSAttributedString(
       string: "Tarven",
       attributes: [
-        .font: NSFont.systemFont(ofSize: 150 * unit, weight: .semibold),
-        .foregroundColor: NSColor.white,
+        NSAttributedString.Key(kCTFontAttributeName as String): font,
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(whiteHex),
       ])
     let line = CTLineCreateWithAttributedString(name)
-    let nameWidth = CTLineGetTypographicBounds(line, nil, nil, nil)
-    let markScale = 0.41 * unit
-    let markWidth = (796 - 262) * markScale
-    let gap = 70 * unit
-    let start = (width - (markWidth + gap + CGFloat(nameWidth))) / 2
-    let markCenter = CGPoint(x: start + (512 - 262) * markScale, y: height / 2)
+    var ascent: CGFloat = 0
+    var descent: CGFloat = 0
+    let nameWidth = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, nil))
+    let capHeight = CTFontGetCapHeight(font)
+    let markSide = 216 * unit
+    let markVisualWidth = markSide * (26.0 / 32.0)
+    let gap = 52 * unit
+    let totalWidth = markVisualWidth + gap + nameWidth
+    let startX = (width - totalWidth) / 2
+    let markCenter = CGPoint(x: startX + markVisualWidth / 2, y: height / 2)
     let url = assets.appendingPathComponent("\(set).imageset/Tarven\(suffix).png")
-    render(width: Int(width), height: Int(height), to: url) { context in
-      let background = CGGradient(
-        colorsSpace: nil, colors: [color(0x2B3036), color(0x121417)] as CFArray, locations: [0, 1])!
-      context.drawLinearGradient(
-        background, start: .zero, end: CGPoint(x: 0, y: height), options: [])
-      let glow = CGGradient(
-        colorsSpace: nil, colors: [color(0x5B7CFF, 0.28), color(0x5B7CFF, 0)] as CFArray,
-        locations: [0, 1])!
-      context.drawRadialGradient(
-        glow, startCenter: markCenter, startRadius: 0, endCenter: markCenter,
-        endRadius: height * 0.75, options: [])
-      drawMark(context, center: markCenter, scale: markScale, front: true, echo: true)
-      // Text draws with y up: flip back for the name, baseline on the letter's optical middle.
+    render(width: Int(width), height: Int(height), opaque: true, to: url) { context in
+      context.setFillColor(color(slateHex))
+      context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+      fillCabin(context, center: markCenter, side: markSide)
+      // Text draws with y up: flip back for the name, optically centered on cap height.
       context.saveGState()
       context.textMatrix = .identity
-      context.translateBy(x: start + markWidth + gap, y: height / 2 + 55 * unit)
+      context.translateBy(x: startX + markVisualWidth + gap, y: height / 2 + capHeight / 2)
       context.scaleBy(x: 1, y: -1)
       CTLineDraw(line, context)
       context.restoreGState()

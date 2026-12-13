@@ -1117,7 +1117,7 @@ private struct TVCollectionMemberCard: View {
       .clipShape(shape)
       .overlay {
         shape.strokeBorder(
-          selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(Color.white.opacity(0.06)),
+          selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenLine),
           lineWidth: selected ? 3 : 1)
       }
       .overlay {

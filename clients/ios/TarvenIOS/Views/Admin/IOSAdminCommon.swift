@@ -397,13 +397,21 @@ extension View {
   }
 }
 
-/// A form screen with the app's dark canvas, as every settings page.
+private let iosAdminFormRowBackground = Color(
+  uiColor: UIColor { traits in
+    if traits.userInterfaceStyle == .dark {
+      return IOSPalette(dark: true, accentColor: .fjordBlue).rgb(.sidebar).uiColor
+    }
+    return .white
+  })
+
+/// A form screen with the app's canvas and Nordic row surface, as every settings page.
 struct IOSAdminForm<Content: View>: View {
   let title: String
   @ViewBuilder let content: () -> Content
 
   var body: some View {
-    Form { content() }
+    Form { content().listRowBackground(iosAdminFormRowBackground) }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
       .navigationTitle(title)

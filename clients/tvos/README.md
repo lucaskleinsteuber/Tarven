@@ -16,8 +16,9 @@ like the Tarven Mac app. Version 2.0.0 includes (installation for everyone: [doc
 - Scrubbing on the timeline with preview frames, prepared in memory only while
   a title plays; resuming starts directly at the saved position, and an Up Next
   card counts down to the next episode
-- Profiles in the Mac style with photos or colored avatars, and a digits-only PIN
-  keypad that never hints at how long a PIN is
+- Profiles in the Mac style with photos or colored avatars, and a Mac-style
+  PIN field using the system tvOS number input that never hints at how long a
+  PIN is
 - Pairing with the 8-digit code that the Mac or Linux app creates (Create Code)
   or `tarven pair` on a Linux server
 - Settings › About with the license texts of Tarven and TVVLCKit and the privacy
@@ -52,8 +53,10 @@ The build script builds for **Apple TV devices**, never a simulator, and does no
 or launch the application. `TARVEN_TV_BUILD_ROOT` can select an external output
 directory. Generated files otherwise use `scripts/tools/workspace-paths.sh` defaults.
 
-The TV Home Screen icon and top shelf use the existing Tarven brand mark in
-a native TV asset catalog. No Mac source files are linked into the app.
+The TV Home Screen icon and top shelf use the Nordic Cabin mark on flat slate
+in a native TV asset catalog (`scripts/build/make-tv-brand-images.swift`), and
+the app follows the TV's light or dark appearance while keeping the player dark.
+No Mac source files are linked into the app.
 
 TVVLCKit 3.7.3 comes from the [official VideoLAN production archive](https://download.videolan.org/cocoapods/prod/TVVLCKit-3.7.3-319ed2c0-79128878.tar.xz)
 and is verified against the SHA-256 pinned in the preparation script. The cache

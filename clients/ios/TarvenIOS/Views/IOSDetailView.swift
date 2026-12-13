@@ -411,8 +411,9 @@ struct IOSDetailView: View {
   @ViewBuilder
   private func supplementRails(_ supplements: [IOSSupplement], prefix: String) -> some View {
     ForEach(IOSDetailPresentation.supplementGroups(supplements), id: \.title) { group in
+      let heading = prefix.isEmpty ? group.title : prefix + group.title.lowercased()
       VStack(alignment: .leading, spacing: 10) {
-        IOSSectionHeader(title: prefix + group.title, count: group.items.count)
+        IOSSectionHeader(title: heading, count: group.items.count)
         IOSShelf {
           ForEach(group.items, id: \.item.id) { supplement in
             let value = model.overlay(supplement.item)
@@ -644,8 +645,7 @@ struct IOSDetailView: View {
   }
 }
 
-/// A wide card with its picture and calm title, number and description (DESIGN.md). At
-/// accessibility text sizes the text moves below the 16:9 image so nothing clips.
+/// A wide card with its picture on top and calm label, title and description below (DESIGN.md).
 private struct IOSWideCard: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -657,85 +657,53 @@ private struct IOSWideCard: View {
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
-    let darkWarning = IOSPalette(dark: true, accentColor: .fjordBlue).color(.warningText)
-    Group {
-      if dynamicTypeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 8) {
-          IOSArtworkView(
-            artwork: item.backdrop ?? item.poster, width: 840, symbol: "play.rectangle"
-          )
-          .frame(width: width, height: width * 9 / 16)
-          .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
-          .overlay(alignment: .bottom) {
-            if let fraction = item.progressFraction {
-              IOSProgressBar(fraction: fraction).padding(.horizontal, 10).padding(.bottom, 10)
-            }
-          }
-          .clipShape(shape)
-          .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
-          .opacity(item.isPlayable ? 1 : 0.6)
-          VStack(alignment: .leading, spacing: 4) {
-            Text(item.availabilityMessage ?? label)
-              .font(IOSType.captionEmphasis)
-              .foregroundStyle(
-                item.availabilityMessage != nil
-                  ? AnyShapeStyle(.tarvenWarningText)
-                  : highlighted ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted)
-              )
-            Text(item.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
-            if let overview = item.overview, !overview.isEmpty {
-              Text(overview).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
-                .lineLimit(3).multilineTextAlignment(.leading)
-            }
-            if let year = item.year {
-              Text(String(year)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
-            }
-          }
-          .frame(width: width, alignment: .leading)
+    VStack(alignment: .leading, spacing: 8) {
+      ZStack(alignment: .bottom) {
+        IOSArtworkView(
+          artwork: item.backdrop ?? item.poster, width: 840, symbol: "play.rectangle",
+          placeholderTitle: item.title
+        )
+        if item.isWatched {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
         }
-      } else {
-        ZStack(alignment: .bottomLeading) {
-          IOSArtworkView(
-            artwork: item.backdrop ?? item.poster, width: 840, symbol: "play.rectangle"
-          )
-          .frame(width: width, height: width * 9 / 16)
-          .opacity(item.isPlayable ? 1 : 0.55)
-          LinearGradient(
-            colors: [
-              .clear, IOSPalette.darkScrim.opacity(0.45), IOSPalette.darkScrim.opacity(0.9),
-            ],
-            startPoint: .top, endPoint: .bottom)
-          VStack(alignment: .leading, spacing: 3) {
-            Text(item.availabilityMessage ?? label)
-              .font(IOSType.caption)
-              .foregroundStyle(
-                item.availabilityMessage != nil
-                  ? AnyShapeStyle(darkWarning)
-                  : highlighted
-                    ? AnyShapeStyle(IOSPalette.heroText) : AnyShapeStyle(IOSPalette.heroMetadata)
-              )
-              .lineLimit(1)
-            Text(item.title).font(IOSType.captionEmphasis).foregroundStyle(IOSPalette.heroText)
-              .lineLimit(1)
-            if let overview = item.overview, !overview.isEmpty {
-              Text(overview).font(IOSType.caption).foregroundStyle(IOSPalette.heroMetadata)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            }
-            if let year = item.year {
-              Text(String(year)).font(IOSType.caption).foregroundStyle(IOSPalette.heroMetadata)
-            }
-            if let fraction = item.progressFraction {
-              IOSProgressBar(fraction: fraction).padding(.top, 4)
-            }
-          }
-          .padding(12)
+        if let fraction = item.progressFraction {
+          IOSProgressBar(fraction: fraction).padding(.horizontal, 10).padding(.bottom, 10)
         }
-        .frame(width: width, height: width * 9 / 16)
-        .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
-        .clipShape(shape)
-        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
       }
+      .frame(width: width, height: width * 9 / 16)
+      .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+      .opacity(item.isPlayable ? 1 : 0.6)
+
+      VStack(alignment: .leading, spacing: 3) {
+        Text(item.availabilityMessage ?? label)
+          .font(IOSType.caption)
+          .foregroundStyle(
+            item.availabilityMessage != nil
+              ? AnyShapeStyle(.tarvenWarningText)
+              : highlighted ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted)
+          )
+          .lineLimit(1)
+        Text(item.title)
+          .font(IOSType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+          .multilineTextAlignment(.leading)
+        if let overview = item.overview, !overview.isEmpty {
+          Text(overview)
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+            .multilineTextAlignment(.leading)
+        }
+        if let year = item.year {
+          Text(String(year))
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
+        }
+      }
+      .frame(width: width, alignment: .leading)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(label), \(item.title)")

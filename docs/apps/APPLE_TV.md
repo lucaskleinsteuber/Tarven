@@ -52,10 +52,10 @@ third installs it. Reinstalling later replaces only the app; its server connecti
 4. Choose your profile and enter its PIN. A profile that never chose languages here starts with
    the household's audio and subtitles.
 
-**Start with This Profile** under the PIN (or press and hold a profile) makes this Apple TV open
-that profile by itself: it starts at its PIN, with **Choose Another Profile** beneath it. A profile
-without a PIN, such as a children's profile, opens at once. A server with a single profile starts
-with it anyway; after Switch Profile every profile is shown.
+**Start with this profile** under the PIN (or press and hold a profile) makes this Apple TV open
+that profile by itself: it starts at its PIN field using the tvOS number input, with **Choose
+another profile** beneath it. A profile without a PIN, such as a children's profile, opens at once.
+A server with a single profile starts with it anyway; after Switch profile every profile is shown.
 
 Settings › Playback › **Streaming Quality** (shown when the server offers adaptive streaming)
 plays the server's live conversion in the quality the connection carries instead of the original
@@ -90,10 +90,11 @@ Search shows this profile's last five searches on this Apple TV while its field 
 the subtitle look (size up to Extra Large, background, White or Yellow text, Outline, Drop Shadow
 or no edge, and Raised above text in the picture; from the next title), **Show Time Left** for
 the time right of the timeline, and **Night Sound at Set Hours**: titles started in those hours
-play with Sleep leveling while the setting stays. The Apple TV keeps only what the remote needs:
-the Profile tab has **Playback**, **Subtitles & Intros**, Switch Profile and Disconnect. Home's
-rows, the start screen, the PIN and the server are set in Tarven on a Mac, Linux PC, iPhone, iPad
-or in the browser; Home and sidebar choices follow the profile to the Apple TV.
+play with Sleep leveling while the setting stays. The Apple TV keeps only what the remote needs: the Profile tab has **Playback**, **Subtitles &
+intros**, **Switch profile** and **Disconnect**, and follows the TV's light or dark appearance
+automatically (the player always stays dark). Home's rows, the start screen, the PIN and the server
+are set in Tarven on a Mac, Linux PC, iPhone, iPad or in the browser; Home and sidebar choices
+follow the profile to the Apple TV.
 
 The profile page opens **Watch History** (grouped by day; press and hold a title to remove it, or
 clear it all) and **Statistics and Wrapped**: watch time, streaks, the last weeks as a chart, top

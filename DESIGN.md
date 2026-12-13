@@ -491,9 +491,9 @@ Where each part lives today, so every client moves to the same values:
 
 | Client | Tokens and styles | Icons | App icon |
 |---|---|---|---|
-| Mac | `clients/macos/Tarven/Views/TarvenDesign.swift` | `Views/TarvenIcons.swift` | `TarvenAppIcon.icon` |
-| iPhone and iPad | `clients/ios/TarvenIOS/Views/IOSDesign.swift` | asset catalog | asset catalog + alternate icons |
-| Apple TV | `clients/tvos/TarvenTV/Views/TVFocusStyles.swift` (`TVDesign`, `TVEyebrow`) | asset catalog | layered icon |
+| Mac | `clients/macos/Tarven/Views/TarvenTheme.swift`, `TarvenDesign.swift` | `Views/TarvenIcons.swift` | `TarvenAppIcon.icon` |
+| iPhone and iPad | `clients/ios/TarvenIOS/Views/IOSTheme.swift`, `IOSDesign.swift` | `Views/IOSIcons.swift` | `TarvenAppIcon.icon`, `TarvenAppIconLitWindow.icon`, `TarvenAppIconPier.icon` |
+| Apple TV | `clients/tvos/TarvenTV/Views/TVTheme.swift`, `TVFocusStyles.swift` | `Views/TVIcons.swift` | `App Icon & Top Shelf Image.brandassets` via `scripts/build/make-tv-brand-images.swift` |
 | Linux | `clients/linux/Tarven.Linux/Design/TarvenTokens.axaml`, `TarvenStyles.axaml` | `TarvenIcons.axaml` | packaging icons |
 | Browser | `src/Tarven.Server/WebApp/app.css` | inline SVG | `WebApp/icon.svg`, `icons/` |
 | Website | `website/site.css` | inline SVG | `website/tarven-icon.svg` |

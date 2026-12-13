@@ -7,7 +7,7 @@ import Foundation
 /// updated from here. Every page says in one line what it is for.
 enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   // Yours
-  case general, home, activity, playback, subtitles, downloads, profile, about
+  case general, appearance, home, activity, playback, subtitles, downloads, profile, about
   // Server (owner and administrators)
   case server, storageLocations, maintenance, aiSubtitles, backups, move, network, power,
     profilesAndDevices, security, serverUpdates, performance, diagnostics
@@ -30,7 +30,9 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
 
   var group: Group {
     switch self {
-    case .general, .home, .activity, .playback, .subtitles, .downloads, .profile, .about: .you
+    case .general, .appearance, .home, .activity, .playback, .subtitles, .downloads, .profile,
+      .about:
+      .you
     case .connection: .connection
     default: .server
     }
@@ -39,6 +41,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   var title: String {
     switch self {
     case .general: "General"
+    case .appearance: "Appearance"
     case .home: "Home"
     case .activity: "Activity"
     case .playback: "Playback"
@@ -66,6 +69,7 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   var systemImage: String {
     switch self {
     case .general: "gearshape"
+    case .appearance: "paintpalette"
     case .home: "house"
     case .activity: "chart.bar.xaxis"
     case .playback: "play.rectangle"
@@ -93,7 +97,8 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
   /// One line under the title that says what the page is for, as on the Mac.
   var subtitle: String {
     switch self {
-    case .general: "How Tarven looks and starts, alerts and stored artwork"
+    case .general: "How Tarven starts, alerts and stored artwork"
+    case .appearance: "Theme, accent color, corners and app icon"
     case .home: "Which rows Home shows and in which order"
     case .activity: "Your watch history and statistics"
     case .playback: "How titles start, continue, sound and finish"

@@ -279,6 +279,7 @@ struct IOSSettingsDestination: View {
   var body: some View {
     switch page {
     case .general: IOSInterfaceSettingsView(part: .general)
+    case .appearance: IOSAppearanceSettingsView()
     case .home: IOSInterfaceSettingsView(part: .home)
     case .activity: IOSActivitySettingsView()
     case .playback: IOSPlaybackSettingsView()
