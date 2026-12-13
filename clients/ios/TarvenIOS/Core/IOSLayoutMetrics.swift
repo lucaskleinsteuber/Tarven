@@ -75,25 +75,6 @@ enum IOSLayoutMetrics: Sendable {
     return isRegularWidth ? 440 : 320
   }
 
-  /// Side length and spacing of the PIN keypad buttons so the 3×4 grid never overflows
-  /// 320 pt Slide Over horizontally or clips vertically on iPhone SE / landscape.
-  static func pinKeyMetrics(
-    availableWidth: CGFloat, availableHeight: CGFloat, isCompactHeight: Bool
-  ) -> (diameter: CGFloat, horizontalSpacing: CGFloat, verticalSpacing: CGFloat) {
-    if isCompactHeight {
-      let maxFromHeight = floor((availableHeight - 72) / 4)
-      let diameter = min(68, max(50, maxFromHeight))
-      return (diameter, 16, 10)
-    }
-    let usableWidth = max(220, availableWidth - 32)
-    let horizontalSpacing: CGFloat = usableWidth < 300 ? 14 : 24
-    let maxFromWidth = floor((usableWidth - horizontalSpacing * 2) / 3)
-    let maxFromHeight: CGFloat = availableHeight < 640 ? 64 : 76
-    let diameter = min(76, max(54, min(maxFromWidth, maxFromHeight)))
-    let verticalSpacing: CGFloat = diameter < 68 ? 10 : 14
-    return (diameter, horizontalSpacing, verticalSpacing)
-  }
-
   /// Readable line-length maximum for wide iPad screens.
   static let readableContentMaxWidth: CGFloat = 780
 

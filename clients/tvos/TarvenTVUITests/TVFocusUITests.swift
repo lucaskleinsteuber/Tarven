@@ -282,33 +282,11 @@ final class TVFocusUITests: XCTestCase {
       (profiles.element(boundBy: 0).frame.midX + profiles.element(boundBy: 1).frame.midX) / 2
     XCTAssertEqual(center, app.frame.midX, accuracy: 40, "Profiles must be centered.")
     XCUIRemote.shared.press(.select)
-    let one = app.buttons["pin-key-1"]
-    expectFocus(one)
-    XCTAssertFalse(app.keyboards.firstMatch.exists, "The PIN uses the on-screen keypad.")
-    // OK is always available and the field shows no placeholder dots, so neither hints at the
-    // PIN's length.
-    XCTAssertTrue(app.buttons["profile-continue"].isEnabled)
-    XCTAssertEqual(app.otherElements["profile-pin"].value as? String, "0 digits entered")
-    shot(app, "Profiles - PIN Keypad")
-    // Enter 1-2-3-4 with the remote and continue with OK.
-    let remote = XCUIRemote.shared
-    remote.press(.select)
-    remote.press(.right)
-    remote.press(.select)
-    remote.press(.right)
-    remote.press(.select)
-    remote.press(.down)
-    remote.press(.left)
-    remote.press(.left)
-    expectFocus(app.buttons["pin-key-4"])
-    remote.press(.select)
-    XCTAssertEqual(app.otherElements["profile-pin"].value as? String, "4 digits entered")
-    remote.press(.down)
-    remote.press(.down)
-    remote.press(.right)
-    remote.press(.right)
-    expectFocus(app.buttons["profile-continue"])
-    remote.press(.select)
+    let pinField = app.secureTextFields["profile-pin"]
+    expectFocus(pinField)
+    shot(app, "Profiles - PIN Entry")
+    // Type 1-2-3-4 into the system PIN field and submit.
+    pinField.typeText("1234\n")
     XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 10))
     app.terminate()
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Who's watching?" in the Mac app's style: a drifting color wash, round colored avatars with
-/// the profile's initial, and a PIN keypad that never hints at how long the PIN is.
+/// "Who's watching?" on Apple TV (DESIGN.md): calm window canvas, round avatars, and system
+/// keyboard PIN entry matching the Mac app.
 struct TVProfilesView: View {
   @EnvironmentObject private var model: TVAppModel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,20 +13,22 @@ struct TVProfilesView: View {
         TVPINView(profile: profile).id(profile.id)
           .transition(.opacity)
       } else if model.waitsForStartingProfile {
-        // The chosen profile opens by itself: only the color wash until its library.
+        // The chosen profile opens by itself: only the quiet canvas until its library.
         ProgressView().accessibilityLabel("Opening profile")
       } else {
         picker.transition(.opacity)
       }
     }
     .animation(
-      reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.32),
+      TVMotion.resolved(TVMotion.page, reduceMotion: reduceMotion),
       value: model.selectedProfile?.id)
   }
 
   private var picker: some View {
-    VStack(spacing: 76) {
-      Text("Who’s watching?").font(.system(size: 64, weight: .bold)).tracking(-0.5)
+    VStack(spacing: 72) {
+      Text("Who’s watching?")
+        .font(TVType.pageTitle)
+        .foregroundStyle(.tarvenText)
       TVCenteredFlowLayout(spacing: 72, rowSpacing: 56) {
         ForEach(model.profiles) { profile in
           Button {
@@ -37,14 +39,14 @@ struct TVProfilesView: View {
           .buttonStyle(TVAvatarButtonStyle(ringDiameter: TVProfileEntry.avatarSize + 20))
           // Screen time closes a children's profile until its wake time.
           .disabled(model.isBusy || profile.needsPinSetup || profile.closedUntil != nil)
-          .opacity(profile.closedUntil != nil ? 0.5 : 1)
+          .opacity(profile.closedUntil != nil ? 0.45 : 1)
           .contextMenu {
             let isDefault = model.defaultProfileIDs.contains(profile.id)
             Button {
               model.setDefaultProfile(profile, !isDefault)
             } label: {
               Label(
-                isDefault ? "Don’t Start with This Profile" : "Start with This Profile",
+                isDefault ? "Don’t start with this profile" : "Start with this profile",
                 systemImage: isDefault ? "checkmark.circle.fill" : "circle")
             }
           }
@@ -57,16 +59,16 @@ struct TVProfilesView: View {
                 : profile.pinProtectionEnabled ? "PIN protected" : "No PIN"))
         }
       }.frame(maxWidth: 1500).focusSection()
-      VStack(spacing: 26) {
+      VStack(spacing: 24) {
         if let error = model.error {
           TVErrorText(message: error)
-          Button("Try Again") { Task { await model.refreshProfiles() } }
+          Button("Try again") { Task { await model.refreshProfiles() } }
             .buttonStyle(TVButtonStyle()).disabled(model.isBusy)
         }
         ProgressView().opacity(model.isBusy ? 1 : 0)
       }
     }
-    .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(TVDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
@@ -79,37 +81,37 @@ private struct TVProfileEntry: View {
     VStack(spacing: 24) {
       TVProfilePicture(
         id: profile.id, name: profile.name, size: Self.avatarSize, pictureKey: profile.pictureKey,
-        pictureRevision: profile.pictureRevision
-      )
-      .shadow(color: .black.opacity(0.3), radius: 22, y: 12)
-      if profile.pinProtectionEnabled || profile.needsPinSetup {
-        let lock = Text(Image(systemName: "lock.fill"))
-          .font(.system(size: 20, weight: .semibold))
-          .foregroundStyle(.secondary)
-        Text("\(profile.name) \(lock)")
-          .font(.system(size: 30, weight: .semibold))
+        pictureRevision: profile.pictureRevision)
+      HStack(spacing: 8) {
+        Text(profile.name)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
           .lineLimit(2)
           .minimumScaleFactor(0.85)
           .multilineTextAlignment(.center)
-      } else {
-        Text(profile.name).font(.system(size: 30, weight: .semibold)).lineLimit(2)
-          .minimumScaleFactor(0.85)
-          .multilineTextAlignment(.center)
+        if profile.pinProtectionEnabled || profile.needsPinSetup {
+          TarvenIcon("lock.fill", size: 22)
+            .foregroundStyle(.tarvenTextMuted)
+        }
       }
       if let asleep = TVScreenTimeText.closedLabel(profile.closedUntil) {
-        Label(asleep, systemImage: "moon.fill").font(.system(size: 20)).foregroundStyle(.secondary)
+        Label(asleep, tarvenIcon: "moon.fill")
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
       }
       if profile.needsPinSetup {
-        Text("Set up a PIN on the server computer").font(.system(size: 20)).foregroundStyle(
-          .secondary)
+        Text("Set up a PIN on the server computer")
+          .font(TVType.caption)
+          .foregroundStyle(.tarvenTextMuted)
+          .multilineTextAlignment(.center)
       }
     }
     .frame(width: 260)
   }
 }
 
-/// A round profile picture: the profile's photo, a built-in picture (a symbol on a gradient), or
-/// the initial on a gradient in the same color the Mac app gives that profile.
+/// A round profile picture: the profile's photo, a built-in picture (a symbol on a colour), or
+/// the initial in the same colour the Mac app gives that profile.
 struct TVProfilePicture: View {
   let id: UUID?
   let name: String
@@ -139,7 +141,7 @@ struct TVProfilePicture: View {
     (Color(red: 0.55, green: 0.6, blue: 1.0), Color(red: 0.28, green: 0.3, blue: 0.8)),
   ]
 
-  /// Built-in pictures' colors: the seven gradients above plus red.
+  /// Built-in pictures' colours: the seven hues above plus red.
   static func namedPalette(_ name: String) -> (Color, Color) {
     let index = TVProfilePictures.paletteIndex(named: name)
     if index < palettes.count { return palettes[index] }
@@ -155,7 +157,7 @@ struct TVProfilePicture: View {
       pictureKey == TVProfilePictures.photoKey
       ? id.flatMap { photos.image(id: $0, revision: pictureRevision) } : nil
     Circle()
-      .fill(LinearGradient(colors: [colors.0, colors.1], startPoint: .top, endPoint: .bottom))
+      .fill(colors.1)
       .overlay {
         if let photo {
           Image(uiImage: photo).resizable().scaledToFill().clipShape(Circle())
@@ -163,12 +165,11 @@ struct TVProfilePicture: View {
           TVProfileSymbol(symbol: builtin.symbol, size: size)
         } else {
           Text(TVProfileColor.initial(of: name))
-            .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
+            .font(TVType.size(max(23, size * 0.42), emphasized: true))
             .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
         }
       }
-      .overlay { Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1.5) }
+      .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1.5) }
       .frame(width: size, height: size)
       .accessibilityHidden(true)
       .task(id: "\(id?.uuidString ?? "")-\(pictureKey ?? "")-\(pictureRevision)") {
@@ -190,7 +191,7 @@ struct TVAmbientBackground: View {
   }
 }
 
-/// The focused profile lifts with a white ring around its avatar, like the Mac's hover ring.
+/// The focused profile lifts to 107 % with a 4 px `accentText` ring around its avatar (DESIGN.md 311).
 private struct TVAvatarButtonStyle: ButtonStyle {
   let ringDiameter: CGFloat
   @Environment(\.isFocused) private var focused
@@ -201,15 +202,15 @@ private struct TVAvatarButtonStyle: ButtonStyle {
     configuration.label
       .overlay(alignment: .top) {
         Circle()
-          .strokeBorder(.white.opacity(focused && enabled ? 0.95 : 0), lineWidth: 5)
+          .strokeBorder(.tarvenAccentText.opacity(focused && enabled ? 1 : 0), lineWidth: 4)
           .frame(width: ringDiameter, height: ringDiameter)
           .offset(y: -10)
           .allowsHitTesting(false)
       }
-      .opacity(enabled ? (focused ? 1 : 0.8) : 0.45)
-      .scaleEffect(reduceMotion ? 1 : configuration.isPressed ? 0.97 : focused ? 1.08 : 1)
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.72), value: focused)
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : (focused ? 1 : 0.85)) : 0.45)
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 
@@ -265,86 +266,116 @@ private struct TVCenteredFlowLayout: Layout {
   }
 }
 
-/// Digits-only PIN entry with an on-screen keypad; the system keyboard never opens.
+/// PIN entry matching the Mac app: single centered column with the system numeric keypad on click.
 ///
-/// It gives nothing away about the PIN: the field shows only the digits typed so far, with no
-/// empty placeholders for an expected length, OK can always be pressed, and a PIN of the wrong
-/// length is answered exactly like a wrong one.
+/// Digits only, up to 8 characters. Nothing hints at how long the PIN is, and a PIN of the wrong
+/// length is answered like any wrong PIN.
 struct TVPINView: View {
   @EnvironmentObject private var model: TVAppModel
   let profile: TVWatchingProfile
   @State private var pin = ""
   @State private var attempts = 0
   @State private var showingRecovery = false
-  @FocusState private var focusedKey: String?
+  @FocusState private var pinFocused: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  private static let rows = [
-    ["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["delete", "0", "ok"],
-  ]
+
   /// Longer input is not kept; this is the general rule, not this profile's PIN length.
   private static let maximumLength = 8
 
   var body: some View {
-    HStack(spacing: 150) {
-      VStack(spacing: 30) {
-        Button {
-          model.cancelProfileSelection()
-        } label: {
-          TVProfilePicture(
-            id: profile.id, name: profile.name, size: 170, pictureKey: profile.pictureKey,
-            pictureRevision: profile.pictureRevision
-          )
-          .shadow(color: .black.opacity(0.3), radius: 22, y: 12)
+    VStack(spacing: 28) {
+      Button {
+        model.cancelProfileSelection()
+      } label: {
+        TVProfilePicture(
+          id: profile.id, name: profile.name, size: 170, pictureKey: profile.pictureKey,
+          pictureRevision: profile.pictureRevision)
+      }
+      .buttonStyle(TVAvatarButtonStyle(ringDiameter: 190))
+      .disabled(model.isBusy)
+      .accessibilityLabel("Choose another profile")
+      .accessibilityIdentifier("profile-back")
+
+      VStack(spacing: 10) {
+        Text(profile.name)
+          .font(TVType.section)
+          .foregroundStyle(.tarvenText)
+          .multilineTextAlignment(.center)
+          .lineLimit(2)
+        Text("Enter your PIN")
+          .font(TVType.body)
+          .foregroundStyle(.tarvenTextMuted)
+      }
+
+      SecureField("PIN", text: $pin)
+        .keyboardType(.numberPad)
+        .font(TVType.bodyEmphasis)
+        .multilineTextAlignment(.center)
+        .frame(width: 440)
+        .focused($pinFocused)
+        .disabled(model.isBusy)
+        .onChange(of: pin) { _, value in
+          let digits = String(value.filter(\.isNumber).prefix(Self.maximumLength))
+          if digits != value { pin = digits }
         }
-        .buttonStyle(TVAvatarButtonStyle(ringDiameter: 190))
-        .accessibilityLabel("Choose another profile")
-        .accessibilityIdentifier("profile-back")
-        VStack(spacing: 10) {
-          Text(profile.name).font(.system(size: 40, weight: .bold))
-            .multilineTextAlignment(.center).lineLimit(2)
-          Text("Enter your PIN").font(.system(size: 26)).foregroundStyle(.secondary)
+        .onSubmit { submit() }
+        .modifier(TVShakeEffect(travel: reduceMotion ? 0 : CGFloat(attempts)))
+        .accessibilityLabel("Profile PIN")
+        .accessibilityIdentifier("profile-pin")
+
+      ZStack {
+        if model.isBusy {
+          ProgressView().accessibilityLabel("Checking PIN")
+        } else if let error = model.error {
+          TVErrorText(message: error).accessibilityIdentifier("profile-pin-error")
         }
-        pinField.modifier(TVShakeEffect(travel: reduceMotion ? 0 : CGFloat(attempts)))
-        ZStack {
-          if model.isBusy {
-            ProgressView()
-          } else if let error = model.error {
-            TVErrorText(message: error).accessibilityIdentifier("profile-pin-error")
-          }
-        }.frame(height: 44)
-        // As on iPhone and iPad: how to get a new PIN.
-        Button("Forgot PIN?") { showingRecovery = true }
-          .buttonStyle(TVButtonStyle())
-          .accessibilityIdentifier("profile-forgot-pin")
+      }
+      .frame(minHeight: 44)
+
+      Button("Forgot PIN?") { showingRecovery = true }
+        .buttonStyle(TVPlainButtonStyle())
+        .disabled(model.isBusy)
+        .accessibilityIdentifier("profile-forgot-pin")
+
+      VStack(spacing: 16) {
         let isDefault = model.defaultProfileIDs.contains(profile.id)
         Button {
           model.setDefaultProfile(profile, !isDefault)
         } label: {
-          Label(
-            "Start with This Profile",
-            systemImage: isDefault ? "checkmark.circle.fill" : "circle")
-        }
-        .buttonStyle(TVButtonStyle())
-        .accessibilityValue(isDefault ? "On" : "Off")
-        .accessibilityIdentifier("profile-start-with")
-        Button("Choose Another Profile") { model.cancelProfileSelection() }
-          .buttonStyle(TVButtonStyle())
-          .accessibilityIdentifier("profile-choose-another")
-      }
-      .frame(width: 560)
-      Grid(horizontalSpacing: 28, verticalSpacing: 26) {
-        ForEach(Self.rows, id: \.self) { row in
-          GridRow {
-            ForEach(row, id: \.self) { key in keyButton(key) }
+          HStack(spacing: 14) {
+            TarvenIcon(isDefault ? "checkmark.circle.fill" : "circle", size: 26)
+              .foregroundStyle(
+                isDefault ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted))
+            Text("Start with this profile")
+              .font(TVType.body)
+              .foregroundStyle(.tarvenText)
           }
         }
-      }.focusSection()
+        .buttonStyle(TVPlainButtonStyle(muted: true))
+        .disabled(model.isBusy)
+        .accessibilityValue(isDefault ? "On" : "Off")
+        .accessibilityIdentifier("profile-start-with")
+
+        Button("Choose another profile") { model.cancelProfileSelection() }
+          .buttonStyle(TVPlainButtonStyle(muted: true))
+          .disabled(model.isBusy)
+          .accessibilityIdentifier("profile-choose-another")
+      }
     }
-    .padding(80).frame(maxWidth: .infinity, maxHeight: .infinity)
-    .defaultFocus($focusedKey, "1")
+    .padding(TVDesign.pagePadding)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .defaultFocus($pinFocused, true)
+    .task(id: profile.id) {
+      await Task.yield()
+      pinFocused = true
+    }
     .onChange(of: model.pinRejections) { _, _ in
       pin = ""
       withAnimation(reduceMotion ? nil : .linear(duration: 0.4)) { attempts += 1 }
+      Task {
+        await Task.yield()
+        pinFocused = true
+      }
     }
     .onExitCommand { model.cancelProfileSelection() }
     .alert("Forgot PIN?", isPresented: $showingRecovery) {
@@ -352,92 +383,15 @@ struct TVPINView: View {
     } message: {
       Text(
         profile.role == "owner"
-          ? "On the Mac or Linux PC that runs your server, open Tarven there and choose Forgot PIN? on the owner profile; it asks for the Server Password. On a server without a screen, run sudo tarven reset-pin on it."
-          : "Ask the server owner to set a new PIN for this profile in Settings › Profiles and Devices."
+          ? "On the Mac or Linux PC that runs your server, open Tarven there and choose Forgot PIN? on the owner profile; it asks for the server password. On a server without a screen, run sudo tarven reset-pin on it."
+          : "Ask the server owner to set a new PIN for this profile in Settings › Profiles and devices."
       )
     }
   }
 
-  /// A capsule like the Mac's PIN field, with one dot per digit typed.
-  private var pinField: some View {
-    ZStack {
-      if pin.isEmpty {
-        Text("PIN").font(.system(size: 28, weight: .medium, design: .rounded))
-          .foregroundStyle(.tertiary)
-      } else {
-        HStack(spacing: 18) {
-          ForEach(0..<pin.count, id: \.self) { _ in
-            Circle().fill(.white).frame(width: 20, height: 20)
-          }
-        }
-      }
-    }
-    .frame(width: 440, height: 84)
-    .background {
-      Capsule().fill(.ultraThinMaterial)
-      Capsule().fill(Color.black.opacity(0.25))
-    }
-    .overlay { Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1.5) }
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pin.count)
-    .accessibilityElement().accessibilityIdentifier("profile-pin")
-    .accessibilityLabel("PIN").accessibilityValue("\(pin.count) digits entered")
-  }
-
-  private func keyButton(_ key: String) -> some View {
-    Button {
-      press(key)
-    } label: {
-      Group {
-        switch key {
-        case "delete": Image(systemName: "delete.left").font(.system(size: 32, weight: .semibold))
-        case "ok": Text("OK").font(.system(size: 32, weight: .bold, design: .rounded))
-        default: Text(key).font(.system(size: 40, weight: .medium, design: .rounded))
-        }
-      }
-    }
-    .buttonStyle(TVPINKeyStyle(prominent: key == "ok"))
-    .disabled(model.isBusy)
-    .focused($focusedKey, equals: key)
-    .accessibilityIdentifier(key == "ok" ? "profile-continue" : "pin-key-\(key)")
-    .accessibilityLabel(key == "delete" ? "Delete" : key == "ok" ? "Continue" : key)
-  }
-
-  private func press(_ key: String) {
-    switch key {
-    case "delete": if !pin.isEmpty { pin.removeLast() }
-    case "ok":
-      if pin.isEmpty {
-        withAnimation(.linear(duration: 0.4)) { attempts += 1 }
-      } else {
-        model.openProfile(profile, pin: pin)
-      }
-    default:
-      if pin.count < Self.maximumLength { pin.append(key) }
-    }
-  }
-}
-
-/// Round keys like the passcode pads in Apple's apps: glassy at rest, white when focused.
-struct TVPINKeyStyle: ButtonStyle {
-  var prominent = false
-  @Environment(\.isFocused) private var focused
-  @Environment(\.isEnabled) private var enabled
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .foregroundStyle(focused ? Color.black : Color.white)
-      .frame(width: 112, height: 112)
-      .background {
-        if focused {
-          Circle().fill(.white)
-        } else {
-          Circle().fill(.white.opacity(prominent ? 0.24 : 0.12))
-        }
-      }
-      .opacity(enabled ? 1 : 0.4)
-      .shadow(color: .black.opacity(focused ? 0.4 : 0), radius: 18, y: 10)
-      .scaleEffect(configuration.isPressed ? 0.94 : focused ? 1.1 : 1)
-      .animation(.easeOut(duration: 0.14), value: focused)
+  private func submit() {
+    guard !model.isBusy else { return }
+    model.openProfile(profile, pin: pin)
   }
 }
 

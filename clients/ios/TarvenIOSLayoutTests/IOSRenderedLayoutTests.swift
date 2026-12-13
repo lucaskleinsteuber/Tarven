@@ -220,8 +220,7 @@ struct IOSRenderedLayoutTests {
     }
   }
 
-  @Test func profilePickerAndPinKeypadFitEveryViewportIncludingSlideOverAndLandscape() async throws
-  {
+  @Test func profilePickerAndPinEntryFitEveryViewportIncludingSlideOverAndLandscape() async throws {
     let profilesModel = await IOSAppModel.layoutFixture(scenario: .profiles, phase: .profiles)
     #expect(!profilesModel.profiles.isEmpty)
 
@@ -235,7 +234,7 @@ struct IOSRenderedLayoutTests {
 
       profilesModel.selectedProfile = profilesModel.profiles.first
       try await assertScreenFits(
-        screenName: "PINKeypad", viewport: viewport, model: profilesModel
+        screenName: "PINEntry", viewport: viewport, model: profilesModel
       ) {
         IOSProfilesView()
       }

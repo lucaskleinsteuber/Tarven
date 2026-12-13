@@ -62,7 +62,7 @@ struct IOSLayoutMetricsTests {
     #expect(slideOverWide >= 220)
   }
 
-  @Test func everyDeviceViewportFitsCardsGridsAndPinKeypadWithoutOverflow() {
+  @Test func everyDeviceViewportFitsCardsAndGridsWithoutOverflow() {
     for viewport in Self.viewports {
       let sideMargin = IOSLayoutMetrics.margin(isRegularWidth: viewport.isRegularWidth)
       let innerWidth = viewport.width - sideMargin * 2
@@ -108,19 +108,6 @@ struct IOSLayoutMetricsTests {
           heroHeight <= viewport.height * 0.85,
           "\(viewport.name) hero height \(heroHeight) leaves too little room on \(viewport.height)")
       }
-
-      let keypad = IOSLayoutMetrics.pinKeyMetrics(
-        availableWidth: viewport.width, availableHeight: viewport.height,
-        isCompactHeight: viewport.isCompactHeight)
-      let keypadWidth = keypad.diameter * 3 + keypad.horizontalSpacing * 2
-      let keypadHeight = keypad.diameter * 4 + keypad.verticalSpacing * 3
-      #expect(keypad.diameter >= 44, "\(viewport.name) PIN button smaller than 44 pt")
-      #expect(
-        keypadWidth <= viewport.width - 32,
-        "\(viewport.name) PIN keypad width \(keypadWidth) overflows \(viewport.width)")
-      #expect(
-        keypadHeight <= viewport.height - 40,
-        "\(viewport.name) PIN keypad height \(keypadHeight) overflows \(viewport.height)")
 
       let bannerMax = IOSLayoutMetrics.securityBannerMaxHeight(availableHeight: viewport.height)
       #expect(bannerMax <= viewport.height * 0.65)
