@@ -56,7 +56,7 @@ struct IOSOfflineTests {
   @Test func namesAndSubtitlesFollowTheMac() {
     #expect(IOSOfflineRules.fileExtension("video/mp4") == "mp4")
     #expect(IOSOfflineRules.fileExtension("video/x-matroska") == "mkv")
-    #expect(IOSOfflineRules.subtitle(for: item(kind: .episode)) == "Synthetic Show · S2 E5")
+    #expect(IOSOfflineRules.subtitle(for: item(kind: .episode)) == "Synthetic Show, S2 E5")
     #expect(IOSOfflineRules.subtitle(for: item(kind: .movie)) == "2026")
     #expect(IOSOfflineRules.canDownload(item(kind: .movie)))
     #expect(!IOSOfflineRules.canDownload(item(kind: .series)))

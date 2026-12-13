@@ -1053,7 +1053,7 @@ final class IOSPlaybackController: ObservableObject {
     let card = next.flatMap { next in
       shown
         ? IOSUpNext(
-          title: next.episodeLabel.map { "\($0) · \(next.title)" } ?? next.title,
+          title: next.episodeLabel.map { "\($0), \(next.title)" } ?? next.title,
           seconds: IOSPlayerPolicy.upNextSeconds(
             position: position, duration: duration, creditsAnchor: creditsAnchor),
           duringCredits: duringCredits)
@@ -1395,7 +1395,7 @@ final class IOSPlaybackController: ObservableObject {
     showsSkipIntro = false
     chapters = []
     chaptersRead = false
-    title = next.parentTitle.map { "\($0) · \(next.episodeLabel ?? next.title)" } ?? next.title
+    title = next.parentTitle.map { "\($0), \(next.episodeLabel ?? next.title)" } ?? next.title
     baselineRevision = nil
     position = 0
     duration = 0

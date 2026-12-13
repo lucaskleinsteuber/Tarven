@@ -20,7 +20,7 @@ struct IOSFileWatchTests {
     #expect(IOSFileWatchText.status(settings()) == "All 120 files examined")
     #expect(
       IOSFileWatchText.status(settings(pending: 80, problems: 2, paused: true, remaining: 12_000))
-        == "40 of 120 files · 2 problems · paused while someone watches · About 3 h 20 min left")
+        == "40 of 120 files, 2 problems, paused while someone watches, About 3 h 20 min left")
     #expect(settings(pending: 30).progress == 0.75)
   }
 
@@ -34,7 +34,7 @@ struct IOSFileWatchTests {
         "detail":"The drive could not read the file","depth":"read","checkedAt":"2026-11-15T20:00:00Z","ignored":false}
         """.utf8))
     #expect(IOSFileWatchText.problemTitle(problem.state) == "Unreadable")
-    #expect(IOSFileWatchText.facts(problem) == "At about 4:05 · Movies")
+    #expect(IOSFileWatchText.facts(problem) == "At about 4:05, Movies")
     let answer = try JSONDecoder().decode(
       IOSDriveHealthResponse.self,
       from: Data(

@@ -257,8 +257,8 @@ struct IOSDeviceRequestNotice: Equatable, Sendable {
   var others: String? {
     switch othersWaiting {
     case 0: nil
-    case 1: "One more device waits in Settings › Profiles and Devices."
-    default: "\(othersWaiting) more devices wait in Settings › Profiles and Devices."
+    case 1: "One more device waits in Settings › Profiles and devices."
+    default: "\(othersWaiting) more devices wait in Settings › Profiles and devices."
     }
   }
 
@@ -376,6 +376,6 @@ enum IOSFoundServers: Equatable, Sendable {
 
   /// The button that leads to the connection screen with the address field.
   var otherServerTitle: String {
-    self == .none ? "Connect to My Server" : "Connect to Another Server"
+    self == .none ? "Connect to my server" : "Connect to another server"
   }
 }

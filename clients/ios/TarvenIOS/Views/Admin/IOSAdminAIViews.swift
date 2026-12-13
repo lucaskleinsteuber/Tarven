@@ -9,17 +9,17 @@ struct IOSAdminHardwareSection: View {
     if hardware != nil || advice != nil {
       Section {
         if let hardware {
-          LabeledContent("Runs On") {
+          LabeledContent("Runs on") {
             Text(hardware.summary).multilineTextAlignment(.trailing)
           }
         }
         if let advice {
-          Label(advice, systemImage: "lightbulb")
-            .font(.subheadline)
+          Label(advice, tarvenIcon: "lightbulb")
+            .font(IOSType.caption)
             .fixedSize(horizontal: false, vertical: true)
         }
       } header: {
-        Text("This Server")
+        Text("This server")
       }
     }
   }
@@ -33,20 +33,22 @@ struct IOSAdminModelChoiceLabel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
-        Text("Download \(choice.label) · \(IOSAdminText.bytes(choice.bytes))")
+        Text("Download \(choice.label), \(IOSAdminText.bytes(choice.bytes))")
         if choice.modelFit == .recommended {
-          Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
+          TarvenIcon("star.fill", size: 13).foregroundStyle(.tarvenAccentText)
             .accessibilityHidden(true)
         }
       }
-      Text(choice.description).font(.caption).foregroundStyle(.secondary)
+      Text(choice.description).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       if let summary = choice.fitSummary {
         Label(
           summary,
-          systemImage: choice.modelFit == .tooBig ? "exclamationmark.triangle.fill" : "speedometer"
+          tarvenIcon: choice.modelFit == .tooBig ? "exclamationmark.triangle.fill" : "speedometer"
         )
-        .font(.caption)
-        .foregroundStyle(choice.modelFit == .tooBig ? Color.orange : .secondary)
+        .font(IOSType.caption)
+        .foregroundStyle(
+          choice.modelFit == .tooBig
+            ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
       }
     }
   }
@@ -63,7 +65,7 @@ struct IOSAdminAIPlaceLink: View {
           IOSAdminAIPlaceView()
         } label: {
           IOSAdminToggleLabel(
-            "Where AI Runs",
+            "Where AI runs",
             "This server, or a Mac or Linux PC with Tarven, which is often much faster.")
         }
       }
@@ -81,7 +83,7 @@ struct IOSAdminAIPlaceView: View {
     } content: { places, reload in
       IOSAdminAIPlaceForm(loaded: places, reload: reload)
     }
-    .navigationTitle("Where AI Runs")
+    .navigationTitle("Where AI runs")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -101,7 +103,7 @@ private struct IOSAdminAIPlaceForm: View {
   var body: some View {
     Form {
       Section {
-        Picker("Speech Recognition", selection: binding(\.speechPlace)) {
+        Picker("Speech recognition", selection: binding(\.speechPlace)) {
           ForEach(IOSAIPlace.allCases) { Text($0.label).tag($0) }
         }
         .accessibilityIdentifier("admin-ai-speech-place")
@@ -111,13 +113,13 @@ private struct IOSAdminAIPlaceForm: View {
         .accessibilityIdentifier("admin-ai-translation-place")
       } footer: {
         Text(
-          "A Mac or Linux PC with Tarven is often much faster. It fetches the work while Tarven is open there and AI Helper is on in its Settings › AI Subtitles; text and sound stay in memory."
+          "A Mac or Linux PC with Tarven is often much faster. It fetches the work while Tarven is open there and AI helper is on in its Settings › AI subtitles; text and sound stay in memory."
         )
       }
       if current.usesHelper {
         Section {
           Picker("Computer", selection: binding(\.helperDeviceId)) {
-            Text("Any That Is On").tag(UUID?.none)
+            Text("Any that is on").tag(UUID?.none)
             ForEach(current.helpers) { helper in
               Text(helper.name).tag(UUID?.some(helper.deviceId))
             }
@@ -140,24 +142,27 @@ private struct IOSAdminAIPlaceForm: View {
       Section {
         if current.helpers.isEmpty {
           Text(
-            "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on AI Helper in its Settings › AI Subtitles."
+            "None yet. Open Tarven on a Mac or Linux PC, connect it as the owner and turn on AI helper in its Settings › AI subtitles."
           )
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         }
         ForEach(current.helpers) { helper in
           HStack(spacing: 10) {
-            Circle().fill(helper.online ? Color.green : Color.secondary.opacity(0.5))
-              .frame(width: 8, height: 8)
-              .accessibilityHidden(true)
+            Circle().fill(
+              helper.online
+                ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted.opacity(0.5))
+            )
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
               Text(helper.name)
-              Text(helper.summary).font(.caption).foregroundStyle(.secondary)
+              Text(helper.summary).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
           .accessibilityElement(children: .combine)
         }
       } header: {
-        Text("Mac and Linux PCs That Offered to Help")
+        Text("Mac and Linux PCs that offered to help")
       }
       Section {
         Button(working ? "Saving…" : "Save") { save() }
@@ -165,7 +170,7 @@ private struct IOSAdminAIPlaceForm: View {
           .accessibilityIdentifier("admin-ai-save")
       } footer: {
         if let message {
-          Text(message).foregroundStyle(.orange)
+          Text(message).foregroundStyle(.tarvenWarningText)
         } else {
           Text(changed ? "Not saved yet." : "Saved on the server.")
         }

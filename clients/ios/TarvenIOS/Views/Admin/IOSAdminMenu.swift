@@ -16,7 +16,7 @@ struct IOSWakeOnLanRows: View {
       Button {
         model.sendWakeSignal()
       } label: {
-        Label("Send Wake Signal", systemImage: "power")
+        Label("Send wake signal", tarvenIcon: "power")
       }
       .accessibilityIdentifier("settings-wake-send")
     }

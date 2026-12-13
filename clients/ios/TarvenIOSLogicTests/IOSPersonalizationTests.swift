@@ -71,7 +71,7 @@ struct IOSPersonalizationTests {
     #expect(IOSProfilePictures.parse("photo") == nil)
     #expect(IOSProfilePictures.parse("moon:gold") == nil)
     #expect(IOSProfilePictures.paletteIndex(named: "red") == 7)
-    #expect(IOSAgeLimit.summary(for: 6) == "Children's profile · up to FSK 6")
+    #expect(IOSAgeLimit.summary(for: 6) == "Children's profile, up to FSK 6")
     #expect(IOSAgeLimit.summary(for: nil) == nil)
   }
 

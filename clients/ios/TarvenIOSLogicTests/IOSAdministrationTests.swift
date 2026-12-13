@@ -141,7 +141,7 @@ struct IOSAdministrationTests {
 
   @Test func backupHourReadsAsATimeOrAnyTime() throws {
     let hour = try #require(IOSServerPolicy.fields.first { $0.key == "backupHour" })
-    #expect(IOSServerPolicy.valueText(hour, -1) == "Any Time")
+    #expect(IOSServerPolicy.valueText(hour, -1) == "Any time")
     #expect(IOSServerPolicy.valueText(hour, 3) == "03:00")
     let stored: [String: IOSJSONValue] = ["backupHour": .number(-1)]
     #expect(
@@ -619,8 +619,8 @@ struct IOSAdministrationTests {
           """.utf8))
     }
     #expect(
-      try job("completed", matched: 23, review: 2).summary == "Done · 23 matched, 2 need review")
-    #expect(try job("completed").summary == "Done · 25 titles checked")
+      try job("completed", matched: 23, review: 2).summary == "Done, 23 matched, 2 need review")
+    #expect(try job("completed").summary == "Done, 25 titles checked")
     #expect(try job("running").summary == "10 of 25 titles checked")
     #expect(try job("running").progress == 0.4)
   }
@@ -691,7 +691,7 @@ struct IOSAdministrationTests {
     IOSWakeOnLan.remember(serverID: server, info: info, hosts: ["192.0.2.10"], defaults: defaults)
     let ready = IOSWakeOnLan.status(for: server, defaults: defaults)
     #expect(ready.canWake)
-    #expect(ready.summary == "Ready · 1 network card")
+    #expect(ready.summary == "Ready, 1 network card")
     var hosted = info
     hosted.hosting = "macApp"
     IOSWakeOnLan.remember(serverID: server, info: hosted, hosts: ["192.0.2.10"], defaults: defaults)

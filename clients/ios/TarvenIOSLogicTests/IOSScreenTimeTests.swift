@@ -40,7 +40,7 @@ struct IOSScreenTimeTests {
     #expect(!bedtime.endsSession)
     #expect(
       IOSScreenTimeText.closedLabel("2027-11-10T07:30:00Z", timeZone: utc)
-        == "Good night · back at 07:30")
+        == "Good night, back at 07:30")
     #expect(IOSScreenTimeText.closedLabel(nil) == nil)
   }
 

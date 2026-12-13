@@ -10,13 +10,13 @@ struct IOSAdminOwnModelSection: View {
     Section {
       TextField("https://huggingface.co/…", text: $address)
         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-        .accessibilityLabel("Model File Address")
-      Button("Download Model File") {
+        .accessibilityLabel("Model file address")
+      Button("Download model file") {
         download(address.trimmingCharacters(in: .whitespacesAndNewlines))
       }
       .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     } header: {
-      Text("Your Own Model File")
+      Text("Your own model file")
     } footer: {
       Text("\(hint) Tarven checks only that it is a model file; it replaces the model above.")
     }
@@ -36,28 +36,28 @@ struct IOSAdminServiceSection: View {
 
   var body: some View {
     Section {
-      Toggle("Use Your Own Service", isOn: $useService)
+      Toggle("Use your own service", isOn: $useService)
       TextField("http://192.168.1.20:11434", text: $address)
         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-        .accessibilityLabel("Service Address")
+        .accessibilityLabel("Service address")
       TextField(modelPlaceholder, text: $modelName)
         .textInputAutocapitalization(.never).autocorrectionDisabled()
-        .accessibilityLabel("Model Name")
+        .accessibilityLabel("Model name")
       SecureField(service.hasKey ? "Key saved; type to replace" : "Key (optional)", text: $key)
-      Button("Save Service") {
+      Button("Save service") {
         save(
           .from(
             useService: useService, address: address, model: modelName, key: key, removeKey: false))
       }
       if service.hasKey {
-        Button("Forget Key", role: .destructive) {
+        Button("Forget key", role: .destructive) {
           save(
             .from(
               useService: useService, address: address, model: modelName, key: "", removeKey: true))
         }
       }
     } header: {
-      Text("Your Own Service")
+      Text("Your own service")
     } footer: {
       Text(
         "\(hint) Only addresses in your home network are used: this computer, another one at home, or one reached through Tailscale. The key stays on the server."
@@ -98,20 +98,20 @@ private struct IOSAdminTranslationForm: View {
       Section {
         if translation.service.usesService {
           Text(
-            "Using your own service at \(translation.service.address ?? "")\(translation.service.model.map { " · \($0)" } ?? "")."
+            "Using your own service at \(translation.service.address ?? "")\(translation.service.model.map { ", \($0)" } ?? "")."
           )
         } else if !translation.available {
           Text(
             "llama.cpp isn't beside this server. Servers from now on bring their own; until then you can use your own service below."
           )
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         } else if let model = translation.model {
           LabeledContent(
             "Model",
             value:
-              "\(model == "own" ? "Your own model file" : translation.models.first { $0.name == model }?.label ?? model) · \(IOSAdminText.bytes(translation.modelBytes))"
+              "\(model == "own" ? "Your own model file" : translation.models.first { $0.name == model }?.label ?? model), \(IOSAdminText.bytes(translation.modelBytes))"
           )
-          Button("Remove Model…", role: .destructive) {
+          Button("Remove model…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Remove the translation model?",
               message:
@@ -143,7 +143,7 @@ private struct IOSAdminTranslationForm: View {
             }
           }
         }
-        if let error = translation.downloadError { Text(error).foregroundStyle(.orange) }
+        if let error = translation.downloadError { Text(error).foregroundStyle(.tarvenWarningText) }
       } footer: {
         Text(
           "The server translates subtitles with a small Qwen model and llama.cpp, the same on every system, and pauses while anyone watches. Text stays in memory; only finished subtitles are stored, as “Translated”."
@@ -176,7 +176,7 @@ private struct IOSAdminTranslationForm: View {
             VStack(alignment: .leading, spacing: 4) {
               Text(job.title)
               ProgressView(value: job.progress)
-              Text(job.statusText).font(.caption).foregroundStyle(.secondary)
+              Text(job.statusText).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -210,25 +210,25 @@ struct IOSTitleTranslationSection: View {
       if let info, !info.available || !info.ready {
         Text(
           info.available
-            ? "Download a translation model first: Settings › AI Subtitles › Translation."
-            : "This server has no translation engine yet. The owner can use their own service in Settings › AI Subtitles › Translation."
+            ? "Download a translation model first: Settings › AI subtitles › Translation."
+            : "This server has no translation engine yet. The owner can use their own service in Settings › AI subtitles › Translation."
         )
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
       } else if let job = info?.job, job.isRunning {
         VStack(alignment: .leading, spacing: 6) {
-          Text("Translating Subtitles")
+          Text("Translating subtitles")
           ProgressView(value: job.progress)
-          Text(job.statusText).font(.footnote).foregroundStyle(.secondary)
+          Text(job.statusText).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         Button("Stop", role: .destructive) { Task { await cancel() } }
       } else if let tracks {
         if let job = info?.job {
           Label(
             job.statusText,
-            systemImage: job.state == "failed" ? "exclamationmark.triangle" : "checkmark.circle")
+            tarvenIcon: job.state == "failed" ? "exclamationmark.triangle" : "checkmark.circle")
         }
         if tracks.isEmpty {
-          Text("This title has no subtitles to translate.").foregroundStyle(.secondary)
+          Text("This title has no subtitles to translate.").foregroundStyle(.tarvenTextMuted)
         } else {
           Picker("Subtitles", selection: $track) {
             ForEach(tracks, id: \.index) { track in
@@ -239,7 +239,7 @@ struct IOSTitleTranslationSection: View {
               .tag(track.index)
             }
           }
-          Picker("Translate Into", selection: $target) {
+          Picker("Translate into", selection: $target) {
             ForEach(IOSSubtitleLanguages.choices, id: \.self) {
               Text(IOSSubtitleLanguages.name($0)).tag($0)
             }
@@ -249,10 +249,10 @@ struct IOSTitleTranslationSection: View {
             .accessibilityIdentifier("subtitles-translate")
         }
       } else {
-        Button("Translate Subtitles…") { Task { await loadTracks() } }
+        Button("Translate subtitles…") { Task { await loadTracks() } }
           .accessibilityIdentifier("subtitles-translate-open")
       }
-      if let error { Text(error).foregroundStyle(.orange) }
+      if let error { Text(error).foregroundStyle(.tarvenWarningText) }
     } header: {
       Text("Translate")
     } footer: {

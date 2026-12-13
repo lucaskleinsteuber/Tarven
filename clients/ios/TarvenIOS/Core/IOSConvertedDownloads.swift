@@ -55,7 +55,7 @@ enum IOSDownloadQualityPreference {
   static let ask = "ask"
   static let original = "original"
   static let choices: [(id: String, title: String)] = [
-    (ask, "Ask Every Time"), (original, "Original"), ("1080p", "1080p"), ("720p", "720p"),
+    (ask, "Ask every time"), (original, "Original"), ("1080p", "1080p"), ("720p", "720p"),
     ("480p", "480p"),
   ]
   private static let order = ["1080p", "720p", "480p", "360p"]
@@ -107,7 +107,7 @@ enum IOSDownloadText {
 
   /// "720p · about 1.8 GB".
   static func button(_ quality: IOSDownloadQuality) -> String {
-    "\(quality.id) · about \(size(quality.estimatedBytes))"
+    "\(quality.id), about \(size(quality.estimatedBytes))"
   }
 }
 

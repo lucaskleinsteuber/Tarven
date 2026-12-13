@@ -26,21 +26,20 @@ struct IOSTitleSubtitlesView: View {
     Form {
       Section {
         if downloaded.isEmpty {
-          Text("No subtitles downloaded for this title.").foregroundStyle(.secondary)
+          Text("No subtitles downloaded for this title.").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(downloaded) { subtitle in
           VStack(alignment: .leading, spacing: 2) {
             Text(subtitle.title)
             Text(
               [subtitle.release, subtitle.automatic ? "Automatic" : nil].compactMap { $0 }
-                .joined(separator: " · ")
+                .joined(separator: ", ")
             )
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           }
           .swipeActions {
             Button("Remove", role: .destructive) { Task { await remove(subtitle) } }
-              .tint(.red)
           }
         }
       } header: {
@@ -73,7 +72,7 @@ struct IOSTitleSubtitlesView: View {
           if let results {
             if results.isEmpty {
               Text("No subtitles found in \(IOSSubtitleLanguages.name(language)).")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tarvenTextMuted)
             }
             ForEach(results.prefix(15)) { candidate in
               Button {
@@ -81,9 +80,9 @@ struct IOSTitleSubtitlesView: View {
               } label: {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(candidate.release ?? IOSSubtitleLanguages.name(candidate.language))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.tarvenText)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                  Text(candidate.details).font(.footnote).foregroundStyle(.secondary)
+                  Text(candidate.details).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
               }
               .disabled(working)
@@ -101,9 +100,9 @@ struct IOSTitleSubtitlesView: View {
       } else if providerLoaded {
         Section("OpenSubtitles") {
           Text(
-            "Set up subtitle downloads in Settings › Library Maintenance › Movie & TV Info to search for subtitles."
+            "Set up subtitle downloads in Settings › Library maintenance › Movie & TV info to search for subtitles."
           )
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         }
       }
 
@@ -115,7 +114,8 @@ struct IOSTitleSubtitlesView: View {
       }
       if let error {
         Section {
-          Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Label(error, tarvenIcon: "exclamationmark.triangle.fill")
+            .foregroundStyle(.tarvenWarningText)
         }
       }
     }
@@ -123,7 +123,6 @@ struct IOSTitleSubtitlesView: View {
     .background(IOSDesign.canvas.ignoresSafeArea())
     .navigationTitle("Subtitles")
     .navigationBarTitleDisplayMode(.inline)
-    .tint(.blue)
     .task { await load() }
     .task(id: speech?.job?.isRunning == true) { await followSpeech() }
   }
@@ -133,29 +132,29 @@ struct IOSTitleSubtitlesView: View {
       if let speech, !speech.canListen {
         Text(
           speech.available
-            ? "The server needs a speech model first: Settings › AI Subtitles › Speech Recognition."
-            : "The server has no speech recognition yet. The owner can use their own speech service in Settings › AI Subtitles › Speech Recognition."
+            ? "The server needs a speech model first: Settings › AI subtitles › Speech recognition."
+            : "The server has no speech recognition yet. The owner can use their own speech service in Settings › AI subtitles › Speech recognition."
         )
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
       } else if let job = speech?.job, job.isRunning {
         VStack(alignment: .leading, spacing: 6) {
-          Text(job.kind == "sync" ? "Syncing to Speech" : "Writing Subtitles from Speech")
+          Text(job.kind == "sync" ? "Syncing to speech" : "Writing subtitles from speech")
           if job.state == "listening", !job.pausedForPlayback {
             ProgressView(value: job.progress)
           }
-          Text(job.statusText).font(.footnote).foregroundStyle(.secondary)
+          Text(job.statusText).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         Button("Stop", role: .destructive) { Task { await cancelSpeech() } }
       } else if let tracks = audioTracks {
         if let job = speech?.job {
           Label(
             job.statusText,
-            systemImage: job.state == "failed" ? "exclamationmark.triangle" : "checkmark.circle")
+            tarvenIcon: job.state == "failed" ? "exclamationmark.triangle" : "checkmark.circle")
         }
         if tracks.isEmpty {
-          Text("This title has no sound track.").foregroundStyle(.secondary)
+          Text("This title has no sound track.").foregroundStyle(.tarvenTextMuted)
         } else {
-          Picker("Sound Track", selection: $audioTrack) {
+          Picker("Sound track", selection: $audioTrack) {
             ForEach(tracks) { Text($0.label).tag($0.index) }
           }
           .onChange(of: audioTrack) { _, index in
@@ -165,12 +164,12 @@ struct IOSTitleSubtitlesView: View {
               spokenLanguage = code
             }
           }
-          Picker("Spoken Language", selection: $spokenLanguage) {
+          Picker("Spoken language", selection: $spokenLanguage) {
             ForEach(IOSSubtitleLanguages.choices, id: \.self) {
               Text(IOSSubtitleLanguages.name($0)).tag($0)
             }
           }
-          Button("Create Subtitles from Speech") {
+          Button("Create subtitles from speech") {
             Task {
               await startSpeech(
                 IOSStartSpeechRequest(
@@ -179,7 +178,7 @@ struct IOSTitleSubtitlesView: View {
           }
           .accessibilityIdentifier("subtitles-speech-create")
           if !subtitleTracks.isEmpty {
-            Picker("Subtitles to Sync", selection: $syncTrack) {
+            Picker("Subtitles to sync", selection: $syncTrack) {
               ForEach(subtitleTracks, id: \.index) { track in
                 Text(
                   track.title ?? track.language.map(IOSSubtitleLanguages.name)
@@ -188,7 +187,7 @@ struct IOSTitleSubtitlesView: View {
                 .tag(track.index)
               }
             }
-            Button("Sync to Speech") {
+            Button("Sync to speech") {
               let track = subtitleTracks.first { $0.index == syncTrack }
               let language = IOSSubtitleLanguages.code(forTrack: track?.language) ?? spokenLanguage
               Task {
@@ -202,12 +201,12 @@ struct IOSTitleSubtitlesView: View {
           }
         }
       } else {
-        Button("Create or Sync Subtitles from Speech…") { Task { await loadTracks() } }
+        Button("Create or sync subtitles from speech…") { Task { await loadTracks() } }
           .disabled(working)
           .accessibilityIdentifier("subtitles-speech")
       }
     } header: {
-      Text("From Speech")
+      Text("From speech")
     } footer: {
       Text(
         "The server listens to a sound track in the background and writes subtitles from what is said, or moves existing subtitles so they fit the speech. It pauses while anyone watches; the sound is never stored."
@@ -324,7 +323,7 @@ struct IOSTitleSubtitlesView: View {
   private func message(_ error: Error) -> String {
     if let failure = error as? IOSCoreError, failure.problemCode == "subtitle_quota_reached" {
       return
-        "Today's OpenSubtitles downloads are used up. Try again tomorrow, or add an OpenSubtitles account in Settings › Library Maintenance › Movie & TV Info for more."
+        "Today's OpenSubtitles downloads are used up. Try again tomorrow, or add an OpenSubtitles account in Settings › Library maintenance › Movie & TV info for more."
     }
     return IOSAdministrationModel.message(error)
   }

@@ -572,9 +572,9 @@ struct IOSMetadataJob: Codable, Identifiable, Equatable, Sendable {
       ? "\(itemsTotal) \(itemsTotal == 1 ? "title" : "titles") checked"
       : parts.joined(separator: ", ")
     switch state {
-    case "completed": return "Done · " + detail
-    case "cancelled": return "Stopped · " + detail
-    default: return "Did not finish · " + (error ?? detail)
+    case "completed": return "Done, " + detail
+    case "cancelled": return "Stopped, " + detail
+    default: return "Did not finish, " + (error ?? detail)
     }
   }
 }
@@ -1071,7 +1071,7 @@ struct IOSTranslationJob: Codable, Equatable, Sendable {
     case "waiting": return "Waiting for the server…"
     case "translating":
       return pausedForPlayback
-        ? "Paused while someone watches · \(percent)% translated" : "Translating… \(percent)%"
+        ? "Paused while someone watches, \(percent)% translated" : "Translating… \(percent)%"
     case "saving": return "Saving the subtitles…"
     case "done": return message ?? "Saved."
     case "failed": return message ?? "The server couldn't translate these subtitles."
@@ -1135,7 +1135,7 @@ struct IOSTranscodingStatus: Codable, Equatable, Sendable {
     ]
     if hardwareDecoding { parts.append("decodes on the chip") }
     if hardwareResting { parts.append("the processor stands in after a chip error") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 

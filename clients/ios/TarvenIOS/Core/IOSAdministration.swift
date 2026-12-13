@@ -59,60 +59,60 @@ struct IOSPolicyField: Identifiable, Equatable, Sendable {
 enum IOSServerPolicy {
   static let fields: [IOSPolicyField] = [
     .init(
-      key: "deviceSessionDays", label: "Keep New Devices Signed In", unit: "days", range: 1...365,
+      key: "deviceSessionDays", label: "Keep new devices signed in", unit: "days", range: 1...365,
       step: 1, group: .limits),
     .init(
-      key: "globalStreamLimit", label: "Streams at the Same Time, in Total", unit: "streams",
+      key: "globalStreamLimit", label: "Streams at the same time, in total", unit: "streams",
       range: 1...128, step: 1, group: .limits),
     .init(
-      key: "userStreamLimit", label: "Streams at the Same Time, per Profile", unit: "streams",
+      key: "userStreamLimit", label: "Streams at the same time, per profile", unit: "streams",
       range: 1...16, step: 1, group: .limits),
     .init(
-      key: "reconciliationMinutes", label: "Full Check Every", unit: "minutes", range: 15...10080,
+      key: "reconciliationMinutes", label: "Full check every", unit: "minutes", range: 15...10080,
       step: 15, group: .maintenance),
     .init(
-      key: "maintenanceStartHour", label: "Maintenance From", unit: ":00", range: 0...23, step: 1,
+      key: "maintenanceStartHour", label: "Maintenance from", unit: ":00", range: 0...23, step: 1,
       group: .maintenance),
     .init(
-      key: "maintenanceEndHour", label: "Maintenance Until", unit: ":00", range: 1...24, step: 1,
+      key: "maintenanceEndHour", label: "Maintenance until", unit: ":00", range: 1...24, step: 1,
       group: .maintenance),
     .init(
-      key: "jobQueueLimit", label: "Maximum Waiting Tasks", unit: "tasks", range: 10...10000,
+      key: "jobQueueLimit", label: "Maximum waiting tasks", unit: "tasks", range: 10...10000,
       step: 10, group: .maintenance),
     .init(
-      key: "backupHour", label: "Back Up At", unit: ":00", range: -1...23, step: 1,
+      key: "backupHour", label: "Back up at", unit: ":00", range: -1...23, step: 1,
       group: .backups),
     .init(
-      key: "backupIntervalHours", label: "Automatic Backup Every (at Any Time)", unit: "hours",
+      key: "backupIntervalHours", label: "Automatic backup every (at any time)", unit: "hours",
       range: 1...168, step: 1, group: .backups),
     .init(
-      key: "dailyBackupsRetained", label: "Daily Backups Kept", unit: "backups", range: 1...30,
+      key: "dailyBackupsRetained", label: "Daily backups kept", unit: "backups", range: 1...30,
       step: 1, group: .backups),
     .init(
-      key: "weeklyBackupsRetained", label: "Weekly Backups Kept", unit: "backups", range: 1...12,
+      key: "weeklyBackupsRetained", label: "Weekly backups kept", unit: "backups", range: 1...12,
       step: 1, group: .backups),
     .init(
-      key: "eventRetentionDays", label: "Keep Events For", unit: "days", range: 1...90, step: 1,
+      key: "eventRetentionDays", label: "Keep events for", unit: "days", range: 1...90, step: 1,
       group: .events),
     .init(
-      key: "maximumEvents", label: "Maximum Events", unit: "events", range: 100...10000,
+      key: "maximumEvents", label: "Maximum events", unit: "events", range: 100...10000,
       step: 100, group: .events),
   ]
 
   /// Switches the settings screens change besides the numbers.
   static let toggles: [(key: String, label: String)] = [
-    ("pairingEnabled", "Allow New Devices"),
-    ("monitoringEnabled", "Watch Storage for Changes"),
-    ("automaticBackupsEnabled", "Automatic Backups"),
+    ("pairingEnabled", "Allow new devices"),
+    ("monitoringEnabled", "Watch storage for changes"),
+    ("automaticBackupsEnabled", "Automatic backups"),
   ]
 
   static func value(_ stored: [String: IOSJSONValue], _ key: String) -> Int? { stored[key]?.int }
 
-  /// A field's value as the screen shows it: an hour as "03:00" ("Any Time" for -1), otherwise
+  /// A field's value as the screen shows it: an hour as "03:00" ("Any time" for -1), otherwise
   /// the number and its unit.
   static func valueText(_ field: IOSPolicyField, _ value: Int) -> String {
     guard field.unit == ":00" else { return "\(value) \(field.unit)" }
-    return value < 0 ? "Any Time" : String(format: "%02d:00", value)
+    return value < 0 ? "Any time" : String(format: "%02d:00", value)
   }
 
   /// The stored policy with `changes` applied, every number kept inside its range, and the
@@ -164,7 +164,7 @@ enum IOSPowerRules {
     if let computer = appHostName(power.hosting) {
       return [
         .init(
-          id: "off", label: "Keep Running",
+          id: "off", label: "Keep running",
           explanation:
             "Tarven Server runs as long as the Tarven app does. While the \(computer) sleeps or is turned off, other devices show “Start Tarven on your \(computer)”."
         ),
@@ -177,21 +177,21 @@ enum IOSPowerRules {
     }
     return [
       .init(
-        id: "off", label: "Keep Running",
+        id: "off", label: "Keep running",
         explanation:
           "Tarven and the computer keep running: ready at any moment, using the most power."),
       .init(
-        id: "stop", label: "Stop Only Tarven Server",
+        id: "stop", label: "Stop only Tarven Server",
         explanation:
           "Only Tarven stops. The computer stays on, and Tarven starts again within seconds when any device connects."
       ),
       .init(
-        id: "sleep", label: "Put the Computer to Sleep",
+        id: "sleep", label: "Put the computer to sleep",
         explanation:
           "The whole computer sleeps: fans and disks stop, and it uses only a few watts. This iPhone wakes it with Wake-on-LAN when you open Tarven, in about 10 to 20 seconds. Usually the best choice."
       ),
       .init(
-        id: "shutdown", label: "Shut Down the Computer",
+        id: "shutdown", label: "Shut down the computer",
         explanation:
           "The computer turns off and uses almost nothing. Wake-on-LAN starts it again, which takes 30 to 60 seconds because the whole computer starts up, and only if its BIOS allows Wake-on-LAN while it is off (see the check below)."
       ),
@@ -366,7 +366,7 @@ enum IOSProfileRules {
   static let ageLimits: [Int?] = [nil, 0, 6, 12, 16]
 
   static func ageTitle(_ limit: Int?) -> String {
-    guard let limit else { return "No Age Limit" }
+    guard let limit else { return "No age limit" }
     return "FSK \(limit)"
   }
 
@@ -400,7 +400,7 @@ enum IOSImportRules {
     let label: String
   }
   static let all: [Choice] = [
-    .init(id: "movie", label: "Movie"), .init(id: "series", label: "TV Show · Force Import"),
+    .init(id: "movie", label: "Movie"), .init(id: "series", label: "TV show, force import"),
     .init(id: "episode", label: "Episode"), .init(id: "extra", label: "Extra"),
     .init(id: "trailer", label: "Trailer"), .init(id: "ignore", label: "Ignore"),
   ]

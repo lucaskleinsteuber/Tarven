@@ -206,13 +206,13 @@ enum IOSWishPresentation {
   }
 
   static func kindLabel(_ kind: IOSMediaKind) -> String {
-    kind == .series ? "TV Series" : "Movie"
+    kind == .series ? "TV series" : "Movie"
   }
 
   static func stateLabel(_ state: IOSWishState) -> String {
     switch state {
     case .open: "Waiting"
-    case .fulfilled: "In Library"
+    case .fulfilled: "In library"
     case .declined: "Declined"
     }
   }

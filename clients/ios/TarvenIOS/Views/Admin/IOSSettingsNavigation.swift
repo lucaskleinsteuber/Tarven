@@ -6,7 +6,7 @@ import SwiftUI
 struct IOSSettingsTab: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @StateObject private var admin = IOSAdministrationModel()
   @State private var selection: IOSSettingsPage?
@@ -41,9 +41,6 @@ struct IOSSettingsTab: View {
         }
       }
     }
-    // The library tabs tint everything white; in Settings buttons and switches need a color
-    // that shows they can be tapped and whether they are on.
-    .tint(.blue)
     .environmentObject(admin)
     .onAppear {
       admin.attach(model)
@@ -91,7 +88,7 @@ struct IOSSettingsTab: View {
       IOSManagementUnlockSheet(admin: admin, serverName: model.connection?.name ?? "Tarven")
     }
     .alert(
-      "Server Administration",
+      "Server administration",
       isPresented: Binding(get: { admin.alert != nil }, set: { if !$0 { admin.alert = nil } })
     ) {
       Button("OK") { admin.alert = nil }
@@ -102,20 +99,24 @@ struct IOSSettingsTab: View {
       if let activity = admin.activity {
         HStack(spacing: 10) {
           ProgressView()
-          Text(activity).font(.subheadline.weight(.semibold))
+          Text(activity).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
         }
-        .padding(.horizontal, 18).padding(.vertical, 12)
+        .padding(.horizontal, 16).padding(.vertical, 12)
         .background(
-          reduceTransparency ? AnyShapeStyle(IOSDesign.raised) : AnyShapeStyle(.ultraThinMaterial),
-          in: Capsule()
+          .tarvenField, in: RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
         )
+        .overlay {
+          RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         .accessibilityElement(children: .combine)
       }
     }
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: admin.activity)
+    .animation(
+      IOSMotion.resolved(IOSMotion.standard, reduceMotion: reduceMotion), value: admin.activity)
   }
 }
 
@@ -151,16 +152,17 @@ struct IOSSettingsRoot: View {
             size: 52, pictureKey: model.session?.user.pictureKey,
             pictureRevision: model.session?.user.pictureRevision ?? 0)
           VStack(alignment: .leading, spacing: 2) {
-            Text(model.session?.user.shownName ?? "Profile").font(.headline)
+            Text(model.session?.user.shownName ?? "Profile").font(IOSType.bodyEmphasis)
+              .foregroundStyle(.tarvenText)
             Text(Self.roleLine(model.session?.user.role, server: model.connection?.name))
-              .font(.subheadline).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
         .padding(.vertical, 4)
         Button {
           Task { await model.switchProfile() }
         } label: {
-          Label("Switch Profile", systemImage: "person.2.circle")
+          Label("Switch profile", tarvenIcon: "person.2.circle")
         }
         .accessibilityIdentifier("settings-switch-profile")
       }
@@ -174,7 +176,7 @@ struct IOSSettingsRoot: View {
             Button {
               Task { await admin.lock() }
             } label: {
-              Label("Lock Server Management", systemImage: "lock")
+              Label("Lock server management", tarvenIcon: "lock")
             }
             .accessibilityIdentifier("admin-lock")
           }
@@ -220,7 +222,7 @@ struct IOSSettingsRoot: View {
   }
 
   static func roleLine(_ role: String?, server: String?) -> String {
-    let name = server ?? "Tarven Server"
+    let name = server ?? "Tarven server"
     switch role {
     case "owner": return "Owner of \(name)"
     case "admin": return "Administrator on \(name)"
@@ -229,10 +231,10 @@ struct IOSSettingsRoot: View {
   }
 }
 
-/// A row with a colored icon, the page's name and one line about what it does.
+/// A row with a monochrome icon, the page's name and one line about what it does.
 struct IOSSettingsRowLabel: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let page: IOSSettingsPage
 
   private var subtitleText: String {
@@ -248,33 +250,24 @@ struct IOSSettingsRowLabel: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
       : AnyLayout(HStackLayout(spacing: 12))
     layout {
-      Image(systemName: page.systemImage)
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(.white)
+      TarvenIcon(page.systemImage, size: 16)
+        .foregroundStyle(.tarvenTextMuted)
         .frame(width: 30, height: 30)
         .background(
-          Self.tint(page.group, highContrast: contrast == .increased),
-          in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+          .tarvenField, in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
         )
+        .overlay {
+          RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+            .strokeBorder(.tarvenLine, lineWidth: 1)
+        }
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(page.title)
-        Text(subtitleText).font(.caption).foregroundStyle(Color.secondary)
+        Text(page.title).font(IOSType.body).foregroundStyle(.tarvenText)
+        Text(subtitleText).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
       }
     }
     .padding(.vertical, 2)
-  }
-
-  static func tint(_ group: IOSSettingsPage.Group, highContrast: Bool = false) -> Color {
-    switch group {
-    case .you: highContrast ? Color(red: 0.08, green: 0.42, blue: 0.88) : .blue
-    case .server:
-      highContrast
-        ? Color(red: 0.24, green: 0.23, blue: 0.68)
-        : Color(red: 0.34, green: 0.33, blue: 0.80)
-    case .connection: highContrast ? Color(red: 0.08, green: 0.48, blue: 0.54) : .teal
-    }
   }
 }
 
@@ -322,8 +315,8 @@ struct IOSDeviceSettingsSections: View {
             )
           ) {
             IOSAdminToggleLabel(
-              "Family Wish Notifications",
-              "Tells you when a wish arrives in the library or someone adds “Me Too”.")
+              "Family wish notifications",
+              "Tells you when a wish arrives in the library or someone adds “Me too”.")
           }
           .accessibilityIdentifier("settings-wish-notifications")
         } header: {
@@ -336,9 +329,9 @@ struct IOSDeviceSettingsSections: View {
         LabeledContent {
           Text(artworkBytes.map { $0.formatted(.byteCount(style: .file)) } ?? "…")
         } label: {
-          Label("Stored Artwork", systemImage: "photo.stack")
+          Label("Stored artwork", tarvenIcon: "photo.stack")
         }
-        Button("Clear Stored Artwork") {
+        Button("Clear stored artwork") {
           Task {
             await model.artwork.removeStored()
             artworkBytes = await model.artwork.storedBytes()
@@ -372,7 +365,7 @@ struct IOSConnectionSettingsView: View {
           "The server this \(IOSDesign.deviceName) uses. Everyone on it shares the library; each profile keeps its own progress."
       )
       Section("Server") {
-        LabeledContent("Name", value: model.connection?.name ?? "Tarven Server")
+        LabeledContent("Name", value: model.connection?.name ?? "Tarven server")
         LabeledContent("Version", value: serverVersion ?? "…")
       }
       Section {
@@ -388,9 +381,8 @@ struct IOSConnectionSettingsView: View {
         Button(role: .destructive) {
           confirmingDisconnect = true
         } label: {
-          Label("Disconnect This \(IOSDesign.deviceName)", systemImage: "xmark.circle")
-            // A destructive row is red throughout, its symbol too, as "Reset Library…".
-            .foregroundStyle(.red)
+          Label("Disconnect this \(IOSDesign.deviceName)", tarvenIcon: "xmark.circle")
+            .foregroundStyle(.tarvenDangerText)
         }
         .accessibilityIdentifier("settings-disconnect")
       } footer: {

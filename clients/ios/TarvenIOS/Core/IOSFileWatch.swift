@@ -38,9 +38,9 @@ enum IOSFileCheckDepth: String, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .read: "Read Every Byte"
-    case .container: "Read Every Packet"
-    case .decode: "Decode Everything"
+    case .read: "Read every byte"
+    case .container: "Read every packet"
+    case .decode: "Decode everything"
     }
   }
 
@@ -95,7 +95,7 @@ struct IOSDriveHealthResponse: Codable, Equatable, Sendable {
 /// The words the file watch shows, the same on every app (copied from the Mac app, not shared).
 enum IOSFileWatchText {
   static let recheckChoices: [(days: Int, title: String)] = [
-    (0, "Never"), (30, "Every 30 Days"), (90, "Every 90 Days"), (180, "Every 180 Days"),
+    (0, "Never"), (30, "Every 30 days"), (90, "Every 90 days"), (180, "Every 180 days"),
   ]
 
   /// "Off", "All 120 files examined", "40 of 120 files · 2 problems · paused while someone watches · About 3 h left".
@@ -104,7 +104,7 @@ enum IOSFileWatchText {
     let total = settings.totalCount
     let problems =
       settings.problemCount > 0
-      ? " · \(settings.problemCount) \(settings.problemCount == 1 ? "problem" : "problems")" : ""
+      ? ", \(settings.problemCount) \(settings.problemCount == 1 ? "problem" : "problems")" : ""
     if settings.pendingCount == 0 {
       return "All \(total) \(total == 1 ? "file" : "files") examined\(problems)"
     }
@@ -113,15 +113,15 @@ enum IOSFileWatchText {
     if let seconds = settings.estimatedSecondsRemaining, let left = remaining(seconds) {
       parts.append(left)
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
-  /// "Now: Movie · Reading every byte (40 %)", or nil.
+  /// "Now: Movie, Reading every byte (40 %)", or nil.
   static func current(_ settings: IOSFileCheckSettings) -> String? {
     guard settings.running, let title = settings.currentTitle else { return nil }
     guard let step = settings.currentStep else { return "Now: \(title)" }
     let share = settings.currentFraction.map { " (\(Int(($0 * 100).rounded()))%)" } ?? ""
-    return "Now: \(title) · \(step)\(share)"
+    return "Now: \(title), \(step)\(share)"
   }
 
   /// "About 40 min left", "About 3 h 20 min left", "About 3 days left", or nil.
@@ -138,7 +138,7 @@ enum IOSFileWatchText {
   static func problemTitle(_ state: String) -> String {
     switch state {
     case "unreadable": "Unreadable"
-    case "changedUnexpectedly": "Changed by Itself"
+    case "changedUnexpectedly": "Changed by itself"
     case "damaged": "Damaged"
     case "notice": "Notice"
     default: "OK"
@@ -175,7 +175,7 @@ enum IOSFileWatchText {
     }
     if problem.errorCount > 1 { parts.append("\(problem.errorCount) errors") }
     if !problem.libraryName.isEmpty { parts.append(problem.libraryName) }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func driveTitle(_ state: String) -> String {
@@ -200,6 +200,6 @@ enum IOSFileWatchText {
     if let bad = drive.badSectors, bad > 0 {
       parts.append("\(grouped.string(from: NSNumber(value: bad)) ?? "\(bad)") bad sectors")
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }

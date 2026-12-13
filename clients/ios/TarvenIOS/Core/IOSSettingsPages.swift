@@ -42,21 +42,21 @@ enum IOSSettingsPage: String, Hashable, Identifiable, CaseIterable, Sendable {
     case .home: "Home"
     case .activity: "Activity"
     case .playback: "Playback"
-    case .subtitles: "Subtitles & Intros"
+    case .subtitles: "Subtitles & intros"
     case .downloads: "Downloads"
     case .profile: "Profile"
     case .about: "About"
     case .server: "Server"
-    case .storageLocations: "Storage Locations"
-    case .maintenance: "Library Maintenance"
-    case .aiSubtitles: "AI Subtitles"
+    case .storageLocations: "Storage locations"
+    case .maintenance: "Library maintenance"
+    case .aiSubtitles: "AI subtitles"
     case .backups: "Backups"
-    case .move: "Move to a New Server"
-    case .network: "Network & Remote Access"
+    case .move: "Move to a new server"
+    case .network: "Network & remote access"
     case .power: "Power"
-    case .profilesAndDevices: "Profiles and Devices"
+    case .profilesAndDevices: "Profiles and devices"
     case .security: "Security"
-    case .serverUpdates: "Server Updates"
+    case .serverUpdates: "Server updates"
     case .performance: "Performance"
     case .diagnostics: "Diagnostics"
     case .connection: "Connection"
@@ -181,6 +181,6 @@ enum IOSServerHealthText {
       )
     }
     if health.backup?.lastAttemptFailed == true { parts.append("last backup failed") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }

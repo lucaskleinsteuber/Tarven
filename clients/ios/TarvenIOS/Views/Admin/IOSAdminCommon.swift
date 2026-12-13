@@ -228,34 +228,34 @@ struct IOSManagementUnlockSheet: View {
             } label: {
               Label(
                 "Unlock with \(IOSSecureEnclaveSigner.biometryName)",
-                systemImage: IOSSecureEnclaveSigner.biometrySymbol)
+                tarvenIcon: IOSSecureEnclaveSigner.biometrySymbol)
             }
             .disabled(admin.unlocking)
             .accessibilityIdentifier("admin-unlock-passkey")
           }
         }
         Section {
-          SecureField("Server Password", text: $password)
+          SecureField("Server password", text: $password)
             .textContentType(.password)
             .focused($focused)
             .submitLabel(.go)
             .onSubmit(submit)
             .accessibilityIdentifier("admin-unlock-password")
         } header: {
-          Text("Unlock Server Management")
+          Text("Unlock server management")
         } footer: {
           VStack(alignment: .leading, spacing: 6) {
             Text(
-              "Enter the Server Password for “\(serverName)” to manage it for ten minutes. Your Profile PIN can’t unlock management, and the password isn’t stored on this \(IOSDesign.deviceName)."
+              "Enter the Server Password for “\(serverName)” to manage it for ten minutes. Your profile PIN can’t unlock management, and the password isn’t stored on this \(IOSDesign.deviceName)."
             )
-            if let error = admin.unlockError { Text(error).foregroundStyle(.orange) }
+            if let error = admin.unlockError { Text(error).foregroundStyle(.tarvenWarningText) }
           }
         }
       }
       .scrollDismissesKeyboard(.interactively)
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Server Password")
+      .navigationTitle("Server password")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -297,7 +297,6 @@ struct IOSManagementUnlockSheet: View {
 /// way everywhere. Pull to refresh reloads it; a finished change elsewhere reloads it too.
 struct IOSAdminLoader<Value: Sendable, Content: View>: View {
   @EnvironmentObject private var admin: IOSAdministrationModel
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   let load: @Sendable (IOSAPIClient) async throws -> Value
   @ViewBuilder let content:
     (Value, _ reload: @escaping @MainActor @Sendable () async -> Void) -> Content
@@ -314,29 +313,30 @@ struct IOSAdminLoader<Value: Sendable, Content: View>: View {
             IOSAdminSectionProblem(message: error, retry: reload)
               .padding()
               .frame(maxWidth: .infinity, alignment: .leading)
-              .background(
-                reduceTransparency
-                  ? AnyShapeStyle(IOSDesign.raised) : AnyShapeStyle(.regularMaterial))
+              .background(.tarvenField)
+              .overlay(alignment: .bottom) {
+                Rectangle().fill(.tarvenLine).frame(height: 1)
+              }
           }
           content(value, reload)
         }
       } else if locked {
         ContentUnavailableView {
-          Label("Management Is Locked", systemImage: "lock")
+          Label("Management is locked", systemImage: "lock")
         } description: {
           Text("Unlock server management with the Server Password to see this.")
         } actions: {
-          Button("Unlock…") { Task { await reload() } }.buttonStyle(.borderedProminent)
+          Button("Unlock…") { Task { await reload() } }.buttonStyle(IOSButtonStyle(kind: .primary))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IOSDesign.canvas.ignoresSafeArea())
       } else if let error {
         ContentUnavailableView {
-          Label("Couldn’t Load", systemImage: "exclamationmark.triangle")
+          Label("Couldn’t load", systemImage: "exclamationmark.triangle")
         } description: {
           Text(error)
         } actions: {
-          Button("Try Again") { Task { await reload() } }
+          Button("Try again") { Task { await reload() } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IOSDesign.canvas.ignoresSafeArea())
@@ -454,50 +454,41 @@ enum IOSAdminFormat {
 /// as on the Mac. Placed as the form's first section.
 struct IOSAdminPageHeader: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let systemImage: String
   let title: String
   let text: String
-  var group: IOSSettingsPage.Group?
-  var tint: Color
 
-  init(
-    systemImage: String, title: String, text: String,
-    tint: Color = IOSSettingsRowLabel.tint(.server)
-  ) {
+  init(systemImage: String, title: String, text: String) {
     self.systemImage = systemImage
     self.title = title
     self.text = text
-    self.group = nil
-    self.tint = tint
   }
 
   init(page: IOSSettingsPage, text: String) {
     self.systemImage = page.systemImage
     self.title = page.title
     self.text = text
-    self.group = page.group
-    self.tint = IOSSettingsRowLabel.tint(page.group)
-  }
-
-  private var resolvedTint: Color {
-    if let group { return IOSSettingsRowLabel.tint(group, highContrast: contrast == .increased) }
-    return tint
   }
 
   private var iconBadge: some View {
-    Image(systemName: systemImage)
-      .font(.system(size: 22, weight: .semibold))
-      .foregroundStyle(.white)
+    TarvenIcon(systemImage, size: 22)
+      .foregroundStyle(.tarvenText)
       .frame(width: 44, height: 44)
-      .background(resolvedTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .background(
+        .tarvenField, in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
       .accessibilityHidden(true)
   }
 
   private var textBlock: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(title).font(.headline)
-      Text(text).font(.subheadline).foregroundStyle(.secondary)
+      Text(title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+      Text(text).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -536,8 +527,7 @@ struct IOSAdminToggleLabel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
-      // A fixed gray, so the line stays gray inside a tinted button too.
-      Text(detail).font(.caption).foregroundStyle(Color.secondary)
+      Text(detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -580,8 +570,8 @@ struct IOSAdminActionButton: View {
     case .running:
       ProgressView().accessibilityLabel("Working")
     case .done:
-      Label(doneText, systemImage: "checkmark.circle.fill").labelStyle(.titleAndIcon)
-        .font(.caption.weight(.semibold)).foregroundStyle(.green)
+      Label(doneText, tarvenIcon: "checkmark.circle.fill").labelStyle(.titleAndIcon)
+        .font(IOSType.captionEmphasis).foregroundStyle(.tarvenAccentText)
     default: EmptyView()
     }
   }
@@ -591,14 +581,14 @@ struct IOSAdminActionButton: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
         if case .failed(let message) = state {
-          Text(message).font(.caption).foregroundStyle(.orange)
+          Text(message).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
         } else if let detail {
-          Text(detail).font(.caption).foregroundStyle(Color.secondary)
+          Text(detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
     } icon: {
-      Image(systemName: systemImage)
+      TarvenIcon(systemImage, size: 18)
     }
   }
 
@@ -620,7 +610,7 @@ struct IOSAdminActionButton: View {
       }
     }
     .disabled(state == .running)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: state)
+    .animation(IOSMotion.resolved(IOSMotion.standard, reduceMotion: reduceMotion), value: state)
   }
 
   private func run() async {
@@ -646,10 +636,10 @@ struct IOSAdminSectionProblem: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Label("Couldn’t load this part", systemImage: "exclamationmark.triangle")
-        .foregroundStyle(.orange)
-      Text(message).font(.caption).foregroundStyle(.secondary)
-      Button("Try Again") { Task { await retry() } }
+      Label("Couldn’t load this part", tarvenIcon: "exclamationmark.triangle")
+        .foregroundStyle(.tarvenWarningText)
+      Text(message).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+      Button("Try again") { Task { await retry() } }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
     }

@@ -125,7 +125,7 @@ struct IOSWakeOnLanTests {
       hosts: ["10.0.0.20"], defaults: defaults)
     let ready = IOSWakeOnLan.status(for: serverID, defaults: defaults)
     #expect(ready.canWake)
-    #expect(ready.summary == "Ready · 1 network card")
+    #expect(ready.summary == "Ready, 1 network card")
 
     // An older server whose /api/v1/profiles omits Wake-on-LAN fields preserves remembered cards.
     IOSWakeOnLan.remember(

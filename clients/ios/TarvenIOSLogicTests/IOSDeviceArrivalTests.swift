@@ -103,7 +103,7 @@ struct IOSDeviceArrivalTests {
     let one = IOSDiscoveredServer(id: "a", name: "Living Room", serverID: nil, baseURL: url)
     let two = IOSDiscoveredServer(id: "b", name: "Attic", serverID: nil, baseURL: url)
     #expect(IOSFoundServers([]).headline == nil)
-    #expect(IOSFoundServers([]).otherServerTitle == "Connect to My Server")
+    #expect(IOSFoundServers([]).otherServerTitle == "Connect to my server")
     #expect(IOSFoundServers([one]).headline == "Tarven found “Living Room” in your network")
     #expect(IOSFoundServers([one, two]).headline == "Tarven found 2 servers in your network")
     #expect(IOSDeviceCodeText.grouped("12345678") == "1234 5678")
@@ -118,7 +118,7 @@ struct IOSDeviceArrivalTests {
     #expect(notice.title == "Living Room wants to connect")
     #expect(notice.detail == "Allow it only if it shows 1234 5678.")
     #expect(notice.canAllowDirectly)
-    #expect(notice.others == "One more device waits in Settings › Profiles and Devices.")
+    #expect(notice.others == "One more device waits in Settings › Profiles and devices.")
 
     let typed = try #require(IOSDeviceRequestNotice.current(in: [tv, laptop], dismissed: [tv.id]))
     #expect(typed.request == laptop && !typed.canAllowDirectly && typed.others == nil)
@@ -157,7 +157,7 @@ struct IOSDeviceArrivalTests {
       deviceId: UUID(), name: "Desk PC", platform: "linux", lastSeenAt: "2026-11-29T10:00:00Z",
       online: true, speechModels: ["large-v3-turbo-q5_0"], translationModels: ["qwen3.5-2b"],
       acceleration: "cpu")
-    #expect(pc.summary == "Online · Large Turbo, Qwen 3.5 Standard")
+    #expect(pc.summary == "Online, Large Turbo, Qwen 3.5 Standard")
     let saved = IOSAIPlaceSettings(
       speechPlace: .server, translationPlace: .server, helperDeviceId: nil, serverFallback: false,
       helpers: [])
@@ -185,7 +185,7 @@ struct IOSDeviceArrivalTests {
       estimate: "About 10 minutes per episode")
     let large = IOSSpeechModelChoice(
       name: "medium", label: "Medium", bytes: 1, description: "", fit: "tooBig")
-    #expect(small.fitSummary == "Recommended here · About 10 minutes per episode")
+    #expect(small.fitSummary == "Recommended here, About 10 minutes per episode")
     #expect(large.fitSummary == "Needs more memory than this server has")
     #expect(IOSSpeechModelChoice.recommended(in: [large, small]) == small)
   }

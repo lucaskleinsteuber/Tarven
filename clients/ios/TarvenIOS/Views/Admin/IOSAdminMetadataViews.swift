@@ -25,7 +25,7 @@ struct IOSAdminMetadataView: View {
     } content: { overview, reload in
       IOSAdminMetadataContent(overview: overview, owner: admin.permissions.owner, reload: reload)
     }
-    .navigationTitle("Movie & TV Info")
+    .navigationTitle("Movie & TV info")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -43,7 +43,7 @@ private struct IOSAdminMetadataContent: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        systemImage: "text.badge.star", title: "Movie & TV Info",
+        systemImage: "text.badge.star", title: "Movie & TV info",
         text:
           "Posters, descriptions, cast and ratings come from TMDB, subtitles from OpenSubtitles. Tarven finds them by the file and folder names."
       )
@@ -64,7 +64,7 @@ private struct IOSAdminMetadataContent: View {
                 })
             ) {
               IOSAdminToggleLabel(
-                "Look Up Movie and TV Information",
+                "Look up movie and TV information",
                 "New titles get posters and descriptions by themselves.")
             }
             LabeledContent(
@@ -73,7 +73,7 @@ private struct IOSAdminMetadataContent: View {
                 "\(IOSAdminText.bytes(provider.artworkBytes)) of \(IOSAdminText.bytes(provider.artworkLimitBytes))"
             )
             if owner {
-              Button("Remove TMDB Key…", role: .destructive) {
+              Button("Remove TMDB key…", role: .destructive) {
                 confirmation = IOSAdminConfirmation(
                   title: "Remove the TMDB key?",
                   message:
@@ -88,10 +88,10 @@ private struct IOSAdminMetadataContent: View {
             Text(
               "Tarven needs a free TMDB key to find posters and descriptions. Create one at themoviedb.org under Settings › API and paste the “API Read Access Token” here."
             )
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             SecureField("TMDB API Read Access Token", text: $token)
               .textInputAutocapitalization(.never).autocorrectionDisabled()
-            Button("Turn On") {
+            Button("Turn on") {
               let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
               let language = provider.language
               Task {
@@ -108,10 +108,10 @@ private struct IOSAdminMetadataContent: View {
             }
             .disabled(token.trimmingCharacters(in: .whitespaces).count < 20)
           } else {
-            Text("The owner hasn’t added a TMDB key yet.").foregroundStyle(.secondary)
+            Text("The owner hasn’t added a TMDB key yet.").foregroundStyle(.tarvenTextMuted)
           }
         } header: {
-          Text("Movie and TV Information")
+          Text("Movie and TV information")
         } footer: {
           Text(provider.attribution)
         }
@@ -120,7 +120,7 @@ private struct IOSAdminMetadataContent: View {
         if let job = activeJob {
           VStack(alignment: .leading, spacing: 6) {
             if let progress = job.progress { ProgressView(value: progress) }
-            Text(job.summary).font(.caption).foregroundStyle(.secondary)
+            Text(job.summary).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           Button("Stop", role: .destructive) {
             let id = job.id
@@ -128,15 +128,15 @@ private struct IOSAdminMetadataContent: View {
           }
         } else {
           if let last = overview.jobs.first {
-            Text(last.summary).font(.caption).foregroundStyle(.secondary)
+            Text(last.summary).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           IOSAdminActionButton(
-            "Find Missing Information", systemImage: "magnifyingglass",
+            "Find missing information", systemImage: "magnifyingglass",
             detail: "Looks up only titles that have no information yet.", doneText: "Started"
           ) { _ = try await $0.startMetadataJob() }
           if owner {
             IOSAdminActionButton(
-              "Refresh All Information", systemImage: "arrow.triangle.2.circlepath",
+              "Refresh all information", systemImage: "arrow.triangle.2.circlepath",
               detail:
                 "Looks up every title again, for example after changing the language. Takes a while.",
               doneText: "Started"
@@ -150,14 +150,14 @@ private struct IOSAdminMetadataContent: View {
             Text("\(overview.reviews.count)")
           } label: {
             IOSAdminToggleLabel(
-              "Review Matches", "Titles where Tarven wasn’t sure it found the right one.")
+              "Review matches", "Titles where Tarven wasn’t sure it found the right one.")
           }
         }
       } header: {
-        Text("Library Information")
+        Text("Library information")
       } footer: {
         Text(
-          "Titles without any match are under Storage Locations › Library Health › Without Information."
+          "Titles without any match are under Storage locations › Library health › Without information."
         )
       }
       if let subtitles = overview.subtitles, owner {
@@ -166,28 +166,28 @@ private struct IOSAdminMetadataContent: View {
             IOSAdminSubtitlesView(provider: subtitles)
           } label: {
             LabeledContent {
-              Text(subtitles.hasApiKey ? (subtitles.enabled ? "On" : "Off") : "Not Set Up")
+              Text(subtitles.hasApiKey ? (subtitles.enabled ? "On" : "Off") : "Not set up")
             } label: {
               IOSAdminToggleLabel(
                 "OpenSubtitles", "Downloads subtitles in your languages when a title has none.")
             }
           }
         } header: {
-          Text("Subtitle Downloads")
+          Text("Subtitle downloads")
         }
       }
       if owner {
         Section {
           IOSAdminActionButton(
-            "Remove Unused Artwork", systemImage: "photo.stack",
+            "Remove unused artwork", systemImage: "photo.stack",
             detail: "Frees space taken by posters of titles that are gone."
           ) { try await $0.pruneArtwork() }
           IOSAdminActionButton(
-            "Rebuild Search", systemImage: "text.magnifyingglass",
+            "Rebuild search", systemImage: "text.magnifyingglass",
             detail: "Use this if search misses titles you know are there."
           ) { try await $0.rebuildSearch() }
         } header: {
-          Text("Artwork and Search")
+          Text("Artwork and search")
         } footer: {
           Text("Only Tarven’s own copies of posters and backdrops are removed, never your files.")
         }
@@ -211,7 +211,7 @@ private struct IOSAdminMetadataReviewsView: View {
     } content: { reviews, reload in
       List {
         if reviews.isEmpty {
-          Text("Nothing to review").foregroundStyle(.secondary)
+          Text("Nothing to review").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(reviews) { review in
           Section {
@@ -227,18 +227,19 @@ private struct IOSAdminMetadataReviewsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(
                     [candidate.title, candidate.year.map(String.init)].compactMap { $0 }.joined(
-                      separator: " · ")
+                      separator: ", ")
                   )
-                  .foregroundStyle(.primary)
+                  .foregroundStyle(.tarvenText)
                   if let overview = candidate.overview {
-                    Text(overview).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    Text(overview).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+                      .lineLimit(3)
                   }
-                  Text("\(Int(candidate.confidence * 100))% match").font(.caption2)
-                    .foregroundStyle(.secondary)
+                  Text("\(Int(candidate.confidence * 100))% match").font(IOSType.caption)
+                    .foregroundStyle(.tarvenTextMuted)
                 }
               }
             }
-            Button("None of These") {
+            Button("None of these") {
               let media = review.mediaId
               Task { await admin.perform { try await $0.clearMetadataMatch(mediaId: media) } }
             }
@@ -253,7 +254,7 @@ private struct IOSAdminMetadataReviewsView: View {
       .background(IOSDesign.canvas.ignoresSafeArea())
       .refreshable { await reload() }
     }
-    .navigationTitle("Review Matches")
+    .navigationTitle("Review matches")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -286,8 +287,8 @@ private struct IOSAdminSubtitlesView: View {
   var body: some View {
     IOSAdminForm(title: "OpenSubtitles") {
       Section {
-        Toggle("Subtitle Downloads", isOn: $enabled)
-        Toggle("Download Automatically", isOn: $automatic).disabled(!enabled)
+        Toggle("Subtitle downloads", isOn: $enabled)
+        Toggle("Download automatically", isOn: $automatic).disabled(!enabled)
         TextField("Languages, such as en, de", text: $languages)
           .textInputAutocapitalization(.never).autocorrectionDisabled()
       } footer: {
@@ -297,8 +298,8 @@ private struct IOSAdminSubtitlesView: View {
       }
       Section {
         if provider.hasApiKey {
-          LabeledContent("API Key", value: "Saved")
-          Button("Remove API Key…", role: .destructive) {
+          LabeledContent("API key", value: "Saved")
+          Button("Remove API key…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Remove the OpenSubtitles key?", message: "Downloaded subtitles stay.",
               action: "Remove"
@@ -307,13 +308,13 @@ private struct IOSAdminSubtitlesView: View {
             }
           }
         } else {
-          SecureField("API Key", text: $apiKey)
+          SecureField("API key", text: $apiKey)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
         }
         if provider.hasAccount {
           LabeledContent("Account", value: provider.accountName ?? "Saved")
-          Button("Remove Account…", role: .destructive) {
+          Button("Remove account…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Remove the OpenSubtitles account?",
               message: "Downloaded subtitles stay. The server no longer uses this account.",
@@ -323,16 +324,16 @@ private struct IOSAdminSubtitlesView: View {
             }
           }
         } else {
-          TextField("Account Name (optional)", text: $account)
+          TextField("Account name (optional)", text: $account)
             .textInputAutocapitalization(.never).autocorrectionDisabled()
-          SecureField("Account Password", text: $password)
+          SecureField("Account password", text: $password)
         }
       } header: {
-        Text("Key and Account")
+        Text("Key and account")
       } footer: {
         Text("An account allows more downloads a day. The password is kept only on the server.")
       }
-      Section { Text(provider.attribution).font(.caption).foregroundStyle(.secondary) }
+      Section { Text(provider.attribution).font(IOSType.caption).foregroundStyle(.tarvenTextMuted) }
     }
     .scrollDismissesKeyboard(.interactively)
     .adminConfirmation($confirmation)

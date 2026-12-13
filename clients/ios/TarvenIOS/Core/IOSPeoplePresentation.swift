@@ -10,7 +10,7 @@ enum IOSPeoplePresentation {
     guard let department = person.department, !department.isEmpty, department != "Acting" else {
       return titles
     }
-    return "\(department) · \(titles)"
+    return "\(department), \(titles)"
   }
 
   /// Only a person TMDB identified has a life to show.
@@ -30,7 +30,7 @@ enum IOSPeoplePresentation {
     let place = trimmedPlace?.isEmpty == false ? trimmedPlace : nil
     if let born, let died {
       let line = "\(format(born)) – \(format(died)) (aged \(age(from: born, to: died)))"
-      return place.map { "\(line) · \($0)" } ?? line
+      return place.map { "\(line), \($0)" } ?? line
     }
     if let born {
       let parts = calendar.dateComponents([.year, .month, .day], from: today)

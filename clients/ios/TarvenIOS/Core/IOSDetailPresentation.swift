@@ -78,14 +78,14 @@ enum IOSDetailPresentation {
         ("Seasons", regular.isEmpty ? nil : String(regular.count)),
         ("Episodes", String(detail.seasons.reduce(0) { $0 + $1.episodes.count })),
         ("Studio", studio), ("Released", metadata.year.map(String.init)),
-        ("Country of Origin", country), ("Genres", genres),
+        ("Country of origin", country), ("Genres", genres),
         ("Rating", fsk ?? metadata.contentRating),
       ]
     } else {
       fields = [
         ("Runtime", metadata.runtimeMinutes.map { "\($0) min" }),
-        ("Release Year", metadata.year.map(String.init)), ("Genres", genres), ("Studio", studio),
-        ("Country of Origin", country), ("Rating", fsk ?? metadata.contentRating),
+        ("Release year", metadata.year.map(String.init)), ("Genres", genres), ("Studio", studio),
+        ("Country of origin", country), ("Rating", fsk ?? metadata.contentRating),
       ]
     }
     return fields.compactMap { title, value in value.map { (title, $0) } }

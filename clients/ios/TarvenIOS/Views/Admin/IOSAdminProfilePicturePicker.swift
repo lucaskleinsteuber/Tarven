@@ -10,7 +10,7 @@ struct IOSAdminProfileIdentity: View {
 
   private var shownName: String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? "New Profile" : trimmed
+    return trimmed.isEmpty ? "New profile" : trimmed
   }
 
   var body: some View {
@@ -19,8 +19,8 @@ struct IOSAdminProfileIdentity: View {
         id: id, name: shownName, size: 72, pictureKey: picture,
         pictureRevision: pictureRevision)
       VStack(alignment: .leading, spacing: 4) {
-        Text(shownName).font(.headline)
-        Text(IOSAdminText.role(role)).font(.subheadline).foregroundStyle(.secondary)
+        Text(shownName).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+        Text(IOSAdminText.role(role)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       }
     }
     .padding(.vertical, 8)
@@ -45,6 +45,8 @@ struct IOSAdminProfileNameField: View {
 /// Built-in picture controls: colors show colors, symbols show symbols. The profile above
 /// previews the result, so this grid does not repeat a whole decorated avatar in every cell.
 struct IOSAdminPicturePicker: View {
+  @Environment(\.tarvenAppearance) private var appearance
+  @Environment(\.tarvenCorners) private var corners
   @Binding var selection: String?
   let name: String
   @State private var palette = IOSProfilePictures.palettes[0]
@@ -54,7 +56,7 @@ struct IOSAdminPicturePicker: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       VStack(alignment: .leading, spacing: 6) {
-        Text("Color").font(.caption).foregroundStyle(.secondary)
+        Text("Color").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 4) {
             ForEach(IOSProfilePictures.palettes, id: \.self) { color in
@@ -64,7 +66,7 @@ struct IOSAdminPicturePicker: View {
         }
       }
       VStack(alignment: .leading, spacing: 8) {
-        Text("Symbol").font(.caption).foregroundStyle(.secondary)
+        Text("Symbol").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         LazyVGrid(
           columns: [GridItem(.adaptive(minimum: 44, maximum: 52), spacing: 8)],
           alignment: .leading, spacing: 8
@@ -90,7 +92,7 @@ struct IOSAdminPicturePicker: View {
         .fill(LinearGradient(colors: [colors.0, colors.1], startPoint: .top, endPoint: .bottom))
         .overlay {
           if selected {
-            Image(systemName: "checkmark").font(.system(size: 14, weight: .bold))
+            TarvenIcon("checkmark", size: 14)
               .foregroundStyle(.white)
           }
         }
@@ -98,20 +100,21 @@ struct IOSAdminPicturePicker: View {
         .padding(3)
         .overlay {
           if selected {
-            Circle().strokeBorder(Color.white, lineWidth: 2)
+            Circle().strokeBorder(.tarvenText, lineWidth: 2)
           }
         }
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(IOSPlainButtonStyle())
     .accessibilityLabel("\(color.capitalized) color")
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private func symbolButton(_ symbol: String?) -> some View {
     let selected = symbol.map { parsed?.symbol == $0 } ?? (selection == nil)
-    let color: Color = selected ? .blue : .primary
+    let color: AnyShapeStyle =
+      selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenText)
     return Button {
       selection = symbol.map { IOSProfilePictures.builtin(symbol: $0, palette: palette) }
     } label: {
@@ -122,34 +125,37 @@ struct IOSAdminPicturePicker: View {
               .frame(width: 24, height: 24)
           } else {
             Image(systemName: IOSProfilePictures.systemImage(for: symbol))
-              .font(.system(size: 22, weight: .medium))
+              .font(IOSType.fixed(22))
           }
         } else {
           Text(IOSProfileColor.initial(of: name.isEmpty ? "A" : name))
-            .font(.system(size: 22, weight: .medium, design: .rounded))
+            .font(IOSType.fixed(22, emphasized: true))
         }
       }
       .foregroundStyle(color)
       .frame(maxWidth: .infinity, minHeight: 44)
       .background(
-        selected ? Color.blue.opacity(0.14) : Color.primary.opacity(0.04),
-        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        selected
+          ? AnyShapeStyle(appearance.accent.color.opacity(0.14)) : AnyShapeStyle(.tarvenField),
+        in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
       )
       .overlay {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-          .strokeBorder(selected ? Color.blue : .clear, lineWidth: 1.5)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+          .strokeBorder(
+            selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenLine),
+            lineWidth: selected ? 1.5 : 1)
       }
-      .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(IOSPlainButtonStyle())
     .accessibilityLabel(Self.symbolLabel(symbol))
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private static func symbolLabel(_ symbol: String?) -> String {
-    guard let symbol else { return "Use Initial" }
+    guard let symbol else { return "Use initial" }
     switch symbol {
-    case "gamecontroller": return "Game Controller"
+    case "gamecontroller": return "Game controller"
     default: return symbol.capitalized
     }
   }

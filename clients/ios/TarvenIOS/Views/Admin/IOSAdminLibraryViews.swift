@@ -50,11 +50,11 @@ private struct IOSAdminLibraryContent: View {
       Section {
         if overview.libraries.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
-            Text("No storage locations yet").font(.headline)
+            Text("No storage locations yet").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
             Text(
               "Add the folder on the server computer where your movies or shows are, and Tarven finds them."
             )
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           .padding(.vertical, 4)
         }
@@ -78,7 +78,6 @@ private struct IOSAdminLibraryContent: View {
               } label: {
                 Label("Scan", systemImage: "arrow.clockwise")
               }
-              .tint(.indigo)
             }
           }
           .contextMenu { menu(for: library) }
@@ -87,23 +86,23 @@ private struct IOSAdminLibraryContent: View {
         Button {
           adding = true
         } label: {
-          Label("Add Storage Location…", systemImage: "plus.circle.fill")
+          Label("Add storage location…", tarvenIcon: "plus.circle.fill")
         }
         .accessibilityIdentifier("admin-add-library")
         if !overview.libraries.isEmpty {
           IOSAdminActionButton(
-            "Scan All", systemImage: "arrow.clockwise",
+            "Scan all", systemImage: "arrow.clockwise",
             detail: "Looks for new, changed and missing files in every location.",
             doneText: "Started"
           ) { _ = try await $0.scanAllLibraries() }
         }
       } header: {
-        Text("Storage Locations")
+        Text("Storage locations")
       } footer: {
         Text(
           overview.libraries.isEmpty
             ? "A storage location is a folder or drive connected to the server computer, not to this \(IOSDesign.deviceName)."
-            : "Tap a location for its details and import review. Swipe it or touch and hold for Scan, Watch for Changes and Remove."
+            : "Tap a location for its details and import review. Swipe it or touch and hold for Scan, Watch for changes and Remove."
         )
       }
       let active = overview.scans.filter(\.isActive)
@@ -116,7 +115,7 @@ private struct IOSAdminLibraryContent: View {
             )
           }
         } header: {
-          Text("Scanning Now")
+          Text("Scanning now")
         } footer: {
           Text("A scan reads only file names and folders. New titles appear while it runs.")
         }
@@ -125,22 +124,22 @@ private struct IOSAdminLibraryContent: View {
         Section {
           IOSPolicyToggle(
             configuration: configuration, key: "monitoringEnabled",
-            label: "Watch Storage for Changes",
+            label: "Watch storage for changes",
             detail: "Notices new and changed files by itself, so you rarely need to scan by hand.")
           NavigationLink {
             IOSAdminPolicyView(
-              title: "Automatic Scans", groups: [.maintenance], configuration: configuration,
+              title: "Automatic scans", groups: [.maintenance], configuration: configuration,
               explanation:
                 "How often the server scans by itself and when maintenance runs. Each storage location can also watch for changes on its own."
             )
           } label: {
-            IOSAdminToggleLabel("Scan Schedule", "When the server checks every location by itself.")
+            IOSAdminToggleLabel("Scan schedule", "When the server checks every location by itself.")
           }
         } header: {
-          Text("Automatic Scans")
+          Text("Automatic scans")
         } footer: {
           Text(
-            "This switch is for the whole server. A location's own “Watch for Changes” only matters while it is on."
+            "This switch is for the whole server. A location's own “Watch for changes” only matters while it is on."
           )
         }
       }
@@ -149,7 +148,7 @@ private struct IOSAdminLibraryContent: View {
           IOSAdminLibraryHealthView()
         } label: {
           IOSAdminToggleLabel(
-            "Library Health",
+            "Library health",
             "Duplicates, titles whose drive is away, and titles without information.")
         }
         .accessibilityIdentifier("admin-library-health")
@@ -158,7 +157,8 @@ private struct IOSAdminLibraryContent: View {
         NavigationLink {
           IOSAdminDangerZoneView()
         } label: {
-          Label("Reset Library…", systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+          Label("Reset library…", tarvenIcon: "exclamationmark.triangle")
+            .foregroundStyle(.tarvenDangerText)
         }
         .accessibilityIdentifier("admin-danger")
       } footer: {
@@ -187,13 +187,13 @@ private struct IOSAdminLibraryContent: View {
       Button {
         reviewing = library
       } label: {
-        Label("Review Import…", systemImage: "checklist")
+        Label("Review import…", systemImage: "checklist")
       }
     } else {
       Button {
         scan(library)
       } label: {
-        Label("Scan Now", systemImage: "arrow.clockwise")
+        Label("Scan now", systemImage: "arrow.clockwise")
       }
       Button {
         let (id, enabled) = (library.id, !(library.monitoringEnabled ?? false))
@@ -202,13 +202,13 @@ private struct IOSAdminLibraryContent: View {
         }
       } label: {
         Label(
-          library.monitoringEnabled == true ? "Stop Watching for Changes" : "Watch for Changes",
+          library.monitoringEnabled == true ? "Stop watching for changes" : "Watch for changes",
           systemImage: library.monitoringEnabled == true ? "eye.slash" : "eye")
       }
       Button {
         reviewing = library
       } label: {
-        Label("Review Assignments…", systemImage: "checklist")
+        Label("Review assignments…", systemImage: "checklist")
       }
     }
     Divider()
@@ -216,8 +216,6 @@ private struct IOSAdminLibraryContent: View {
       confirmRemove(library)
     } label: {
       Label("Remove…", systemImage: "trash")
-        // A destructive row is red throughout, its symbol too, as "Reset Library…".
-        .foregroundStyle(.red)
     }
   }
 
@@ -261,33 +259,35 @@ private struct IOSLibraryRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Image(
-        systemName: library.isAvailable
-          ? "externaldrive.fill" : "externaldrive.badge.exclamationmark"
+      TarvenIcon(
+        library.isAvailable ? "externaldrive.fill" : "externaldrive.badge.exclamationmark", size: 20
       )
-      .font(.title3)
-      .foregroundStyle(library.isAvailable ? Color.secondary : Color.orange)
+      .foregroundStyle(
+        library.isAvailable ? AnyShapeStyle(.tarvenTextMuted) : AnyShapeStyle(.tarvenWarningText)
+      )
       .frame(minWidth: 28)
-      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
-          Text(library.name).font(.body.weight(.medium))
+          Text(library.name).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           if library.monitoringEnabled == true {
-            Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
+            TarvenIcon("eye", size: 13).foregroundStyle(.tarvenTextMuted)
               .accessibilityLabel("Watching for changes")
           }
         }
-        Text(library.path).font(.caption).foregroundStyle(.secondary)
+        Text(library.path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
           .truncationMode(.middle)
         let waiting = IOSLibraryAdminText.isWaitingForReview(library)
         Text(IOSLibraryAdminText.status(library, scanning: scan != nil))
-          .font(.caption2)
-          .foregroundStyle(waiting || !library.isAvailable ? Color.orange : Color.secondary)
+          .font(IOSType.caption)
+          .foregroundStyle(
+            waiting || !library.isAvailable
+              ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
         if let scan {
-          if let progress = scan.progress { ProgressView(value: progress).tint(.indigo) }
-          Text(IOSLibraryAdminText.summary(scan)).font(.caption2).foregroundStyle(.secondary)
+          if let progress = scan.progress { ProgressView(value: progress) }
+          Text(IOSLibraryAdminText.summary(scan)).font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -307,9 +307,9 @@ private struct IOSScanRow: View {
         Text(name)
         Text(
           [scan.stateTitle, IOSLibraryAdminText.trigger(scan.trigger)].compactMap { $0 }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       }
       let stopButton = Button("Stop", role: .destructive) {
         let id = scan.id
@@ -329,19 +329,22 @@ private struct IOSScanRow: View {
           if scan.isActive { stopButton }
         }
       }
-      if let progress = scan.progress, scan.isActive { ProgressView(value: progress).tint(.indigo) }
-      Text(IOSLibraryAdminText.summary(scan)).font(.caption).foregroundStyle(.secondary)
-      if let error = scan.error { Text(error).font(.caption).foregroundStyle(.orange) }
+      if let progress = scan.progress, scan.isActive { ProgressView(value: progress) }
+      Text(IOSLibraryAdminText.summary(scan)).font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      if let error = scan.error {
+        Text(error).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
+      }
       if !scan.issues.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          Text("\(scan.issues.count) \(scan.issues.count == 1 ? "Problem" : "Problems")")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.orange)
+          Text("\(scan.issues.count) \(scan.issues.count == 1 ? "problem" : "problems")")
+            .font(IOSType.captionEmphasis)
+            .foregroundStyle(.tarvenWarningText)
           ForEach(Array(scan.issues.prefix(10).enumerated()), id: \.offset) { _, issue in
             VStack(alignment: .leading, spacing: 2) {
-              Text(issue.message).font(.caption)
+              Text(issue.message).font(IOSType.caption)
               if let path = issue.path {
-                Text(path).font(.caption2).foregroundStyle(.secondary)
+                Text(path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
                   .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               }
             }
@@ -365,7 +368,7 @@ private struct IOSAdminStorageLocationView: View {
     } content: { loaded, reload in
       IOSAdminStorageLocationForm(loaded: loaded, reload: reload)
     }
-    .navigationTitle("Storage Location")
+    .navigationTitle("Storage location")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -387,20 +390,25 @@ private struct IOSAdminStorageLocationForm: View {
     Form {
       Section {
         HStack(spacing: 12) {
-          Image(
-            systemName: library.isAvailable
-              ? "externaldrive.fill" : "externaldrive.badge.exclamationmark"
+          TarvenIcon(
+            library.isAvailable ? "externaldrive.fill" : "externaldrive.badge.exclamationmark",
+            size: 22
           )
-          .font(.title2).foregroundStyle(library.isAvailable ? Color.indigo : Color.orange)
+          .foregroundStyle(
+            library.isAvailable
+              ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenWarningText))
           VStack(alignment: .leading, spacing: 2) {
-            Text(library.name).font(.headline)
-            Text(library.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(library.name).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+            Text(library.path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
+              .textSelection(.enabled)
           }
         }
         LabeledContent("Contains", value: library.kindTitle)
         LabeledContent("Status", value: library.availabilityTitle)
-        LabeledContent("Last Scan", value: IOSAdminFormat.relative(library.lastScanCompletedAt))
-        if let error = library.lastError { Text(error).font(.callout).foregroundStyle(.orange) }
+        LabeledContent("Last scan", value: IOSAdminFormat.relative(library.lastScanCompletedAt))
+        if let error = library.lastError {
+          Text(error).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
+        }
       } footer: {
         if !library.isAvailable {
           Text(
@@ -413,11 +421,11 @@ private struct IOSAdminStorageLocationForm: View {
           Button {
             reviewing = true
           } label: {
-            Label("Review Import…", systemImage: "checklist").font(.body.weight(.semibold))
+            Label("Review import…", tarvenIcon: "checklist").font(IOSType.bodyEmphasis)
           }
           .accessibilityIdentifier("admin-review-import")
         } header: {
-          Text("Waiting for You")
+          Text("Waiting for you")
         } footer: {
           Text(
             "Nothing from this location is in the library yet. Review shows what each folder and file becomes; you can correct it, then import."
@@ -426,7 +434,7 @@ private struct IOSAdminStorageLocationForm: View {
       }
       Section {
         IOSAdminActionButton(
-          "Scan Now", systemImage: "arrow.clockwise",
+          "Scan now", systemImage: "arrow.clockwise",
           detail: waiting
             ? "Available after the import." : "Looks for new, changed and missing files.",
           doneText: "Started"
@@ -445,7 +453,7 @@ private struct IOSAdminStorageLocationForm: View {
             })
         ) {
           IOSAdminToggleLabel(
-            "Watch for Changes", "Adds new files and notices changes by itself, without a scan.")
+            "Watch for changes", "Adds new files and notices changes by itself, without a scan.")
         }
         .disabled(waiting)
         if !waiting {
@@ -453,7 +461,7 @@ private struct IOSAdminStorageLocationForm: View {
             reviewing = true
           } label: {
             IOSAdminToggleLabel(
-              "Review Assignments…", "See and correct what each folder and file became.")
+              "Review assignments…", "See and correct what each folder and file became.")
           }
         }
       } header: {
@@ -465,7 +473,7 @@ private struct IOSAdminStorageLocationForm: View {
             IOSDiscoveryRow(discovery: discovery)
           }
         } header: {
-          Text("Folders to Sort")
+          Text("Folders to sort")
         } footer: {
           Text(
             "Tarven wasn’t sure whether these folders hold movies or a TV show. Your choice applies at once."
@@ -478,17 +486,17 @@ private struct IOSAdminStorageLocationForm: View {
           ForEach(pending) { review in
             VStack(alignment: .leading, spacing: 6) {
               Text(review.detectedTitle)
-              Text(review.relativePath).font(.caption).foregroundStyle(.secondary)
+              Text(review.relativePath).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-              Text(review.reason).font(.caption2).foregroundStyle(.secondary)
+              Text(review.reason).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               let actionsLayout =
                 dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                 : AnyLayout(HStackLayout(spacing: 16))
               actionsLayout {
-                Button("Assign to Movie…") { assigning = review }
+                Button("Assign to movie…") { assigning = review }
                   .frame(minHeight: 44)
-                Button("Leave Out") {
+                Button("Leave out") {
                   let (id, review) = (library.id, review.id)
                   Task {
                     await admin.perform {
@@ -499,11 +507,11 @@ private struct IOSAdminStorageLocationForm: View {
                 .frame(minHeight: 44)
               }
               .buttonStyle(.borderless)
-              .font(.callout)
+              .font(IOSType.caption)
             }
           }
         } header: {
-          Text("Files to Check")
+          Text("Files to check")
         } footer: {
           Text(
             "Files Tarven couldn’t place, such as an extra or a second version of a movie. Assign them to a movie or leave them out."
@@ -514,7 +522,7 @@ private struct IOSAdminStorageLocationForm: View {
         Section {
           ForEach(loaded.exclusions) { excluded in
             let rowLabel = Label(
-              excluded.relativePath, systemImage: excluded.isDirectory ? "folder" : "film"
+              excluded.relativePath, tarvenIcon: excluded.isDirectory ? "folder" : "film"
             )
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             let includeButton = Button("Include") {
@@ -539,7 +547,7 @@ private struct IOSAdminStorageLocationForm: View {
             }
           }
         } header: {
-          Text("Left Out")
+          Text("Left out")
         } footer: {
           Text(
             "Files and folders you removed from Tarven. Include brings them back with the next scan; the files were never touched."
@@ -547,12 +555,12 @@ private struct IOSAdminStorageLocationForm: View {
         }
       }
       Section {
-        if loaded.scans.isEmpty { Text("No scans yet").foregroundStyle(.secondary) }
+        if loaded.scans.isEmpty { Text("No scans yet").foregroundStyle(.tarvenTextMuted) }
         ForEach(loaded.scans) { scan in
           IOSScanRow(scan: scan, name: IOSAdminFormat.date(scan.createdAt))
         }
       } header: {
-        Text("Recent Scans")
+        Text("Recent scans")
       }
       if admin.permissions.owner {
         Section {
@@ -561,7 +569,7 @@ private struct IOSAdminStorageLocationForm: View {
               await reload()
             }
           } label: {
-            Label("Location Moved…", systemImage: "arrow.right.doc.on.clipboard")
+            Label("Location moved…", tarvenIcon: "arrow.right.doc.on.clipboard")
           }
           .accessibilityIdentifier("storage-relocate")
         } footer: {
@@ -571,7 +579,7 @@ private struct IOSAdminStorageLocationForm: View {
         }
       }
       Section {
-        Button("Remove Storage Location…", role: .destructive) {
+        Button("Remove storage location…", role: .destructive) {
           confirmation = IOSAdminConfirmation(
             title: "Remove “\(library.name)”?",
             message:
@@ -618,15 +626,15 @@ private struct IOSAssignToMovieView: View {
   var body: some View {
     List {
       Section {
-        Text(review.relativePath).font(.caption).foregroundStyle(.secondary)
+        Text(review.relativePath).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
       } footer: {
         Text(
           "Search for the movie this file belongs to, for example as a second version or an extra.")
       }
       if searching { ProgressView() }
-      if let error { Text(error).foregroundStyle(.orange) }
+      if let error { Text(error).foregroundStyle(.tarvenWarningText) }
       if !searching && error == nil && results.isEmpty && !query.isEmpty {
-        Text("No movie found in “\(library.name)”.").foregroundStyle(.secondary)
+        Text("No movie found in “\(library.name)”.").foregroundStyle(.tarvenTextMuted)
       }
       ForEach(results) { movie in
         Button {
@@ -644,9 +652,9 @@ private struct IOSAssignToMovieView: View {
           }
         } label: {
           VStack(alignment: .leading, spacing: 2) {
-            Text(movie.title).foregroundStyle(.primary)
+            Text(movie.title).foregroundStyle(.tarvenText)
             if let year = movie.year {
-              Text(String(year)).font(.caption).foregroundStyle(.secondary)
+              Text(String(year)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -657,7 +665,7 @@ private struct IOSAssignToMovieView: View {
     )
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Assign to Movie")
+    .navigationTitle("Assign to movie")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
     .task(id: query) {
@@ -694,7 +702,8 @@ private struct IOSDiscoveryRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(discovery.detectedTitle)
-      Text(discovery.relativePath).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+      Text(discovery.relativePath).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
+        .lineLimit(2)
       Picker(
         "Contains",
         selection: Binding(
@@ -713,10 +722,10 @@ private struct IOSDiscoveryRow: View {
             }
           })
       ) {
-        Text("Decide Automatically").tag("")
-        Text("A Movie").tag("movie")
-        Text("A TV Show").tag("tvShows")
-        Text("Leave Out").tag("ignore")
+        Text("Decide automatically").tag("")
+        Text("A movie").tag("movie")
+        Text("A TV show").tag("tvShows")
+        Text("Leave out").tag("ignore")
       }
     }
   }
@@ -743,16 +752,16 @@ private struct IOSAdminAddLibraryView: View {
         if browsing {
           IOSServerFolderBrowser(path: nil, chosen: chosen, choose: choose, open: open)
         } else {
-          IOSAdminForm(title: "Add Storage Location") {
+          IOSAdminForm(title: "Add storage location") {
             Section {
               ForEach(chosen, id: \.path) { folder in
                 Label {
                   VStack(alignment: .leading, spacing: 2) {
                     Text(IOSLibraryAdminText.suggestedName(for: folder.path))
-                    Text(folder.path).font(.caption).foregroundStyle(.secondary)
+                    Text(folder.path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
                   }
                 } icon: {
-                  Image(systemName: "folder.fill").foregroundStyle(.indigo)
+                  TarvenIcon("folder.fill", size: 18).foregroundStyle(.tarvenTextMuted)
                 }
               }
               .onDelete { chosen.remove(atOffsets: $0) }
@@ -760,10 +769,10 @@ private struct IOSAdminAddLibraryView: View {
                 folderPath = []
                 browsing = true
               } label: {
-                Label("Add Another Folder", systemImage: "plus")
+                Label("Add another folder", tarvenIcon: "plus")
               }
             } header: {
-              Text(chosen.count == 1 ? "Folder" : "\(chosen.count) Folders")
+              Text(chosen.count == 1 ? "Folder" : "\(chosen.count) folders")
             } footer: {
               Text("Folders on the server computer. Swipe one to take it off this list.")
             }
@@ -775,19 +784,19 @@ private struct IOSAdminAddLibraryView: View {
                   .onSubmit { nameFocused = false }
               }
               Picker("Contains", selection: $kind) {
-                Text("Find Out Automatically").tag("automatic")
+                Text("Find out automatically").tag("automatic")
                 Text("Movies").tag("movies")
-                Text("TV Shows").tag("tvShows")
+                Text("TV shows").tag("tvShows")
               }
             } footer: {
               Text(
-                "“Find Out Automatically” sorts movies and shows by their folder and file names. Choose Movies or TV Shows when a folder holds only one kind."
+                "“Find out automatically” sorts movies and shows by their folder and file names. Choose Movies or TV shows when a folder holds only one kind."
               )
             }
             Section {
               Toggle(isOn: $review) {
                 IOSAdminToggleLabel(
-                  "Review Before Importing",
+                  "Review before importing",
                   "First shows what each folder and file becomes. Nothing is imported until you confirm."
                 )
               }
@@ -798,7 +807,7 @@ private struct IOSAdminAddLibraryView: View {
                   : "After adding, the first scan starts right away and titles appear as it finds them."
               )
             }
-            if let problem { Section { Text(problem).foregroundStyle(.orange) } }
+            if let problem { Section { Text(problem).foregroundStyle(.tarvenWarningText) } }
           }
           .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -884,13 +893,13 @@ private struct IOSServerFolderBrowser: View {
                 IOSServerFolder(
                   name: IOSLibraryAdminText.suggestedName(for: current), path: current))
             } label: {
-              Label("Use This Folder", systemImage: "checkmark.circle.fill").font(
-                .body.weight(.semibold))
+              Label("Use this folder", tarvenIcon: "checkmark.circle.fill")
+                .font(IOSType.bodyEmphasis)
             }
             .accessibilityIdentifier("admin-use-folder")
             .disabled(chosen.contains { $0.path == current })
           } header: {
-            Text(current).textCase(nil).font(.caption.monospaced())
+            Text(current).textCase(nil).font(IOSType.monoCompact)
           } footer: {
             Text("Or open a folder below to go deeper.")
           }
@@ -899,13 +908,13 @@ private struct IOSServerFolderBrowser: View {
             Text(
               "These are the drives and folders of the server computer, not of this \(IOSDesign.deviceName). Open one to find your movies or shows."
             )
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
         Section {
           if shown.isEmpty {
             Text(find.isEmpty ? "No folders inside" : "No folder here matches.")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
           ForEach(shown, id: \.path) { folder in
             NavigationLink(value: folder.path) {
@@ -913,29 +922,29 @@ private struct IOSServerFolderBrowser: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(folder.name)
                   if listing.path == nil {
-                    Text(folder.path).font(.caption).foregroundStyle(.secondary)
+                    Text(folder.path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
                   } else if !folder.countText.isEmpty {
-                    Text(folder.countText).font(.caption).foregroundStyle(.secondary)
+                    Text(folder.countText).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                   }
                 }
               } icon: {
-                Image(systemName: listing.path == nil ? "externaldrive" : "folder")
-                  .foregroundStyle(.indigo)
+                TarvenIcon(listing.path == nil ? "externaldrive" : "folder", size: 18)
+                  .foregroundStyle(.tarvenTextMuted)
               }
             }
             .swipeActions {
-              Button("Use") { choose(folder) }.tint(.indigo)
+              Button("Use") { choose(folder) }
             }
           }
         } header: {
           if listing.path == nil { Text("Places") }
         }
       }
-      .searchable(text: $find, prompt: "Find in This Folder")
+      .searchable(text: $find, prompt: "Find in this folder")
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
       .navigationTitle(
-        listing.path.map { IOSLibraryAdminText.suggestedName(for: $0) } ?? "Server Folders"
+        listing.path.map { IOSLibraryAdminText.suggestedName(for: $0) } ?? "Server folders"
       )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -944,11 +953,11 @@ private struct IOSServerFolderBrowser: View {
             typed = listing.path ?? ""
             typing = true
           } label: {
-            Label("Enter a Path", systemImage: "character.cursor.ibeam")
+            Label("Enter a path", tarvenIcon: "character.cursor.ibeam")
           }
         }
       }
-      .alert("Go to Folder", isPresented: $typing) {
+      .alert("Go to folder", isPresented: $typing) {
         TextField("/path/on/the/server", text: $typed)
           .textInputAutocapitalization(.never).autocorrectionDisabled()
         Button("Go") {
@@ -1008,7 +1017,7 @@ private struct IOSAdminImportPreviewView: View {
             ? "Tarven read the folder and file names of “\(library.name)”. Nothing is imported until you tap Import. Tap an item to correct it, or Select to correct several at once."
             : "What each folder and file of “\(library.name)” became. Tap an item to correct it; Apply saves your corrections."
         )
-        .font(.subheadline).foregroundStyle(.secondary)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         if let summary {
           let counts = summary.counts
           Text(IOSLibraryAdminText.importSummary(counts))
@@ -1016,13 +1025,13 @@ private struct IOSAdminImportPreviewView: View {
             let pendingText =
               counts.pending == 1 ? "1 needs review" : "\(counts.pending) need review"
             Text(
-              "\(pendingText) · \(IOSLayoutMetrics.countPhrase(counts.errors, singular: "error", plural: "errors"))"
+              "\(pendingText), \(IOSLayoutMetrics.countPhrase(counts.errors, singular: "error", plural: "errors"))"
             )
-            .foregroundStyle(.orange)
+            .foregroundStyle(.tarvenWarningText)
           }
           if counts.errors > 0 {
-            Text("Fix the errors first: they would import wrongly.").font(.caption).foregroundStyle(
-              .orange)
+            Text("Fix the errors first: they would import wrongly.").font(IOSType.caption)
+              .foregroundStyle(.tarvenWarningText)
           }
           if dynamicTypeSize.isAccessibilitySize {
             filterPicker.pickerStyle(.menu)
@@ -1056,36 +1065,39 @@ private struct IOSAdminImportPreviewView: View {
               } else {
                 HStack(spacing: 10) {
                   if selecting {
-                    Image(
-                      systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle"
+                    TarvenIcon(
+                      selection.contains(item.id) ? "checkmark.circle.fill" : "circle", size: 18
                     )
-                    .foregroundStyle(selection.contains(item.id) ? Color.accentColor : .secondary)
+                    .foregroundStyle(
+                      selection.contains(item.id)
+                        ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted))
                   }
-                  Image(systemName: item.isDirectory ? "folder" : "film").foregroundStyle(
-                    .secondary)
+                  TarvenIcon(item.isDirectory ? "folder" : "film", size: 18)
+                    .foregroundStyle(.tarvenTextMuted)
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title.isEmpty ? item.relativePath : item.title).foregroundStyle(
-                      .primary)
-                    Text(item.relativePath.isEmpty ? "Storage root" : item.relativePath).font(
-                      .caption
-                    )
-                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(item.title.isEmpty ? item.relativePath : item.title)
+                      .foregroundStyle(.tarvenText)
+                    Text(item.relativePath.isEmpty ? "Storage root" : item.relativePath)
+                      .font(IOSType.monoCompact)
+                      .foregroundStyle(.tarvenTextMuted).lineLimit(1).truncationMode(.middle)
                     if item.status == "pending" || item.status == "error", !item.reason.isEmpty {
-                      Text(item.reason).font(.caption2).foregroundStyle(.orange).lineLimit(2)
+                      Text(item.reason).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
+                        .lineLimit(2)
                     }
                   }
                   Spacer()
                   Text(Self.kindLabel(item))
-                    .font(.caption)
+                    .font(IOSType.caption)
                     .foregroundStyle(
-                      item.status == "pending" || item.status == "error" ? Color.orange : .secondary
+                      item.status == "pending" || item.status == "error"
+                        ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
                     )
                 }
               }
             }
             .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSPlainButtonStyle())
           .accessibilityAddTraits(selecting && selection.contains(item.id) ? .isSelected : [])
         }
       }
@@ -1093,7 +1105,7 @@ private struct IOSAdminImportPreviewView: View {
     .searchable(text: $search)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle(selecting ? "\(selection.count) Selected" : "Import Preview")
+    .navigationTitle(selecting ? "\(selection.count) selected" : "Import preview")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
@@ -1119,7 +1131,7 @@ private struct IOSAdminImportPreviewView: View {
         } else {
           Button("Select") { selecting = true }.disabled(loading || items.isEmpty)
           Spacer()
-          Button("Analyze Again") { confirmingAgain = true }.disabled(loading || summary == nil)
+          Button("Analyze again") { confirmingAgain = true }.disabled(loading || summary == nil)
         }
       }
     }
@@ -1127,7 +1139,7 @@ private struct IOSAdminImportPreviewView: View {
       "Close without importing?", isPresented: $confirmingDiscard, titleVisibility: .visible
     ) {
       Button("Close", role: .destructive) { dismiss() }
-      Button("Keep Reviewing", role: .cancel) {}
+      Button("Keep reviewing", role: .cancel) {}
     } message: {
       Text(
         "Nothing from “\(library.name)” is imported yet. Your corrections are kept for next time.")
@@ -1135,7 +1147,7 @@ private struct IOSAdminImportPreviewView: View {
     .confirmationDialog(
       "Read the folder again?", isPresented: $confirmingAgain, titleVisibility: .visible
     ) {
-      Button("Analyze Again") { Task { await analyze() } }
+      Button("Analyze again") { Task { await analyze() } }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("Use this after adding or renaming files. Corrections you saved stay.")
@@ -1157,25 +1169,29 @@ private struct IOSAdminImportPreviewView: View {
   private func accessibilityImportRow(_ item: IOSImportPreviewItem) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(item.title.isEmpty ? item.relativePath : item.title)
-        .foregroundStyle(.primary)
+        .foregroundStyle(.tarvenText)
       Text(item.relativePath.isEmpty ? "Storage root" : item.relativePath)
-        .font(.caption).foregroundStyle(.secondary)
+        .font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
       Text(Self.kindLabel(item))
-        .font(.caption)
+        .font(IOSType.caption)
         .foregroundStyle(
-          item.status == "pending" || item.status == "error" ? Color.orange : .secondary)
+          item.status == "pending" || item.status == "error"
+            ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
       if item.status == "pending" || item.status == "error", !item.reason.isEmpty {
-        Text(item.reason).font(.caption2).foregroundStyle(.orange)
+        Text(item.reason).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
       }
       if selecting {
         Label {
-          Text(selection.contains(item.id) ? "Selected" : "Not Selected")
+          Text(selection.contains(item.id) ? "Selected" : "Not selected")
         } icon: {
-          Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
+          TarvenIcon(selection.contains(item.id) ? "checkmark.circle.fill" : "circle", size: 18)
             .frame(minWidth: 44, minHeight: 44)
         }
-        .font(.caption)
-        .foregroundStyle(selection.contains(item.id) ? Color.accentColor : .secondary)
+        .font(IOSType.caption)
+        .foregroundStyle(
+          selection.contains(item.id)
+            ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted)
+        )
         .accessibilityHidden(true)
       }
     }
@@ -1195,7 +1211,7 @@ private struct IOSAdminImportPreviewView: View {
     case "trailer": return "Trailer"
     default:
       return item.status == "ignored"
-        ? "Ignored" : item.status == "error" ? "Error" : "Needs Review"
+        ? "Ignored" : item.status == "error" ? "Error" : "Needs review"
     }
   }
 
@@ -1317,10 +1333,10 @@ private struct IOSImportAssignmentEditor: View {
   var body: some View {
     IOSAdminForm(
       title: items.count == 1
-        ? (items[0].title.isEmpty ? "Item" : items[0].title) : "\(items.count) Items"
+        ? (items[0].title.isEmpty ? "Item" : items[0].title) : "\(items.count) items"
     ) {
       Section {
-        Picker("This Is", selection: $form.choice) {
+        Picker("This is", selection: $form.choice) {
           ForEach(IOSImportRules.choices(for: items)) { Text($0.label).tag($0.id) }
         }
       } footer: {
@@ -1331,12 +1347,12 @@ private struct IOSImportAssignmentEditor: View {
       }
       if needsParent {
         Section {
-          Picker("Belongs To", selection: $form.parentPath) {
+          Picker("Belongs to", selection: $form.parentPath) {
             Text("Choose…").tag("")
             ForEach(targets) { Text($0.title).tag($0.relativePath) }
           }
           if parent?.kind == "series" {
-            if form.choice != "episode" { Toggle("For the Whole Series", isOn: $form.entireSeries) }
+            if form.choice != "episode" { Toggle("For the whole series", isOn: $form.entireSeries) }
             if form.choice == "episode" || !form.entireSeries {
               Stepper("Season \(form.season)", value: $form.season, in: 0...99)
             }
@@ -1352,9 +1368,9 @@ private struct IOSImportAssignmentEditor: View {
       if items.count == 1 && !items[0].isDirectory {
         Section { TextField("Title (optional)", text: $form.title) }
       }
-      if let problem { Section { Text(problem).foregroundStyle(.orange) } }
+      if let problem { Section { Text(problem).foregroundStyle(.tarvenWarningText) } }
       Section {
-        Button("Use Automatic Detection") {
+        Button("Use automatic detection") {
           let changes = items.map {
             IOSImportAssignment(
               relativePath: $0.relativePath, isDirectory: $0.isDirectory, kind: nil,
@@ -1401,7 +1417,7 @@ private struct IOSAdminLibraryHealthView: View {
   var body: some View {
     Form {
       IOSAdminPageHeader(
-        systemImage: "stethoscope", title: "Library Health",
+        systemImage: "stethoscope", title: "Library health",
         text: "Things worth tidying up. Nothing here deletes a file: only Tarven’s entries change."
       )
       duplicatesSection
@@ -1414,7 +1430,7 @@ private struct IOSAdminLibraryHealthView: View {
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Library Health")
+    .navigationTitle("Library health")
     .navigationBarTitleDisplayMode(.inline)
     .refreshable { await loadAll() }
     .adminConfirmation($confirmation)
@@ -1437,7 +1453,7 @@ private struct IOSAdminLibraryHealthView: View {
         }
       case .success(let groups):
         if groups.isEmpty {
-          Label("No duplicates", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+          Label("No duplicates", tarvenIcon: "checkmark.circle").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(groups) { group in duplicateGroup(group) }
       }
@@ -1452,7 +1468,7 @@ private struct IOSAdminLibraryHealthView: View {
 
   private var offlineSection: some View {
     Section {
-      Picker("Away For", selection: $offlineDays) {
+      Picker("Away for", selection: $offlineDays) {
         ForEach(IOSLibraryAdminText.offlineChoices, id: \.self) { Text("\($0) days").tag($0) }
       }
       switch offline {
@@ -1463,13 +1479,13 @@ private struct IOSAdminLibraryHealthView: View {
         }
       case .success(let titles):
         if titles.isEmpty {
-          Label("Nothing away that long", systemImage: "checkmark.circle").foregroundStyle(
-            .secondary)
+          Label("Nothing away that long", tarvenIcon: "checkmark.circle")
+            .foregroundStyle(.tarvenTextMuted)
         }
         ForEach(titles) { title in offlineRow(title) }
       }
     } header: {
-      Text("Drive Away")
+      Text("Drive away")
     } footer: {
       Text(
         "Titles keep their progress and favorites while their drive is away. Remove only those that won’t come back."
@@ -1481,9 +1497,9 @@ private struct IOSAdminLibraryHealthView: View {
     let info = VStack(alignment: .leading, spacing: 2) {
       Text(title.title)
       Text(
-        "\(title.libraryName) · away for \(IOSLayoutMetrics.countPhrase(title.daysOffline, singular: "day", plural: "days"))"
+        "\(title.libraryName), away for \(IOSLayoutMetrics.countPhrase(title.daysOffline, singular: "day", plural: "days"))"
       )
-      .font(.caption).foregroundStyle(.secondary)
+      .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
     }
     let removeButton = Button("Remove", role: .destructive) { confirmRemove(title) }
       .buttonStyle(.borderless)
@@ -1528,13 +1544,13 @@ private struct IOSAdminLibraryHealthView: View {
         }
       case .success(let titles):
         if titles.isEmpty {
-          Label("Every title has information", systemImage: "checkmark.circle").foregroundStyle(
-            .secondary)
+          Label("Every title has information", tarvenIcon: "checkmark.circle")
+            .foregroundStyle(.tarvenTextMuted)
         }
         ForEach(titles) { title in
           let info = VStack(alignment: .leading, spacing: 2) {
             Text(title.title)
-            Text(title.fileName).font(.caption).foregroundStyle(.secondary)
+            Text(title.fileName).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
           }
           let matchButton = Button("Match…") { matching = title }
@@ -1555,7 +1571,7 @@ private struct IOSAdminLibraryHealthView: View {
         }
       }
     } header: {
-      Text("Without Information")
+      Text("Without information")
     } footer: {
       Text(
         "Tarven couldn’t find these on TMDB by their file names. Match one to give it a poster and description."
@@ -1566,16 +1582,16 @@ private struct IOSAdminLibraryHealthView: View {
   @ViewBuilder
   private func duplicateGroup(_ group: IOSDuplicateGroup) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text([group.title, group.year.map(String.init)].compactMap { $0 }.joined(separator: " · "))
-        .font(.headline)
+      Text([group.title, group.year.map(String.init)].compactMap { $0 }.joined(separator: ", "))
+        .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
       ForEach(group.items) { item in
         let info = VStack(alignment: .leading, spacing: 2) {
-          Text(item.fileName).font(.caption)
+          Text(item.fileName).font(IOSType.monoCompact)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           Text(
             item.availability == "available" ? IOSAdminText.bytes(item.fileSize) : "Drive away"
           )
-          .font(.caption2).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         let keepButton = Button("Keep") {
           let target = item.id
@@ -1645,16 +1661,16 @@ private struct IOSAdminLibraryHealthView: View {
         }
       case .success(let list):
         if list.isEmpty {
-          Label("No file has a problem", systemImage: "checkmark.shield").foregroundStyle(
-            .secondary)
+          Label("No file has a problem", tarvenIcon: "checkmark.shield")
+            .foregroundStyle(.tarvenTextMuted)
         }
         ForEach(list) { problem in fileProblemRow(problem) }
       }
     } header: {
-      Text("File Problems")
+      Text("File problems")
     } footer: {
       Text(
-        "Files the file watch found a problem in. Play a title to check it, replace a damaged file from a backup, then choose Examine Again. Turn the watch on in Settings › Library Maintenance › File Watch."
+        "Files the file watch found a problem in. Play a title to check it, replace a damaged file from a backup, then choose Examine again. Turn the watch on in Settings › Library maintenance › File watch."
       )
     }
   }
@@ -1662,16 +1678,18 @@ private struct IOSAdminLibraryHealthView: View {
   private func fileProblemRow(_ problem: IOSFileProblem) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Label(
-        "\(problem.title) · \(IOSFileWatchText.problemTitle(problem.state))",
-        systemImage: IOSFileWatchText.problemSymbol(problem.state)
+        "\(problem.title), \(IOSFileWatchText.problemTitle(problem.state))",
+        tarvenIcon: IOSFileWatchText.problemSymbol(problem.state)
       )
-      .font(.headline)
-      Text(problem.fileName).font(.caption).foregroundStyle(.secondary)
+      .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+      Text(problem.fileName).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-      if let detail = problem.detail { Text(detail).font(.caption) }
+      if let detail = problem.detail { Text(detail).font(IOSType.caption) }
       let facts = IOSFileWatchText.facts(problem)
-      if !facts.isEmpty { Text(facts).font(.caption2).foregroundStyle(.secondary) }
-      let examineButton = Button("Examine Again") {
+      if !facts.isEmpty {
+        Text(facts).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+      }
+      let examineButton = Button("Examine again") {
         let id = problem.mediaId
         Task {
           if await admin.perform(nil, { try await $0.recheckFile(mediaId: id) }) {
@@ -1680,7 +1698,7 @@ private struct IOSAdminLibraryHealthView: View {
         }
       }
       .frame(minHeight: 44)
-      let setAsideButton = Button("Set Aside") {
+      let setAsideButton = Button("Set aside") {
         let id = problem.mediaId
         Task {
           if await admin.perform(
@@ -1697,7 +1715,7 @@ private struct IOSAdminLibraryHealthView: View {
           setAsideButton
         }
         .buttonStyle(.borderless)
-        .font(.callout)
+        .font(IOSType.caption)
       } else {
         HStack {
           examineButton
@@ -1705,7 +1723,7 @@ private struct IOSAdminLibraryHealthView: View {
           setAsideButton
         }
         .buttonStyle(.borderless)
-        .font(.callout)
+        .font(IOSType.caption)
       }
     }
   }
@@ -1720,25 +1738,31 @@ private struct IOSAdminLibraryHealthView: View {
         }
       case .success(let answer):
         if answer.drives.isEmpty {
-          Label("No drives reported", systemImage: "externaldrive").foregroundStyle(.secondary)
+          Label("No drives reported", tarvenIcon: "externaldrive")
+            .foregroundStyle(.tarvenTextMuted)
         }
         ForEach(answer.drives) { drive in
           VStack(alignment: .leading, spacing: 2) {
             Label(
-              "\(drive.name) · \(IOSFileWatchText.driveTitle(drive.state))",
-              systemImage: drive.state == "failing" || drive.state == "warning"
+              "\(drive.name), \(IOSFileWatchText.driveTitle(drive.state))",
+              tarvenIcon: drive.state == "failing" || drive.state == "warning"
                 ? "externaldrive.badge.exclamationmark" : "externaldrive"
             )
             .foregroundStyle(
               drive.state == "failing"
-                ? Color.red : drive.state == "warning" ? Color.orange : Color.primary)
-            Text(drive.libraries.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-            if let detail = drive.detail { Text(detail).font(.caption) }
+                ? AnyShapeStyle(.tarvenDangerText)
+                : drive.state == "warning"
+                  ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenText))
+            Text(drive.libraries.joined(separator: ", ")).font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted)
+            if let detail = drive.detail { Text(detail).font(IOSType.caption) }
             let facts = IOSFileWatchText.driveFacts(drive)
-            if !facts.isEmpty { Text(facts).font(.caption2).foregroundStyle(.secondary) }
+            if !facts.isEmpty {
+              Text(facts).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+            }
           }
         }
-        Button("Ask the Drives Again") { Task { await loadFileWatch(refreshDrives: true) } }
+        Button("Ask the drives again") { Task { await loadFileWatch(refreshDrives: true) } }
       }
     } header: {
       Text("Drives")
@@ -1795,14 +1819,15 @@ private struct IOSMetadataMatchView: View {
   var body: some View {
     List {
       Section {
-        Text(title.fileName).font(.caption).foregroundStyle(.secondary)
+        Text(title.fileName).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
       } footer: {
         Text("Search by the movie’s or show’s real name, then choose the right one.")
       }
       if searching { ProgressView() }
-      if let error { Text(error).foregroundStyle(.orange) }
+      if let error { Text(error).foregroundStyle(.tarvenWarningText) }
       if !searching && error == nil && candidates.isEmpty {
-        Text("No results. Try another spelling or the original title.").foregroundStyle(.secondary)
+        Text("No results. Try another spelling or the original title.")
+          .foregroundStyle(.tarvenTextMuted)
       }
       ForEach(candidates) { candidate in
         Button {
@@ -1819,13 +1844,13 @@ private struct IOSMetadataMatchView: View {
           VStack(alignment: .leading, spacing: 3) {
             Text(
               [candidate.title, candidate.year.map(String.init)].compactMap { $0 }.joined(
-                separator: " · ")
+                separator: ", ")
             )
-            .foregroundStyle(.primary)
-            Text(candidate.mediaType == "tv" ? "TV Show" : "Movie").font(.caption).foregroundStyle(
-              .secondary)
+            .foregroundStyle(.tarvenText)
+            Text(candidate.mediaType == "tv" ? "TV show" : "Movie").font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted)
             if let overview = candidate.overview, !overview.isEmpty {
-              Text(overview).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+              Text(overview).font(IOSType.caption).foregroundStyle(.tarvenTextMuted).lineLimit(3)
             }
           }
         }
@@ -1889,13 +1914,13 @@ private struct IOSAdminRelocateView: View {
   var body: some View {
     Form {
       Section {
-        LabeledContent("Was", value: oldPath).font(.footnote)
+        LabeledContent("Was", value: oldPath).font(IOSType.monoCompact)
       }
       Section {
         if let suggestions {
           if suggestions.suggestions.isEmpty {
             Text("No folder with these files was found. Type the new folder below.")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
           ForEach(suggestions.suggestions) { suggestion in
             Button {
@@ -1904,40 +1929,40 @@ private struct IOSAdminRelocateView: View {
                 sampled: suggestions.sampled, matched: suggestion.matched)
             } label: {
               VStack(alignment: .leading, spacing: 2) {
-                Text(suggestion.path).font(.footnote.monospaced()).foregroundStyle(.primary)
+                Text(suggestion.path).font(IOSType.monoCompact).foregroundStyle(.tarvenText)
                 Text(IOSRelocateDecision.matchText(suggestion.matched, of: suggestions.sampled))
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
             }
           }
         } else {
           HStack {
             ProgressView()
-            Text("Looking for the files…").foregroundStyle(.secondary)
+            Text("Looking for the files…").foregroundStyle(.tarvenTextMuted)
           }
         }
       } header: {
         Text("Suggestions")
       }
       Section {
-        TextField("New Folder, with Its Whole Path", text: Binding(get: { path }, set: choose))
-          .font(.footnote.monospaced())
+        TextField("New folder, with its whole path", text: Binding(get: { path }, set: choose))
+          .font(IOSType.monoCompact)
           .textInputAutocapitalization(.never).autocorrectionDisabled()
           .accessibilityIdentifier("relocate-path")
-        Button("Check Folder") { Task { await check() } }
+        Button("Check folder") { Task { await check() } }
           .disabled(path.trimmingCharacters(in: .whitespaces).isEmpty || busy)
       } footer: {
         Text(decision.text)
       }
       Section {
         if decision.needsSecondConfirmation, !confirmedEmpty, preview != nil {
-          Button("Use Anyway…", role: .destructive) { confirmedEmpty = true }
+          Button("Use anyway…", role: .destructive) { confirmedEmpty = true }
         }
         Button {
           Task { await relocate() }
         } label: {
           HStack {
-            Text("Use This Folder")
+            Text("Use this folder")
             if busy {
               Spacer()
               ProgressView()
@@ -1953,14 +1978,14 @@ private struct IOSAdminRelocateView: View {
               ? "1 title now points at the new folder. A scan checks it."
               : "\(done.titles) titles now point at the new folder. A scan checks them.")
         } else if let error {
-          Text(error).foregroundStyle(.orange)
+          Text(error).foregroundStyle(.tarvenWarningText)
         }
       }
     }
     .scrollDismissesKeyboard(.interactively)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("\(name) Moved")
+    .navigationTitle("\(name) moved")
     .navigationBarTitleDisplayMode(.inline)
     .task {
       let id = library

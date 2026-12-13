@@ -10,7 +10,7 @@ enum IOSSubtitleSize: String, Codable, CaseIterable, Identifiable, Sendable {
     case .small: "Small"
     case .medium: "Medium"
     case .large: "Large"
-    case .extraLarge: "Extra Large"
+    case .extraLarge: "Extra large"
     }
   }
   /// VLC's text scale in percent.
@@ -32,8 +32,8 @@ enum IOSSubtitleBackground: String, Codable, CaseIterable, Identifiable, Sendabl
   var title: String {
     switch self {
     case .transparent: "Transparent"
-    case .semiTransparent: "Semi-Transparent"
-    case .solid: "Solid Black"
+    case .semiTransparent: "Semi-transparent"
+    case .solid: "Solid black"
     }
   }
   /// VLC's background opacity, 0…255, behind black.
@@ -95,7 +95,7 @@ enum IOSSubtitleEdge: String, Codable, CaseIterable, Identifiable, Sendable {
   var title: String {
     switch self {
     case .outline: "Outline"
-    case .shadow: "Drop Shadow"
+    case .shadow: "Drop shadow"
     case .none: "None"
     }
   }

@@ -26,14 +26,14 @@ enum IOSLibraryAdminText {
     if scan.updatedFiles > 0 { parts.append("\(scan.updatedFiles) changed") }
     if scan.missingFiles > 0 { parts.append("\(scan.missingFiles) missing") }
     if scan.skippedFiles > 0 { parts.append("\(scan.skippedFiles) skipped") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   /// A storage location's state in one line: waiting for review, scanning, or how it is.
   static func status(_ library: IOSLibrarySummary, scanning: Bool) -> String {
     if library.importPreviewRequired == true { return "Waiting for your import review" }
     if scanning { return "Scanning…" }
-    return "\(library.kindTitle) · \(library.availabilityTitle)"
+    return "\(library.kindTitle), \(library.availabilityTitle)"
   }
 
   /// Scanning and watching wait until the first import was confirmed.
@@ -68,7 +68,7 @@ enum IOSLibraryAdminText {
       count(counts.series, "show", "shows"),
       count(counts.episodes, "episode", "episodes"),
       count(counts.extras + counts.trailers, "extra", "extras"),
-    ].joined(separator: " · ")
+    ].joined(separator: ", ")
   }
 
   /// Offline titles can be listed after a week, a month or three months away.

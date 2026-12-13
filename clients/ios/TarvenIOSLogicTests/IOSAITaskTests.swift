@@ -24,12 +24,12 @@ import Testing
   @Test func onlyASeriesSendsItsSeason() {
     let season = IOSAITaskTarget(
       mediaId: media, title: "Invented Show", kind: .series, seasonNumber: 2, task: .translate)
-    #expect(season.title == "Invented Show · Season 2")
+    #expect(season.title == "Invented Show, Season 2")
     #expect(season.seasonNumber == 2)
     #expect(season.isSeries)
     let specials = IOSAITaskTarget(
       mediaId: media, title: "Invented Show", kind: .series, seasonNumber: 0, task: .speech)
-    #expect(specials.title == "Invented Show · Specials")
+    #expect(specials.title == "Invented Show, Specials")
     let episode = IOSAITaskTarget(
       mediaId: media, title: "Pilot", kind: .episode, seasonNumber: 1, task: .translate)
     #expect(episode.seasonNumber == nil)
@@ -67,10 +67,10 @@ import Testing
   @Test func queuedWorkSaysWhereToFollowIt() {
     #expect(
       IOSAITaskText.queued(IOSStartAITaskResponse(queued: 1))
-        == "Queued. Follow it in Settings › AI Subtitles.")
+        == "Queued. Follow it in Settings › AI subtitles.")
     #expect(
       IOSAITaskText.queued(IOSStartAITaskResponse(queued: 12))
-        == "12 titles queued. Follow them in Settings › AI Subtitles.")
+        == "12 titles queued. Follow them in Settings › AI subtitles.")
     #expect(
       IOSAITaskText.queued(
         IOSStartAITaskResponse(

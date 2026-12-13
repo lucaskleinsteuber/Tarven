@@ -53,7 +53,7 @@ struct IOSBrowseQuery: Codable, Equatable, Sendable {
     if let yearFrom { labels.append("From \(yearFrom)") }
     if let yearTo { labels.append("To \(yearTo)") }
     if watchState != .all { labels.append(watchState.title) }
-    return labels.joined(separator: " · ")
+    return labels.joined(separator: ", ")
   }
   func queryItems(search: String) throws -> [URLQueryItem] {
     let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -309,7 +309,7 @@ struct IOSCollectionMember: Codable, Identifiable, Equatable, Sendable {
   var displayTitle: String {
     guard let seasonNumber else { return title }
     let label = seasonNumber == 0 ? "Specials" : "Season \(seasonNumber)"
-    if let base = item?.title, !base.isEmpty { return "\(base) · \(label)" }
+    if let base = item?.title, !base.isEmpty { return "\(base), \(label)" }
     return title.isEmpty ? label : title
   }
 }
@@ -512,7 +512,7 @@ enum IOSCollectionRules {
     if let badge = providerLabel(collection.provider) {
       parts.append(badge)
     } else if collection.isSmart {
-      parts.append("Smart List")
+      parts.append("Smart list")
     }
     if let range = collection.yearRange, !range.isEmpty { parts.append(range) }
     let total =
@@ -524,7 +524,7 @@ enum IOSCollectionRules {
     } else if total > 0, parts.isEmpty {
       parts.append(total == 1 ? "1 title" : "\(total) titles")
     }
-    return parts.isEmpty ? "Collection" : parts.joined(separator: " · ")
+    return parts.isEmpty ? "Collection" : parts.joined(separator: ", ")
   }
 
   static func statsLine(_ detail: IOSCollectionDetail) -> String {
@@ -542,16 +542,16 @@ enum IOSCollectionRules {
         parts.append("\(minutes) min")
       }
     }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   static func playLabel(_ next: IOSCollectionNextResponse?) -> String {
     guard let next else { return "Play" }
     let prefix = next.resume ? "Resume" : "Play"
     if next.item.kind == .episode, let episode = next.item.episodeLabel {
-      return "\(prefix) · \(episode)"
+      return "\(prefix) \(episode)"
     }
-    return next.item.title.isEmpty ? prefix : "\(prefix) · \(next.item.title)"
+    return next.item.title.isEmpty ? prefix : "\(prefix) \(next.item.title)"
   }
 
   static func playableItems(from detail: IOSCollectionDetail) -> [IOSCatalogItem] {
@@ -656,7 +656,7 @@ struct IOSSyncChanges: Decodable, Sendable {
 extension IOSCatalogItem {
   var kindLabel: String {
     switch kind {
-    case .series: "TV Show"
+    case .series: "TV show"
     case .episode: "Episode"
     case .movie: "Movie"
     default: "Video"
@@ -667,7 +667,7 @@ extension IOSCatalogItem {
     if kind == .episode {
       let series = parentTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
       let context = [series.flatMap { $0.isEmpty ? nil : $0 }, episodeLabel]
-        .compactMap { $0 }.joined(separator: " · ")
+        .compactMap { $0 }.joined(separator: ", ")
       return context.isEmpty ? "Episode" : context
     }
     return availabilityMessage ?? year.map(String.init) ?? kindLabel

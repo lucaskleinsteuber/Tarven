@@ -141,7 +141,7 @@ struct IOSSmartRules: Codable, Equatable, Sendable {
     switch watchedState {
     case "watched": parts.append("Watched")
     case "unwatched": parts.append("Unwatched")
-    case "inProgress": parts.append("In Progress")
+    case "inProgress": parts.append("In progress")
     default: break
     }
     if let addedWithinDays { parts.append("Added in the last \(addedWithinDays) days") }
@@ -149,6 +149,6 @@ struct IOSSmartRules: Codable, Equatable, Sendable {
     if watchlistOnly { parts.append("Watchlist") }
     if let cleanText { parts.append("“\(cleanText)”") }
     guard !parts.isEmpty else { return "No rules yet" }
-    return parts.joined(separator: combination == "or" ? " or " : " · ")
+    return parts.joined(separator: combination == "or" ? " or " : ", ")
   }
 }

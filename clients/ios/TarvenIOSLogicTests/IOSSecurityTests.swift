@@ -111,7 +111,7 @@ struct IOSSecurityTests {
     #expect(alerts.unlockRequests.first?.code == "0427")
     #expect(
       IOSSecurityText.deviceLine(platform: "Browser · Safari on iPad", ipAddress: "192.0.2.40")
-        == "Browser · Safari on iPad · 192.0.2.40")
+        == "Browser · Safari on iPad, 192.0.2.40")
     #expect(IOSSecurityText.kind("wrong_pin") == "Wrong profile PIN")
     #expect(IOSSecurityText.kind("something_new") == "Something New")
     #expect(

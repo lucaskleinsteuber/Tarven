@@ -28,28 +28,28 @@ struct IOSAdminServerMoveView: View {
         Section {
           Label(
             "Moved to \(status.movedTo?.name ?? "the new server")",
-            systemImage: "checkmark.circle.fill")
+            tarvenIcon: "checkmark.circle.fill")
           Text(
             "Devices that connect here are sent to the new server. This server stays as it was, so the move can be undone."
           )
-          .foregroundStyle(.secondary)
-          Button("Undo the Move", role: .destructive) { Task { await cancel() } }
+          .foregroundStyle(.tarvenTextMuted)
+          Button("Undo the move", role: .destructive) { Task { await cancel() } }
         }
       } else if let started, started.method == "network", let code = started.code {
         Section {
-          Text(code).font(.system(.largeTitle, design: .monospaced, weight: .semibold))
+          Text(code).font(IOSType.mono(size: 32, relativeTo: .largeTitle))
             .frame(maxWidth: .infinity).textSelection(.enabled)
             .accessibilityLabel(code.map(String.init).joined(separator: " "))
             .accessibilityIdentifier("move-code")
           if let expires = started.expiresAt.flatMap(IOSServerDate.parse) {
             Text("Valid until \(expires.formatted(date: .omitted, time: .shortened)).")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.tarvenTextMuted)
           }
         } header: {
-          Text("Move Code")
+          Text("Move code")
         } footer: {
           Text(
-            "On the new computer, set up the server and choose Move from Another Server. Type this code and this server's address there. This page updates when the move is done."
+            "On the new computer, set up the server and choose Move from another server. Type this code and this server's address there. This page updates when the move is done."
           )
         }
         waitingActions
@@ -63,7 +63,7 @@ struct IOSAdminServerMoveView: View {
         if let movingFile {
           Section {
             ShareLink(item: movingFile) {
-              Label("Save Moving File…", systemImage: "square.and.arrow.up")
+              Label("Save moving file…", systemImage: "square.and.arrow.up")
             }
           }
         }
@@ -73,14 +73,15 @@ struct IOSAdminServerMoveView: View {
       }
       if let error {
         Section {
-          Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Label(error, tarvenIcon: "exclamationmark.triangle.fill")
+            .foregroundStyle(.tarvenWarningText)
         }
       }
     }
     .scrollDismissesKeyboard(.interactively)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Move to a New Server")
+    .navigationTitle("Move to a new server")
     .navigationBarTitleDisplayMode(.inline)
     .disabled(busy)
     .task { await refresh() }
@@ -88,7 +89,7 @@ struct IOSAdminServerMoveView: View {
     .confirmationDialog(
       "Mark this server as moved?", isPresented: $confirmMoved, titleVisibility: .visible
     ) {
-      Button("Mark as Moved", role: .destructive) { Task { await markMoved() } }
+      Button("Mark as moved", role: .destructive) { Task { await markMoved() } }
     } message: {
       Text(
         "Do this once the new server runs with the moving file. Devices that connect here are then sent there."
@@ -99,8 +100,8 @@ struct IOSAdminServerMoveView: View {
   @ViewBuilder private var startForm: some View {
     Section {
       let methodPicker = Picker("How", selection: $withFile) {
-        Text("Over the Network").tag(false)
-        Text("With a Moving File").tag(true)
+        Text("Over the network").tag(false)
+        Text("With a moving file").tag(true)
       }
       if dynamicTypeSize >= .xLarge || sizeClass == .compact {
         methodPicker.pickerStyle(.menu)
@@ -109,13 +110,13 @@ struct IOSAdminServerMoveView: View {
       }
       if withFile {
         SecureField("Passphrase", text: $passphrase).textContentType(.newPassword)
-        SecureField("Repeat Passphrase", text: $again).textContentType(.newPassword)
+        SecureField("Repeat passphrase", text: $again).textContentType(.newPassword)
       }
       Button {
         Task { await start() }
       } label: {
         HStack {
-          Text(withFile ? "Make Moving File" : "Show Move Code")
+          Text(withFile ? "Make moving file" : "Show move code")
           if busy {
             Spacer()
             ProgressView()
@@ -136,9 +137,9 @@ struct IOSAdminServerMoveView: View {
   @ViewBuilder private var waitingActions: some View {
     Section {
       if status?.method == "file" || started?.method == "file" {
-        Button("Mark as Moved…") { confirmMoved = true }
+        Button("Mark as moved…") { confirmMoved = true }
       }
-      Button("Cancel the Move", role: .destructive) { Task { await cancel() } }
+      Button("Cancel the move", role: .destructive) { Task { await cancel() } }
     }
   }
 

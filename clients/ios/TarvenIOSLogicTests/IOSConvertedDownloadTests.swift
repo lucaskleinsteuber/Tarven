@@ -46,7 +46,7 @@ struct IOSConvertedDownloadTests {
     #expect(
       IOSDownloadQualityPreference.resolve("720p", options: options(["480p"], canConvert: false))
         == .original)
-    #expect(IOSDownloadText.button(all.qualities[1]) == "720p · about 1.8 GB")
+    #expect(IOSDownloadText.button(all.qualities[1]) == "720p, about 1.8 GB")
   }
 
   @Test func failedQualityRequestsNeverResolveToTheOriginal() async {

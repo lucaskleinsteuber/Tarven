@@ -205,7 +205,7 @@ enum IOSWakeOnLan {
       if let appHost { return "Starts with Tarven on the \(appHost)" }
       if cards == 0 { return "Not reported by the server" }
       if addresses == 0 { return "Connect once to learn its address" }
-      return cards == 1 ? "Ready · 1 network card" : "Ready · \(cards) network cards"
+      return cards == 1 ? "Ready, 1 network card" : "Ready, \(cards) network cards"
     }
   }
 

@@ -69,7 +69,7 @@ private struct IOSAdminMaintenanceView: View {
           IOSAdminMetadataView()
         } label: {
           IOSAdminToggleLabel(
-            "Movie & TV Info", "Titles, artwork, matches to review and subtitle downloads.")
+            "Movie & TV info", "Titles, artwork, matches to review and subtitle downloads.")
         }
         .accessibilityIdentifier("admin-metadata")
         if admin.permissions.owner {
@@ -77,18 +77,18 @@ private struct IOSAdminMaintenanceView: View {
             IOSAdminJobsView()
           } label: {
             IOSAdminToggleLabel(
-              "Background Jobs", "Running and recent scans and information lookups.")
+              "Background jobs", "Running and recent scans and information lookups.")
           }
           NavigationLink {
             IOSAdminScrubPreviewsView()
           } label: {
-            IOSAdminToggleLabel("Scrub Previews", "Small pictures while you scrub through a video.")
+            IOSAdminToggleLabel("Scrub previews", "Small pictures while you scrub through a video.")
           }
           if model.supportsFileChecks {
             NavigationLink {
               IOSAdminFileWatchView()
             } label: {
-              IOSAdminToggleLabel("File Watch", "Reads every file and finds damaged ones.")
+              IOSAdminToggleLabel("File watch", "Reads every file and finds damaged ones.")
             }
           }
         }
@@ -138,16 +138,18 @@ private struct IOSAdminServerContent: View {
       let healthy = IOSServerHealthText.isHealthy(overview.health, status: status)
       LabeledContent("Status") {
         HStack(spacing: 6) {
-          Image(systemName: healthy ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+          TarvenIcon(
+            healthy ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", size: 16)
           Text(status.readiness?.state.capitalized ?? status.state.capitalized)
         }
-        .foregroundStyle(healthy ? Color.green : Color.orange)
+        .foregroundStyle(
+          healthy ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenWarningText))
       }
       LabeledContent("Version", value: status.version)
       if let location = overview.capabilities?.location {
-        LabeledContent("Runs On", value: location)
+        LabeledContent("Runs on", value: location)
       }
-      LabeledContent("Playing Now", value: "\(status.activeStreams)")
+      LabeledContent("Playing now", value: "\(status.activeStreams)")
       if canRestart {
         Button {
           confirmation = IOSAdminConfirmation(
@@ -160,12 +162,12 @@ private struct IOSAdminServerContent: View {
             }
           }
         } label: {
-          Label("Restart Server…", systemImage: "arrow.clockwise.circle")
+          Label("Restart server…", tarvenIcon: "arrow.clockwise.circle")
         }
         .accessibilityIdentifier("admin-restart")
       }
     } header: {
-      Text("Your Server")
+      Text("Your server")
     } footer: {
       if canRestart {
         Text("A restart applies saved network settings and can clear a stuck job.")
@@ -179,13 +181,13 @@ private struct IOSAdminServerContent: View {
       Section {
         ForEach(components) { component in
           VStack(alignment: .leading, spacing: 2) {
-            Label(component.title, systemImage: "exclamationmark.triangle").foregroundStyle(
-              .orange)
-            Text(component.detail).font(.caption).foregroundStyle(.secondary)
+            Label(component.title, tarvenIcon: "exclamationmark.triangle")
+              .foregroundStyle(.tarvenWarningText)
+            Text(component.detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
       } header: {
-        Text("Needs Attention")
+        Text("Needs attention")
       }
     }
     IOSServerHealthSection(health: overview.health)
@@ -194,7 +196,7 @@ private struct IOSAdminServerContent: View {
         IOSAdminTranscodingView()
       } label: {
         IOSAdminToggleLabel(
-          "Video Conversion", "Converts video live for devices that can’t play the original.")
+          "Video conversion", "Converts video live for devices that can’t play the original.")
       }
       if let configuration = overview.configuration {
         NavigationLink {
@@ -205,12 +207,12 @@ private struct IOSAdminServerContent: View {
           )
         } label: {
           IOSAdminToggleLabel(
-            "Sign-In and Streaming Limits",
+            "Sign-in and streaming limits",
             "How long sign-ins last and how many streams run at once.")
         }
       }
     } header: {
-      Text("Conversion and Limits")
+      Text("Conversion and limits")
     } footer: {
       Text("Change the limits only if you know you need to; the defaults suit most homes.")
     }
@@ -232,14 +234,14 @@ private struct IOSAdminServerContent: View {
           IOSAdminAIPlaceView()
         } label: {
           IOSAdminToggleLabel(
-            "Where AI Runs", "Speech recognition and translation here or on a Mac or Linux PC.")
+            "Where AI runs", "Speech recognition and translation here or on a Mac or Linux PC.")
         }
         .accessibilityIdentifier("admin-ai-place")
       }
       NavigationLink {
         IOSAdminSpeechView(platform: overview.capabilities?.platform)
       } label: {
-        IOSAdminToggleLabel("Speech Recognition", "Writes and syncs subtitles from speech.")
+        IOSAdminToggleLabel("Speech recognition", "Writes and syncs subtitles from speech.")
       }
       if model.capabilities?.supportsTranslation == true {
         NavigationLink {
@@ -288,10 +290,10 @@ struct IOSServerHealthSection: View {
   // Every number shows at once; nothing folds away (owner, 30.11.2026).
   var body: some View {
     Section {
-      Text(IOSServerHealthText.summary(health)).font(.subheadline)
+      Text(IOSServerHealthText.summary(health)).font(IOSType.caption)
       details
     } header: {
-      Text("Server Health")
+      Text("Server health")
     } footer: {
       Text("Space, database size, what runs and recent problems.")
     }
@@ -299,39 +301,41 @@ struct IOSServerHealthSection: View {
 
   @ViewBuilder private var details: some View {
     Group {
-      LabeledContent("Running For", value: IOSAdminText.uptime(health.uptimeSeconds))
-      LabeledContent("Free Space", value: IOSAdminText.bytes(health.freeDiskBytes))
+      LabeledContent("Running for", value: IOSAdminText.uptime(health.uptimeSeconds))
+      LabeledContent("Free space", value: IOSAdminText.bytes(health.freeDiskBytes))
       LabeledContent("Database", value: IOSAdminText.bytes(health.databaseBytes))
       LabeledContent("Streams", value: "\(health.activeStreams)")
-      LabeledContent("Live Conversions", value: "\(health.activeLiveConversions)")
-      LabeledContent("Offline Titles", value: "\(health.offlineMediaCount)")
+      LabeledContent("Live conversions", value: "\(health.activeLiveConversions)")
+      LabeledContent("Offline titles", value: "\(health.offlineMediaCount)")
       LabeledContent(
-        "Scrub Previews",
+        "Scrub previews",
         value:
-          "\(health.scrubPreviewTitleCount) titles · \(IOSAdminText.bytes(health.scrubPreviewBytes))"
+          "\(health.scrubPreviewTitleCount) titles, \(IOSAdminText.bytes(health.scrubPreviewBytes))"
       )
       if let scan = health.lastScan {
         LabeledContent(
-          "Last Scan",
+          "Last scan",
           value:
-            "\(IOSAdminText.jobState(scan.state)) · \(IOSAdminFormat.relative(scan.completedAt ?? scan.startedAt))"
+            "\(IOSAdminText.jobState(scan.state)), \(IOSAdminFormat.relative(scan.completedAt ?? scan.startedAt))"
         )
       }
       let jobs = health.backgroundJobs
       LabeledContent(
-        "Background Jobs",
+        "Background jobs",
         value: "\(jobs.activeScans + jobs.activeMetadataJobs + jobs.activeScrubPreviewJobs)")
       if let backup = health.backup {
         LabeledContent("Backups", value: Self.backupSummary(backup))
       }
       if health.recentIssues.isEmpty {
-        Label("No recent problems", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+        Label("No recent problems", tarvenIcon: "checkmark.circle")
+          .foregroundStyle(.tarvenTextMuted)
       } else {
-        Text("Recent Problems (\(health.recentIssues.count))").font(.subheadline.weight(.semibold))
+        Text("Recent problems (\(health.recentIssues.count))").font(IOSType.captionEmphasis)
         ForEach(health.recentIssues.prefix(20)) { issue in
           VStack(alignment: .leading, spacing: 2) {
             Text(IOSAdminText.event(issue.code))
-            Text(IOSAdminFormat.date(issue.at)).font(.caption).foregroundStyle(.secondary)
+            Text(IOSAdminFormat.date(issue.at)).font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -339,9 +343,9 @@ struct IOSServerHealthSection: View {
   }
 
   static func backupSummary(_ backup: IOSServerHealthBackup) -> String {
-    if backup.lastAttemptFailed { return "Last Failed" }
+    if backup.lastAttemptFailed { return "Last failed" }
     if backup.totalBackups == 0 { return backup.enabled ? "Scheduled" : "Off" }
-    return "\(backup.totalBackups) · \(IOSAdminText.bytes(backup.totalBackupBytes))"
+    return "\(backup.totalBackups), \(IOSAdminText.bytes(backup.totalBackupBytes))"
   }
 }
 
@@ -359,26 +363,26 @@ private struct IOSAdminDetailsView: View {
         LabeledContent("Version", value: status.version)
         LabeledContent("Database", value: IOSAdminText.bytes(status.databaseBytes))
         LabeledContent(
-          "Certificate Valid Until", value: IOSAdminFormat.date(status.certificateExpiresAt))
+          "Certificate valid until", value: IOSAdminFormat.date(status.certificateExpiresAt))
       }
       Section {
         if let active = configuration?.active {
           LabeledContent("Name", value: active.serverName)
-          LabeledContent("Home Network Access", value: active.lanAccessEnabled ? "On" : "Off")
-          LabeledContent("HTTPS Port", value: "\(active.lanHttpsPort)")
+          LabeledContent("Home network access", value: active.lanAccessEnabled ? "On" : "Off")
+          LabeledContent("HTTPS port", value: "\(active.lanHttpsPort)")
         }
         if let bonjour = configuration?.stored["bonjourEnabled"]?.bool {
-          LabeledContent("Found Automatically (Bonjour)", value: bonjour ? "On" : "Off")
+          LabeledContent("Found automatically (Bonjour)", value: bonjour ? "On" : "Off")
         }
         ForEach(status.networkAddresses, id: \.self) { address in
           Text(address)
-            .font(.footnote.monospaced())
+            .font(IOSType.monoCompact)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
         }
         if configuration?.restartRequired == true {
-          Label("A restart applies the saved network settings.", systemImage: "arrow.clockwise")
-            .foregroundStyle(.orange)
+          Label("A restart applies the saved network settings.", tarvenIcon: "arrow.clockwise")
+            .foregroundStyle(.tarvenWarningText)
         }
       } header: {
         Text("Network")
@@ -410,7 +414,7 @@ struct IOSAdminPolicyView: View {
   var body: some View {
     IOSAdminForm(title: title) {
       if let explanation {
-        Section { Text(explanation).font(.subheadline).foregroundStyle(.secondary) }
+        Section { Text(explanation).font(IOSType.caption).foregroundStyle(.tarvenTextMuted) }
       }
       if !toggles.isEmpty {
         Section {
@@ -435,7 +439,7 @@ struct IOSAdminPolicyView: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(field.label)
                   Text(IOSServerPolicy.valueText(field, value))
-                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).monospacedDigit()
                 }
               }
             }
@@ -445,7 +449,7 @@ struct IOSAdminPolicyView: View {
         }
       }
       if let problem = draft.problem {
-        Section { Text(problem).foregroundStyle(.orange) }
+        Section { Text(problem).foregroundStyle(.tarvenWarningText) }
       }
     }
     .toolbar {
@@ -465,9 +469,9 @@ struct IOSAdminPolicyView: View {
 
   static func groupTitle(_ group: IOSPolicyField.Group) -> String {
     switch group {
-    case .limits: "Sign-In and Streaming"
+    case .limits: "Sign-in and streaming"
     case .maintenance: "Maintenance"
-    case .backups: "Automatic Backups"
+    case .backups: "Automatic backups"
     case .events: "Events"
     }
   }
@@ -481,7 +485,7 @@ private struct IOSAdminScrubPreviewsView: View {
     } content: { settings, reload in
       IOSAdminScrubPreviewsForm(settings: settings, reload: reload)
     }
-    .navigationTitle("Scrub Previews")
+    .navigationTitle("Scrub previews")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -503,18 +507,20 @@ private struct IOSAdminScrubPreviewsForm: View {
   var body: some View {
     Form {
       if !settings.available {
-        Section { Text("This server can’t make scrub previews.").foregroundStyle(.secondary) }
+        Section {
+          Text("This server can’t make scrub previews.").foregroundStyle(.tarvenTextMuted)
+        }
       } else {
         Section {
-          Picker("Make Previews", selection: binding(\.mode)) {
+          Picker("Make previews", selection: binding(\.mode)) {
             Text("Off").tag("off")
-            Text("While Playing").tag("onDemand")
-            Text("Ahead of Time").tag("background")
+            Text("While playing").tag("onDemand")
+            Text("Ahead of time").tag("background")
             if !["off", "onDemand", "background"].contains(current.mode) {
               Text(current.mode.capitalized).tag(current.mode)
             }
           }
-          Picker("One Picture Every", selection: binding(\.intervalSeconds)) {
+          Picker("One picture every", selection: binding(\.intervalSeconds)) {
             ForEach([5, 10, 15, 30], id: \.self) { Text("\($0) seconds").tag($0) }
             if ![5, 10, 15, 30].contains(current.intervalSeconds) {
               Text("\(current.intervalSeconds) seconds").tag(current.intervalSeconds)
@@ -522,9 +528,9 @@ private struct IOSAdminScrubPreviewsForm: View {
           }
           Stepper(value: binding(\.storageCapMegabytes), in: 100...100_000, step: 100) {
             VStack(alignment: .leading, spacing: 2) {
-              Text("Space at Most")
+              Text("Space at most")
               Text("\(current.storageCapMegabytes) MB")
-                .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).monospacedDigit()
             }
           }
         } footer: {
@@ -538,13 +544,13 @@ private struct IOSAdminScrubPreviewsForm: View {
           LabeledContent(
             "Progress",
             value:
-              "\(settings.completedCount) of \(settings.totalScheduledCount) · \(settings.pendingCount) waiting"
+              "\(settings.completedCount) of \(settings.totalScheduledCount), \(settings.pendingCount) waiting"
           )
           if settings.pausedForPlayback {
-            Label("Paused while someone watches", systemImage: "pause.circle")
-              .foregroundStyle(.secondary)
+            Label("Paused while someone watches", tarvenIcon: "pause.circle")
+              .foregroundStyle(.tarvenTextMuted)
           }
-          Button("Remove All Previews…", role: .destructive) {
+          Button("Remove all previews…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Remove all scrub previews?",
               message: "They are made again if previews stay on.", action: "Remove"
@@ -607,7 +613,7 @@ struct IOSAdminSegmentsView: View {
     } content: { overview, reload in
       IOSAdminSegmentsForm(overview: overview, reload: reload)
     }
-    .navigationTitle("Intros and Credits")
+    .navigationTitle("Intros and credits")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -623,12 +629,12 @@ private struct IOSAdminSegmentsForm: View {
     Form {
       if !settings.available {
         Section {
-          Text("This server can’t examine intros and credits.").foregroundStyle(.secondary)
+          Text("This server can’t examine intros and credits.").foregroundStyle(.tarvenTextMuted)
         }
       } else {
         Section {
           Toggle(
-            "Find Intros and Credits",
+            "Find intros and credits",
             isOn: Binding(
               get: { settings.enabled },
               set: { enabled in
@@ -641,7 +647,7 @@ private struct IOSAdminSegmentsForm: View {
               }))
           if let pictures = settings.usePictures {
             Toggle(
-              "Also Compare Pictures for Credits",
+              "Also compare pictures for credits",
               isOn: Binding(
                 get: { pictures },
                 set: { value in
@@ -661,26 +667,26 @@ private struct IOSAdminSegmentsForm: View {
         Section("Progress") {
           ProgressView(value: settings.progress)
           LabeledContent(
-            "Episodes Examined", value: "\(settings.analyzedCount + settings.noResultCount)")
+            "Episodes examined", value: "\(settings.analyzedCount + settings.noResultCount)")
           LabeledContent("Waiting", value: "\(settings.pendingCount)")
           if let movies = settings.movieCount {
             LabeledContent(
-              "Movies with Credits", value: "\(settings.moviesWithCredits ?? 0) of \(movies)")
+              "Movies with credits", value: "\(settings.moviesWithCredits ?? 0) of \(movies)")
           }
           if let title = settings.currentTitle {
             LabeledContent(
               "Now",
-              value: [title, settings.currentStep].compactMap { $0 }.joined(separator: " · "))
+              value: [title, settings.currentStep].compactMap { $0 }.joined(separator: ", "))
           }
           if settings.pausedForPlayback {
-            Label("Paused while someone watches", systemImage: "pause.circle").foregroundStyle(
-              .secondary)
+            Label("Paused while someone watches", tarvenIcon: "pause.circle")
+              .foregroundStyle(.tarvenTextMuted)
           }
-          Button("Examine Everything Again") {
+          Button("Examine everything again") {
             Task { await admin.perform("Starting…") { _ = try await $0.reanalyzeSegments() } }
           }
           if settings.movieCount != nil {
-            Button("Examine All Movies Again") {
+            Button("Examine all movies again") {
               Task {
                 await admin.perform("Starting…") {
                   _ = try await $0.reanalyzeSegments(movies: true)
@@ -695,9 +701,9 @@ private struct IOSAdminSegmentsForm: View {
               let info = VStack(alignment: .leading, spacing: 2) {
                 Text(series.title)
                 Text(
-                  "\(IOSLayoutMetrics.countPhrase(series.withIntro, singular: "intro", plural: "intros")) · \(series.withCredits) credits of \(series.episodeCount)\(series.pendingCount > 0 ? " · \(series.pendingCount) waiting" : "")"
+                  "\(IOSLayoutMetrics.countPhrase(series.withIntro, singular: "intro", plural: "intros")), \(series.withCredits) credits of \(series.episodeCount)\(series.pendingCount > 0 ? ", \(series.pendingCount) waiting" : "")"
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
               let againButton = Button("Again") {
                 let id = series.seriesId
@@ -743,7 +749,7 @@ struct IOSAdminSpeechView: View {
     } content: { speech, reload in
       IOSAdminSpeechForm(speech: speech, platform: platform, reload: reload)
     }
-    .navigationTitle("Speech Recognition")
+    .navigationTitle("Speech recognition")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -761,7 +767,7 @@ private struct IOSAdminSpeechForm: View {
       if speech.service?.usesService == true {
         Section {
           Text(
-            "Using your own speech service at \(speech.service?.address ?? "")\(speech.service?.model.map { " · \($0)" } ?? "")."
+            "Using your own speech service at \(speech.service?.address ?? "")\(speech.service?.model.map { ", \($0)" } ?? "")."
           )
         }
       } else if !speech.available {
@@ -769,7 +775,7 @@ private struct IOSAdminSpeechForm: View {
           Text(
             "Speech recognition isn’t beside this server yet. Servers from now on bring their own; until then you can use your own speech service below."
           )
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         }
       } else {
         Section {
@@ -777,9 +783,9 @@ private struct IOSAdminSpeechForm: View {
             LabeledContent(
               "Model",
               value:
-                "\(model == "own" ? "Your own model file" : speech.models.first { $0.name == model }?.label ?? model) · \(IOSAdminText.bytes(speech.modelBytes))"
+                "\(model == "own" ? "Your own model file" : speech.models.first { $0.name == model }?.label ?? model), \(IOSAdminText.bytes(speech.modelBytes))"
             )
-            Button("Remove Model…", role: .destructive) {
+            Button("Remove model…", role: .destructive) {
               confirmation = IOSAdminConfirmation(
                 title: "Remove the speech model?",
                 message:
@@ -809,7 +815,7 @@ private struct IOSAdminSpeechForm: View {
               }
             }
           }
-          if let error = speech.downloadError { Text(error).foregroundStyle(.orange) }
+          if let error = speech.downloadError { Text(error).foregroundStyle(.tarvenWarningText) }
         } footer: {
           Text(
             "The server writes subtitles from speech and syncs subtitles to speech with this model, pausing while anyone watches. Sound and words stay in memory; only finished subtitles are stored."
@@ -834,7 +840,7 @@ private struct IOSAdminSpeechForm: View {
                 Text(job.title)
                 ProgressView(value: job.progress)
                 Text(job.pausedForPlayback ? "Paused while someone watches" : job.state.capitalized)
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
             }
           }
@@ -874,8 +880,8 @@ private struct IOSAdminTranscodingView: View {
         Section {
           LabeledContent("Encoder", value: status.encoderSummary)
           LabeledContent(
-            "Converting Now", value: "\(status.runningConversions) of \(status.videoLimit)")
-          if let hint = status.hint { Text(hint).foregroundStyle(.orange) }
+            "Converting now", value: "\(status.runningConversions) of \(status.videoLimit)")
+          if let hint = status.hint { Text(hint).foregroundStyle(.tarvenWarningText) }
         } footer: {
           Text("Converted video stays in memory while it plays and is never stored.")
         }
@@ -885,9 +891,9 @@ private struct IOSAdminTranscodingView: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(session.title)
                 Text(
-                  "\(session.quality) · \(session.converting ? session.speed.map { String(format: "%.1f× real time", $0) } ?? "starting" : "ready")"
+                  "\(session.quality), \(session.converting ? session.speed.map { String(format: "%.1f× real time", $0) } ?? "starting" : "ready")"
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
             }
           }
@@ -897,7 +903,7 @@ private struct IOSAdminTranscodingView: View {
       .background(IOSDesign.canvas.ignoresSafeArea())
       .refreshable { await reload() }
     }
-    .navigationTitle("Video Conversion")
+    .navigationTitle("Video conversion")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -913,26 +919,26 @@ private struct IOSAdminJobsView: View {
     } content: { jobs, reload in
       Form {
         Section("Scans") {
-          if jobs.scans.isEmpty { Text("No scans yet").foregroundStyle(.secondary) }
+          if jobs.scans.isEmpty { Text("No scans yet").foregroundStyle(.tarvenTextMuted) }
           ForEach(jobs.scans) { scan in
             VStack(alignment: .leading, spacing: 2) {
               Text(
-                "\(scan.stateTitle) · \(IOSAdminFormat.relative(scan.completedAt ?? scan.startedAt ?? scan.createdAt))"
+                "\(scan.stateTitle), \(IOSAdminFormat.relative(scan.completedAt ?? scan.startedAt ?? scan.createdAt))"
               )
               Text(
-                "\(scan.addedFiles) added · \(scan.updatedFiles) updated · \(scan.missingFiles) missing"
+                "\(scan.addedFiles) added, \(scan.updatedFiles) updated, \(scan.missingFiles) missing"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
-        Section("Movie and TV Information") {
-          if jobs.metadata.isEmpty { Text("No jobs yet").foregroundStyle(.secondary) }
+        Section("Movie and TV information") {
+          if jobs.metadata.isEmpty { Text("No jobs yet").foregroundStyle(.tarvenTextMuted) }
           ForEach(jobs.metadata) { job in
             let info = VStack(alignment: .leading, spacing: 2) {
               Text(job.summary)
-              Text(IOSAdminFormat.relative(job.completedAt ?? job.createdAt)).font(.caption)
-                .foregroundStyle(.secondary)
+              Text(IOSAdminFormat.relative(job.completedAt ?? job.createdAt)).font(IOSType.caption)
+                .foregroundStyle(.tarvenTextMuted)
             }
             let canRetry = job.state == "failed" || job.state == "interrupted"
             let retryButton = Button("Retry") {
@@ -960,7 +966,7 @@ private struct IOSAdminJobsView: View {
       .background(IOSDesign.canvas.ignoresSafeArea())
       .refreshable { await reload() }
     }
-    .navigationTitle("Background Jobs")
+    .navigationTitle("Background jobs")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -1009,13 +1015,13 @@ private struct IOSAdminBackupsForm: View {
       IOSAdminPageHeader(
         page: .backups,
         text: "Automatic database backups on the server, and encrypted backups to save or restore.")
-      Section("On the Server") {
-        if backups.isEmpty { Text("No backups yet").foregroundStyle(.secondary) }
+      Section("On the server") {
+        if backups.isEmpty { Text("No backups yet").foregroundStyle(.tarvenTextMuted) }
         ForEach(backups) { backup in
           let info = VStack(alignment: .leading, spacing: 2) {
             Text(backup.kind.capitalized)
-            Text("\(IOSAdminFormat.date(backup.createdAt)) · \(IOSAdminText.bytes(backup.bytes))")
-              .font(.caption).foregroundStyle(.secondary)
+            Text("\(IOSAdminFormat.date(backup.createdAt)), \(IOSAdminText.bytes(backup.bytes))")
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           let checkButton = Button("Check") {
             let name = backup.name
@@ -1043,18 +1049,18 @@ private struct IOSAdminBackupsForm: View {
             }
           }
         }
-        Button("Back Up Now") {
+        Button("Back up now") {
           Task { await admin.perform("Backing up the database…") { try await $0.createBackup() } }
         }
         if let folder {
-          LabeledContent("Stored In") { Text(folder).textSelection(.enabled) }
+          LabeledContent("Stored in") { Text(folder).textSelection(.enabled) }
         }
       }
       if let configuration {
         Section {
-          NavigationLink("Schedule and Keeping") {
+          NavigationLink("Schedule and keeping") {
             IOSAdminPolicyView(
-              title: "Automatic Backups", groups: [.backups], configuration: configuration,
+              title: "Automatic backups", groups: [.backups], configuration: configuration,
               toggles: ["automaticBackupsEnabled"])
           }
         }
@@ -1063,8 +1069,8 @@ private struct IOSAdminBackupsForm: View {
         Section {
           SecureField("Passphrase (at least 12 characters)", text: $passphrase)
             .textContentType(.newPassword)
-          SecureField("Repeat Passphrase", text: $repeated).textContentType(.newPassword)
-          Button("Save Encrypted Backup") {
+          SecureField("Repeat passphrase", text: $repeated).textContentType(.newPassword)
+          Button("Save encrypted backup") {
             let phrase = passphrase
             let destination = FileManager.default.temporaryDirectory
               .appendingPathComponent("Tarven-Server.tarvenbackup")
@@ -1084,11 +1090,11 @@ private struct IOSAdminBackupsForm: View {
           .disabled(passphrase.count < 12 || passphrase != repeated)
           if let exported {
             ShareLink(item: exported) {
-              Label("Save or Share the Backup…", systemImage: "square.and.arrow.up")
+              Label("Save or share the backup…", systemImage: "square.and.arrow.up")
             }
           }
         } header: {
-          Text("Encrypted Full Backup")
+          Text("Encrypted full backup")
         } footer: {
           Text(
             "Includes the database, configuration, server identity and your imported pictures. Videos are never included. Keep the passphrase safe; it can’t be recovered."
@@ -1098,10 +1104,10 @@ private struct IOSAdminBackupsForm: View {
           Section {
             Toggle("Restoring signs out every device", isOn: $restoreConfirmed)
             Toggle("Allow a backup from another server", isOn: $acceptOtherServer)
-            Button("Choose Backup and Check…") { choosingRestore = true }
+            Button("Choose backup and check…") { choosingRestore = true }
               .disabled(passphrase.count < 12 || !restoreConfirmed)
             if let prepared {
-              Button("Restore and Restart…", role: .destructive) {
+              Button("Restore and restart…", role: .destructive) {
                 confirmation = IOSAdminConfirmation(
                   title: "Restore this backup?",
                   message:
@@ -1178,7 +1184,7 @@ private struct IOSAdminDiagnosticsView: View {
           page: .diagnostics,
           text: "Recent server events and a cleaned diagnostics report without personal data.")
         Section {
-          Button("Prepare Diagnostics Report") {
+          Button("Prepare diagnostics report") {
             let destination = FileManager.default.temporaryDirectory
               .appendingPathComponent("Tarven-Diagnostics.json")
             Task {
@@ -1195,7 +1201,7 @@ private struct IOSAdminDiagnosticsView: View {
             }
           }
           if let report {
-            ShareLink(item: report) { Label("Share Report…", systemImage: "square.and.arrow.up") }
+            ShareLink(item: report) { Label("Share report…", systemImage: "square.and.arrow.up") }
           }
         } footer: {
           Text(
@@ -1204,18 +1210,18 @@ private struct IOSAdminDiagnosticsView: View {
         }
         if let configuration {
           Section {
-            NavigationLink("Keeping Events") {
+            NavigationLink("Keeping events") {
               IOSAdminPolicyView(title: "Events", groups: [.events], configuration: configuration)
             }
           }
         }
-        Section("Recent Events") {
-          if events.isEmpty { Text("No events").foregroundStyle(.secondary) }
+        Section("Recent events") {
+          if events.isEmpty { Text("No events").foregroundStyle(.tarvenTextMuted) }
           ForEach(events.prefix(200)) { event in
             VStack(alignment: .leading, spacing: 2) {
               Text(IOSAdminText.event(event.code))
-              Text("\(IOSAdminFormat.date(event.at)) · \(event.severity.capitalized)")
-                .font(.caption).foregroundStyle(.secondary)
+              Text("\(IOSAdminFormat.date(event.at)), \(event.severity.capitalized)")
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -1247,46 +1253,46 @@ private struct IOSAdminPerformanceView: View {
         Section {
           LabeledContent("Requests", value: performance.requests.formatted())
           LabeledContent(
-            "95% Answered Within", value: IOSPerformanceText.duration(performance.p95Milliseconds))
+            "95% answered within", value: IOSPerformanceText.duration(performance.p95Milliseconds))
           LabeledContent(
-            "Slow Queries", value: "\(performance.slowQueries.filter { !$0.warmUp }.count)")
+            "Slow queries", value: "\(performance.slowQueries.filter { !$0.warmUp }.count)")
         } footer: {
           Text(
             "Measured by the server since \(IOSAdminFormat.date(performance.since)). Streams and waiting requests are left out."
           )
         }
-        Section("Slowest Endpoints") {
+        Section("Slowest endpoints") {
           if performance.endpoints.isEmpty {
-            Text("Nothing measured yet").foregroundStyle(.secondary)
+            Text("Nothing measured yet").foregroundStyle(.tarvenTextMuted)
           }
           ForEach(performance.endpoints.prefix(15)) { endpoint in
             VStack(alignment: .leading, spacing: 3) {
               Text("\(endpoint.method) \(IOSPerformanceText.route(endpoint.route))")
-                .font(.subheadline.monospaced())
+                .font(IOSType.monoCompact)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               Text(
-                "median \(IOSPerformanceText.duration(endpoint.medianMilliseconds)) · 95% \(IOSPerformanceText.duration(endpoint.p95Milliseconds)) · \(IOSLayoutMetrics.countPhrase(Int(endpoint.count), singular: "request", plural: "requests")) · \(String(format: "%.1f", endpoint.queriesPerRequest)) queries"
+                "median \(IOSPerformanceText.duration(endpoint.medianMilliseconds)), 95% \(IOSPerformanceText.duration(endpoint.p95Milliseconds)), \(IOSLayoutMetrics.countPhrase(Int(endpoint.count), singular: "request", plural: "requests")), \(String(format: "%.1f", endpoint.queriesPerRequest)) queries"
               )
-              .font(.caption)
+              .font(IOSType.caption)
               .foregroundStyle(
                 endpoint.p95Milliseconds >= Double(performance.slowRequestMilliseconds)
-                  ? Color.orange : .secondary)
+                  ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
             }
           }
         }
         if !performance.slowQueries.isEmpty {
-          Section("Slow Database Queries (over \(performance.slowQueryMilliseconds) ms)") {
+          Section("Slow database queries (over \(performance.slowQueryMilliseconds) ms)") {
             ForEach(performance.slowQueries.prefix(50)) { query in
               VStack(alignment: .leading, spacing: 3) {
                 Text(
-                  "\(IOSPerformanceText.duration(query.milliseconds)) · \(query.kind)\(query.warmUp ? " · while starting" : "")"
+                  "\(IOSPerformanceText.duration(query.milliseconds)), \(query.kind)\(query.warmUp ? ", while starting" : "")"
                 )
-                .font(.subheadline.weight(.semibold))
+                .font(IOSType.captionEmphasis)
                 Text(
-                  "\(query.endpoint ?? "Background work") · \(IOSAdminFormat.relative(query.at))"
+                  "\(query.endpoint ?? "Background work"), \(IOSAdminFormat.relative(query.at))"
                 )
-                .font(.caption).foregroundStyle(.secondary)
-                Text(query.statement).font(.caption2.monospaced()).textSelection(.enabled)
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+                Text(query.statement).font(IOSType.monoCompact).textSelection(.enabled)
                   .lineLimit(6)
               }
             }
@@ -1294,7 +1300,7 @@ private struct IOSAdminPerformanceView: View {
         }
         if admin.permissions.owner {
           Section {
-            Button("Reset Measurements", role: .destructive) {
+            Button("Reset measurements", role: .destructive) {
               confirmation = IOSAdminConfirmation(
                 title: "Reset all measurements?",
                 message: "The server starts measuring again from now.", action: "Reset"
@@ -1323,7 +1329,7 @@ struct IOSAdminFileWatchView: View {
     } content: { settings, reload in
       IOSAdminFileWatchForm(settings: settings, reload: reload)
     }
-    .navigationTitle("File Watch")
+    .navigationTitle("File watch")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -1337,17 +1343,17 @@ private struct IOSAdminFileWatchForm: View {
     Form {
       Section {
         Toggle(
-          "Watch Files",
+          "Watch files",
           isOn: Binding(
             get: { settings.enabled }, set: { enabled in save(.init(enabled: enabled)) }))
       } footer: {
         Text(
-          "The server reads every file in the background, only while nobody watches, and tells you in Library Health when one is damaged, can’t be read or changed by itself. Files are only read, never changed. The first round reads the whole library once."
+          "The server reads every file in the background, only while nobody watches, and tells you in Library health when one is damaged, can’t be read or changed by itself. Files are only read, never changed. The first round reads the whole library once."
         )
       }
       Section {
         Picker(
-          "How Thoroughly",
+          "How thoroughly",
           selection: Binding(
             get: { IOSFileCheckDepth(rawValue: settings.depth) ?? .container },
             set: { depth in save(.init(enabled: settings.enabled, depth: depth.rawValue)) })
@@ -1358,7 +1364,7 @@ private struct IOSAdminFileWatchForm: View {
           }
         }
         Picker(
-          "Read Again",
+          "Read again",
           selection: Binding(
             get: { settings.recheckDays },
             set: { days in save(.init(enabled: settings.enabled, recheckDays: days)) })
@@ -1372,13 +1378,13 @@ private struct IOSAdminFileWatchForm: View {
           (IOSFileCheckDepth(rawValue: settings.depth)?.detail ?? "")
             + (settings.canInspect
               ? "" : " This server has no FFmpeg, so it can only read every byte.")
-            + " Read Again compares every file with the first time, to find bit rot.")
+            + " Read again compares every file with the first time, to find bit rot.")
       }
       Section("Progress") {
         if settings.enabled && settings.totalCount > 0 { ProgressView(value: settings.progress) }
-        Text(IOSFileWatchText.status(settings)).foregroundStyle(.secondary)
+        Text(IOSFileWatchText.status(settings)).foregroundStyle(.tarvenTextMuted)
         if let current = IOSFileWatchText.current(settings) {
-          Text(current).font(.caption).foregroundStyle(.secondary)
+          Text(current).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
       }
     }

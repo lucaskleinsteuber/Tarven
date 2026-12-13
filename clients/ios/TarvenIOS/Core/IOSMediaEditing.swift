@@ -234,7 +234,7 @@ struct IOSSubtitleCandidate: Codable, Identifiable, Equatable, Sendable {
     if machineTranslated { parts.append("Machine translated") }
     if fromTrusted { parts.append("Trusted") }
     parts.append("\(downloadCount.formatted()) downloads")
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 
   var download: IOSDownloadSubtitleRequest {
@@ -356,7 +356,7 @@ struct IOSSpeechAudioTrack: Codable, Identifiable, Equatable, Sendable {
     }
     parts.append(channels >= 6 ? "5.1" : channels == 1 ? "Mono" : "Stereo")
     if let title, !title.isEmpty { parts.append(title) }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 

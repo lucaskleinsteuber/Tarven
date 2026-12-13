@@ -58,14 +58,14 @@ private struct IOSAdminSecurityContent: View {
       Section {
         if !IOSSecureEnclaveSigner.isAvailable {
           Text("This \(IOSDesign.deviceName) can't keep a Face ID or Touch ID key.")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
         } else if let key = thisDeviceKey,
           overview.passkeys.contains(where: { $0.id == key.passkeyId })
         {
           Label(
-            "\(biometry) is set up on this \(IOSDesign.deviceName)", systemImage: "checkmark.shield"
+            "\(biometry) is set up on this \(IOSDesign.deviceName)", tarvenIcon: "checkmark.shield"
           )
-          Button("Remove from This \(IOSDesign.deviceName)…", role: .destructive) {
+          Button("Remove from this \(IOSDesign.deviceName)…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Remove \(biometry)?",
               message: "This \(IOSDesign.deviceName) asks for the Server Password again.",
@@ -76,7 +76,7 @@ private struct IOSAdminSecurityContent: View {
           Button {
             Task { await setUp() }
           } label: {
-            Label("Set Up \(biometry)", systemImage: biometrySymbol)
+            Label("Set up \(biometry)", tarvenIcon: biometrySymbol)
           }
           .disabled(settingUp)
         }
@@ -93,9 +93,9 @@ private struct IOSAdminSecurityContent: View {
             let info = VStack(alignment: .leading, spacing: 2) {
               Text(passkey.name + (passkey.isThisDevice ? " (This \(IOSDesign.deviceName))" : ""))
               Text(
-                "\(passkey.userName) · added \(IOSAdminFormat.relative(passkey.createdAt))\(passkey.lastUsedAt.map { " · used \(IOSAdminFormat.relative($0))" } ?? "")"
+                "\(passkey.userName), added \(IOSAdminFormat.relative(passkey.createdAt))\(passkey.lastUsedAt.map { ", used \(IOSAdminFormat.relative($0))" } ?? "")"
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
             let removeButton = Button("Remove", role: .destructive) {
               confirmation = IOSAdminConfirmation(
@@ -134,9 +134,9 @@ private struct IOSAdminSecurityContent: View {
             step: 30
           ) {
             VStack(alignment: .leading, spacing: 2) {
-              Text("Keep the Log")
+              Text("Keep the log")
               Text("\(logDays ?? settings.securityLogDays) days")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
           if let days = logDays, days != settings.securityLogDays {
@@ -163,9 +163,9 @@ private struct IOSAdminSecurityContent: View {
                       platform: blocked.platform, ipAddress: blocked.ipAddress),
                     "blocked \(IOSAdminFormat.relative(blocked.blockedAt))",
                   ]
-                  .filter { !$0.isEmpty }.joined(separator: " · ")
+                  .filter { !$0.isEmpty }.joined(separator: ", ")
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
               let unblockButton = Button("Unblock") {
                 let id = blocked.id
@@ -187,13 +187,13 @@ private struct IOSAdminSecurityContent: View {
               }
             }
           } header: {
-            Text("Blocked Devices")
+            Text("Blocked devices")
           } footer: {
             Text("A blocked device can't sign in or pair again until you unblock it.")
           }
         }
         Section {
-          NavigationLink("Security Log") { IOSAdminSecurityLogView() }
+          NavigationLink("Security log") { IOSAdminSecurityLogView() }
         } footer: {
           Text(
             "Who signed in when and from which device, failed attempts, and changes made by administrators."
@@ -215,10 +215,11 @@ private struct IOSAdminSecurityContent: View {
         LabeledContent {
           let fresh = overview.devices.filter(\.isNew).count
           Text(fresh > 0 ? "\(fresh) new" : "\(overview.devices.count)")
-            .foregroundStyle(fresh > 0 ? Color.orange : .secondary)
+            .foregroundStyle(
+              fresh > 0 ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
         } label: {
           IOSAdminToggleLabel(
-            "Signed-In Devices", "Sign out or block a device, and confirm new ones.")
+            "Signed-in devices", "Sign out or block a device, and confirm new ones.")
         }
       }
     }
@@ -281,6 +282,7 @@ private struct IOSAdminSecurityContent: View {
 /// A device with its kind, address and when it was last seen, and Block unless it is this one.
 struct IOSSecurityDeviceRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   let device: IOSSecurityDevice
   let onBlock: () -> Void
 
@@ -289,16 +291,23 @@ struct IOSSecurityDeviceRow: View {
       HStack(spacing: 6) {
         Text(device.deviceName + (device.isCurrent ? " (This \(IOSDesign.deviceName))" : ""))
         if device.isNew {
-          Text("New").font(.caption2.weight(.bold)).foregroundStyle(.black)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(Color.orange))
+          Text("New").font(IOSType.captionEmphasis).foregroundStyle(.tarvenWarningText)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(
+              .tarvenField,
+              in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+            )
+            .overlay {
+              RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+                .strokeBorder(.tarvenWarningText.opacity(0.45), lineWidth: 1)
+            }
         }
       }
       let line = IOSSecurityText.deviceLine(
         platform: device.platform, ipAddress: device.ipAddress)
-      if !line.isEmpty { Text(line).font(.caption).foregroundStyle(.secondary) }
-      Text("\(device.userName) · last used \(IOSAdminFormat.relative(device.lastSeenAt))")
-        .font(.caption2).foregroundStyle(.secondary)
+      if !line.isEmpty { Text(line).font(IOSType.caption).foregroundStyle(.tarvenTextMuted) }
+      Text("\(device.userName), last used \(IOSAdminFormat.relative(device.lastSeenAt))")
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
     }
   }
 
@@ -342,7 +351,7 @@ private struct IOSAdminSecurityLogView: View {
       Section {
         let filterPicker = Picker("Show", selection: $filter) {
           Text("All").tag("all")
-          Text("Sign-Ins").tag("succeeded")
+          Text("Sign-ins").tag("succeeded")
           Text("Failed").tag("failed")
           Text("Changes").tag("changed")
         }
@@ -356,38 +365,41 @@ private struct IOSAdminSecurityLogView: View {
         if let error {
           IOSAdminSectionProblem(message: error) { await load(more: false) }
         } else if events.isEmpty && !loading {
-          Text("Nothing logged").foregroundStyle(.secondary)
+          Text("Nothing logged").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(events) { event in
           HStack(alignment: .top, spacing: 12) {
-            Image(systemName: IOSSecurityText.symbol(event.outcome))
-              .foregroundStyle(event.outcome == "failed" ? Color.orange : .secondary)
+            TarvenIcon(IOSSecurityText.symbol(event.outcome), size: 18)
+              .foregroundStyle(
+                event.outcome == "failed"
+                  ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+              )
               .frame(minWidth: 22)
-              .dynamicTypeSize(...DynamicTypeSize.accessibility1)
               .accessibilityLabel(event.outcome == "failed" ? "Failed" : "Recorded")
             VStack(alignment: .leading, spacing: 2) {
-              Text(IOSSecurityText.kind(event.kind) + (event.detail.map { " · \($0)" } ?? ""))
+              Text(IOSSecurityText.kind(event.kind) + (event.detail.map { ", \($0)" } ?? ""))
               Text(
                 [
                   event.userName, event.deviceName,
                   IOSSecurityText.deviceLine(platform: event.platform, ipAddress: event.ipAddress),
                 ]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
               )
-              .font(.caption).foregroundStyle(.secondary)
-              Text(IOSAdminFormat.date(event.at)).font(.caption2).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+              Text(IOSAdminFormat.date(event.at)).font(IOSType.caption)
+                .foregroundStyle(.tarvenTextMuted)
             }
           }
         }
         if before != nil {
-          Button("Load More") { Task { await load(more: true) } }.disabled(loading)
+          Button("Load more") { Task { await load(more: true) } }.disabled(loading)
         }
         if loading { ProgressView() }
       }
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Security Log")
+    .navigationTitle("Security log")
     .navigationBarTitleDisplayMode(.inline)
     .refreshable { await load(more: false) }
     .task(id: filter) { await load(more: false) }
@@ -520,7 +532,7 @@ struct IOSSecurityAlertBanner: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var contentHeight: CGFloat = 0
   @State private var containerWidth: CGFloat = 390
@@ -545,7 +557,6 @@ struct IOSSecurityAlertBanner: View {
       .scrollBounceBehavior(.basedOnSize)
   }
 
-  /// Room for the cards' shadow, which the scroll view would otherwise cut off.
   private var showsAnything: Bool {
     !center.unlockRequests.isEmpty || !center.newDevices.isEmpty || center.message != nil
   }
@@ -556,7 +567,7 @@ struct IOSSecurityAlertBanner: View {
         card {
           Label(
             "\(request.deviceName) asks to manage the server as \(request.profileName). It shows the code \(request.code).",
-            systemImage: "lock.open")
+            tarvenIcon: "lock.open")
           actions {
             Button("Deny") { Task { await center.decide(request, approve: false, model: model) } }
               .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: stacked))
@@ -568,14 +579,16 @@ struct IOSSecurityAlertBanner: View {
         }
       }
       ForEach(center.newDevices.prefix(2)) { device in
+        let deviceLine = IOSSecurityText.deviceLine(
+          platform: device.platform, ipAddress: device.ipAddress)
         card {
           Label(
-            "New device signed in: \(device.deviceName)\(IOSSecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress).isEmpty ? "" : " · " + IOSSecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress)) · \(IOSAdminFormat.date(device.createdAt))",
-            systemImage: "exclamationmark.shield")
+            "New device signed in: \(device.deviceName)\(deviceLine.isEmpty ? "" : ", " + deviceLine), \(IOSAdminFormat.date(device.createdAt))",
+            tarvenIcon: "exclamationmark.shield")
           actions {
             Button("Block") { Task { await center.block(device, client: model.client) } }
               .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: stacked))
-            Button("That Was Me") {
+            Button("That was me") {
               Task { await center.acknowledge(device, client: model.client) }
             }
             .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: stacked))
@@ -590,8 +603,12 @@ struct IOSSecurityAlertBanner: View {
       }
     }
     .padding(.horizontal, IOSDesign.margin(for: horizontalSizeClass))
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: center.newDevices)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: center.unlockRequests)
+    .animation(
+      IOSMotion.resolved(IOSMotion.standard, reduceMotion: reduceMotion), value: center.newDevices
+    )
+    .animation(
+      IOSMotion.resolved(IOSMotion.standard, reduceMotion: reduceMotion),
+      value: center.unlockRequests)
   }
 
   /// Side by side, or one above the other on narrow screens / accessibility text sizes.
@@ -604,15 +621,17 @@ struct IOSSecurityAlertBanner: View {
 
   private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 10) { content() }
-      .font(.subheadline)
+      .font(IOSType.caption)
+      .foregroundStyle(.tarvenText)
       .padding(14)
       .frame(maxWidth: 560, alignment: .leading)
       .background(
-        reduceTransparency
-          ? AnyShapeStyle(IOSDesign.raised) : AnyShapeStyle(.ultraThickMaterial),
-        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .tarvenField, in: RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
       )
-      .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+      .overlay {
+        RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+          .strokeBorder(.tarvenLine, lineWidth: 1)
+      }
       .accessibilityElement(children: .contain)
   }
 }

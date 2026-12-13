@@ -105,7 +105,7 @@ import Testing
       from: Data(
         #"{"fileId":"9","language":"de","release":"Invented.Film.1999","hashMatch":true,"hearingImpaired":true,"foreignPartsOnly":false,"machineTranslated":false,"downloadCount":1204,"fromTrusted":false}"#
           .utf8))
-    #expect(candidate.details.hasPrefix("Matches this file · SDH · "))
+    #expect(candidate.details.hasPrefix("Matches this file, SDH, "))
     #expect(candidate.download.fileId == "9" && candidate.download.hearingImpaired)
     #expect(IOSSubtitleLanguages.code(forTrack: "ger") == "de")
     #expect(IOSSubtitleLanguages.code(forTrack: "und") == nil)

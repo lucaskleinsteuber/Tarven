@@ -33,9 +33,9 @@ enum IOSPowerNowText {
 
   static func title(_ action: String) -> String {
     switch action {
-    case "sleep": "Sleep Now"
-    case "shutdown": "Turn Off Now"
-    default: "Stop Tarven Now"
+    case "sleep": "Sleep now"
+    case "shutdown": "Turn off now"
+    default: "Stop Tarven now"
     }
   }
 

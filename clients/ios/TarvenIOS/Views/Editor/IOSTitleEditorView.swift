@@ -9,6 +9,7 @@ struct IOSTitleEditorView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   @StateObject private var admin = IOSAdministrationModel()
   @FocusState private var numberFieldFocused: Bool
   let mediaID: UUID
@@ -46,11 +47,11 @@ struct IOSTitleEditorView: View {
           form
         } else if let loadError {
           ContentUnavailableView {
-            Label("Can't Open the Editor", systemImage: "exclamationmark.triangle")
+            Label("Can't open the editor", systemImage: "exclamationmark.triangle")
           } description: {
             Text(loadError)
           } actions: {
-            Button("Try Again") { Task { await load() } }
+            Button("Try again") { Task { await load() } }
           }
         } else {
           ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,7 +81,6 @@ struct IOSTitleEditorView: View {
         }
       }
     }
-    .tint(.blue)
     .interactiveDismissDisabled(draft.isDirty || saving)
     .task {
       admin.attach(model)
@@ -89,8 +89,8 @@ struct IOSTitleEditorView: View {
     .confirmationDialog(
       "Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible
     ) {
-      Button("Discard Changes", role: .destructive) { close() }
-      Button("Keep Editing", role: .cancel) {}
+      Button("Discard changes", role: .destructive) { close() }
+      Button("Keep editing", role: .cancel) {}
     } message: {
       Text("The title stays as it was.")
     }
@@ -108,7 +108,7 @@ struct IOSTitleEditorView: View {
     .sheet(item: $cropping) { request in
       IOSArtworkCropSheet(
         image: request.image, aspectRatio: request.ratio,
-        title: request.field == "poster" ? "Crop Poster" : "Crop Backdrop"
+        title: request.field == "poster" ? "Crop poster" : "Crop backdrop"
       ) { crop in
         cropping = nil
         guard let crop else { return }
@@ -152,7 +152,7 @@ struct IOSTitleEditorView: View {
           .focused($numberFieldFocused)
         if kind == .movie {
           TextField(
-            "Runtime in Minutes",
+            "Runtime in minutes",
             text: Binding(get: { draft.runtime }, set: { draft.setRuntime($0) })
           )
           .keyboardType(.numberPad)
@@ -163,7 +163,7 @@ struct IOSTitleEditorView: View {
           selection: Binding(
             get: { draft.values.fskAge }, set: { draft.set(\.fskAge, $0, field: "fsk") })
         ) {
-          Text("Not Specified").tag(Int?.none)
+          Text("Not specified").tag(Int?.none)
           ForEach(IOSMetadataDraft.ageRatings, id: \.self) { Text("FSK \($0)").tag(Optional($0)) }
         }
       } header: {
@@ -189,9 +189,9 @@ struct IOSTitleEditorView: View {
       }
 
       tagSection(
-        "Genres", key: \.genres, field: "genres", entry: $newGenre, placeholder: "Add Genre")
+        "Genres", key: \.genres, field: "genres", entry: $newGenre, placeholder: "Add genre")
       tagSection(
-        "Studios", key: \.studios, field: "studios", entry: $newStudio, placeholder: "Add Studio")
+        "Studios", key: \.studios, field: "studios", entry: $newStudio, placeholder: "Add studio")
       Section {
         TextField(
           "Country",
@@ -211,14 +211,14 @@ struct IOSTitleEditorView: View {
           NavigationLink {
             IOSTitleSubtitlesView(mediaID: mediaID, admin: admin)
           } label: {
-            Label("Subtitles", systemImage: "captions.bubble")
+            Label("Subtitles", tarvenIcon: "captions.bubble")
           }
           .accessibilityIdentifier("editor-subtitles")
           if model.capabilities?.supportsMediaSegments == true {
             NavigationLink {
               IOSTitleSegmentsView(mediaID: mediaID, admin: admin)
             } label: {
-              Label("Intro and Credits", systemImage: "forward.end")
+              Label("Intro and credits", tarvenIcon: "forward.end")
             }
             .accessibilityIdentifier("editor-segments")
           }
@@ -277,15 +277,15 @@ struct IOSTitleEditorView: View {
   private var peopleSection: some View {
     Section {
       if draft.values.credits.count > 10 {
-        TextField("Find a Person", text: $personQuery).textInputAutocapitalization(.never)
+        TextField("Find a person", text: $personQuery).textInputAutocapitalization(.never)
       }
       ForEach(shownCredits) { credit in
         Button {
           editingCredit = credit
         } label: {
           VStack(alignment: .leading, spacing: 2) {
-            Text(credit.name.isEmpty ? "No Name" : credit.name).foregroundStyle(.primary)
-            Text(credit.role).font(.footnote).foregroundStyle(.secondary)
+            Text(credit.name.isEmpty ? "No name" : credit.name).foregroundStyle(.tarvenText)
+            Text(credit.role).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
         .swipeActions {
@@ -296,14 +296,16 @@ struct IOSTitleEditorView: View {
         }
       }
       if draft.values.credits.count > peopleShown, personQuery.isEmpty {
-        Button("Show More") { peopleShown += 50 }
+        Button("Show more") { peopleShown += 50 }
       }
-      Button("Add Person", systemImage: "person.badge.plus") {
+      Button {
         editingCredit = IOSEditorCredit(
           id: UUID(), name: "", department: "Acting", job: nil, character: nil, profile: nil)
+      } label: {
+        Label("Add person", tarvenIcon: "person.badge.plus")
       }
     } header: {
-      Text("Cast and Crew")
+      Text("Cast and crew")
     } footer: {
       problems(["credits"])
       automaticButton(["credits"])
@@ -317,7 +319,7 @@ struct IOSTitleEditorView: View {
       if uploading {
         HStack {
           ProgressView()
-          Text("Uploading…").foregroundStyle(.secondary)
+          Text("Uploading…").foregroundStyle(.tarvenTextMuted)
         }
       }
     } header: {
@@ -335,12 +337,12 @@ struct IOSTitleEditorView: View {
       if let image = previews[field] {
         Image(uiImage: image).resizable().scaledToFill()
       } else {
-        Rectangle().fill(IOSDesign.raised)
-          .overlay(Image(systemName: "photo").foregroundStyle(.secondary))
+        Rectangle().fill(.tarvenField)
+          .overlay(TarvenIcon("photo", size: 20).foregroundStyle(.tarvenTextMuted))
       }
     }
     .frame(width: field == "poster" ? 48 : 96, height: field == "poster" ? 72 : 54)
-    .clipShape(RoundedRectangle(cornerRadius: 6))
+    .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
 
     return Group {
       if dynamicTypeSize.isAccessibilitySize {
@@ -349,7 +351,7 @@ struct IOSTitleEditorView: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(label)
             Text(draft.isManual(field) ? "Chosen here" : "Found by the server")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           PhotosPicker(selection: selection, matching: .images) {
             Text("Choose…").frame(minHeight: 44)
@@ -365,7 +367,7 @@ struct IOSTitleEditorView: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(label)
             Text(draft.isManual(field) ? "Chosen here" : "Found by the server")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
           PhotosPicker(selection: selection, matching: .images) {
@@ -383,16 +385,21 @@ struct IOSTitleEditorView: View {
     Section {
       VStack(alignment: .leading, spacing: 4) {
         Text(draft.source ?? draft.document?.relativeSourcePath ?? "")
-          .font(.footnote.monospaced()).textSelection(.enabled)
+          .font(IOSType.monoCompact).textSelection(.enabled)
         if draft.source != nil {
-          Text("Saved with the other changes.").font(.footnote).foregroundStyle(.secondary)
+          Text("Saved with the other changes.").font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
       }
       if kind == .movie || kind == .episode {
-        Button("Choose Another File…", systemImage: "doc.badge.arrow.up") { choosingFile = true }
+        Button {
+          choosingFile = true
+        } label: {
+          Label("Choose another file…", tarvenIcon: "doc.badge.arrow.up")
+        }
       }
     } header: {
-      Text("Video File")
+      Text("Video file")
     } footer: {
       Text("Tarven only reads the file; it is never moved or changed.")
     }
@@ -402,7 +409,7 @@ struct IOSTitleEditorView: View {
   private func problems(_ fields: [String]) -> some View {
     let messages = fields.compactMap { draft.problems[$0] }
     if !messages.isEmpty {
-      Text(messages.joined(separator: " ")).foregroundStyle(.orange)
+      Text(messages.joined(separator: " ")).foregroundStyle(.tarvenWarningText)
     }
   }
 
@@ -410,10 +417,10 @@ struct IOSTitleEditorView: View {
   private func automaticButton(_ fields: [String]) -> some View {
     let manual = fields.filter(draft.isManual)
     if !manual.isEmpty {
-      Button("Use Found Values") {
+      Button("Use found values") {
         for field in manual { draft.useAutomatic(field) }
       }
-      .font(.footnote)
+      .font(IOSType.caption)
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
@@ -565,7 +572,7 @@ private struct IOSCreditEditor: View {
       .scrollDismissesKeyboard(.interactively)
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle(credit.name.isEmpty ? "Add Person" : credit.name)
+      .navigationTitle(credit.name.isEmpty ? "Add person" : credit.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -578,7 +585,6 @@ private struct IOSCreditEditor: View {
         }
       }
     }
-    .tint(.blue)
     .presentationDetents([.medium, .large])
   }
 }
@@ -597,7 +603,6 @@ private struct IOSServerVideoPicker: View {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         }
     }
-    .tint(.blue)
   }
 }
 
@@ -612,16 +617,18 @@ private struct IOSServerVideoFolder: View {
 
   var body: some View {
     List {
-      if let error { Text(error).foregroundStyle(.orange) }
+      if let error { Text(error).foregroundStyle(.tarvenWarningText) }
       if let listing {
-        if listing.entries.isEmpty { Text("This folder is empty.").foregroundStyle(.secondary) }
+        if listing.entries.isEmpty {
+          Text("This folder is empty.").foregroundStyle(.tarvenTextMuted)
+        }
         ForEach(listing.entries) { entry in
           if entry.isDirectory {
             NavigationLink {
               IOSServerVideoFolder(
                 mediaID: mediaID, path: entry.relativePath, admin: admin, chosen: chosen)
             } label: {
-              Label(entry.name, systemImage: "folder")
+              Label(entry.name, tarvenIcon: "folder")
             }
           } else {
             Button {
@@ -632,11 +639,11 @@ private struct IOSServerVideoFolder: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                 : AnyLayout(HStackLayout(spacing: 8))
               layout {
-                Label(entry.name, systemImage: "film")
+                Label(entry.name, tarvenIcon: "film")
                 if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 if let bytes = entry.bytes {
                   Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
               }
             }
@@ -648,7 +655,7 @@ private struct IOSServerVideoFolder: View {
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle(path.isEmpty ? "Storage Location" : (path as NSString).lastPathComponent)
+    .navigationTitle(path.isEmpty ? "Storage location" : (path as NSString).lastPathComponent)
     .navigationBarTitleDisplayMode(.inline)
     .task {
       let id = mediaID

@@ -42,7 +42,7 @@ struct IOSLibraryLogicTests {
     json["episodeNumber"] = 8
     let episode = try JSONDecoder().decode(
       IOSCatalogItem.self, from: JSONSerialization.data(withJSONObject: json))
-    #expect(episode.cardSubtitle == "Another Story · S02 E08")
+    #expect(episode.cardSubtitle == "Another Story, S02 E08")
     #expect(episode.detailID == serverID && episode.id == mediaID)
     #expect(item().cardSubtitle == "2026")
     json["parentTitle"] = "  "
@@ -78,7 +78,7 @@ struct IOSLibraryLogicTests {
       IOSCatalogItem.self, from: JSONSerialization.data(withJSONObject: json))
     #expect(
       episode.accessibilitySummary
-        == "Invented Show · S02 E03, Media drive disconnected, Favorite, Watched")
+        == "Invented Show, S02 E03, Media drive disconnected, Favorite, Watched")
   }
 
   @Test(arguments: IOSBrowseSort.allCases)
@@ -342,7 +342,7 @@ struct IOSLibraryLogicTests {
     #expect(
       !IOSCollectionRules.canEdit(
         detail.summary, userID: profileID, role: "owner", supportsV3: true))
-    #expect(IOSCollectionRules.playLabel(detail.nextItem) == "Resume · S01 E01")
+    #expect(IOSCollectionRules.playLabel(detail.nextItem) == "Resume S01 E01")
     #expect(IOSCollectionRules.playableItems(from: detail).map(\.id) == [m1.id, ep1.id])
     #expect(IOSCollectionRules.queue(in: detail, startingAt: m1).map(\.id) == [ep1.id])
     #expect(IOSCollectionRules.statsLine(detail).contains("1 h 30 min"))

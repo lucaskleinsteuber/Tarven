@@ -36,29 +36,37 @@ struct IOSTitleSegmentsView: View {
           }
         }
         Section {
-          Button("Adjust Intro…", systemImage: "slider.horizontal.below.rectangle") {
+          Button {
             editing = .intro
+          } label: {
+            Label("Adjust intro…", tarvenIcon: "slider.horizontal.below.rectangle")
           }
           .disabled(duration <= 0)
           .accessibilityIdentifier("segments-intro")
-          Button("Adjust Credits…", systemImage: "slider.horizontal.below.rectangle") {
+          Button {
             editing = .credits
+          } label: {
+            Label("Adjust credits…", tarvenIcon: "slider.horizontal.below.rectangle")
           }
           .disabled(duration <= 0)
           .accessibilityIdentifier("segments-credits")
           if segments.introSource == "manual" || segments.creditsSource == "manual" {
-            Button("Use the Server's Times", systemImage: "arrow.uturn.backward") {
+            Button {
               Task { await change { try await $0.clearMediaSegments(id: mediaID) } }
+            } label: {
+              Label("Use the server's times", tarvenIcon: "arrow.uturn.backward")
             }
           }
           if segments.canAnalyze {
-            Button("Look Again", systemImage: "arrow.clockwise") {
+            Button {
               Task { await reanalyze() }
+            } label: {
+              Label("Look again", tarvenIcon: "arrow.clockwise")
             }
           }
         } footer: {
           Text(
-            "Corrections apply on every device, for Skip Intro and Up Next. Only the times are stored."
+            "Corrections apply on every device, for Skip intro and Up next. Only the times are stored."
           )
         }
       } else if error == nil {
@@ -66,15 +74,15 @@ struct IOSTitleSegmentsView: View {
       }
       if let error {
         Section {
-          Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Label(error, tarvenIcon: "exclamationmark.triangle.fill")
+            .foregroundStyle(.tarvenWarningText)
         }
       }
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Intro and Credits")
+    .navigationTitle("Intro and credits")
     .navigationBarTitleDisplayMode(.inline)
-    .tint(.blue)
     .disabled(working)
     .task { await load() }
     .sheet(item: $editing) { part in
@@ -103,8 +111,8 @@ struct IOSTitleSegmentsView: View {
     LabeledContent {
       VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
         Text(value ?? "None").monospacedDigit()
-        Text(IOSMediaSegmentsDetail.sourceText(source, examined: examined)).font(.footnote)
-          .foregroundStyle(.secondary)
+        Text(IOSMediaSegmentsDetail.sourceText(source, examined: examined)).font(IOSType.caption)
+          .foregroundStyle(.tarvenTextMuted)
       }
     } label: {
       Text(label)
@@ -161,6 +169,7 @@ private struct IOSSegmentTrimSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
   let mediaID: UUID
   let part: IOSSegmentPart
   let duration: Int64
@@ -195,16 +204,16 @@ private struct IOSSegmentTrimSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 22) {
           strip
-          handle(part == .intro ? "Intro Starts" : "Credits Start", value: $start, isStart: true)
+          handle(part == .intro ? "Intro starts" : "Credits start", value: $start, isStart: true)
           if part == .intro {
-            handle("Intro Ends", value: $end, isStart: false)
+            handle("Intro ends", value: $end, isStart: false)
           }
           Text(
             part == .intro
-              ? "Skip Intro jumps from the start to the end."
-              : "Up Next appears when the credits start."
+              ? "Skip intro jumps from the start to the end."
+              : "Up next appears when the credits start."
           )
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         .padding(20)
         .frame(maxWidth: 640, alignment: .leading)
@@ -212,7 +221,7 @@ private struct IOSSegmentTrimSheet: View {
       }
       .scrollBounceBehavior(.basedOnSize)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Adjust \(part.title)")
+      .navigationTitle("Adjust \(part.title.lowercased())")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -226,7 +235,6 @@ private struct IOSSegmentTrimSheet: View {
       }
       .task { await loadFrames() }
     }
-    .tint(.blue)
   }
 
   private var strip: some View {
@@ -282,7 +290,7 @@ private struct IOSSegmentTrimSheet: View {
       )
     }
     .frame(height: 64)
-    .clipShape(RoundedRectangle(cornerRadius: 8))
+    .clipShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(part == .intro ? "Intro range" : "Credits start position")
     .accessibilityValue(
@@ -298,8 +306,9 @@ private struct IOSSegmentTrimSheet: View {
 
   private var trimHandleMark: some View {
     ZStack {
-      Capsule().fill(.black.opacity(0.65)).frame(width: 8, height: 64)
-      Capsule().fill(.white).frame(width: 4, height: 58)
+      RoundedRectangle(cornerRadius: 2, style: .continuous).fill(.black.opacity(0.65))
+        .frame(width: 8, height: 64)
+      RoundedRectangle(cornerRadius: 1, style: .continuous).fill(.white).frame(width: 4, height: 58)
     }
     .accessibilityHidden(true)
   }
@@ -309,17 +318,18 @@ private struct IOSSegmentTrimSheet: View {
       Button {
         nudge(value, by: -1_000, isStart: isStart)
       } label: {
-        Image(systemName: "minus")
+        TarvenIcon("minus", size: 18)
       }
       .buttonStyle(IOSButtonStyle(kind: .icon))
       .accessibilityLabel("\(label) one second earlier")
       Text(IOSSegmentTrim.label(value.wrappedValue))
+        .font(IOSType.body)
         .monospacedDigit()
         .frame(minWidth: 72)
       Button {
         nudge(value, by: 1_000, isStart: isStart)
       } label: {
-        Image(systemName: "plus")
+        TarvenIcon("plus", size: 18)
       }
       .buttonStyle(IOSButtonStyle(kind: .icon))
       .accessibilityLabel("\(label) one second later")
@@ -327,7 +337,7 @@ private struct IOSSegmentTrimSheet: View {
     return Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 8) {
-          Text(label).font(.headline)
+          Text(label).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           controls
         }
       } else {

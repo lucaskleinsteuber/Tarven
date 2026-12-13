@@ -793,17 +793,17 @@ struct IOSEmptyLibraryText {
 
   init(user: IOSUser?, managesStorage: Bool) {
     if let age = user?.ageLimit {
-      title = "Nothing to Watch Yet"
+      title = "Nothing to watch yet"
       message =
         "This profile shows titles rated up to FSK \(age). Ask the server owner when you'd like more."
     } else if user?.accessMode == "selectedTitles" {
-      title = "Nothing to Watch Yet"
+      title = "Nothing to watch yet"
       message = "This profile shows the titles the server owner chose for it. Ask them for more."
     } else {
-      title = "Your Library Is Empty"
+      title = "Your library is empty"
       message =
         managesStorage
-        ? "Add a storage location in Settings › Storage Locations."
+        ? "Add a storage location in Settings › Storage locations."
         : "Ask the server owner to add a storage location."
     }
   }

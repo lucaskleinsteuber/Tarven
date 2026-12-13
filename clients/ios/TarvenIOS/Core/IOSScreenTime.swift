@@ -92,6 +92,6 @@ enum IOSScreenTimeText {
   static func closedLabel(_ until: String?, timeZone: TimeZone = .current) -> String? {
     guard let until else { return nil }
     let opens = clock(until, timeZone: timeZone)
-    return opens.isEmpty ? "Good night" : "Good night · back at \(opens)"
+    return opens.isEmpty ? "Good night" : "Good night, back at \(opens)"
   }
 }

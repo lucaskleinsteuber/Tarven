@@ -215,7 +215,7 @@ enum IOSRectCrop {
 enum IOSAgeLimit {
   static func summary(for limit: Int?) -> String? {
     guard let limit else { return nil }
-    return limit == 0 ? "Children's profile · FSK 0" : "Children's profile · up to FSK \(limit)"
+    return limit == 0 ? "Children's profile, FSK 0" : "Children's profile, up to FSK \(limit)"
   }
 }
 
@@ -244,7 +244,7 @@ enum IOSSetupStep: String, CaseIterable, Sendable {
     switch self {
     case .connect: "Connect"
     case .approve: "Approve"
-    case .profile: "Choose Profile"
+    case .profile: "Choose profile"
     case .done: "Done"
     }
   }

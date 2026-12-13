@@ -40,18 +40,18 @@ private struct IOSAdminPowerForm: View {
           "What the server computer does when nobody uses Tarven, and how devices wake it again.")
       if !power.available {
         Section {
-          Label(IOSUnavailableReason.power(hosting: power.hosting), systemImage: "info.circle")
-            .foregroundStyle(.secondary)
+          Label(IOSUnavailableReason.power(hosting: power.hosting), tarvenIcon: "info.circle")
+            .foregroundStyle(.tarvenTextMuted)
         }
       } else {
         Section {
-          Picker("When Nobody Uses Tarven", selection: $draft.mode) {
+          Picker("When nobody uses Tarven", selection: $draft.mode) {
             ForEach(modes) { Text($0.label).tag($0.id) }
           }
           .pickerStyle(.inline)
           .labelsHidden()
         } header: {
-          Text("When Nobody Uses Tarven")
+          Text("When nobody uses Tarven")
         } footer: {
           Text(modes.first { $0.id == draft.mode }?.explanation ?? "")
         }
@@ -70,7 +70,7 @@ private struct IOSAdminPowerForm: View {
               }
             }
             Toggle(
-              "After a Sleep Timer Ends",
+              "After a sleep timer ends",
               isOn: Binding(
                 get: { draft.afterSleepTimer ?? true }, set: { draft.afterSleepTimer = $0 }))
           } footer: {
@@ -78,7 +78,7 @@ private struct IOSAdminPowerForm: View {
           }
           if !IOSPowerRules.hostedByApp(power.hosting) {
             Section {
-              Toggle("Stay Awake at Set Hours", isOn: $awakeHours)
+              Toggle("Stay awake at set hours", isOn: $awakeHours)
                 .onChange(of: awakeHours) { _, enabled in
                   if enabled { draft = IOSPowerRules.withDefaultAwakeHours(draft) }
                 }
@@ -93,7 +93,7 @@ private struct IOSAdminPowerForm: View {
           if IOSPowerRules.offersWakeOnAccess(power, mode: draft.mode) {
             Section {
               Toggle(
-                "Wake When a Device Connects",
+                "Wake when a device connects",
                 isOn: Binding(
                   get: { draft.wakeOnAccess ?? false }, set: { draft.wakeOnAccess = $0 }))
             } footer: {
@@ -107,23 +107,23 @@ private struct IOSAdminPowerForm: View {
           Section {
             ForEach(check, id: \.title) { item in
               HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: Self.symbol(item.state))
-                  .foregroundStyle(Self.color(item.state))
+                TarvenIcon(Self.symbol(item.state), size: 18)
+                  .foregroundStyle(Self.style(item.state))
                   .accessibilityLabel(Self.label(item.state))
                 VStack(alignment: .leading, spacing: 2) {
-                  Text(item.title).fontWeight(.semibold)
-                  Text(item.detail).font(.footnote).foregroundStyle(.secondary)
+                  Text(item.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+                  Text(item.detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
               }
               .accessibilityElement(children: .combine)
             }
           } header: {
-            Text("Wake-on-LAN Check")
+            Text("Wake-on-LAN check")
           } footer: {
             Text(IOSPowerRules.wakeCheckFooter)
           }
         }
-        if let problem { Section { Text(problem).foregroundStyle(.orange) } }
+        if let problem { Section { Text(problem).foregroundStyle(.tarvenWarningText) } }
       }
       IOSAdminPowerNowSection()
     }
@@ -145,12 +145,12 @@ private struct IOSAdminPowerForm: View {
     }
   }
 
-  static func color(_ state: IOSPowerRules.WakeCheckItem.State) -> Color {
+  static func style(_ state: IOSPowerRules.WakeCheckItem.State) -> AnyShapeStyle {
     switch state {
-    case .ok: .green
-    case .warning: .orange
-    case .problem: .red
-    case .info: .secondary
+    case .ok: AnyShapeStyle(.tarvenAccentText)
+    case .warning: AnyShapeStyle(.tarvenWarningText)
+    case .problem: AnyShapeStyle(.tarvenDangerText)
+    case .info: AnyShapeStyle(.tarvenTextMuted)
     }
   }
 
@@ -221,7 +221,7 @@ private struct IOSAdminPowerNowSection: View {
             Text(
               "This server can't turn itself off; it runs as a service that something else starts and stops."
             )
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           ForEach(actions, id: \.self) { action in
             Button(role: action == "stop" ? nil : .destructive) {
@@ -235,14 +235,14 @@ private struct IOSAdminPowerNowSection: View {
             }
           }
         } else if let problem {
-          Text(problem).foregroundStyle(.orange)
-          Button("Try Again") { Task { await load() } }
+          Text(problem).foregroundStyle(.tarvenWarningText)
+          Button("Try again") { Task { await load() } }
         } else {
           ProgressView()
         }
-        if let result { Text(result).font(.footnote).foregroundStyle(.secondary) }
+        if let result { Text(result).font(IOSType.caption).foregroundStyle(.tarvenTextMuted) }
       } header: {
-        Text("Right Now")
+        Text("Right now")
       } footer: {
         if actions?.isEmpty != true {
           Text("Without waiting for the unused minutes.")
@@ -271,7 +271,7 @@ private struct IOSAdminPowerNowSection: View {
       result = answer.message
     } catch let failure as IOSCoreError where failure.code == "playback_active" {
       confirmation = IOSAdminConfirmation(
-        title: "Someone Is Watching", message: "Turn it off anyway? Their playback stops.",
+        title: "Someone is watching", message: "Turn it off anyway? Their playback stops.",
         action: IOSPowerNowText.title(action)
       ) { Task { await powerNow(action, force: true) } }
     } catch is CancellationError {
@@ -289,7 +289,7 @@ struct IOSAdminUpdatesView: View {
     } content: { status, reload in
       IOSAdminUpdatesForm(status: status, reload: reload)
     }
-    .navigationTitle("Server Updates")
+    .navigationTitle("Server updates")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -316,27 +316,27 @@ private struct IOSAdminUpdatesForm: View {
           "Install a newer Tarven Server. Your library, profiles and settings stay as they are.")
       if !status.available {
         Section {
-          Label(IOSUnavailableReason.updates, systemImage: "info.circle").foregroundStyle(
-            .secondary)
+          Label(IOSUnavailableReason.updates, tarvenIcon: "info.circle").foregroundStyle(
+            .tarvenTextMuted)
         }
       }
       Section {
         LabeledContent("Installed", value: shown.installed)
         LabeledContent("Newest", value: shown.newest ?? "—")
-        LabeledContent("Last Checked", value: IOSAdminFormat.relative(shown.checkedAt))
+        LabeledContent("Last checked", value: IOSAdminFormat.relative(shown.checkedAt))
         if shown.isBusy || reconnecting {
           IOSServerUpdateProgressView(status: shown, reconnecting: reconnecting)
         }
-        if let message = shown.message { Text(message).foregroundStyle(.secondary) }
+        if let message = shown.message { Text(message).foregroundStyle(.tarvenTextMuted) }
       }
       if status.available {
         Section {
-          Button("Check for Updates") {
+          Button("Check for updates") {
             Task { await admin.perform("Checking…") { _ = try await $0.checkServerUpdates() } }
           }
           .disabled(!idle)
           if shown.updateAvailable {
-            Button("Install \(shown.newest ?? "Update")…") {
+            Button("Install \(shown.newest ?? "update")…") {
               confirmation = IOSAdminConfirmation(
                 title: "Install the update?",
                 message: "The server restarts once it is installed. Playback stops for a moment.",
@@ -406,10 +406,11 @@ private struct IOSServerUpdateProgressView: View {
       }
       HStack(spacing: 8) {
         Text(IOSServerUpdateProgress.text(status, reconnecting: reconnecting))
-          .font(.subheadline).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         Spacer(minLength: 8)
         if let percent = IOSServerUpdateProgress.percent(status, reconnecting: reconnecting) {
-          Text("\(percent)%").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+          Text("\(percent)%").font(IOSType.caption).monospacedDigit()
+            .foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -427,7 +428,7 @@ struct IOSAdminDangerZoneView: View {
     } content: { libraries, _ in
       IOSAdminResetForm(libraries: libraries)
     }
-    .navigationTitle("Reset Library")
+    .navigationTitle("Reset library")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -446,7 +447,7 @@ private struct IOSAdminResetForm: View {
     Form {
       Section {
         if libraries.isEmpty {
-          Text("No storage locations to reset.").foregroundStyle(.secondary)
+          Text("No storage locations to reset.").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(libraries) { library in
           Toggle(
@@ -460,20 +461,20 @@ private struct IOSAdminResetForm: View {
           ) {
             VStack(alignment: .leading, spacing: 2) {
               Text(library.name)
-              Text(library.path).font(.caption).foregroundStyle(.secondary)
+              Text(library.path).font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
                 .lineLimit(1).truncationMode(.middle)
             }
           }
         }
       } header: {
-        Text("Reset Library")
+        Text("Reset library")
       } footer: {
         Text(
           "Removes the chosen storage locations with their titles, watch history, favorites and artwork from Tarven. The video files stay untouched where they are."
         )
       }
       Section {
-        Button("Show What Would Be Removed") {
+        Button("Show what would be removed") {
           let ids = libraries.map(\.id).filter(selected.contains)
           Task {
             let answer = await admin.value("Counting…") {
@@ -488,10 +489,10 @@ private struct IOSAdminResetForm: View {
           LabeledContent("Titles", value: "\(preview.titles)")
           LabeledContent("Files", value: "\(preview.files)")
           LabeledContent("Pictures", value: "\(preview.artwork)")
-          LabeledContent("Storage Locations", value: "\(preview.storageLocations)")
+          LabeledContent("Storage locations", value: "\(preview.storageLocations)")
           TextField("Type RESET to confirm", text: $typed)
             .textInputAutocapitalization(.characters).autocorrectionDisabled()
-          Button("Reset Library", role: .destructive) { reset(preview) }
+          Button("Reset library", role: .destructive) { reset(preview) }
             .disabled(typed != "RESET" || resetting)
         }
       }

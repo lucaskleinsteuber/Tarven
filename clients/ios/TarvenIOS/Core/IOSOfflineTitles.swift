@@ -54,7 +54,7 @@ struct IOSOfflineTitle: Codable, Identifiable, Equatable, Sendable {
   /// What the player shows as the title.
   var playerTitle: String {
     guard isEpisode, let parentTitle, let episodeLabel else { return title }
-    return "\(parentTitle) · \(episodeLabel)"
+    return "\(parentTitle), \(episodeLabel)"
   }
 
   /// The title as the library's model, for the player's Up Next queue.
@@ -183,7 +183,7 @@ enum IOSOfflineRules {
         item.parentTitle,
         item.seasonNumber.map { "S\($0) E\(item.episodeNumber ?? 0)" },
       ].compactMap { $0 }
-      return parts.isEmpty ? nil : parts.joined(separator: " · ")
+      return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
     return item.year.map(String.init)
   }
@@ -226,7 +226,7 @@ struct IOSOfflineLayout: Equatable {
     }
     series = grouped.map { key, episodes in
       Series(
-        id: key, title: episodes.first.map(Self.seriesName) ?? "TV Show",
+        id: key, title: episodes.first.map(Self.seriesName) ?? "TV show",
         episodes: episodes.sorted {
           ($0.seasonNumber ?? 0, $0.episodeNumber ?? 0, $0.title)
             < ($1.seasonNumber ?? 0, $1.episodeNumber ?? 0, $1.title)
@@ -239,7 +239,7 @@ struct IOSOfflineLayout: Equatable {
 
   static func seriesName(_ episode: IOSOfflineTitle) -> String {
     if let parent = episode.parentTitle, !parent.isEmpty { return parent }
-    return "TV Show"
+    return "TV show"
   }
 }
 

@@ -38,7 +38,7 @@ struct IOSScrubAndUpNextTests {
       """.utf8)
     let home = try JSONDecoder().decode(IOSHome.self, from: json)
     let suggestion = try #require(home.becauseYouWatched?.first?.suggestions.first)
-    #expect(IOSPlayerPolicy.suggestionCaption(suggestion) == "Next in Toy Tale Collection · 1999")
+    #expect(IOSPlayerPolicy.suggestionCaption(suggestion) == "Next in Toy Tale Collection, 1999")
     #expect(!IOSPlaybackPreferences().playSuggestionsAutomatically)
   }
 

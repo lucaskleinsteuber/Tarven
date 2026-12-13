@@ -33,7 +33,7 @@ extension IOSSpeechModelChoice {
     if modelFit == .recommended { parts.append("Recommended here") }
     if modelFit == .tooBig { parts.append("Needs more memory than this server has") }
     if let estimate, !estimate.isEmpty { parts.append(estimate) }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 
   /// The model the server recommends for its hardware, or nil.
@@ -53,7 +53,7 @@ enum IOSAIPlace: String, Codable, CaseIterable, Identifiable, Sendable {
 
   var label: String {
     switch self {
-    case .server: "This Server"
+    case .server: "This server"
     case .helper: "A Mac or Linux PC"
     }
   }
@@ -142,7 +142,7 @@ struct IOSAIHelperDevice: Codable, Equatable, Identifiable, Sendable {
     var parts = [online ? "Online" : "Away"]
     parts.append(models.isEmpty ? "No models yet" : models.joined(separator: ", "))
     if acceleration == "metal" { parts.append("graphics chip") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 

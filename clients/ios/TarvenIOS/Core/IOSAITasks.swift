@@ -162,7 +162,7 @@ struct IOSAITaskTarget: Identifiable, Equatable, Sendable {
     self.mediaId = mediaId
     let season = kind == .series ? seasonNumber : nil
     self.seasonNumber = season
-    self.title = season.map { "\(title) · \($0 == 0 ? "Specials" : "Season \($0)")" } ?? title
+    self.title = season.map { "\(title), \($0 == 0 ? "Specials" : "Season \($0)")" } ?? title
     isSeries = kind == .series
     self.kind = task
   }
@@ -209,9 +209,9 @@ enum IOSAITaskText {
 
   /// What the sheet says once the server answered.
   static func queued(_ response: IOSStartAITaskResponse) -> String {
-    if response.queued == 1 { return "Queued. Follow it in Settings › AI Subtitles." }
+    if response.queued == 1 { return "Queued. Follow it in Settings › AI subtitles." }
     if response.queued > 1 {
-      return "\(response.queued) titles queued. Follow them in Settings › AI Subtitles."
+      return "\(response.queued) titles queued. Follow them in Settings › AI subtitles."
     }
     var reasons: [String] = []
     for skip in response.skipped
@@ -241,10 +241,10 @@ enum IOSAITaskText {
         ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded()))%"
     case "saving": "Saving"
     case "done": "Done"
-    case "inSync": "Already Fits"
+    case "inSync": "Already fits"
     case "failed": "Failed"
     case "cancelled": "Stopped"
-    case "skipped": "Left Out"
+    case "skipped": "Left out"
     default: item.state.capitalized
     }
   }

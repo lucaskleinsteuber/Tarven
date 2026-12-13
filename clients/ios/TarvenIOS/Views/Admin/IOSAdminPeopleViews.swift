@@ -21,7 +21,7 @@ struct IOSAdminPeopleView: View {
     } content: { overview, reload in
       IOSAdminPeopleContent(overview: overview, owner: owner, reload: reload)
     }
-    .navigationTitle("Profiles and Devices")
+    .navigationTitle("Profiles and devices")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -57,7 +57,7 @@ private struct IOSAdminPeopleContent: View {
                   pictureRevision: access.user.pictureRevision ?? 0)
                 VStack(alignment: .leading, spacing: 2) {
                   Text(access.user.shownName)
-                  Text(Self.detail(access)).font(.caption).foregroundStyle(.secondary)
+                  Text(Self.detail(access)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
               }
             }
@@ -65,7 +65,7 @@ private struct IOSAdminPeopleContent: View {
           Button {
             creating = true
           } label: {
-            Label("Create Profile…", systemImage: "person.badge.plus")
+            Label("Create profile…", tarvenIcon: "person.badge.plus")
           }
           .accessibilityIdentifier("admin-create-profile")
         } header: {
@@ -77,7 +77,7 @@ private struct IOSAdminPeopleContent: View {
         Section {
           if let configuration = overview.configuration {
             IOSPolicyToggle(
-              configuration: configuration, key: "pairingEnabled", label: "Allow New Devices",
+              configuration: configuration, key: "pairingEnabled", label: "Allow new devices",
               detail: "When off, no new device can connect, even with a code.")
           }
           Button {
@@ -85,7 +85,7 @@ private struct IOSAdminPeopleContent: View {
               code = await admin.value("Creating a code…") { try await $0.createPairingCode() }
             }
           } label: {
-            Label("Create Code for a New Device", systemImage: "number")
+            Label("Create code for a new device", tarvenIcon: "number")
           }
           if let code {
             IOSPairingCodeRow(code: code)
@@ -93,10 +93,10 @@ private struct IOSAdminPeopleContent: View {
           Button {
             enteringCode = true
           } label: {
-            Label("Enter Code from a Device…", systemImage: "keyboard")
+            Label("Enter code from a device…", tarvenIcon: "keyboard")
           }
         } header: {
-          Text("Add a Device")
+          Text("Add a device")
         } footer: {
           Text(
             "On the new device, choose this server and enter the code, or enter the code that device shows here. Codes last five minutes."
@@ -114,9 +114,9 @@ private struct IOSAdminPeopleContent: View {
             Text("\(overview.devices.filter { $0.isActive() }.count)")
           } label: {
             IOSAdminToggleLabel(
-              owner ? "Signed-In Devices" : "Your Devices",
+              owner ? "Signed-in devices" : "Your devices",
               owner
-                ? "Every device signed in, with Sign Out and Block."
+                ? "Every device signed in, with Sign out and Block."
                 : "Sign out a device you no longer use.")
           }
         }
@@ -150,7 +150,7 @@ private struct IOSAdminPeopleContent: View {
     parts.append(access.user.pinProtectionEnabled == false ? "No PIN" : "PIN")
     if access.user.accessMode == "selectedTitles" { parts.append("Chosen titles") }
     if !access.isEnabled { parts.append("Turned off") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 
@@ -163,7 +163,7 @@ private struct IOSWaitingDevicesSection: View {
   var body: some View {
     Section {
       if requests.requests.isEmpty {
-        Text("No device is waiting.").foregroundStyle(.secondary)
+        Text("No device is waiting.").foregroundStyle(.tarvenTextMuted)
       }
       ForEach(requests.requests) { request in
         VStack(alignment: .leading, spacing: 8) {
@@ -174,21 +174,21 @@ private struct IOSWaitingDevicesSection: View {
                 request.code.map { "Shows \(IOSDeviceCodeText.grouped($0))" }
                   ?? "Type the code it shows to allow it."
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               .accessibilityLabel(
                 request.code.map { "Shows \(IOSDeviceCodeText.spoken($0))" }
                   ?? "Type the code it shows to allow it.")
             }
           } icon: {
-            Image(systemName: request.symbol)
+            TarvenIcon(request.symbol, size: 18)
           }
           HStack {
             Button("Deny", role: .destructive) { decide(request, approve: false) }
             Spacer()
             if request.code != nil {
-              Button("Allow") { decide(request, approve: true) }.fontWeight(.semibold)
+              Button("Allow") { decide(request, approve: true) }.font(IOSType.bodyEmphasis)
             } else {
-              Button("Enter Code…", action: enterCode)
+              Button("Enter code…", action: enterCode)
             }
           }
           .buttonStyle(.borderless)
@@ -197,10 +197,10 @@ private struct IOSWaitingDevicesSection: View {
         }
       }
       if let problem = requests.problem {
-        Text(problem).font(.footnote).foregroundStyle(.orange)
+        Text(problem).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
       }
     } header: {
-      Text("Waiting to Connect")
+      Text("Waiting to connect")
     } footer: {
       Text(
         "A new device shows a code while it waits. Allow it only if it shows the same code; a request lasts five minutes."
@@ -234,7 +234,7 @@ private struct IOSDeviceRow: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(device.deviceName + (device.isCurrent ? " (This \(IOSDesign.deviceName))" : ""))
       Text("Last used \(IOSAdminFormat.relative(device.lastSeenAt))")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
     }
   }
 
@@ -243,7 +243,7 @@ private struct IOSDeviceRow: View {
       VStack(alignment: .leading, spacing: 6) {
         info
         if !device.isCurrent {
-          Button("Sign Out", role: .destructive, action: signOut)
+          Button("Sign out", role: .destructive, action: signOut)
             .buttonStyle(.borderless)
             .frame(minHeight: 44)
         }
@@ -253,7 +253,7 @@ private struct IOSDeviceRow: View {
         info
         Spacer()
         if !device.isCurrent {
-          Button("Sign Out", role: .destructive, action: signOut)
+          Button("Sign out", role: .destructive, action: signOut)
             .buttonStyle(.borderless)
             .frame(minHeight: 44)
         }
@@ -270,14 +270,16 @@ private struct IOSPairingCodeRow: View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
       let remaining = max(0, Int((code.expiryDate ?? .now).timeIntervalSince(context.date)))
       VStack(alignment: .leading, spacing: 4) {
-        Text(Self.spaced(code.code)).font(.largeTitle.monospacedDigit().weight(.semibold))
+        Text(Self.spaced(code.code)).font(IOSType.mono(size: 32, relativeTo: .largeTitle))
           .textSelection(.enabled)
           .accessibilityLabel(code.code.map(String.init).joined(separator: " "))
         Text(
           remaining > 0
             ? "Valid for \(remaining / 60):\(String(format: "%02d", remaining % 60))" : "Expired"
         )
-        .font(.caption).foregroundStyle(remaining > 0 ? .secondary : Color.orange)
+        .font(IOSType.caption)
+        .foregroundStyle(
+          remaining > 0 ? AnyShapeStyle(.tarvenTextMuted) : AnyShapeStyle(.tarvenWarningText))
       }
     }
   }
@@ -311,11 +313,12 @@ struct IOSDeviceApprovalSheet: View {
           )
           .keyboardType(.numberPad)
           .focused($codeFocused)
-          .font(.title2.monospacedDigit())
+          .font(IOSType.section)
+          .monospacedDigit()
           .disabled(approval.phase == .deciding)
           Button(action: lookUp) {
             HStack {
-              Text(approval.phase == .lookingUp ? "Looking Up…" : "Look Up")
+              Text(approval.phase == .lookingUp ? "Looking up…" : "Look up")
               if approval.phase == .lookingUp {
                 Spacer()
                 ProgressView()
@@ -325,9 +328,9 @@ struct IOSDeviceApprovalSheet: View {
           .disabled(!approval.canLookUp)
           if let error = approval.error {
             Text(IOSAdministrationModel.message(error))
-              .font(.footnote).foregroundStyle(.orange)
+              .font(IOSType.caption).foregroundStyle(.tarvenWarningText)
             if approval.preview == nil {
-              Button("Try Again", action: lookUp).disabled(!approval.canLookUp)
+              Button("Try again", action: lookUp).disabled(!approval.canLookUp)
             }
           }
         } footer: {
@@ -350,7 +353,7 @@ struct IOSDeviceApprovalSheet: View {
       .iosNumberPadDone { codeFocused = false }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Enter Code")
+      .navigationTitle("Enter code")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
@@ -399,7 +402,7 @@ private struct IOSAdminCreateProfileView: View {
   }
 
   var body: some View {
-    IOSAdminForm(title: "New Profile") {
+    IOSAdminForm(title: "New profile") {
       Section {
         IOSAdminProfileIdentity(name: name, role: role, picture: picture)
         IOSAdminProfileNameField(name: $name)
@@ -424,13 +427,13 @@ private struct IOSAdminCreateProfileView: View {
             .keyboardType(.numberPad)
             .focused($pinFocused)
           if let problem = IOSProfilePIN.problem(pin) {
-            Text(problem).font(.caption).foregroundStyle(.orange)
+            Text(problem).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
           }
         }
       }
       if role == "user" {
         Section {
-          Picker("Children’s Profile", selection: $ageLimit) {
+          Picker("Children’s profile", selection: $ageLimit) {
             ForEach(IOSProfileRules.ageLimits, id: \.self) {
               Text(IOSProfileRules.ageTitle($0)).tag($0)
             }
@@ -573,7 +576,7 @@ private struct IOSAdminProfileForm: View {
               ageLimit = nil
             }
           }
-          Toggle("Profile Turned On", isOn: $enabled).disabled(isSelf)
+          Toggle("Profile turned on", isOn: $enabled).disabled(isSelf)
         } else {
           LabeledContent("Role", value: "Owner")
         }
@@ -598,7 +601,7 @@ private struct IOSAdminProfileForm: View {
           .keyboardType(.numberPad)
           .focused($pinFocused)
           if let problem = IOSProfilePIN.problem(pin) {
-            Text(problem).font(.caption).foregroundStyle(.orange)
+            Text(problem).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
           }
         }
       } header: {
@@ -608,7 +611,7 @@ private struct IOSAdminProfileForm: View {
       }
       if role == "user" {
         Section {
-          Picker("Children’s Profile", selection: $ageLimit) {
+          Picker("Children’s profile", selection: $ageLimit) {
             ForEach(IOSProfileRules.ageLimits, id: \.self) {
               Text(IOSProfileRules.ageTitle($0)).tag($0)
             }
@@ -617,21 +620,21 @@ private struct IOSAdminProfileForm: View {
             if value != nil { accessMode = "entireLibrary" }
           }
           if ageLimit != nil {
-            NavigationLink("Screen Time") { IOSAdminScreenTimeView(userID: user.id, name: name) }
+            NavigationLink("Screen time") { IOSAdminScreenTimeView(userID: user.id, name: name) }
           }
         } header: {
-          Text("Children’s Profile")
+          Text("Children’s profile")
         } footer: {
           Text(
-            "Shows only titles rated up to this age, with bedtimes and a daily limit under Screen Time."
+            "Shows only titles rated up to this age, with bedtimes and a daily limit under Screen time."
           )
         }
       }
       if !isOwner {
         Section {
-          Picker("Can Watch", selection: $accessMode) {
-            Text("The Whole Library").tag("entireLibrary")
-            Text("Chosen Titles").tag("selectedTitles")
+          Picker("Can watch", selection: $accessMode) {
+            Text("The whole library").tag("entireLibrary")
+            Text("Chosen titles").tag("selectedTitles")
           }
           .onChange(of: accessMode) { _, value in
             if value == "selectedTitles" { ageLimit = nil }
@@ -644,7 +647,7 @@ private struct IOSAdminProfileForm: View {
             }
           }
         } header: {
-          Text("Content Access")
+          Text("Content access")
         }
       }
       let activeDevices = loaded.devices.filter { $0.isActive() }
@@ -656,11 +659,11 @@ private struct IOSAdminProfileForm: View {
               Task { await admin.perform { try await $0.revokeDevice(id: id) } }
             }
           }
-          Button("Sign Out Everywhere", role: .destructive) {
+          Button("Sign out everywhere", role: .destructive) {
             let id = user.id
             confirmation = IOSAdminConfirmation(
               title: "Sign out every device of \(name)?",
-              message: "Each device needs a new code to connect again.", action: "Sign Out"
+              message: "Each device needs a new code to connect again.", action: "Sign out"
             ) {
               Task { await admin.perform { try await $0.revokeAllDevices(user: id) } }
             }
@@ -671,7 +674,7 @@ private struct IOSAdminProfileForm: View {
       }
       if !isOwner && !isSelf {
         Section {
-          Button("Delete Profile…", role: .destructive) {
+          Button("Delete profile…", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Delete “\(name)”?",
               message:
@@ -753,7 +756,7 @@ private struct IOSAdminTitleChooser: View {
         IOSAdminSectionProblem(message: error, retry: load)
       } else if !loading && shown.isEmpty {
         ContentUnavailableView(
-          search.isEmpty ? "No Titles" : "No Results",
+          search.isEmpty ? "No titles" : "No results",
           systemImage: search.isEmpty ? "film.stack" : "magnifyingglass",
           description: Text(
             search.isEmpty ? "Add movies or shows to the library first." : "Try another title."))
@@ -769,29 +772,30 @@ private struct IOSAdminTitleChooser: View {
         } label: {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text(item.title).foregroundStyle(.primary)
+              Text(item.title).foregroundStyle(.tarvenText)
               Text(
-                [item.kind == .series ? "TV Show" : "Movie", item.year.map(String.init)].compactMap
+                [item.kind == .series ? "TV show" : "Movie", item.year.map(String.init)].compactMap
                 { $0 }
-                .joined(separator: " · ")
+                .joined(separator: ", ")
               )
-              .font(.caption).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
             Spacer()
             if isSelected {
-              Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
+              TarvenIcon("checkmark", size: 16).foregroundStyle(.tarvenAccentText)
+                .accessibilityHidden(true)
             }
           }
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IOSPlainButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
       }
     }
     .searchable(text: $search)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("\(selection.count) \(selection.count == 1 ? "Title" : "Titles")")
+    .navigationTitle("\(selection.count) \(selection.count == 1 ? "title" : "titles")")
     .navigationBarTitleDisplayMode(.inline)
     .task { await load() }
   }
@@ -837,7 +841,7 @@ private struct IOSAdminScreenTimeView: View {
       IOSAdminScreenTimeForm(userID: userID, value: value)
         .id(value.revision)
     }
-    .navigationTitle("Screen Time")
+    .navigationTitle("Screen time")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -857,36 +861,36 @@ private struct IOSAdminScreenTimeForm: View {
   var body: some View {
     Form {
       Section {
-        Toggle("Screen Time", isOn: $rules.enabled)
+        Toggle("Screen time", isOn: $rules.enabled)
       } footer: {
         Text(
           "Bedtimes and a daily limit for this children’s profile. When time is up it says good night."
         )
       }
       if rules.enabled {
-        day("School Nights · Sunday to Thursday", rule: $rules.schoolNight)
-        day("Weekend · Friday and Saturday", rule: $rules.weekend)
+        day("School nights, Sunday to Thursday", rule: $rules.schoolNight)
+        day("Weekend, Friday and Saturday", rule: $rules.weekend)
         Section {
-          Picker("When Time Is Up", selection: $rules.ending) {
-            Text("Let the Title Finish").tag("finishTitle")
-            Text("Stop Right Away").tag("stopNow")
+          Picker("When time is up", selection: $rules.ending) {
+            Text("Let the title finish").tag("finishTitle")
+            Text("Stop right away").tag("stopNow")
           }
           if rules.ending == "finishTitle" {
             Stepper(value: $rules.maxOvertimeMinutes, in: 0...180, step: 15) {
               VStack(alignment: .leading, spacing: 2) {
-                Text("At Most")
+                Text("At most")
                 Text("\(rules.maxOvertimeMinutes) minutes longer")
-                  .font(.subheadline).foregroundStyle(.secondary)
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
             }
           }
-          Picker("Then Close", selection: $rules.lockScope) {
-            Text("Playback Only").tag("playbackOnly")
-            Text("The Whole Profile").tag("wholeProfile")
+          Picker("Then close", selection: $rules.lockScope) {
+            Text("Playback only").tag("playbackOnly")
+            Text("The whole profile").tag("wholeProfile")
           }
         }
         Section {
-          Toggle("Allow Offline Downloads", isOn: $rules.allowOfflineDownloads)
+          Toggle("Allow offline downloads", isOn: $rules.allowOfflineDownloads)
         } footer: {
           Text(
             "Off by default so offline downloads cannot bypass bedtime or daily limits. Existing downloads stay on devices."
@@ -895,13 +899,13 @@ private struct IOSAdminScreenTimeForm: View {
       }
       Section {
         if let status = value.status {
-          LabeledContent("Watched Today", value: "\(status.watchedMinutesToday) minutes")
+          LabeledContent("Watched today", value: "\(status.watchedMinutesToday) minutes")
         }
-        Button("15 Minutes More Today") { grant(.init(addMinutes: 15)) }
-        Button("30 Minutes More Today") { grant(.init(addMinutes: 30)) }
-        Button("No Bedtime Tonight") { grant(.init(liftBedtime: true)) }
+        Button("15 minutes more today") { grant(.init(addMinutes: 15)) }
+        Button("30 minutes more today") { grant(.init(addMinutes: 30)) }
+        Button("No bedtime tonight") { grant(.init(liftBedtime: true)) }
           .disabled(value.today.bedtimeLifted)
-        Button("One More Title") { grant(.init(oneMoreTitle: true)) }
+        Button("One more title") { grant(.init(oneMoreTitle: true)) }
           .disabled(value.today.oneMoreTitle)
       } header: {
         Text("Today")
@@ -932,19 +936,19 @@ private struct IOSAdminScreenTimeForm: View {
           set: { rule.wrappedValue.bedtime = $0 ? "19:30" : nil }))
       if let bedtime = rule.wrappedValue.bedtime {
         DatePicker(
-          "Starts At",
+          "Starts at",
           selection: Binding(
             get: { Self.date(bedtime) }, set: { rule.wrappedValue.bedtime = Self.time($0) }),
           displayedComponents: .hourAndMinute)
       }
       DatePicker(
-        "Morning From",
+        "Morning from",
         selection: Binding(
           get: { Self.date(rule.wrappedValue.wakeTime) },
           set: { rule.wrappedValue.wakeTime = Self.time($0) }),
         displayedComponents: .hourAndMinute)
       Toggle(
-        "Daily Limit",
+        "Daily limit",
         isOn: Binding(
           get: { rule.wrappedValue.dailyLimitMinutes != nil },
           set: { rule.wrappedValue.dailyLimitMinutes = $0 ? 90 : nil }))
@@ -954,9 +958,9 @@ private struct IOSAdminScreenTimeForm: View {
           in: 15...600, step: 15
         ) {
           VStack(alignment: .leading, spacing: 2) {
-            Text("Up To")
+            Text("Up to")
             Text(IOSLayoutMetrics.durationLimitText(minutes: limit))
-              .font(.subheadline).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -1001,7 +1005,7 @@ struct IOSAdminDevicesView: View {
     } content: { loaded, reload in
       IOSAdminDevicesForm(loaded: loaded, reload: reload)
     }
-    .navigationTitle(everyone ? "Signed-In Devices" : "Your Devices")
+    .navigationTitle(everyone ? "Signed-in devices" : "Your devices")
     .navigationBarTitleDisplayMode(.inline)
   }
 }
@@ -1024,7 +1028,7 @@ private struct IOSAdminDevicesForm: View {
           } header: {
             Text("New")
           } footer: {
-            Text("Signed in for the first time. Tap That Was Me if you know it, or Block it.")
+            Text("Signed in for the first time. Tap That was me if you know it, or Block it.")
           }
         }
         Section {
@@ -1033,7 +1037,7 @@ private struct IOSAdminDevicesForm: View {
           Text("Known")
         } footer: {
           Text(
-            "Sign Out ends a device’s sign-in; it can connect again with a new code. Block also keeps it from connecting again until you unblock it under Security."
+            "Sign out ends a device’s sign-in; it can connect again with a new code. Block also keeps it from connecting again until you unblock it under Security."
           )
         }
       case .own(let devices):
@@ -1042,7 +1046,7 @@ private struct IOSAdminDevicesForm: View {
             IOSDeviceRow(device: device) {
               confirmation = IOSAdminConfirmation(
                 title: "Sign out “\(device.deviceName)”?",
-                message: "It needs a new code to connect again.", action: "Sign Out"
+                message: "It needs a new code to connect again.", action: "Sign out"
               ) {
                 let id = device.id
                 Task { await admin.perform { try await $0.revokeOwnDevice(id: id) } }
@@ -1070,16 +1074,16 @@ private struct IOSAdminDevicesForm: View {
           : AnyLayout(HStackLayout(spacing: 18))
         layout {
           if device.isNew {
-            Button("That Was Me") {
+            Button("That was me") {
               let id = device.id
               Task { await admin.perform { try await $0.acknowledgeDevice(id: id) } }
             }
             .frame(minHeight: 44)
           }
-          Button("Sign Out", role: .destructive) {
+          Button("Sign out", role: .destructive) {
             confirmation = IOSAdminConfirmation(
               title: "Sign out “\(device.deviceName)”?",
-              message: "It needs a new code to connect again.", action: "Sign Out"
+              message: "It needs a new code to connect again.", action: "Sign out"
             ) {
               let id = device.id
               Task { await admin.perform { try await $0.revokeDevice(id: id) } }
@@ -1088,7 +1092,7 @@ private struct IOSAdminDevicesForm: View {
           .frame(minHeight: 44)
         }
         .buttonStyle(.borderless)
-        .font(.callout)
+        .font(IOSType.caption)
       }
     }
   }

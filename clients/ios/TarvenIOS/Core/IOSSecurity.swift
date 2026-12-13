@@ -192,6 +192,6 @@ enum IOSSecurityText {
 
   /// "Safari on iPhone · 192.168.1.40", the line under a device's name.
   static func deviceLine(platform: String?, ipAddress: String?) -> String {
-    [platform, ipAddress].compactMap { $0 }.joined(separator: " · ")
+    [platform, ipAddress].compactMap { $0 }.joined(separator: ", ")
   }
 }

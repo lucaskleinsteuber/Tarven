@@ -8,16 +8,16 @@ struct IOSSettingsPagesTests {
   @Test func emptyHomeDoesNotCallALimitedProfilesLibraryEmpty() {
     let child = IOSUser(id: UUID(), username: "mia", role: "user", ageLimit: 6)
     let childText = IOSEmptyLibraryText(user: child, managesStorage: false)
-    #expect(childText.title == "Nothing to Watch Yet")
+    #expect(childText.title == "Nothing to watch yet")
     #expect(childText.message.contains("FSK 6"))
     let chosen = IOSUser(
       id: UUID(), username: "sam", role: "user", accessMode: "selectedTitles")
     #expect(
-      IOSEmptyLibraryText(user: chosen, managesStorage: false).title == "Nothing to Watch Yet")
+      IOSEmptyLibraryText(user: chosen, managesStorage: false).title == "Nothing to watch yet")
     let owner = IOSUser(id: UUID(), username: "alex", role: "owner")
     let ownerText = IOSEmptyLibraryText(user: owner, managesStorage: true)
-    #expect(ownerText.title == "Your Library Is Empty")
-    #expect(ownerText.message == "Add a storage location in Settings › Storage Locations.")
+    #expect(ownerText.title == "Your library is empty")
+    #expect(ownerText.message == "Add a storage location in Settings › Storage locations.")
     #expect(
       IOSEmptyLibraryText(user: nil, managesStorage: false).message
         == "Ask the server owner to add a storage location.")
@@ -29,16 +29,16 @@ struct IOSSettingsPagesTests {
     let single = IOSImportPreviewCounts(
       files: 4, movies: 1, series: 1, episodes: 1, extras: 0, trailers: 1,
       pending: 0, ignored: 0, errors: 0)
-    #expect(IOSLibraryAdminText.importSummary(single) == "1 movie · 1 show · 1 episode · 1 extra")
+    #expect(IOSLibraryAdminText.importSummary(single) == "1 movie, 1 show, 1 episode, 1 extra")
     let empty = IOSImportPreviewCounts(
       files: 0, movies: 0, series: 0, episodes: 0, extras: 0, trailers: 0,
       pending: 0, ignored: 0, errors: 0)
     #expect(
-      IOSLibraryAdminText.importSummary(empty) == "0 movies · 0 shows · 0 episodes · 0 extras")
+      IOSLibraryAdminText.importSummary(empty) == "0 movies, 0 shows, 0 episodes, 0 extras")
     let many = IOSImportPreviewCounts(
       files: 8, movies: 2, series: 2, episodes: 2, extras: 1, trailers: 1,
       pending: 0, ignored: 0, errors: 0)
-    #expect(IOSLibraryAdminText.importSummary(many) == "2 movies · 2 shows · 2 episodes · 2 extras")
+    #expect(IOSLibraryAdminText.importSummary(many) == "2 movies, 2 shows, 2 episodes, 2 extras")
   }
 
   @Test func theOwnerSeesTheMacsServerPagesInTheMacsOrder() {
@@ -55,8 +55,8 @@ struct IOSSettingsPagesTests {
       visibility.pages(in: .you)
         == [.general, .home, .activity, .playback, .subtitles, .downloads, .profile, .about])
     #expect(visibility.pages(in: .connection) == [.connection])
-    #expect(IOSSettingsPage.aiSubtitles.title == "AI Subtitles")
-    #expect(IOSSettingsPage.network.title == "Network & Remote Access")
+    #expect(IOSSettingsPage.aiSubtitles.title == "AI subtitles")
+    #expect(IOSSettingsPage.network.title == "Network & remote access")
   }
 
   @Test func anAdministratorManagesTheLibraryAndOwnSecurityButNotTheServer() {
@@ -115,7 +115,7 @@ struct IOSSettingsPagesTests {
   @Test func aScanSummaryLeavesOutWhatDidNotHappen() throws {
     let running = try scan(
       state: "running", discovered: 1240, processed: 530, added: 12, updated: 2)
-    #expect(IOSLibraryAdminText.summary(running) == "530 of 1240 files · 12 new · 2 changed")
+    #expect(IOSLibraryAdminText.summary(running) == "530 of 1240 files, 12 new, 2 changed")
     let done = try scan(state: "completed", discovered: 1, processed: 1, added: 0, updated: 0)
     #expect(IOSLibraryAdminText.summary(done) == "1 file")
     #expect(IOSLibraryAdminText.trigger("fileChange") == "Noticed a change")
@@ -130,7 +130,7 @@ struct IOSSettingsPagesTests {
     let normal = try library(review: false)
     #expect(!IOSLibraryAdminText.isWaitingForReview(normal))
     #expect(IOSLibraryAdminText.status(normal, scanning: true) == "Scanning…")
-    #expect(IOSLibraryAdminText.status(normal, scanning: false) == "Movies · Available")
+    #expect(IOSLibraryAdminText.status(normal, scanning: false) == "Movies, Available")
   }
 
   @Test func aNewLocationIsNamedAfterItsFolder() {
@@ -239,7 +239,7 @@ struct IOSPowerNowTests {
     )
     #expect(
       IOSPowerNowText.known(options.actions).map(IOSPowerNowText.title)
-        == ["Sleep Now", "Turn Off Now", "Stop Tarven Now"])
+        == ["Sleep now", "Turn off now", "Stop Tarven now"])
     let legacy = try JSONDecoder().decode(
       IOSLegacyPowerNowOptions.self,
       from: Data(#"{"webhooks":[],"powerActions":["stop"],"somethingNew":true}"#.utf8))
