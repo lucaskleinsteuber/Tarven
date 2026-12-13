@@ -1,57 +1,83 @@
 import SwiftUI
 import UIKit
 
-/// Mac-style poster card. Focus uses the native tvOS lift, shadow and sheen on
-/// the artwork, which stays visible on bright or white-edged posters.
+/// Poster tile (DESIGN.md › Artwork): artwork with progress pill and markers, title and subtitle
+/// underneath. Focused tiles lift to 107 % with a 4 px `accentText` ring 6 px away, and the title
+/// shifts down so nothing overlaps.
 struct TVPosterLabel: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let item: TVCatalogItem
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      TVArtworkView(artwork: item.poster, width: 640, symbol: item.kind == .series ? "tv" : "film")
-        .aspectRatio(2 / 3, contentMode: .fit)
-        .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(12) }
-        .overlay(alignment: .bottom) {
-          if let fraction = item.progressFraction {
-            TVProgressBar(fraction: fraction).padding(.horizontal, 14).padding(.bottom, 14)
-          }
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 16) {
+      ZStack(alignment: .bottom) {
+        TVArtworkView(
+          artwork: item.poster, width: 640, symbol: item.kind == .series ? "tv" : "film",
+          placeholderTitle: item.title)
+        if item.isWatched {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
         }
-        .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-        .hoverEffect(.highlight)
-      VStack(alignment: .leading, spacing: 6) {
-        Text(item.title).font(.system(size: 24, weight: .semibold)).lineLimit(1)
-        Text(subtitle).font(.system(size: 20)).foregroundStyle(.secondary).lineLimit(1)
+        if let fraction = item.progressFraction {
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
+        }
       }
-    }.frame(maxWidth: .infinity, alignment: .leading)
+      .aspectRatio(2 / 3, contentMode: .fit)
+      .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(12) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(item.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(subtitle)
+          .font(TVType.caption)
+          .foregroundStyle(
+            item.availabilityMessage != nil
+              ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+          )
+          .lineLimit(1)
+      }
+      .offset(y: (!reduceMotion && focused) ? 16 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
+
   private var subtitle: String {
     if let message = item.availabilityMessage { return message }
-    // An episode names its show and number; "Episode" alone told four results apart by nothing.
     if item.kind == .episode {
       let parts = [item.parentTitle, item.episodeLabel].compactMap { $0 }
-      if !parts.isEmpty { return parts.joined(separator: " · ") }
+      if !parts.isEmpty { return parts.joined(separator: "  ") }
     }
     return item.year.map(String.init) ?? item.kindLabel
   }
 }
 
-/// Favorite, watched and unavailable markers in the artwork's top-right corner.
+/// Favorite, unavailable and watched markers in the artwork's top-right corner (DESIGN.md).
 struct TVItemBadges: View {
   let item: TVCatalogItem
   var body: some View {
-    let symbols =
-      [
-        item.availabilityMessage != nil ? "exclamationmark.triangle.fill" : nil,
-        item.isFavorite ? "star.fill" : nil, item.isWatched ? "checkmark.circle.fill" : nil,
-      ].compactMap { $0 }
-    if !symbols.isEmpty {
-      HStack(spacing: 8) {
-        ForEach(symbols, id: \.self) { symbol in
-          Image(systemName: symbol).foregroundStyle(
-            symbol.hasPrefix("exclamation") ? Color.orange : Color.white)
-        }
-      }.font(.system(size: 20, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 7)
-        .background(.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityHidden(true)
+    if item.isFavorite || item.availabilityMessage != nil || item.isWatched {
+      VStack(spacing: 8) {
+        if item.isFavorite { TVArtworkMarker(kind: .favorite) }
+        if item.availabilityMessage != nil { TVArtworkMarker(kind: .unavailable) }
+        if item.isWatched { TVArtworkMarker(kind: .watched) }
+      }
+      .accessibilityHidden(true)
     }
   }
 }
@@ -61,17 +87,32 @@ struct TVArtworkView: View {
   let artwork: TVArtwork?
   let width: Int
   var symbol: String? = "film"
+  var placeholderTitle: String? = nil
   @State private var image: UIImage?
 
   var body: some View {
     ZStack {
-      TVDesign.surface
+      Rectangle().fill(.tarvenField)
       if let image {
         Image(uiImage: image).resizable().scaledToFill()
+      } else if let placeholderTitle,
+        let initial = placeholderTitle.trimmingCharacters(in: .whitespaces).first
+      {
+        GeometryReader { geometry in
+          Text(String(initial).uppercased())
+            .font(TVType.size(max(36, geometry.size.width * 0.34), emphasized: true))
+            .foregroundStyle(.tarvenTextMuted)
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .accessibilityHidden(true)
       } else if let symbol {
-        Image(systemName: symbol).font(.system(size: 54)).foregroundStyle(.tertiary)
+        TarvenIcon(symbol, size: 54)
+          .foregroundStyle(.tarvenTextMuted)
+          .accessibilityHidden(true)
       }
-    }.clipped().task(id: key) {
+    }
+    .clipped()
+    .task(id: key) {
       image = nil
       guard let artwork, let api = model.client, key != nil else { return }
       let sessionID = model.session?.sessionId

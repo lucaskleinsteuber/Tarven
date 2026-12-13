@@ -20,7 +20,12 @@ final class IOSAppDelegate: NSObject, UIApplicationDelegate {
 struct TarvenIOSApp: App {
   @UIApplicationDelegateAdaptor(IOSAppDelegate.self) private var appDelegate
   @StateObject private var model = IOSAppModel()
+  @StateObject private var appearanceStore = IOSAppearanceStore.shared
   @Environment(\.scenePhase) private var scenePhase
+
+  init() {
+    IOSFonts.register()
+  }
 
   var body: some Scene {
     WindowGroup {
@@ -29,9 +34,7 @@ struct TarvenIOSApp: App {
       } else {
         IOSRootView()
           .environmentObject(model)
-          .preferredColorScheme(.dark)
-          // The Apple TV screens rely on focus instead of a tint; text stays white here as well.
-          .tint(.white)
+          .tarvenAppearanceRoot(appearanceStore.appearance)
           .task {
             let appModel = model
             IOSWishNotificationCenter.shared.installDelegateIfNeeded { [weak appModel] in

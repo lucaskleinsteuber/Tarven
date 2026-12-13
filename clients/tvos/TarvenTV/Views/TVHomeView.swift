@@ -344,10 +344,10 @@ private struct TVHomeHero: View {
     ZStack(alignment: .bottomLeading) {
       TVHeroBackdrop(artwork: item.backdrop ?? item.poster)
       VStack(alignment: .leading, spacing: 18) {
-        TVEyebrow(
-          text: (item.kind == .episode
-            ? ["TV Show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
-            .compactMap { $0 }.joined(separator: " · "))
+        TVMetadataLine(
+          parts: (item.kind == .episode
+            ? ["TV show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
+            .compactMap { $0 }, onArtwork: true)
         Text(item.parentTitle ?? item.title).font(.system(size: 72, weight: .bold))
           .tracking(-0.8).lineLimit(2)
         if !item.genres.isEmpty {
@@ -413,33 +413,60 @@ struct TVHeroBackdrop: View {
   }
 }
 
-/// Landscape Continue Watching card with its text and progress inside the image.
+/// Landscape Continue watching card: artwork with progress pill, title and subtitle below
+/// (DESIGN.md › Artwork).
 struct TVContinueCard: View {
+  @Environment(\.isFocused) private var focused
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let item: TVCatalogItem
+
   var body: some View {
-    ZStack(alignment: .bottomLeading) {
-      TVArtworkView(artwork: item.backdrop ?? item.poster, width: 1280, symbol: nil)
-      LinearGradient(
-        stops: [
-          .init(color: .clear, location: 0.35), .init(color: .black.opacity(0.25), location: 0.55),
-          .init(color: .black.opacity(0.9), location: 1),
-        ], startPoint: .top, endPoint: .bottom)
-      VStack(alignment: .leading, spacing: 6) {
-        TVEyebrow(text: "Continue Watching", size: 16)
-        Text(item.parentTitle ?? item.title).font(.system(size: 26, weight: .bold)).lineLimit(1)
-        Text(detail).font(.system(size: 20)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+    let shape = RoundedRectangle(cornerRadius: TVCorners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 14) {
+      ZStack(alignment: .bottom) {
+        TVArtworkView(
+          artwork: item.backdrop ?? item.poster, width: 1280, symbol: nil,
+          placeholderTitle: item.parentTitle ?? item.title)
         if let fraction = item.progressFraction {
-          TVProgressBar(fraction: fraction).padding(.top, 8)
+          TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
         }
-      }.padding(20)
+      }
+      .frame(width: TVDesign.landscapeWidth, height: TVDesign.landscapeWidth * 9 / 16)
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(item.parentTitle ?? item.title)
+          .font(TVType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        Text(detail)
+          .font(TVType.caption)
+          .foregroundStyle(
+            item.availabilityMessage != nil
+              ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+          )
+          .lineLimit(1)
+      }
+      .frame(width: TVDesign.landscapeWidth, alignment: .leading)
+      .offset(y: (!reduceMotion && focused) ? 14 : 0)
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
     }
-    .frame(width: TVDesign.landscapeWidth, height: TVDesign.landscapeWidth * 9 / 16)
-    .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
-    .hoverEffect(.highlight)
   }
+
   private var detail: String {
     if let message = item.availabilityMessage { return message }
-    if let episode = item.episodeLabel { return "\(episode) · \(item.title)" }
+    if let episode = item.episodeLabel { return "\(episode)  \(item.title)" }
     return item.year.map(String.init) ?? item.kindLabel
   }
 }
@@ -743,11 +770,11 @@ struct TVCollectionView: View {
           .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
           .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
         VStack(alignment: .leading, spacing: 16) {
-          TVEyebrow(
-            text: [
+          TVMetadataLine(
+            parts: [
               TVCollectionPresentation.providerLabel(for: summary) ?? "Collection",
               detail.yearRange,
-            ].compactMap { $0 }.joined(separator: " · "))
+            ].compactMap { $0 }, onArtwork: true)
           Text(detail.name)
             .font(.system(size: 68, weight: .bold))
             .tracking(-0.8)

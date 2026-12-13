@@ -1,17 +1,19 @@
 import SwiftUI
 import UIKit
 
-/// Visual tokens for iPhone and iPad: the neutral canvas the Mac and Apple TV apps share, iOS's
-/// own sizes and text styles, white capsules for the main action. Artwork carries the color.
+/// Visual tokens and shared building blocks for iPhone and iPad (DESIGN.md).
+/// Colours come from `IOSTheme` (`IOSColor` / `IOSDynamicColor`), corners from
+/// `@Environment(\.tarvenCorners)`, type from `IOSType`, and icons from `TarvenIcon`.
 @MainActor
 enum IOSDesign {
   static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
   /// "iPad" or "iPhone", for text that names this device.
   static var deviceName: String { isPad ? "iPad" : "iPhone" }
 
-  static let canvas = Color(red: 20 / 255, green: 22 / 255, blue: 25 / 255)
-  static let surface = Color(red: 38 / 255, green: 41 / 255, blue: 45 / 255)
-  static let raised = Color.white.opacity(0.1)
+  static let canvas = IOSDynamicColor.color(.window)
+  static let surface = IOSDynamicColor.color(.field)
+  static let raised = IOSDynamicColor.color(.field)
+  static let hairline = IOSDynamicColor.color(.line)
 
   /// The side margin of every screen, adapting to compact iPad Slide Over / Split View.
   static var margin: CGFloat { isPad ? 28 : 16 }
@@ -19,7 +21,8 @@ enum IOSDesign {
     IOSLayoutMetrics.margin(isRegularWidth: sizeClass == .regular)
   }
 
-  static let cardRadius: CGFloat = 10
+  /// Default Medium artwork radius for non-environment contexts; views read `@Environment(\.tarvenCorners)`.
+  static let cardRadius: CGFloat = IOSCorners.medium.artwork
   static var posterWidth: CGFloat { isPad ? 150 : 112 }
   static func posterWidth(
     for sizeClass: UserInterfaceSizeClass?, typeSize: DynamicTypeSize
@@ -43,15 +46,15 @@ enum IOSDesign {
       isRegularWidth: sizeClass == .regular, availableWidth: availableWidth)
   }
 
-  static var shelfSpacing: CGFloat { isPad ? 16 : 12 }
+  static var shelfSpacing: CGFloat { isPad ? 16 : 14 }
   static func shelfSpacing(for sizeClass: UserInterfaceSizeClass?) -> CGFloat {
-    sizeClass == .regular ? 16 : 12
+    sizeClass == .regular ? 16 : 14
   }
 
   /// Poster grids: three columns on an iPhone in portrait, more where there is room, and wider
   /// columns at accessibility text sizes so titles do not break into narrow fragments.
   static var gridColumns: [GridItem] {
-    [GridItem(.adaptive(minimum: isPad ? 140 : 100), spacing: 12, alignment: .top)]
+    [GridItem(.adaptive(minimum: isPad ? 140 : 100), spacing: 14, alignment: .top)]
   }
 
   static func gridColumns(
@@ -59,7 +62,7 @@ enum IOSDesign {
   ) -> [GridItem] {
     let minimum = IOSLayoutMetrics.posterGridMinimum(
       isRegularWidth: sizeClass == .regular, isAccessibilitySize: typeSize.isAccessibilitySize)
-    return [GridItem(.adaptive(minimum: minimum), spacing: 12, alignment: .top)]
+    return [GridItem(.adaptive(minimum: minimum), spacing: 14, alignment: .top)]
   }
 }
 
@@ -82,16 +85,28 @@ extension View {
   }
 }
 
-/// Uppercase tracked caption above titles, such as "TV SHOW · 2008".
-struct IOSEyebrow: View {
-  let text: String
+/// Plain metadata words separated by 16 pt of space instead of dots (DESIGN.md › Title pages).
+struct IOSMetadataLine: View {
+  let parts: [String]
+  var onArtwork = false
+
   var body: some View {
-    Text(text.uppercased()).font(.caption.weight(.bold)).tracking(0.8)
-      .foregroundStyle(.white.opacity(0.7))
+    if !parts.isEmpty {
+      HStack(spacing: 16) {
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+          Text(part)
+        }
+      }
+      .font(IOSType.caption)
+      .foregroundStyle(
+        onArtwork ? AnyShapeStyle(IOSPalette.heroMetadata) : AnyShapeStyle(.tarvenTextMuted)
+      )
+      .lineLimit(2)
+    }
   }
 }
 
-/// A shelf title with its quiet item count and, when the shelf continues, "See All".
+/// A shelf title with its quiet item count and, when the shelf continues, "See all".
 struct IOSSectionHeader<Destination: View>: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -122,9 +137,15 @@ struct IOSSectionHeader<Destination: View>: View {
 
   private var heading: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(title).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+      Text(title)
+        .font(IOSType.section)
+        .foregroundStyle(.tarvenText)
+        .accessibilityAddTraits(.isHeader)
       if let count {
-        Text("\(count)").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Text("\(count)")
+          .font(IOSType.caption)
+          .monospacedDigit()
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
   }
@@ -135,15 +156,16 @@ struct IOSSectionHeader<Destination: View>: View {
       NavigationLink {
         destination
       } label: {
-        HStack(spacing: 3) {
-          Text("See All")
-          Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+        HStack(spacing: 4) {
+          Text("See all")
+          TarvenIcon("chevron.right", size: 16).accessibilityHidden(true)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(IOSType.captionEmphasis)
+        .foregroundStyle(.tarvenAccentText)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
       }
-      .tint(.white.opacity(0.8))
+      .buttonStyle(IOSContentButtonStyle())
       .accessibilityLabel("See all \(title)")
     }
   }
@@ -155,16 +177,51 @@ extension IOSSectionHeader where Destination == EmptyView {
   }
 }
 
-/// Thin white progress capsule drawn inside artwork.
+/// Progress on artwork: a 4 pt pill, white 28 % track, `accentText` fill (white in light mode).
 struct IOSProgressBar: View {
   let fraction: Double
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     GeometryReader { geometry in
       ZStack(alignment: .leading) {
-        Capsule().fill(.white.opacity(0.28))
-        Capsule().fill(.white).frame(width: geometry.size.width * min(1, max(0, fraction)))
+        Capsule().fill(Color.white.opacity(0.28))
+        Capsule()
+          .fill(colorScheme == .dark ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white))
+          .frame(width: geometry.size.width * min(1, max(0, fraction)))
       }
-    }.frame(height: 3).accessibilityHidden(true)
+    }
+    .frame(height: 4)
+    .accessibilityHidden(true)
+  }
+}
+
+/// Watched (24 pt accent circle with a check), favourite (26 pt scrim circle with a star), and
+/// unavailable markers on artwork (DESIGN.md › Artwork).
+struct IOSArtworkMarker: View {
+  enum Kind { case watched, favorite, unavailable }
+  let kind: Kind
+
+  var body: some View {
+    switch kind {
+    case .watched:
+      TarvenIcon("checkmark", size: 13)
+        .foregroundStyle(.tarvenOnAccent)
+        .frame(width: 24, height: 24)
+        .background(.tarvenAccent, in: Circle())
+        .accessibilityLabel("Watched")
+    case .favorite:
+      TarvenIcon("star", size: 14)
+        .foregroundStyle(.white)
+        .frame(width: 26, height: 26)
+        .background(.tarvenScrim.opacity(0.6), in: Circle())
+        .accessibilityLabel("Favorite")
+    case .unavailable:
+      TarvenIcon("exclamationmark", size: 13)
+        .foregroundStyle(.black)
+        .frame(width: 24, height: 24)
+        .background(.tarvenWarningText, in: Circle())
+    }
   }
 }
 
@@ -192,37 +249,35 @@ extension IOSCatalogItem {
   var isWatched: Bool { watchState == "completed" || progress?.isCompleted == true }
 }
 
-/// Cards dim slightly while pressed, like iOS's own artwork buttons.
+/// Cards and plain buttons dim to 85 % while pressed; nothing scales or bounces (DESIGN.md › Motion).
 struct IOSContentButtonStyle: ButtonStyle {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.7 : 1)
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+      .opacity(configuration.isPressed ? 0.85 : 1)
+      .animation(reduceMotion ? nil : IOSMotion.press, value: configuration.isPressed)
   }
 }
 
-/// iOS buttons in Tarven's look: `primary` is the white capsule for the main action,
-/// `secondary` a translucent capsule, `icon` a round translucent button, `row` a full-width cell.
+/// iOS buttons in Tarven's look (DESIGN.md › Buttons):
+/// `primary` is an accent fill with `onAccent` label; `secondary` is `field` with a 1 px `line`;
+/// `onArtwork` is white at 14 % over the hero scrim; `destructive` is `danger` red;
+/// `icon` is a circular button over artwork or surfaces; `row` is a plain full-width cell.
 struct IOSButtonStyle: ButtonStyle {
-  enum Kind { case primary, secondary, icon, row }
+  enum Kind { case primary, secondary, onArtwork, destructive, icon, row }
   var kind: Kind = .secondary
   var fullWidth = false
   @Environment(\.isEnabled) private var enabled
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
 
   func makeBody(configuration: Configuration) -> some View {
     // Allow labels to wrap on narrow widths and larger text sizes instead of ending in "…".
     let wraps = kind != .icon && (typeSize.isAccessibilitySize || typeSize >= .xLarge)
-    let secondaryFill = reduceTransparency ? IOSDesign.surface : IOSDesign.raised
-    let showsBorder =
-      (contrast == .increased || reduceTransparency) && (kind == .secondary || kind == .icon)
+    let controlShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     configuration.label
-      .font(kind == .row ? .body : .body.weight(.semibold))
+      .font(kind == .row ? IOSType.body : IOSType.bodyEmphasis)
       .dynamicTypeSize(
         kind == .icon ? (...DynamicTypeSize.xxxLarge) : (...DynamicTypeSize.accessibility5)
       )
@@ -233,27 +288,189 @@ struct IOSButtonStyle: ButtonStyle {
       .frame(maxWidth: fullWidth ? .infinity : nil)
       .frame(width: kind == .icon ? 48 : nil, height: kind == .icon ? 48 : nil)
       .frame(minHeight: kind == .icon ? nil : (kind == .row ? 44 : 48))
-      .foregroundStyle(kind == .primary ? Color.black : Color.white)
+      .foregroundStyle(foregroundStyle)
       .background {
         switch kind {
-        case .primary: Capsule().fill(.white)
+        case .primary:
+          controlShape.fill(.tarvenAccent)
         case .secondary:
-          Capsule().fill(secondaryFill)
-            .overlay {
-              if showsBorder { Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
-            }
+          controlShape.fill(.tarvenField)
+            .overlay { controlShape.strokeBorder(.tarvenLine, lineWidth: 1) }
+        case .onArtwork:
+          controlShape.fill(Color.white.opacity(0.14))
+        case .destructive:
+          controlShape.fill(.tarvenDanger)
         case .icon:
-          Circle().fill(secondaryFill)
-            .overlay {
-              if showsBorder { Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
-            }
-        case .row: Color.clear
+          Circle().fill(.tarvenScrim.opacity(0.55))
+            .overlay { Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
+        case .row:
+          Color.clear
         }
       }
-      .contentShape(kind == .icon ? AnyShape(Circle()) : AnyShape(Rectangle()))
-      .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
-      .scaleEffect(configuration.isPressed && kind != .row && !reduceMotion ? 0.97 : 1)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+      .contentShape(kind == .icon ? AnyShape(Circle()) : AnyShape(controlShape))
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .animation(reduceMotion ? nil : IOSMotion.press, value: configuration.isPressed)
+  }
+
+  private var foregroundStyle: AnyShapeStyle {
+    switch kind {
+    case .primary: AnyShapeStyle(.tarvenOnAccent)
+    case .secondary, .row: AnyShapeStyle(.tarvenText)
+    case .onArtwork: AnyShapeStyle(IOSPalette.heroText)
+    case .destructive, .icon: AnyShapeStyle(.white)
+    }
+  }
+}
+
+/// Plain text action in `accentText` (Reset, Forgot PIN?).
+struct IOSPlainButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(IOSType.bodyEmphasis)
+      .foregroundStyle(.tarvenAccentText)
+      .contentShape(Rectangle())
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .animation(reduceMotion ? nil : IOSMotion.press, value: configuration.isPressed)
+  }
+}
+
+/// Native iOS switch tinted with the user's accent colour (DESIGN.md › Controls).
+struct IOSSwitchToggleStyle: ToggleStyle {
+  @Environment(\.tarvenAppearance) private var appearance
+
+  func makeBody(configuration: Configuration) -> some View {
+    Toggle(isOn: configuration.$isOn) { configuration.label }
+      .toggleStyle(.switch)
+      .tint(appearance.accent.color)
+  }
+}
+
+/// One setting row (DESIGN.md › Settings): title, optional Reset link, one-line explanation,
+/// control below or trailing depending on available width, separated by a 1 px `line`.
+struct IOSSettingRow<Control: View>: View {
+  let title: String
+  let description: String
+  var reset: (() -> Void)? = nil
+  var stackControl = false
+  @ViewBuilder let control: () -> Control
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if stackControl || typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 10) {
+          header
+          control()
+        }
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .center, spacing: 16) {
+            header
+            Spacer(minLength: 8)
+            control()
+          }
+          VStack(alignment: .leading, spacing: 10) {
+            header
+            control()
+          }
+        }
+      }
+    }
+    .padding(.vertical, 14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(.tarvenLine).frame(height: 1)
+    }
+    .accessibilityElement(children: .contain)
+  }
+
+  private var header: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 12) {
+        Text(title)
+          .font(IOSType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
+        if let reset {
+          Button("Reset", action: reset)
+            .buttonStyle(IOSPlainButtonStyle())
+            .underline()
+            .frame(minHeight: 44)
+            .accessibilityLabel("Reset \(title)")
+        }
+      }
+      Text(description)
+        .font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: 620, alignment: .leading)
+  }
+}
+
+/// A segmented choice (DESIGN.md › Controls): `field` track with a 1 px `line`, the chosen
+/// segment filled with `accent` and `onAccent` text. Stacks cleanly at large text sizes.
+struct IOSSegmented<Value: Hashable>: View {
+  let options: [Value]
+  @Binding var selection: Value
+  let title: (Value) -> String
+  @Environment(\.tarvenCorners) private var corners
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let outer = RoundedRectangle(cornerRadius: corners.control + 3, style: .continuous)
+    Group {
+      if typeSize.isAccessibilitySize {
+        stackedOptions
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+              segmentButton(option, expand: false)
+            }
+          }
+          stackedOptions
+        }
+      }
+    }
+    .padding(3)
+    .background(.tarvenField, in: outer)
+    .overlay { outer.strokeBorder(.tarvenLine, lineWidth: 1) }
+    .animation(reduceMotion ? nil : IOSMotion.quick, value: selection)
+  }
+
+  private var stackedOptions: some View {
+    VStack(spacing: 2) {
+      ForEach(options, id: \.self) { option in
+        segmentButton(option, expand: true)
+      }
+    }
+  }
+
+  private func segmentButton(_ option: Value, expand: Bool) -> some View {
+    let chosen = option == selection
+    return Button {
+      selection = option
+    } label: {
+      Text(title(option))
+        .font(IOSType.captionEmphasis)
+        .foregroundStyle(
+          chosen ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted)
+        )
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: expand ? .infinity : nil, minHeight: 38)
+        .background(
+          RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+            .fill(chosen ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(Color.clear))
+        )
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(IOSContentButtonStyle())
+    .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 }
 

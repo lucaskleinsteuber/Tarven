@@ -179,63 +179,14 @@ struct TVProfilePicture: View {
   }
 }
 
-/// The Mac picker's slowly drifting wash of color, so no profile's titles show before unlock.
+/// Calm flat window canvas behind the profile picker and PIN entry (DESIGN.md).
 struct TVAmbientBackground: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @State private var drift = false
-
   var body: some View {
-    Group {
-      if reduceTransparency {
-        TVDesign.canvas
-      } else {
-        GeometryReader { geometry in
-          let size = max(geometry.size.width, geometry.size.height)
-          ZStack {
-            TVDesign.canvas
-            glow(Color(red: 0.2, green: 0.26, blue: 0.62), diameter: size * 0.62)
-              .offset(
-                x: geometry.size.width * (drift ? -0.22 : -0.3),
-                y: geometry.size.height * (drift ? -0.24 : -0.16))
-            glow(Color(red: 0.05, green: 0.38, blue: 0.44), diameter: size * 0.55)
-              .offset(
-                x: geometry.size.width * (drift ? 0.3 : 0.22),
-                y: geometry.size.height * (drift ? 0.2 : 0.3))
-            glow(Color(red: 0.4, green: 0.16, blue: 0.44), diameter: size * 0.48)
-              .offset(
-                x: geometry.size.width * (drift ? 0.18 : 0.28),
-                y: geometry.size.height * (drift ? -0.3 : -0.2))
-            RadialGradient(
-              colors: [.clear, .black.opacity(0.35)], center: .center,
-              startRadius: size * 0.2, endRadius: size * 0.75)
-          }
-          .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-      }
-    }
-    .ignoresSafeArea()
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
-    .onAppear { startDriftIfAllowed() }
-    .onChange(of: reduceMotion) { _, reduced in
-      if reduced { drift = false } else { startDriftIfAllowed() }
-    }
-    .onChange(of: reduceTransparency) { _, reduced in
-      if reduced { drift = false } else { startDriftIfAllowed() }
-    }
-  }
-
-  private func startDriftIfAllowed() {
-    guard !reduceMotion, !reduceTransparency else { return }
-    withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
-  }
-
-  private func glow(_ color: Color, diameter: CGFloat) -> some View {
-    Circle()
-      .fill(color.opacity(0.5))
-      .frame(width: diameter, height: diameter)
-      .blur(radius: diameter * 0.22)
+    Rectangle()
+      .fill(.tarvenWindow)
+      .ignoresSafeArea()
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
 

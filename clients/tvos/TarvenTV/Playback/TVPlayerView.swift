@@ -113,8 +113,9 @@ struct TVPlayerView: View {
           .transition(.opacity)
       }
     }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: controller.isStarting)
+    .animation(reduceMotion ? nil : TVMotion.page, value: controller.isStarting)
     .preferredColorScheme(.dark)
+    .environment(\.colorScheme, .dark)
     .onAppear {
       model.playerOpened(controller)
       configurePreviews()

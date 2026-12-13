@@ -163,7 +163,9 @@ struct TVDetailView: View {
     ZStack(alignment: .bottomLeading) {
       TVHeroBackdrop(artwork: item.backdrop ?? item.poster)
       VStack(alignment: .leading, spacing: 18) {
-        TVEyebrow(text: eyebrow)
+        TVMetadataLine(
+          parts: eyebrow.split(separator: "·").map { $0.trimmingCharacters(in: .whitespaces) },
+          onArtwork: true)
         Text(item.title).font(.system(size: 72, weight: .bold)).tracking(-0.8).lineLimit(2)
         if !item.genres.isEmpty {
           Text(item.genres.joined(separator: " · ")).font(.system(size: 24, weight: .semibold))
@@ -636,7 +638,9 @@ private struct TVSupplementCard: View {
       }
       .clipShape(RoundedRectangle(cornerRadius: TVDesign.cardRadius, style: .continuous))
       .hoverEffect(.highlight)
-      TVEyebrow(text: category, size: 16)
+      Text(category)
+        .font(TVType.caption)
+        .foregroundStyle(.tarvenTextMuted)
       Text(item.title).font(.system(size: 23, weight: .semibold)).lineLimit(2)
       if let message = item.availabilityMessage {
         Text(message).font(.system(size: 19, weight: .semibold)).foregroundStyle(.orange)

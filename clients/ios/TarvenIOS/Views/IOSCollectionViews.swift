@@ -361,13 +361,12 @@ struct IOSCollectionView: View {
                 .stroke(.white.opacity(0.14), lineWidth: 1))
 
           VStack(alignment: .leading, spacing: 4) {
-            if let badge = IOSCollectionRules.providerLabel(detail.provider)
-              ?? (detail.isSmart ? "Smart List" : nil)
-            {
-              IOSEyebrow(text: badge)
-            } else {
-              IOSEyebrow(text: "Collection")
-            }
+            Text(
+              IOSCollectionRules.providerLabel(detail.provider)
+                ?? (detail.isSmart ? "Smart list" : "Collection")
+            )
+            .font(IOSType.caption)
+            .foregroundStyle(IOSPalette.heroMetadata)
             Text(detail.name).font(.title2.weight(.bold))
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(IOSCollectionRules.statsLine(detail))

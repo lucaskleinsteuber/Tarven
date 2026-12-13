@@ -1,36 +1,45 @@
 import SwiftUI
 import UIKit
 
-/// A poster with its title and year below, as in the Apple TV app on iPhone.
+/// A poster with its title and year below (DESIGN.md › Artwork).
 struct IOSPosterLabel: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   let item: IOSCatalogItem
+
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     VStack(alignment: .leading, spacing: 6) {
-      IOSArtworkView(
-        artwork: item.poster, width: 320,
-        symbol: item.kind == .series || item.kind == .episode ? "tv" : "film",
-        placeholderTitle: item.parentTitle ?? item.title
-      )
-      .aspectRatio(2 / 3, contentMode: .fit)
-      .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(5) }
-      .overlay(alignment: .bottom) {
+      ZStack(alignment: .bottom) {
+        IOSArtworkView(
+          artwork: item.poster, width: 320,
+          symbol: item.kind == .series || item.kind == .episode ? "tv" : "film",
+          placeholderTitle: item.parentTitle ?? item.title)
+        if item.isWatched {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
+        }
         if let fraction = item.progressFraction {
           IOSProgressBar(fraction: fraction).padding(.horizontal, 8).padding(.bottom, 8)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous)
-          .strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
-      }
-      VStack(alignment: .leading, spacing: 1) {
-        Text(item.title).font(.footnote.weight(.semibold))
+      .aspectRatio(2 / 3, contentMode: .fit)
+      .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.title)
+          .font(IOSType.bodyEmphasis)
+          .foregroundStyle(.tarvenText)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-        Text(item.cardSubtitle).font(.caption).foregroundStyle(.secondary)
+        Text(item.cardSubtitle)
+          .font(IOSType.caption)
+          .foregroundStyle(.tarvenTextMuted)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (item.kind == .episode ? 2 : 1))
         if item.kind == .episode, let availability = item.availabilityMessage {
-          Text(availability).font(.caption).foregroundStyle(.secondary)
+          Text(availability)
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenWarningText)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         }
       }
@@ -43,25 +52,16 @@ struct IOSPosterLabel: View {
   }
 }
 
-/// Favorite, watched and unavailable markers in the artwork's top-right corner.
+/// Favorite, unavailable and watched markers in the artwork's top-right corner (DESIGN.md).
 struct IOSItemBadges: View {
   let item: IOSCatalogItem
   var body: some View {
-    let symbols =
-      [
-        item.availabilityMessage != nil ? "exclamationmark.triangle.fill" : nil,
-        item.isFavorite ? "star.fill" : nil, item.isWatched ? "checkmark.circle.fill" : nil,
-      ].compactMap { $0 }
-    if !symbols.isEmpty {
-      HStack(spacing: 4) {
-        ForEach(symbols, id: \.self) { symbol in
-          Image(systemName: symbol).foregroundStyle(
-            symbol.hasPrefix("exclamation") ? Color.orange : Color.white)
-        }
+    if item.isFavorite || item.availabilityMessage != nil || item.isWatched {
+      VStack(spacing: 4) {
+        if item.isFavorite { IOSArtworkMarker(kind: .favorite) }
+        if item.availabilityMessage != nil { IOSArtworkMarker(kind: .unavailable) }
+        if item.isWatched { IOSArtworkMarker(kind: .watched) }
       }
-      .font(.system(size: 10, weight: .bold))
-      .padding(.horizontal, 5).padding(.vertical, 4)
-      .background(.black.opacity(0.55), in: Capsule())
       .accessibilityHidden(true)
     }
   }
@@ -80,30 +80,30 @@ struct IOSArtworkView: View {
 
   var body: some View {
     // The picture is an overlay: filling its frame must never widen the layout around it.
-    IOSDesign.surface
+    Rectangle()
+      .fill(.tarvenField)
       .overlay {
         if let image {
           Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
             .accessibilityHidden(true)
-        } else if let symbol {
-          VStack(spacing: 12) {
-            Image(systemName: symbol).font(.title2.weight(.light))
-              .foregroundStyle(.white.opacity(0.45))
-            if let placeholderTitle, !placeholderTitle.isEmpty {
-              Text(placeholderTitle).font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.8))
-                .lineLimit(4).minimumScaleFactor(0.85)
-            }
+        } else if let placeholderTitle,
+          let initial = placeholderTitle.trimmingCharacters(in: .whitespaces).first
+        {
+          GeometryReader { geometry in
+            Text(String(initial).uppercased())
+              .font(IOSType.fixed(max(20, geometry.size.width * 0.34), emphasized: true))
+              .foregroundStyle(.tarvenTextMuted)
+              .frame(width: geometry.size.width, height: geometry.size.height)
           }
-          .padding(placeholderTitle == nil ? 8 : 12)
-          // Decorative copy of the accessible card title; keep it within the poster at
-          // accessibility sizes, while the actual title below follows the full text size.
-          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .accessibilityHidden(true)
+        } else if let symbol {
+          TarvenIcon(symbol, size: 28)
+            .foregroundStyle(.tarvenTextMuted)
+            .accessibilityHidden(true)
         }
       }
       .clipped()
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: image != nil)
+      .animation(reduceMotion ? nil : IOSMotion.quick, value: image != nil)
       .task(id: key) {
         image = nil
         guard let artwork, let api = model.client, key != nil else { return }

@@ -114,6 +114,7 @@ struct IOSPlayerView: View {
     // The iPad keeps the status bar in every orientation; time and date stay out of the picture.
     .statusBarHidden(true)
     .preferredColorScheme(.dark)
+    .environment(\.colorScheme, .dark)
     .sheet(item: $controller.trackMenu) { menu in
       if menu == .notes, let notes {
         IOSSceneNotesSheet(notes: notes, position: controller.position) { target in

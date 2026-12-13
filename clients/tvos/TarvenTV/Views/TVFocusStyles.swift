@@ -1,51 +1,106 @@
 import SwiftUI
 
-/// Visual tokens shared with the Mac client's `TarvenDesign`: a measured neutral
-/// canvas, artwork carries all strong color, white capsules for primary actions.
+/// Visual tokens and shared building blocks for Apple TV (DESIGN.md).
+/// Colours come from `TVTheme` (`TVColor` / `TVDynamicColor`), corners are fixed at Medium
+/// (`TVCorners`), type uses `TVType` (nothing below 23 pt), and icons use `TarvenIcon`.
 enum TVDesign {
-  static let canvas = Color(red: 32 / 255, green: 35 / 255, blue: 38 / 255)
-  static let canvasTop = Color(red: 27 / 255, green: 30 / 255, blue: 33 / 255)
-  static let surface = Color(red: 40 / 255, green: 44 / 255, blue: 47 / 255)
-  static let cardRadius: CGFloat = 18
+  static let canvas = TVDynamicColor.color(.window)
+  static let canvasTop = TVDynamicColor.color(.window)
+  static let surface = TVDynamicColor.color(.field)
+  static let cardRadius: CGFloat = TVCorners.artwork
+  static let panelRadius: CGFloat = TVCorners.panel
+  static let controlRadius: CGFloat = TVCorners.control
   static let pagePadding: CGFloat = 80
   static let posterWidth: CGFloat = 250
   static let landscapeWidth: CGFloat = 470
+  static let iconButtonGlyphSize: CGFloat = 26
 }
 
-/// Uppercase tracked caption above titles, such as "TV SHOW · 2008".
-struct TVEyebrow: View {
-  let text: String
-  var size: CGFloat = 20
+/// Plain metadata words separated by 16 pt of space instead of dots (DESIGN.md › Title pages).
+struct TVMetadataLine: View {
+  let parts: [String]
+  var onArtwork = false
+
   var body: some View {
-    Text(text.uppercased()).font(.system(size: size, weight: .bold)).tracking(1.6)
-      .foregroundStyle(.white.opacity(0.74))
+    if !parts.isEmpty {
+      HStack(spacing: 16) {
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+          Text(part)
+        }
+      }
+      .font(TVType.caption)
+      .foregroundStyle(
+        onArtwork ? AnyShapeStyle(TVPalette.heroMetadata) : AnyShapeStyle(.tarvenTextMuted)
+      )
+      .lineLimit(1)
+    }
   }
 }
 
-/// Section title with the quiet item count used throughout the Mac library.
+/// Section title (38 pt weight 500) with its quiet item count (25 pt `textMuted`).
 struct TVSectionHeader: View {
   let title: String
   var count: Int?
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Text(title).font(.system(size: 34, weight: .bold))
+    HStack(alignment: .firstTextBaseline, spacing: 14) {
+      Text(title)
+        .font(TVType.section)
+        .foregroundStyle(.tarvenText)
       if let count {
-        Text("\(count)").font(.system(size: 20, weight: .semibold)).foregroundStyle(.tertiary)
+        Text("\(count)")
+          .font(TVType.caption)
+          .monospacedDigit()
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
   }
 }
 
-/// Thin white progress capsule drawn inside artwork.
+/// Progress on artwork: a 4 px pill, white 28 % track, `accentText` fill (white in light mode).
 struct TVProgressBar: View {
   let fraction: Double
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     GeometryReader { geometry in
       ZStack(alignment: .leading) {
-        Capsule().fill(.white.opacity(0.24))
-        Capsule().fill(.white).frame(width: geometry.size.width * min(1, max(0, fraction)))
+        Capsule().fill(Color.white.opacity(0.28))
+        Capsule()
+          .fill(colorScheme == .dark ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white))
+          .frame(width: geometry.size.width * min(1, max(0, fraction)))
       }
-    }.frame(height: 5).accessibilityHidden(true)
+    }
+    .frame(height: 4)
+    .accessibilityHidden(true)
+  }
+}
+
+/// Watched (accent circle with a check), favourite (scrim circle with a star), and unavailable
+/// markers on artwork (DESIGN.md › Artwork).
+struct TVArtworkMarker: View {
+  enum Kind { case watched, favorite, unavailable }
+  let kind: Kind
+
+  var body: some View {
+    switch kind {
+    case .watched:
+      TarvenIcon("checkmark", size: 18)
+        .foregroundStyle(.tarvenOnAccent)
+        .frame(width: 34, height: 34)
+        .background(.tarvenAccent, in: Circle())
+        .accessibilityLabel("Watched")
+    case .favorite:
+      TarvenIcon("star", size: 20)
+        .foregroundStyle(.white)
+        .frame(width: 36, height: 36)
+        .background(.tarvenScrim.opacity(0.6), in: Circle())
+        .accessibilityLabel("Favorite")
+    case .unavailable:
+      TarvenIcon("exclamationmark", size: 18)
+        .foregroundStyle(.black)
+        .frame(width: 34, height: 34)
+        .background(.tarvenWarningText, in: Circle())
+    }
   }
 }
 
@@ -59,7 +114,7 @@ extension TVCatalogItem {
   var isWatched: Bool { watchState == "completed" || progress?.isCompleted == true }
   var kindLabel: String {
     switch kind {
-    case .series: "TV Show"
+    case .series: "TV show"
     case .episode: "Episode"
     case .movie: "Movie"
     default: "Video"
@@ -67,59 +122,145 @@ extension TVCatalogItem {
   }
 }
 
-/// Unfocused content stays quiet; focus is shown by the native card lift.
+/// Unfocused content stays quiet; press dims to 85 % without scaling.
 struct TVContentButtonStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label.opacity(configuration.isPressed ? 0.82 : 1)
+    configuration.label
+      .opacity(configuration.isPressed ? 0.85 : 1)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 
-/// A card that brings its own colors, such as Wrapped: focus lifts it with a shadow and draws no
-/// platter around it, so no white or grey edge shows beside the card.
+/// Focus style for artwork tiles and cards: lifts to 107 % with a 4 px `accentText` outline
+/// 6 px away, no shadow or glow, and press dims to 85 % (DESIGN.md 311).
 struct TVCardButtonStyle: ButtonStyle {
+  var cornerRadius: CGFloat = TVCorners.artwork
+  var liftScale: CGFloat = 1.07
   @Environment(\.isFocused) private var focused
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .brightness(focused ? 0.06 : 0)
-      .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 22, y: 12)
-      .scaleEffect(configuration.isPressed ? 0.98 : focused ? 1.03 : 1)
-      .animation(.easeOut(duration: 0.14), value: focused)
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: cornerRadius + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .scaleEffect(reduceMotion ? 1 : (focused ? liftScale : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }
 
-/// tvOS focus language: the focused control turns white with dark text and lifts.
-/// `primary` stays white like the Mac's primary capsule even without focus.
+/// Apple TV buttons (DESIGN.md › Buttons & Focus):
+/// `primary` is `accent` fill with `onAccent` text; `action` and `row` are `field` fill with a
+/// 1 px `line` and `text` label; `onArtwork` is white at 14 % over the hero scrim; `destructive`
+/// is `danger` red; `icon` is a 64 pt circle. Focused buttons lift to 107 % (103 % on wide rows)
+/// and show a 4 px `accentText` outline 6 px away; press dims to 85 %.
 struct TVButtonStyle: ButtonStyle {
-  enum Kind { case action, primary, icon, row }
+  enum Kind { case action, primary, onArtwork, destructive, icon, row }
   var kind: Kind = .action
   @Environment(\.isFocused) private var focused
   @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
-    let light = focused || kind == .primary
+    let shape = RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+    let lift: CGFloat = kind == .row ? 1.03 : 1.07
     return configuration.label
-      .font(.system(size: kind == .row ? 26 : 24, weight: .semibold))
-      .padding(.horizontal, kind == .action || kind == .primary ? 30 : 0)
-      .frame(width: kind == .icon ? 66 : nil, height: kind == .icon ? 66 : nil)
-      .frame(minHeight: kind == .action || kind == .primary ? 62 : nil)
-      .foregroundStyle(light ? Color.black : Color.white)
-      .background(background(light: light))
-      .opacity(enabled ? 1 : 0.4)
-      .shadow(color: .black.opacity(focused ? 0.4 : 0), radius: 18, y: 10)
-      .scaleEffect(configuration.isPressed ? 0.97 : focused ? (kind == .row ? 1.015 : 1.07) : 1)
-      .animation(.easeOut(duration: 0.14), value: focused)
+      .font(TVType.bodyEmphasis)
+      .padding(.horizontal, kind == .icon || kind == .row ? 0 : 32)
+      .frame(width: kind == .icon ? 64 : nil, height: kind == .icon ? 64 : nil)
+      .frame(minHeight: kind == .icon || kind == .row ? nil : 64)
+      .foregroundStyle(foregroundStyle)
+      .background { background(shape: shape) }
+      .overlay {
+        if focused {
+          if kind == .icon {
+            Circle()
+              .strokeBorder(.tarvenAccentText, lineWidth: 4)
+              .padding(-6)
+              .allowsHitTesting(false)
+          } else {
+            RoundedRectangle(cornerRadius: TVCorners.control + 6, style: .continuous)
+              .strokeBorder(.tarvenAccentText, lineWidth: 4)
+              .padding(-6)
+              .allowsHitTesting(false)
+          }
+        }
+      }
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .scaleEffect(reduceMotion ? 1 : (focused ? lift : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 
-  private func background(light: Bool) -> some View {
-    let fill: Color =
-      focused ? .white : kind == .primary ? .white.opacity(0.86) : .white.opacity(0.13)
-    return Group {
-      switch kind {
-      case .icon: Circle().fill(fill)
-      case .row: RoundedRectangle(cornerRadius: 16, style: .continuous).fill(fill)
-      case .action, .primary: Capsule().fill(fill)
-      }
+  private var foregroundStyle: AnyShapeStyle {
+    switch kind {
+    case .primary: AnyShapeStyle(.tarvenOnAccent)
+    case .action, .row: AnyShapeStyle(.tarvenText)
+    case .onArtwork: AnyShapeStyle(TVPalette.heroText)
+    case .destructive, .icon: AnyShapeStyle(.white)
     }
+  }
+
+  @ViewBuilder
+  private func background(shape: RoundedRectangle) -> some View {
+    switch kind {
+    case .primary:
+      shape.fill(.tarvenAccent)
+    case .action, .row:
+      shape.fill(.tarvenField)
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+    case .onArtwork:
+      shape.fill(Color.white.opacity(0.14))
+    case .destructive:
+      shape.fill(.tarvenDanger)
+    case .icon:
+      Circle()
+        .fill(.tarvenScrim.opacity(0.55))
+        .overlay { Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
+    }
+  }
+}
+
+/// Text-only action in `accentText` (e.g. "Forgot PIN?", "Choose another profile") that shows
+/// the 4 px `accentText` focus outline when focused on Apple TV.
+struct TVPlainButtonStyle: ButtonStyle {
+  var muted = false
+  @Environment(\.isFocused) private var focused
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: TVCorners.control, style: .continuous)
+    configuration.label
+      .font(muted ? TVType.body : TVType.bodyEmphasis)
+      .foregroundStyle(muted ? AnyShapeStyle(.tarvenTextMuted) : AnyShapeStyle(.tarvenAccentText))
+      .padding(.horizontal, 20)
+      .padding(.vertical, 12)
+      .background {
+        if focused {
+          shape.fill(.tarvenField)
+        }
+      }
+      .overlay {
+        if focused {
+          RoundedRectangle(cornerRadius: TVCorners.control + 6, style: .continuous)
+            .strokeBorder(.tarvenAccentText, lineWidth: 4)
+            .padding(-6)
+            .allowsHitTesting(false)
+        }
+      }
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .scaleEffect(reduceMotion ? 1 : (focused ? 1.07 : 1))
+      .animation(reduceMotion ? nil : TVMotion.quick, value: focused)
+      .animation(reduceMotion ? nil : TVMotion.press, value: configuration.isPressed)
   }
 }

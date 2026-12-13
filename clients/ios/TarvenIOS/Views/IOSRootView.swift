@@ -108,7 +108,6 @@ struct IOSRootView: View {
               .tabItem { Label("Settings", systemImage: "gearshape") }
               .tag(IOSLibraryTab.profile)
           }
-          .tint(.white)
           .modifier(IOSDownloadQualityDialog())
           .sheet(isPresented: $model.wishesPresented) {
             NavigationStack {

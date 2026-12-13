@@ -36,6 +36,11 @@
 	<string>Face ID confirms changes to your Tarven server, instead of the Server Password.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Tarven finds and connects to your media server on your local network.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>SchibstedGrotesk-Variable.ttf</string>
+		<string>JetBrainsMono-Regular.ttf</string>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -65,8 +70,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Dark</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -478,7 +478,10 @@ private struct IOSHomeHero: View {
   private var artworkHero: some View {
     VStack(spacing: 10) {
       Spacer(minLength: verticalSizeClass == .compact ? 24 : 72)
-      IOSEyebrow(text: eyebrow)
+      IOSMetadataLine(
+        parts: (item.kind == .episode
+          ? ["TV show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
+          .compactMap { $0 }, onArtwork: true)
       Text(item.parentTitle ?? item.title).font(.system(.largeTitle, weight: .bold))
         .multilineTextAlignment(.center)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)

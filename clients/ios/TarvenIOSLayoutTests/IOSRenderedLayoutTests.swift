@@ -84,8 +84,7 @@ struct IOSRenderedLayoutTests {
   ) async throws {
     let root = content()
       .environmentObject(model)
-      .preferredColorScheme(.dark)
-      .tint(.white)
+      .tarvenAppearanceRoot(.standard)
       .environment(\.horizontalSizeClass, viewport.horizontal)
       .environment(\.verticalSizeClass, viewport.vertical)
       .environment(\.dynamicTypeSize, viewport.dynamicType)
