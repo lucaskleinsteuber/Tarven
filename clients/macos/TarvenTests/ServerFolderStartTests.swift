@@ -14,9 +14,9 @@ final class ServerFolderStartTests: XCTestCase {
   }
 
   func testAddressesAreNamedByWhereTheyReachTheServer() {
-    XCTAssertEqual(ServerAddressText.label("https://tarven.local:43111"), "By Name")
+    XCTAssertEqual(ServerAddressText.label("https://tarven.local:43111"), "By name")
     XCTAssertEqual(ServerAddressText.label("https://100.101.5.7:43111"), "Tailscale")
-    XCTAssertEqual(ServerAddressText.label("https://192.168.178.20:43111"), "Home Network")
-    XCTAssertEqual(ServerAddressText.label("https://100.200.5.7:43111"), "Home Network")
+    XCTAssertEqual(ServerAddressText.label("https://192.168.178.20:43111"), "Home network")
+    XCTAssertEqual(ServerAddressText.label("https://100.200.5.7:43111"), "Home network")
   }
 }

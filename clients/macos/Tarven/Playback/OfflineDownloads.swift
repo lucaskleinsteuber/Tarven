@@ -884,7 +884,7 @@ final class OfflinePlaybackClient: PlaybackClientProtocol {
   func createPlayback(mediaId: UUID) async throws -> PlaybackSourceResponse {
     PlaybackSourceResponse(
       id: UUID(), mediaId: title.id, streamPath: "/offline", contentType: title.contentType,
-      contentLength: title.bytes, expiresAt: "2099-01-01T00:00:00Z", progress: progress)
+      contentLength: title.bytes, expiresAt: "2099-01-01T00:00:00z", progress: progress)
   }
 
   func playbackProgress(mediaId: UUID) async throws -> PlaybackProgressResponse { progress }

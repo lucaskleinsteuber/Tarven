@@ -239,10 +239,10 @@ struct ServerPowerEditor: View {
 
   static func label(mode: String, hostedByApp: Bool) -> String {
     switch mode {
-    case "stop": hostedByApp ? "Stop Tarven Server" : "Stop Only Tarven Server"
-    case "sleep": "Put the Computer to Sleep"
-    case "shutdown": "Shut Down the Computer"
-    default: "Keep Running"
+    case "stop": hostedByApp ? "Stop Tarven server" : "Stop only Tarven server"
+    case "sleep": "Put the computer to sleep"
+    case "shutdown": "Shut down the computer"
+    default: "Keep running"
     }
   }
 
@@ -414,9 +414,9 @@ struct ServerScrubPreviewsEditor: View {
               Button("Delete all previews…", role: .destructive) {
                 guard
                   TarvenConfirm.ask(
-                    "Delete All Scrub Previews?",
+                    "Delete all scrub previews?",
                     "The server makes them again in the background, which takes a while for a large library.",
-                    action: "Delete Previews")
+                    action: "Delete previews")
                 else { return }
                 deleteAll()
               }

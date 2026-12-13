@@ -144,9 +144,9 @@ final class TarvenUITests: XCTestCase {
     app.launch()
     app.activate()
     defer { app.terminate() }
-    let recover = app.buttons["Start Local Server"]
+    let recover = app.buttons["Start local server"]
     XCTAssertTrue(recover.waitForExistence(timeout: 8))
-    XCTAssertTrue(app.staticTexts["Server Unavailable"].exists)
+    XCTAssertTrue(app.staticTexts["Server unavailable"].exists)
     XCTAssertFalse(app.buttons["Add media…"].exists)
     recordImportScreenshot(app, named: "Local server unavailable - saved connection recovery")
     recover.click()
@@ -182,7 +182,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertFalse(app.buttons["disconnect-server"].exists)
     // The restored server is managed under Settings › Server again.
     app.buttons["Server"].click()
-    XCTAssertTrue(app.buttons["Restart Server…"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["Restart server…"].waitForExistence(timeout: 8))
     assertNoUnexpectedDialog(in: app)
   }
 
@@ -245,7 +245,7 @@ final class TarvenUITests: XCTestCase {
     // Stay active beyond the real host's two-second polling interval. The
     // synthetic fixture must not start host recovery or replace its Home view.
     let unexpectedServerFailure = XCTNSPredicateExpectation(
-      predicate: NSPredicate { _, _ in app.staticTexts["Server Unavailable"].exists },
+      predicate: NSPredicate { _, _ in app.staticTexts["Server unavailable"].exists },
       object: nil)
     unexpectedServerFailure.isInverted = true
     wait(for: [unexpectedServerFailure], timeout: 5)
@@ -259,7 +259,7 @@ final class TarvenUITests: XCTestCase {
         "library-menu-30000000-0000-0000-0000-000000000001"
       ].exists)
     XCTAssertTrue(app.staticTexts["Waiting for storage"].exists)
-    XCTAssertTrue(app.staticTexts["Scheduled Check"].exists)
+    XCTAssertTrue(app.staticTexts["Scheduled check"].exists)
     XCTAssertTrue(app.staticTexts["Attempt 2"].exists)
     XCTAssertTrue(app.buttons["Cancel"].exists)
     let chooser = app.buttons["media-manager-choose-locations"]
@@ -379,7 +379,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["server-automatic-backups"].exists)
     // Nothing hides behind a disclosure (owner, 30.11.2026): no Advanced button.
     XCTAssertFalse(app.buttons["server-advanced-settings"].exists)
-    XCTAssertFalse(app.buttons["Restart Server…"].isEnabled)
+    XCTAssertFalse(app.buttons["Restart server…"].isEnabled)
     let everyday = XCTAttachment(screenshot: app.screenshot())
     everyday.name = "Server settings - everyday settings"
     everyday.lifetime = .keepAlways
@@ -529,11 +529,11 @@ final class TarvenUITests: XCTestCase {
     toggle.click()
     XCTAssertFalse(app.descendants(matching: .any)["sidebar-library"].exists)
     XCTAssertTrue(app.buttons["media-10000000-0000-0000-0000-000000000001"].exists)
-    XCTAssertEqual(toggle.label, "Show Sidebar")
+    XCTAssertEqual(toggle.label, "Show sidebar")
 
     toggle.click()
     XCTAssertTrue(app.descendants(matching: .any)["sidebar-library"].waitForExistence(timeout: 5))
-    XCTAssertEqual(toggle.label, "Hide Sidebar")
+    XCTAssertEqual(toggle.label, "Hide sidebar")
     XCTAssertTrue(app.buttons["media-10000000-0000-0000-0000-000000000001"].exists)
   }
 
@@ -694,7 +694,7 @@ final class TarvenUITests: XCTestCase {
     let movie = app.buttons["media-10000000-0000-0000-0000-000000000001"]
     XCTAssertTrue(movie.waitForExistence(timeout: 8))
     movie.rightClick()
-    XCTAssertTrue(app.menuItems["Remove from Favorites"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.menuItems["Remove from favorites"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.menuItems["Edit metadata…"].exists)
     XCTAssertTrue(app.menuItems["Remove from library…"].exists)
     app.menuItems["Edit metadata…"].click()
@@ -721,8 +721,8 @@ final class TarvenUITests: XCTestCase {
     let actions = app.descendants(matching: .any)["media-actions"]
     XCTAssertTrue(actions.exists)
     actions.click()
-    XCTAssertTrue(app.menuItems["Mark as Watched"].exists)
-    XCTAssertFalse(app.menuItems["Mark as Watched"].isEnabled)
+    XCTAssertTrue(app.menuItems["Mark as watched"].exists)
+    XCTAssertFalse(app.menuItems["Mark as watched"].isEnabled)
     XCTAssertFalse(app.menuItems["Edit metadata"].exists)
     XCTAssertFalse(app.menuItems["Remove from library…"].exists)
     app.typeKey(.escape, modifierFlags: [])
@@ -773,9 +773,9 @@ final class TarvenUITests: XCTestCase {
     window.hover()
     let fullScreen = app.buttons["player-fullscreen"]
     XCTAssertTrue(fullScreen.waitForExistence(timeout: 5))
-    XCTAssertEqual(fullScreen.label, "Enter Full Screen")
+    XCTAssertEqual(fullScreen.label, "Enter full screen")
     fullScreen.click()
-    let enteredFullScreen = NSPredicate(format: "label == %@", "Exit Full Screen")
+    let enteredFullScreen = NSPredicate(format: "label == %@", "Exit full screen")
     expectation(for: enteredFullScreen, evaluatedWith: fullScreen)
     waitForExpectations(timeout: 8)
 

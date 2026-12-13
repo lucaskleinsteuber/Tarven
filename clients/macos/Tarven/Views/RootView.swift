@@ -71,7 +71,7 @@ struct RootView: View {
         } else if model.operatingMode == .host && model.profile == nil {
           NativeHostSetupView().setupStep(.secure, guide: guide, hosting: true)
         } else if model.isSwitchingProfile {
-          ProgressView("Switching Profile…")
+          ProgressView("Switching profile…")
             .accessibilityIdentifier("profile-switch-progress")
         } else if model.requiresProfileSelection {
           ProfilePickerView()

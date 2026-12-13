@@ -557,7 +557,7 @@ private struct MediaDetailFranchiseSection: View {
           .foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
-        Button(isSavingFranchise ? "Saving…" : "Save as Collection") {
+        Button(isSavingFranchise ? "Saving…" : "Save as collection") {
           // One collection per click: the button stays off until the server answered.
           isSavingFranchise = true
           Task {
@@ -758,7 +758,7 @@ enum DetailPlaybackPresentation {
     switch plan.action {
     case .play: action = "Play"
     case .resume: action = "Resume"
-    case .playAgain: action = "Play Again"
+    case .playAgain: action = "Play again"
     }
     guard detail.item.kind == .series, let target = plan.target,
       let season = target.seasonNumber, let episode = target.episodeNumber
@@ -1021,7 +1021,7 @@ private struct DetailHero: View {
 
   @ViewBuilder
   private func favoriteButton(mode: ActionBarMode) -> some View {
-    let fullLabel = detail.item.isFavorite ? "Remove from Favorites" : "Add to Favorites"
+    let fullLabel = detail.item.isFavorite ? "Remove from favorites" : "Add to favorites"
     let symbol = detail.item.isFavorite ? "star.fill" : "star"
     if mode == .icons {
       TarvenIconControl(
@@ -1047,7 +1047,7 @@ private struct DetailHero: View {
 
   @ViewBuilder
   private func watchlistButton(mode: ActionBarMode, action: @escaping () -> Void) -> some View {
-    let fullLabel = isWatchlisted ? "Remove from Watchlist" : "Add to Watchlist"
+    let fullLabel = isWatchlisted ? "Remove from watchlist" : "Add to watchlist"
     let symbol = isWatchlisted ? "bookmark.fill" : "bookmark"
     if mode == .icons {
       TarvenIconControl(

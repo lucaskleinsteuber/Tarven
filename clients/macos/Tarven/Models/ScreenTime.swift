@@ -27,7 +27,7 @@ enum ScreenTimeLockScope: String, Codable, CaseIterable, Sendable {
     self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .playbackOnly
   }
 
-  var title: String { self == .wholeProfile ? "The Whole Profile" : "Playback Only" }
+  var title: String { self == .wholeProfile ? "The whole profile" : "Playback only" }
 }
 
 enum ScreenTimeEnding: String, Codable, CaseIterable, Sendable {
@@ -37,7 +37,7 @@ enum ScreenTimeEnding: String, Codable, CaseIterable, Sendable {
     self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .finishTitle
   }
 
-  var title: String { self == .stopNow ? "Stop Right Away" : "Let the Title Finish" }
+  var title: String { self == .stopNow ? "Stop right away" : "Let the title finish" }
 }
 
 struct ScreenTimeStatus: Codable, Equatable, Sendable {

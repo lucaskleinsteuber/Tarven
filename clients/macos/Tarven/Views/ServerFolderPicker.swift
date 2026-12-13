@@ -123,7 +123,7 @@ struct ServerFolderPicker: View {
   private var chooseTitle: String {
     guard let path = listing?.path else { return "Choose" }
     let name = URL(fileURLWithPath: path, isDirectory: true).lastPathComponent
-    return name.isEmpty || name == "/" ? "Choose This Folder" : "Choose “\(name)”"
+    return name.isEmpty || name == "/" ? "Choose this folder" : "Choose “\(name)”"
   }
 
   private var header: some View {

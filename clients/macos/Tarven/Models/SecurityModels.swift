@@ -98,7 +98,7 @@ enum SecurityText {
     case "signed_in": "Signed in"
     case "profile_opened": "Opened profile"
     case "management_unlocked": "Unlocked management"
-    case "wrong_password": "Wrong Server Password"
+    case "wrong_password": "Wrong server password"
     case "wrong_pin": "Wrong profile PIN"
     case "wrong_code": "Wrong device code"
     case "locked_out": "Paused after wrong attempts"

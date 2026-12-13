@@ -73,7 +73,7 @@ struct HostSetupMoveView: View {
     switch stage {
     case "start":
       return TarvenSheetAction(
-        title: method == .network ? "Connect" : "Open Moving File", busyTitle: "Connecting…",
+        title: method == .network ? "Connect" : "Open moving file", busyTitle: "Connecting…",
         isBusy: working, isDisabled: !canStart, action: { Task { await start() } })
     case "mapping":
       return TarvenSheetAction(

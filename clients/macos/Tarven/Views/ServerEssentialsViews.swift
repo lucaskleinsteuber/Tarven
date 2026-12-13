@@ -37,7 +37,7 @@ struct ServerSummaryCard: View {
             Text("Your server").font(TarvenDesign.sectionTitle)
             Text(
               [
-                configuration?.active.serverName ?? model.profile?.name ?? "Tarven Server",
+                configuration?.active.serverName ?? model.profile?.name ?? "Tarven server",
                 hosting.location,
               ].compactMap { $0 }.joined(separator: ", ")
             )
@@ -67,9 +67,9 @@ struct ServerSummaryCard: View {
           fact("Profiles", "\(status.users)")
           fact("Libraries", "\(status.libraries)")
           if let bytes = status.freeDiskBytes {
-            fact("Free Space", ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+            fact("Free space", ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
           }
-          fact("Playing Now", "\(status.activeStreams)")
+          fact("Playing now", "\(status.activeStreams)")
         }
         if let bytes = status.freeDiskBytes, bytes < 1024 * 1024 * 1024 {
           Label(
@@ -82,7 +82,7 @@ struct ServerSummaryCard: View {
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Spacer()
           Button("Refresh") { refresh() }.disabled(refreshing)
-          Button(restarting ? "Restarting…" : "Restart Server…") { confirmingRestart = true }
+          Button(restarting ? "Restarting…" : "Restart server…") { confirmingRestart = true }
             .disabled(restarting || !canRestart)
             .accessibilityIdentifier("server-restart")
         }
@@ -179,13 +179,13 @@ struct ServerEssentialsEditor: View {
     TarvenSettingsSection("Devices & backups", symbol: "externaldrive.badge.checkmark") {
       VStack(alignment: .leading, spacing: 14) {
         ServerSwitchRow(
-          "Allow New Devices to Connect",
+          "Allow new devices to connect",
           detail:
             "Turn this off once your TVs, Macs and other devices are set up. Devices that are already connected keep working.",
           isOn: $pairingEnabled, identifier: "server-pairing-enabled")
         Divider()
         ServerSwitchRow(
-          "Back Up Automatically",
+          "Back up automatically",
           detail:
             "Tarven regularly saves a checked copy of its library database. Your videos are never copied.",
           isOn: $automaticBackups, identifier: "server-automatic-backups")
@@ -361,7 +361,7 @@ struct ServerHealthCard: View {
         HStack(spacing: 12) {
           metric("Uptime", uptime)
           metric(
-            "Free Disk Space",
+            "Free disk space",
             health.freeDiskBytes.map {
               ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)
             } ?? "—")
@@ -369,13 +369,13 @@ struct ServerHealthCard: View {
             "Database",
             ByteCountFormatter.string(fromByteCount: health.databaseBytes, countStyle: .file))
           metric(
-            "Playing / Converting", "\(health.activeStreams) / \(health.activeLiveConversions)")
+            "Playing / converting", "\(health.activeStreams) / \(health.activeLiveConversions)")
         }
         HStack(spacing: 12) {
-          metric("Scrub Previews", scrubPreviewSummary)
-          metric("Last Scan", scanSummary)
-          metric("Database Backups", backupSummary)
-          metric("Background Jobs", backgroundJobsSummary)
+          metric("Scrub previews", scrubPreviewSummary)
+          metric("Last scan", scanSummary)
+          metric("Database backups", backupSummary)
+          metric("Background jobs", backgroundJobsSummary)
         }
         if !health.recentIssues.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
@@ -435,7 +435,7 @@ struct ServerHealthCard: View {
 
   private var backupSummary: String {
     guard let backup = health.backup else { return "None" }
-    if backup.lastAttemptFailed { return "Last Failed" }
+    if backup.lastAttemptFailed { return "Last failed" }
     if backup.totalBackups == 0 { return backup.enabled ? "Scheduled" : "Disabled" }
     let bytes = ByteCountFormatter.string(
       fromByteCount: backup.totalBackupBytes, countStyle: .file)

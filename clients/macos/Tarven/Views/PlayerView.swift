@@ -398,10 +398,10 @@ struct PlayerView: View {
               }
               .buttonStyle(.plain)
               .accessibilityLabel(
-                isPictureInPicture ? "Exit Picture in Picture" : "Enter Picture in Picture"
+                isPictureInPicture ? "Exit picture in picture" : "Enter picture in picture"
               )
               .accessibilityIdentifier("player-picture-in-picture")
-              .help(isPictureInPicture ? "Exit Picture in Picture" : "Picture in Picture")
+              .help(isPictureInPicture ? "Exit picture in picture" : "Picture in picture")
             }
             Button {
               toggleFullScreen()
@@ -414,9 +414,9 @@ struct PlayerView: View {
               .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isNativeFullScreen ? "Exit Full Screen" : "Enter Full Screen")
+            .accessibilityLabel(isNativeFullScreen ? "Exit full screen" : "Enter full screen")
             .accessibilityIdentifier("player-fullscreen")
-            .help(isNativeFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)")
+            .help(isNativeFullScreen ? "Exit full screen (F)" : "Full screen (F)")
           }
           .padding(4)
           .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
@@ -710,7 +710,7 @@ struct PlayerView: View {
           + [.divider, PlayerMenuOption(title: "Volume leveling", enabled: false)]
           + VolumeLeveling.allCases.map { mode in
             PlayerMenuOption(
-              title: mode == .sleep && nightSoundActive ? "Sleep (Night Sound)" : mode.title,
+              title: mode == .sleep && nightSoundActive ? "Sleep (night sound)" : mode.title,
               selected: preferencesStore.startingLeveling == mode
             ) {
               let changesSetting = preferencesStore.preferences.volumeLeveling != mode
@@ -929,7 +929,7 @@ struct PlayerView: View {
           .monospacedDigit().frame(minWidth: 44, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .help(preferencesStore.preferences.showRemainingTime ? "Show Total Time" : "Show Time Left")
+        .help(preferencesStore.preferences.showRemainingTime ? "Show total time" : "Show time left")
         .accessibilityIdentifier("player-end-time")
       }
       .font(.tarven(.caption))
@@ -1011,12 +1011,12 @@ struct PlayerView: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(
-        preferencesStore.preferences.fillsScreen ? "Original Aspect Ratio" : "Fill Screen"
+        preferencesStore.preferences.fillsScreen ? "Original aspect ratio" : "Fill screen"
       )
       .accessibilityIdentifier("player-video-fill")
       .help(
         preferencesStore.preferences.fillsScreen
-          ? "Original Aspect Ratio (Z)" : "Fill Screen (Z)"
+          ? "Original aspect ratio (Z)" : "Fill screen (Z)"
       )
       .focused($focusedControl, equals: "fill")
 
@@ -1029,10 +1029,10 @@ struct PlayerView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-          isPictureInPicture ? "Exit Picture in Picture" : "Enter Picture in Picture"
+          isPictureInPicture ? "Exit picture in picture" : "Enter picture in picture"
         )
         .accessibilityIdentifier("player-picture-in-picture")
-        .help(isPictureInPicture ? "Exit Picture in Picture" : "Picture in Picture")
+        .help(isPictureInPicture ? "Exit picture in picture" : "Picture in picture")
         .focused($focusedControl, equals: "pip")
       }
 
@@ -1047,9 +1047,9 @@ struct PlayerView: View {
         .frame(width: 42, height: 42)
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(isNativeFullScreen ? "Exit Full Screen" : "Enter Full Screen")
+      .accessibilityLabel(isNativeFullScreen ? "Exit full screen" : "Enter full screen")
       .accessibilityIdentifier("player-fullscreen")
-      .help(isNativeFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)")
+      .help(isNativeFullScreen ? "Exit full screen (F)" : "Full screen (F)")
       .focused($focusedControl, equals: "fullscreen")
     }
     .padding(7)
@@ -1060,7 +1060,7 @@ struct PlayerView: View {
     interaction("diagnostics-export", active: true)
     defer { interaction("diagnostics-export", active: false) }
     let panel = NSSavePanel()
-    panel.title = "Export Playback Diagnostics"
+    panel.title = "Export playback diagnostics"
     panel.nameFieldStringValue = "Tarven Playback Diagnostics.json"
     panel.allowedContentTypes = [.json]
     panel.message =
@@ -1219,7 +1219,7 @@ struct PlayerView: View {
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle())
         .accessibilityIdentifier("player-up-next-play")
-        Button(upNext.duringCredits ? "Watch Credits" : "Cancel") { controller.dismissUpNext() }
+        Button(upNext.duringCredits ? "Watch credits" : "Cancel") { controller.dismissUpNext() }
           .buttonStyle(.bordered)
           .accessibilityIdentifier("player-up-next-cancel")
       }
@@ -1535,7 +1535,7 @@ struct PlayerView: View {
 
   private func nudgeSubtitles(by delta: Double) {
     guard controller.selectedSubtitleTrackID != nil else {
-      showHUD("Subtitles Off", symbol: "captions.bubble")
+      showHUD("Subtitles off", symbol: "captions.bubble")
       revealControls()
       return
     }
@@ -1565,7 +1565,7 @@ struct PlayerView: View {
   private func toggleVideoFill() {
     preferencesStore.preferences.fillsScreen.toggle()
     showHUD(
-      preferencesStore.preferences.fillsScreen ? "Fill Screen" : "Original Aspect Ratio",
+      preferencesStore.preferences.fillsScreen ? "Fill screen" : "Original aspect ratio",
       symbol: preferencesStore.preferences.fillsScreen ? "aspectratio.fill" : "aspectratio")
     revealControls()
   }

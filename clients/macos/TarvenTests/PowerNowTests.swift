@@ -15,7 +15,7 @@ final class PowerNowTests: XCTestCase {
       PowerNowOptions.self, from: Data(#"{"actions":["sleep","shutdown","stop"]}"#.utf8))
     XCTAssertEqual(
       PowerNowText.known(options.actions).map(PowerNowText.title),
-      ["Sleep Now", "Turn Off Now", "Stop Tarven Now"])
+      ["Sleep now", "Turn off now", "Stop Tarven now"])
     let legacy = try JSONDecoder().decode(
       LegacyPowerNowOptions.self,
       from: Data(#"{"webhooks":[],"tokens":[],"powerActions":["stop"],"somethingNew":true}"#.utf8))

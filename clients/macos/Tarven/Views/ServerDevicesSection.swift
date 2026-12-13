@@ -169,8 +169,8 @@ struct ServerDevicesSection: View {
       if model.profile?.user?.role == .owner {
         Button(
           creatingCode
-            ? "Creating Code…"
-            : (model.pairingCode == nil ? "Create Code" : "Create a New Code")
+            ? "Creating code…"
+            : (model.pairingCode == nil ? "Create code" : "Create a new code")
         ) {
           guard !creatingCode else { return }
           creatingCode = true

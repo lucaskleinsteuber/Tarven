@@ -157,7 +157,7 @@ struct LibraryHealthView: View {
           .accessibilityLabel("Analyzing duplicates")
       } else if duplicateGroups.isEmpty {
         ContentUnavailableView(
-          "No Duplicates Found",
+          "No duplicates found",
           systemImage: "checkmark.seal",
           description: Text("Your library has no duplicate media entries.")
         )
@@ -269,7 +269,7 @@ struct LibraryHealthView: View {
           .accessibilityLabel("Checking offline titles")
       } else if offlineTitles.isEmpty {
         ContentUnavailableView(
-          "No Offline Titles",
+          "No offline titles",
           systemImage: "externaldrive.badge.checkmark",
           description: Text("All media items in your library are reachable.")
         )
@@ -352,7 +352,7 @@ struct LibraryHealthView: View {
           .accessibilityLabel("Finding unmatched titles")
       } else if unmatchedTitles.isEmpty {
         ContentUnavailableView(
-          "All Titles Matched",
+          "All titles matched",
           systemImage: "sparkles",
           description: Text("Every title in your library is matched to TMDB metadata.")
         )
@@ -675,7 +675,7 @@ struct LibraryResetSheet: View {
           .keyboardShortcut(.cancelAction)
           .disabled(working)
         Button(
-          preview == nil ? "Review Reset" : "Reset Selected Libraries…",
+          preview == nil ? "Review reset" : "Reset selected libraries…",
           role: preview == nil ? nil : .destructive
         ) {
           if preview != nil {

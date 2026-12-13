@@ -497,7 +497,7 @@ struct DownloadMenuItems: View {
       if let share = downloads.active[item.id] {
         Button(
           downloads.isWaiting(item.id)
-            ? "Cancel Download (Waiting)" : "Cancel Download (\(Int(share * 100)) %)",
+            ? "Cancel download (waiting)" : "Cancel Download (\(Int(share * 100)) %)",
           systemImage: "xmark.circle"
         ) {
           downloads.cancel(item.id)
@@ -514,7 +514,7 @@ struct DownloadMenuItems: View {
             alert.informativeText =
               "The copy on this Mac is deleted. The title stays on the server."
           }
-          alert.addButton(withTitle: "Remove Download").hasDestructiveAction = true
+          alert.addButton(withTitle: "Remove download").hasDestructiveAction = true
           alert.addButton(withTitle: "Cancel")
           if alert.runModal() == .alertFirstButtonReturn {
             let profile = model.profile

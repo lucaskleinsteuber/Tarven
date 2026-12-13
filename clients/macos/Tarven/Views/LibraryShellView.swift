@@ -195,7 +195,7 @@ struct LibraryShellView: View {
                 }
               }
             },
-            retryLabel: model.canRestoreLocalHosting ? "Start Local Server" : "Try Again",
+            retryLabel: model.canRestoreLocalHosting ? "Start local server" : "Try again",
             retryDisabled: model.isRecoveringLocalHost
           )
           .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -350,7 +350,7 @@ struct LibraryShellView: View {
               } else {
                 TarvenProfileAvatar(id: nil, name: "?", size: 30)
               }
-              Text(model.profile?.user?.shownName ?? "Switch Profile")
+              Text(model.profile?.user?.shownName ?? "Switch profile")
                 .font(.tarven(.body, emphasized: true))
                 .lineLimit(1)
               Spacer(minLength: 0)
@@ -393,11 +393,11 @@ struct LibraryShellView: View {
   private var sidebarToggle: some View {
     TarvenTitleBarGlyphButton(
       symbol: "sidebar.left",
-      label: sidebarVisible ? "Hide Sidebar" : "Show Sidebar"
+      label: sidebarVisible ? "Hide sidebar" : "Show sidebar"
     ) {
       sidebarVisible.toggle()
     }
-    .help(sidebarVisible ? "Hide Sidebar (⌃⌘S)" : "Show Sidebar (⌃⌘S)")
+    .help(sidebarVisible ? "Hide sidebar (⌃⌘S)" : "Show sidebar (⌃⌘S)")
     .accessibilityIdentifier("toggle-sidebar")
     .keyboardShortcut("s", modifiers: [.command, .control])
   }
@@ -628,7 +628,7 @@ private struct HomePage: View {
             .accessibilityLabel("Loading library")
         } else if model.visibleErrorMessage != nil || model.isRecoveringLocalHost {
           TarvenUnavailableView(
-            title: model.isRecoveringLocalHost ? "Starting Local Server" : "Server Unavailable",
+            title: model.isRecoveringLocalHost ? "Starting local server" : "Server unavailable",
             systemImage: "server.rack",
             message:
               "Your saved connection is intact. Your library will appear when the server is ready."
@@ -1330,11 +1330,11 @@ private struct EmptyCatalogResults: View {
   let addMedia: () -> Void
 
   private var emptyTitle: String {
-    guard query.isEmpty else { return "No Results" }
+    guard query.isEmpty else { return "No results" }
     switch section {
-    case .movies: return "No Movies Yet"
-    case .tvShows: return "No TV Shows Yet"
-    case .library, .recentlyAdded: return "No Media Yet"
+    case .movies: return "No movies yet"
+    case .tvShows: return "No TV shows yet"
+    case .library, .recentlyAdded: return "No media yet"
     }
   }
 
@@ -1520,9 +1520,9 @@ private struct CollectionDetailView: View {
             if let detail {
               let sortTitle =
                 switch detail.sortMode {
-                case "release": "Sorted by Release Date"
-                case "title": "Sorted by Title"
-                default: "Custom Order"
+                case "release": "Sorted by release date"
+                case "title": "Sorted by title"
+                default: "Custom order"
                 }
               Text(sortTitle)
                 .font(.tarven(.caption))
@@ -1688,7 +1688,7 @@ private struct CollectionDetailView: View {
                 Task { await saveAsEditableCollection() }
               } label: {
                 Label(
-                  isSavingCopy ? "Saving…" : "Save as Collection",
+                  isSavingCopy ? "Saving…" : "Save as collection",
                   systemImage: "plus.rectangle.on.rectangle")
               }
               .buttonStyle(TarvenSecondaryActionButtonStyle())
@@ -1836,7 +1836,7 @@ private struct CollectionDetailView: View {
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
           }
           .buttonStyle(.bordered)
-          .help(isExpanded ? "Hide Episodes" : "Show Episodes")
+          .help(isExpanded ? "Hide episodes" : "Show episodes")
         }
 
         if canReorder {
@@ -1911,11 +1911,11 @@ private struct CollectionDetailView: View {
       rowCard
         // Keyboard and VoiceOver users move titles without dragging.
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Move Up") {
+        .accessibilityAction(named: "Move up") {
           guard !isUpdatingOrder, index > 0 else { return }
           Task { await moveMember(from: index, to: index - 1) }
         }
-        .accessibilityAction(named: "Move Down") {
+        .accessibilityAction(named: "Move down") {
           guard !isUpdatingOrder, index < total - 1 else { return }
           Task { await moveMember(from: index, to: index + 1) }
         }
@@ -1941,7 +1941,7 @@ private struct CollectionDetailView: View {
     } else {
       switch member.kind {
       case .movie: parts.append("Movie")
-      case .series: parts.append("TV Show")
+      case .series: parts.append("TV show")
       case .episode:
         if let s = member.item.seasonNumber, let e = member.item.episodeNumber {
           parts.append("S\(String(format: "%02d", s)) E\(String(format: "%02d", e))")

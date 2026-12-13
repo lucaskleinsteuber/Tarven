@@ -72,7 +72,7 @@ struct PeoplePage: View {
         })
     } else if people.isEmpty {
       TarvenUnavailableView(
-        title: query.isEmpty ? "No People Yet" : "No One Found",
+        title: query.isEmpty ? "No people yet" : "No one found",
         systemImage: "person.2",
         message: query.isEmpty
           ? "People appear here once TMDB has identified the titles in your library."

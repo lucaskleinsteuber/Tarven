@@ -151,7 +151,7 @@ enum PlaybackSleepTimer: Equatable, Sendable {
   func title(isEpisode: Bool) -> String {
     switch self {
     case .off: "Off"
-    case .endOfEpisode: isEpisode ? "At End of Episode" : "At End of Movie"
+    case .endOfEpisode: isEpisode ? "At end of episode" : "At end of movie"
     case .minutes(let value): "\(value) minutes"
     }
   }

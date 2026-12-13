@@ -73,14 +73,10 @@ struct SetupIntroductionView: View {
   private var welcome: some View {
     let state = welcomeState
     return VStack(spacing: 26) {
-      Image(
-        systemName: {
-          if case .found = state { return "house.lodge.fill" }
-          return "play.rectangle.on.rectangle.fill"
-        }()
-      )
-      .font(.system(size: 58, weight: .medium))
-      .symbolRenderingMode(.hierarchical)
+      TarvenMarkShape(mark: .cabin)
+        .fill(.tarvenText)
+        .frame(width: 56, height: 56)
+        .accessibilityHidden(true)
       heading(state.headline, state.detail)
       switch state {
       case .found(let servers): foundChoices(servers)
@@ -122,7 +118,7 @@ struct SetupIntroductionView: View {
   private func plainChoices(searching: Bool) -> some View {
     VStack(spacing: 20) {
       HStack(alignment: .top, spacing: 14) {
-        choiceCard("Connect to a Server", symbol: "network") {
+        choiceCard("Connect to a server", symbol: "network") {
           Text("Enter its address, such as tarven.local or 192.168.1.20.")
             .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
@@ -135,7 +131,7 @@ struct SetupIntroductionView: View {
             .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityIdentifier("setup-connect-address")
         }
-        choiceCard("Set Up This Mac", symbol: "macstudio.fill") {
+        choiceCard("Set up this Mac", symbol: "macstudio.fill") {
           Text(
             "This Mac becomes your server. Recommended when the movies and shows are on its drives."
           )
@@ -248,18 +244,18 @@ struct SetupIntroductionView: View {
   private var howItWorks: some View {
     VStack(spacing: 26) {
       heading(
-        "How Tarven Works", "One computer serves your library. Everything else just watches.")
+        "How Tarven works", "One computer serves your library. Everything else just watches.")
       HStack(alignment: .top, spacing: 6) {
         station(
-          "externaldrive.fill", "Your Files",
+          "externaldrive.fill", "Your files",
           "Movies and shows stay where they are. Tarven never changes them.")
         arrow
         station(
-          "server.rack", "Tarven Server",
+          "server.rack", "Tarven server",
           "Runs on one computer, sorts everything and finds posters.")
         arrow
         station(
-          "tv.and.mediabox", "Every Screen",
+          "tv.and.mediabox", "Every screen",
           "Apple TV, iPhone, iPad, computers and the browser play from it.")
       }
       primary(replay ? "Done" : "Continue") {
@@ -272,10 +268,10 @@ struct SetupIntroductionView: View {
 
   private var mediaLocation: some View {
     VStack(spacing: 22) {
-      heading("Where Are Your Movies and Shows?", "Tarven runs where your files are.")
+      heading("Where are your movies and shows?", "Tarven runs where your files are.")
       VStack(spacing: 14) {
         choice(
-          "On This Mac",
+          "On this Mac",
           "This Mac becomes your server. Recommended when the files are on its drives.",
           symbol: "macstudio.fill", primary: true
         ) {
@@ -284,7 +280,7 @@ struct SetupIntroductionView: View {
         }
         .accessibilityIdentifier("setup-media-here")
         choice(
-          "On Another Computer", "A Tarven Server already runs there. This Mac connects to it.",
+          "On another computer", "A Tarven Server already runs there. This Mac connects to it.",
           symbol: "network", primary: false
         ) {
           guide.start()
@@ -307,10 +303,10 @@ struct SetupIntroductionView: View {
 
   private var audience: some View {
     VStack(spacing: 22) {
-      heading("Who Watches?", "Each person keeps their own progress, favorites and watchlist.")
+      heading("Who watches?", "Each person keeps their own progress, favorites and watchlist.")
       VStack(spacing: 14) {
         choice(
-          "Just Me", "One profile, protected with your PIN.", symbol: "person.fill",
+          "Just me", "One profile, protected with your PIN.", symbol: "person.fill",
           primary: guide.audience == .justMe
         ) {
           guide.audience = .justMe
@@ -318,7 +314,7 @@ struct SetupIntroductionView: View {
         }
         .accessibilityIdentifier("setup-just-me")
         choice(
-          "Several People",
+          "Several people",
           "Everyone gets a profile. Children's profiles show only what suits their age.",
           symbol: "person.2.fill", primary: guide.audience == .severalPeople
         ) {
@@ -334,7 +330,7 @@ struct SetupIntroductionView: View {
   private var devicePicker: some View {
     VStack(spacing: 26) {
       heading(
-        "Which Other Devices Will You Use?",
+        "Which other devices will you use?",
         "Pick any. At the end, Tarven shows how to connect each one.")
       HStack(spacing: 10) {
         ForEach(SetupDevices.ordered, id: \.label) { entry in
@@ -356,7 +352,7 @@ struct SetupIntroductionView: View {
           .accessibilityIdentifier("setup-device-\(entry.device.rawValue)")
         }
       }
-      primary("Set Up This Mac") {
+      primary("Set up this Mac") {
         guide.devices = devices
         guide.start()
         Task { await model.selectHostMode() }
@@ -635,7 +631,7 @@ struct SetupFinishView: View {
         SecureField("PIN (optional, 4–8 digits)", text: $pin).textFieldStyle(.roundedBorder)
           .accessibilityIdentifier("setup-person-pin")
         switchRow(
-          "Children's Profile",
+          "Children's profile",
           model.supportsAgeLimits
             ? "Only what is approved for their age."
             : "Update the server to use children's profiles.", isOn: $isChild
@@ -653,7 +649,7 @@ struct SetupFinishView: View {
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         }
         switchRow(
-          "Can Manage the Server",
+          "Can manage the server",
           "Adds storage, edits details and approves devices. Needs a PIN.", isOn: $canManage
         )
         .accessibilityIdentifier("setup-person-admin")
@@ -661,7 +657,7 @@ struct SetupFinishView: View {
           ErrorBanner(message: problem, inline: true)
             .accessibilityIdentifier("setup-person-problem")
         }
-        Button(working ? "Adding…" : "Add Person") { add() }
+        Button(working ? "Adding…" : "Add person") { add() }
           .disabled(working)
           .accessibilityIdentifier("setup-add-person")
       }
@@ -844,13 +840,13 @@ struct SetupFinishView: View {
           }
           if guide.devices.contains(.computer) {
             deviceCard(
-              "desktopcomputer", "Another Computer",
+              "desktopcomputer", "Another computer",
               "Install Tarven on it and choose Connect to a Server.",
               "Pick \(serverName).", letInStep)
           }
           if guide.devices.contains(.webBrowser) {
             deviceCard(
-              "safari.fill", "Web Browser",
+              "safari.fill", "Web browser",
               "Open \(browserAddress) in a browser at home.",
               "Accept the security notice once: it is your own server.", letInStep)
           }

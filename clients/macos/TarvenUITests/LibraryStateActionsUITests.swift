@@ -20,7 +20,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     XCTAssertTrue(target.waitForExistence(timeout: 5))
     XCTAssertFalse(target.isEnabled)
     pointer(target, in: app).rightClick()
-    let watched = app.menuItems["Mark as Watched"]
+    let watched = app.menuItems["Mark as watched"]
     XCTAssertTrue(watched.waitForExistence(timeout: 5))
     XCTAssertTrue(watched.isEnabled)
     app.typeKey(.escape, modifierFlags: [])
@@ -34,11 +34,11 @@ final class LibraryStateActionsUITests: XCTestCase {
     let movie = app.buttons["media-10000000-0000-0000-0000-000000000001"]
     XCTAssertTrue(movie.waitForExistence(timeout: 5))
     pointer(movie, in: app).rightClick()
-    app.menuItems["Mark as Watched"].click()
+    app.menuItems["Mark as watched"].click()
     wait(for: "label CONTAINS 'Watched'", on: movie)
     screenshot(app, "1.5.3 - Movie Marked Watched")
     pointer(movie, in: app).rightClick()
-    app.menuItems["Mark as Unwatched"].click()
+    app.menuItems["Mark as unwatched"].click()
     wait(for: "NOT (label CONTAINS 'Watched')", on: movie)
     movie.click()
     let play = app.buttons["play-media"]
@@ -54,7 +54,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     let movie = app.buttons["continue-10000000-0000-0000-0000-000000000001"]
     XCTAssertTrue(movie.waitForExistence(timeout: 5))
     pointer(movie, in: app).rightClick()
-    app.menuItems["Remove from Continue Watching"].click()
+    app.menuItems["Remove from continue watching"].click()
     XCTAssertTrue(movie.waitForNonExistence(timeout: 5))
     app.descendants(matching: .any)["sidebar-movies"].click()
     let poster = app.buttons["media-10000000-0000-0000-0000-000000000001"]
@@ -64,7 +64,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     XCTAssertTrue(play.waitForExistence(timeout: 5))
     wait(for: "label == 'Resume'", on: play)
     app.descendants(matching: .any)["media-actions"].click()
-    let show = app.menuItems["Show in Continue Watching"]
+    let show = app.menuItems["Show in continue watching"]
     XCTAssertTrue(show.waitForExistence(timeout: 5))
     show.click()
     app.descendants(matching: .any)["sidebar-home"].click()
@@ -90,7 +90,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     XCTAssertTrue(season.waitForExistence(timeout: 5))
     season.click()
     app.menuItems["Mark Season as Watched"].click()
-    let confirm = app.sheets.firstMatch.buttons["Mark as Watched"]
+    let confirm = app.sheets.firstMatch.buttons["Mark as watched"]
     XCTAssertTrue(confirm.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["Mark 12 episodes as watched?"].exists)
     app.typeKey("f", modifierFlags: .command)
@@ -112,7 +112,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     wait(for: "label == 'Play Again S01 E01'", on: play)
     app.descendants(matching: .any)["media-actions"].click()
     app.menuItems["Mark Series as Unwatched"].click()
-    let unwatched = app.sheets.firstMatch.buttons["Mark as Unwatched"]
+    let unwatched = app.sheets.firstMatch.buttons["Mark as unwatched"]
     XCTAssertTrue(unwatched.waitForExistence(timeout: 5))
     XCTAssertTrue(
       app.staticTexts["This resets playback positions for the selected episodes."].exists)

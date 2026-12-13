@@ -12,16 +12,16 @@ final class PlayerFullScreenUITests: XCTestCase {
     // The transport button, rather than the video, owns keyboard focus now.
     app.buttons["player-play-pause"].click()
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Exit Full Screen")
+    assertFullScreenLabel(app, "Exit full screen")
     shot(app, "Player - F Enters Native Full Screen after a Control Click")
     XCTAssertGreaterThan(window.frame.height, originalFrame.height)
 
     fullScreen.click()
-    assertFullScreenLabel(app, "Enter Full Screen")
+    assertFullScreenLabel(app, "Enter full screen")
     app.typeKey("f", modifierFlags: .shift)
-    assertFullScreenLabel(app, "Exit Full Screen")
+    assertFullScreenLabel(app, "Exit full screen")
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Enter Full Screen")
+    assertFullScreenLabel(app, "Enter full screen")
     XCTAssertEqual(window.frame.width, originalFrame.width, accuracy: 4)
     XCTAssertEqual(window.frame.height, originalFrame.height, accuracy: 4)
 
@@ -44,15 +44,15 @@ final class PlayerFullScreenUITests: XCTestCase {
     video.click()
     XCTAssertTrue(transport.waitForNonExistence(timeout: 12))
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Exit Full Screen")
+    assertFullScreenLabel(app, "Exit full screen")
     window.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.35)).click()
     XCTAssertTrue(transport.waitForNonExistence(timeout: 12))
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Enter Full Screen")
+    assertFullScreenLabel(app, "Enter full screen")
     shot(app, "Player - F Returns to Window from Hidden Controls")
 
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Exit Full Screen")
+    assertFullScreenLabel(app, "Exit full screen")
     app.buttons["player-back"].click()
     XCTAssertTrue(app.descendants(matching: .any)["native-player"].waitForNonExistence(timeout: 8))
     let restored = NSPredicate { _, _ in
@@ -104,7 +104,7 @@ final class PlayerFullScreenUITests: XCTestCase {
     XCTAssertTrue(settingsTab.waitForNonExistence(timeout: 5))
     playerWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.35)).click()
     app.typeKey("f", modifierFlags: [])
-    assertFullScreenLabel(app, "Exit Full Screen")
+    assertFullScreenLabel(app, "Exit full screen")
   }
 
   @MainActor

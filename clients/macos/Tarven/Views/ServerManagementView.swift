@@ -319,8 +319,8 @@ struct ServerManagementView: View {
 
   private func contentStatus(_ user: UserSummary) -> String {
     if let child = ProfileAgeSteps.summary(for: user.ageLimit) { return child }
-    if user.role == .owner || user.accessMode == .entireLibrary { return "Entire Library" }
-    return user.accessMode == .selectedTitles ? "Selected Titles" : "Existing Storage Grants"
+    if user.role == .owner || user.accessMode == .entireLibrary { return "Entire library" }
+    return user.accessMode == .selectedTitles ? "Selected titles" : "Existing storage grants"
   }
 
   private func canDelete(_ access: UserAccessSummary) -> Bool {
@@ -515,7 +515,7 @@ private struct ServerSecurityEditor: View {
         )
         .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         if let error { ErrorBanner(message: error, inline: true) }
-        Button(saving ? "Saving…" : "Save Limits") {
+        Button(saving ? "Saving…" : "Save limits") {
           let generation = model.administrationGeneration
           let settings = draft.merged(onto: configuration.stored)
           saving = true

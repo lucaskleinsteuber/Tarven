@@ -139,8 +139,8 @@ struct ClientContractTests {
         .utf8)
     let tmdb = try JSONDecoder().decode(CollectionSummary.self, from: tmdbData)
     #expect(!tmdb.canEdit)
-    #expect(BoxSetLogic.providerLabel(tmdb.provider) == "TMDB Collection")
-    #expect(BoxSetLogic.cardSubtitle(for: tmdb) == "TMDB Collection, 1999 - 2003, 1 of 3 watched")
+    #expect(BoxSetLogic.providerLabel(tmdb.provider) == "TMDB collection")
+    #expect(BoxSetLogic.cardSubtitle(for: tmdb) == "TMDB collection, 1999 - 2003, 1 of 3 watched")
 
     let detailJSON = #"""
       {

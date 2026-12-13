@@ -216,7 +216,7 @@ struct SegmentTrimEditor: View {
   var body: some View {
     VStack(spacing: 0) {
       TarvenSheetHeader(
-        title: part == .intro ? "Set the Intro" : "Set the Credits",
+        title: part == .intro ? "Set the intro" : "Set the credits",
         subtitle: part == .intro
           ? "Mark where this \(kindLabel)'s intro begins and ends, so Skip Intro jumps past it."
           : isMovie
@@ -251,7 +251,7 @@ struct SegmentTrimEditor: View {
               .frame(width: 22, height: 22)
           }
           .help(player.isMuted ? "Turns the sound back on." : "Plays the selection without sound.")
-          .accessibilityLabel(player.isMuted ? "Sound On" : "Mute")
+          .accessibilityLabel(player.isMuted ? "Sound on" : "Mute")
           .accessibilityIdentifier("trim-mute")
 
           Button {
@@ -266,7 +266,7 @@ struct SegmentTrimEditor: View {
               ? "Pauses (Space)."
               : "Plays the yellow selection from its start; at its end it starts over (Space)."
           )
-          .accessibilityLabel(player.isPlaying ? "Pause" : "Play Selection")
+          .accessibilityLabel(player.isPlaying ? "Pause" : "Play selection")
           .accessibilityIdentifier("trim-play")
 
           SegmentTrimStrip(
@@ -314,7 +314,7 @@ struct SegmentTrimEditor: View {
 
       Divider()
       HStack {
-        Button(part == .intro ? "No Intro" : "No Credits", role: .destructive) { confirmRemoval() }
+        Button(part == .intro ? "No intro" : "No credits", role: .destructive) { confirmRemoval() }
           .disabled(saving)
           .help(
             part == .intro
@@ -431,7 +431,7 @@ struct SegmentTrimEditor: View {
         part == .intro
           ? "Its intro times are deleted and Skip Intro no longer appears in this \(kindLabel)."
           : "Its credits time is deleted and Up Next appears only in the last seconds.",
-        action: part == .intro ? "No Intro" : "No Credits")
+        action: part == .intro ? "No intro" : "No credits")
       guard ok else { return }
     }
     Task { await save(remove: true) }

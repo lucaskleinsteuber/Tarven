@@ -101,14 +101,14 @@ struct SubtitleDownloadSettingsSection: View {
 
   private var setup: some View {
     VStack(alignment: .leading, spacing: 10) {
-      SecureField("OpenSubtitles API Key", text: $apiKey)
+      SecureField("OpenSubtitles API key", text: $apiKey)
         .textFieldStyle(.roundedBorder)
         .accessibilityIdentifier("subtitles-api-key")
       Text(
         "Create a free account on opensubtitles.com, then add an API consumer under your profile to get a key."
       )
       .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-      Button(working ? "Turning On…" : "Turn On Subtitle Downloads") {
+      Button(working ? "Turning on…" : "Turn on subtitle downloads") {
         // The key stays in the field until the server took it, so a failure needs no retyping.
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
@@ -211,7 +211,7 @@ struct SubtitleDownloadSettingsSection: View {
         )
         .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         HStack {
-          TextField("User Name", text: $accountName).textFieldStyle(.roundedBorder)
+          TextField("User name", text: $accountName).textFieldStyle(.roundedBorder)
           SecureField("Password", text: $accountPassword).textFieldStyle(.roundedBorder)
           Button("Save account") {
             var update = request(status)
@@ -447,7 +447,7 @@ struct SubtitleDownloadPanel: View {
             .disabled(working != nil)
         }
         Button(
-          syncPossible ? "Create or Sync Subtitles from Speech…" : "Create Subtitles from Speech…"
+          syncPossible ? "Create or sync subtitles from speech…" : "Create subtitles from speech…"
         ) { Task { await loadSpeechTracks() } }
         .disabled(working != nil)
       } else if let job = speech.job(mediaId) {
@@ -502,7 +502,7 @@ struct SubtitleDownloadPanel: View {
         }
       } else {
         Button(
-          syncPossible ? "Create or Sync Subtitles from Speech…" : "Create Subtitles from Speech…"
+          syncPossible ? "Create or sync subtitles from speech…" : "Create subtitles from speech…"
         ) { Task { await loadSpeechTracks() } }
         .disabled(working != nil)
         .accessibilityIdentifier("subtitle-speech")

@@ -348,7 +348,7 @@ struct ProfilePickerView: View {
         "Confirm the existing Server Password once, then choose a separate Profile PIN for the owner. Your PIN opens your profile; the Server Password unlocks management."
       )
       .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
-      SecureField("Server Password", text: $password).textFieldStyle(.roundedBorder)
+      SecureField("Server password", text: $password).textFieldStyle(.roundedBorder)
       SecureField("Owner PIN (4–8 digits)", text: $pin).textFieldStyle(.roundedBorder)
       SecureField("Confirm owner PIN", text: $confirmation).textFieldStyle(.roundedBorder)
       PINRequirementNote(pin: pin, confirmation: confirmation)
@@ -430,7 +430,7 @@ struct ProfilePickerView: View {
         "Recovery is available only on the server Mac when there is one active owner. The Server Password is required; paired devices and library data are not changed."
       )
       .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
-      SecureField("Server Password", text: $password)
+      SecureField("Server password", text: $password)
       SecureField("New owner PIN (4–8 digits)", text: $pin)
       SecureField("Confirm new owner PIN", text: $confirmation)
       PINRequirementNote(pin: pin, confirmation: confirmation)
@@ -608,7 +608,7 @@ struct ChangeProfilePINView: View {
           PINProblemText(message: problem)
         }
         PINRequirementNote(pin: new, confirmation: confirmation)
-        Button(protected ? "Change PIN & Lock Profile" : "Enable PIN & Lock Profile") {
+        Button(protected ? "Change PIN & lock profile" : "Enable PIN & lock profile") {
           updateProtection(enabled: true)
         }.disabled(
           working || (protected && !ProfilePIN.isValid(current))

@@ -176,7 +176,7 @@ struct WrappedStoryView: View {
             if let number = slide.bigNumber {
               VStack(alignment: .leading, spacing: 0) {
                 Text(shownNumber ?? number)
-                  .font(TarvenType.size(160 * scale, emphasized: true).monospacedDigit())
+                  .font(TarvenType.size(160 * scale, emphasized: true))
                   .minimumScaleFactor(0.4)
                   .lineLimit(1)
                 if let unit = slide.unit {
@@ -361,6 +361,7 @@ struct WrappedStoryView: View {
 /// on Home.
 struct MonthlyWrappedButton: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
     let ready = WrappedStory.readyMonth()
@@ -369,7 +370,6 @@ struct MonthlyWrappedButton: View {
     } label: {
       HStack(spacing: 14) {
         Text(String(ready.name.prefix(3))).font(TarvenType.size(26, emphasized: true))
-          .foregroundStyle(.white)
         VStack(alignment: .leading, spacing: 2) {
           Text("Your \(ready.name) Wrapped is here").font(.tarven(.headline))
           Text("Last month in slides. It's worse than you think.").font(.tarven(.callout)).opacity(
@@ -378,12 +378,12 @@ struct MonthlyWrappedButton: View {
         Spacer()
         Image(systemName: "play.fill")
       }
-      .foregroundStyle(Color(wrappedHex: 0x22000F))
-      .padding(14)
+      .foregroundStyle(.tarvenOnAccent)
+      .padding(16)
       .background(
-        Color(wrappedHex: 0xFF4D88), in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        .tarvenAccent, in: RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
       )
-      .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: corners.panel, style: .continuous))
     }
     .buttonStyle(TarvenPressableButtonStyle())
     .accessibilityIdentifier("monthly-wrapped")
@@ -393,6 +393,7 @@ struct MonthlyWrappedButton: View {
 /// Every month's Wrapped, not only the newest: a year to choose and its ready months to play.
 struct MonthlyWrappedArchive: View {
   @EnvironmentObject private var model: AppModel
+  @Environment(\.tarvenCorners) private var corners
   let activityYears: [Int]
   var availableMonths: [String]? = nil
   @State private var year: Int?
@@ -425,17 +426,21 @@ struct MonthlyWrappedArchive: View {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(String(WrappedStory.monthName(month).prefix(3)))
                     .font(TarvenType.size(22, emphasized: true))
-                  Text(WrappedStory.monthName(month)).font(.tarven(.caption, emphasized: true))
-                    .opacity(0.85)
+                  Text(WrappedStory.monthName(month)).font(.tarven(.caption))
+                    .foregroundStyle(.tarvenTextMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .foregroundStyle(Color(wrappedHex: 0x22000F))
+                .foregroundStyle(.tarvenText)
                 .background(
-                  Color(wrappedHex: 0xFF4D88).opacity(0.92),
-                  in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                  .tarvenField,
+                  in: RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                  RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+                    .strokeBorder(.tarvenLine, lineWidth: 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: corners.panel, style: .continuous))
               }
               .buttonStyle(TarvenPressableButtonStyle())
               .accessibilityLabel(

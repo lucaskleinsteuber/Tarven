@@ -132,7 +132,7 @@ struct AIHelperSettingsSections: View {
         ForEach([AIHelperModel.Kind.speech, .translation], id: \.self) { kind in
           let entries = helper.catalog.filter { $0.kind == kind }
           if !entries.isEmpty {
-            Text(kind == .speech ? "Speech Recognition" : "Translation").font(.tarven(.headline))
+            Text(kind == .speech ? "Speech recognition" : "Translation").font(.tarven(.headline))
             if !helper.wanted.contains(kind.rawValue) {
               Text("The server doesn't send this work to a Mac or Linux PC now.")
                 .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)

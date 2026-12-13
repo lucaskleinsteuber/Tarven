@@ -70,7 +70,7 @@ struct HostSetupExtrasView: View {
   private var powerPage: some View {
     VStack(spacing: 22) {
       header(
-        "leaf.fill", "When Nobody Uses Tarven",
+        "leaf.fill", "When nobody uses Tarven",
         "A Mac that is also your desktop usually keeps the server running. You can change this anytime in Settings › Power."
       )
       if let power, power.available {
@@ -129,7 +129,7 @@ struct HostSetupExtrasView: View {
   private var languagesPage: some View {
     VStack(spacing: 22) {
       header(
-        "character.bubble.fill", "Languages at Home",
+        "character.bubble.fill", "Languages at home",
         "The sound and subtitles every new device starts with. Each person can still choose in the player."
       )
       VStack(alignment: .leading, spacing: 12) {
@@ -199,7 +199,7 @@ struct HostSetupExtrasView: View {
   private var aiPage: some View {
     VStack(spacing: 22) {
       header(
-        "sparkles", "AI Subtitles",
+        "sparkles", "AI subtitles",
         "Tarven can write subtitles from what is said and translate subtitles into your language with small AI models on this Mac. Nothing leaves your home."
       )
       if aiLoaded {

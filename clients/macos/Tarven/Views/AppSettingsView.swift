@@ -503,7 +503,7 @@ struct AppSettingsView: View {
                   }
                 }
               },
-              retryLabel: model.canRestoreLocalHosting ? "Start Local Server" : "Try Again",
+              retryLabel: model.canRestoreLocalHosting ? "Start local server" : "Try again",
               retryDisabled: model.isRecoveringLocalHost || isLoadingAdministration,
               inline: true)
           }
@@ -1428,7 +1428,7 @@ struct AppSettingsView: View {
         if model.profile?.user?.role != .owner {
           Text("An owner manages the metadata provider and its credentials.")
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-          Button(metadataJobRunning ? "Enriching…" : "Enrich Shared Libraries") {
+          Button(metadataJobRunning ? "Enriching…" : "Enrich shared libraries") {
             Task { await model.enrichLibrary() }
           }
           .disabled(model.libraries.isEmpty || metadataJobRunning)
@@ -1444,7 +1444,7 @@ struct AppSettingsView: View {
             Text(status.attribution).font(.tarven(.caption2)).foregroundStyle(.tarvenTextMuted)
           }
           HStack {
-            Button(metadataJobRunning ? "Enriching…" : "Enrich Library") {
+            Button(metadataJobRunning ? "Enriching…" : "Enrich library") {
               Task { await model.enrichLibrary() }
             }
             .disabled(metadataJobRunning)
@@ -1454,9 +1454,9 @@ struct AppSettingsView: View {
             Button("Remove TMDB token…", role: .destructive) {
               guard
                 TarvenConfirm.ask(
-                  "Remove the TMDB Token?",
+                  "Remove the TMDB token?",
                   "New titles get no posters or descriptions until you add a token again. What's already there stays.",
-                  action: "Remove Token")
+                  action: "Remove token")
               else { return }
               Task { await model.disableMetadata() }
             }
@@ -1486,7 +1486,7 @@ struct AppSettingsView: View {
             }
           }
         } else {
-          SecureField("TMDB API Read Access Token", text: $tmdbToken)
+          SecureField("TMDB API read access token", text: $tmdbToken)
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("tmdb-token")
           Button(savingToken ? "Enabling…" : "Enable TMDB") {
@@ -1647,7 +1647,7 @@ struct AppSettingsView: View {
             "Fingerprint", value: FingerprintFormatter.display(profile.publicKeyFingerprint))
           if let user = profile.user {
             LabeledContent(
-              model.requiresProfileSelection ? "Paired Device" : "Signed In",
+              model.requiresProfileSelection ? "Paired device" : "Signed in",
               value: "\(user.username), \(TarvenStateLabels.userRole(user.role))")
           }
           Divider()
@@ -1668,7 +1668,7 @@ struct AppSettingsView: View {
                 )
                 .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 Button(
-                  model.isRecoveringLocalHost ? "Starting Local Server…" : "Start Local Server"
+                  model.isRecoveringLocalHost ? "Starting local server…" : "Start local server"
                 ) {
                   Task { await model.restoreLocalHosting() }
                 }
@@ -1855,10 +1855,10 @@ struct HomeRowsCustomizerSection: View {
           )
           // Keyboard and VoiceOver users move rows without dragging.
           .accessibilityElement(children: .contain)
-          .accessibilityAction(named: "Move Up") {
+          .accessibilityAction(named: "Move up") {
             order = HomeRowPreferences.moving(row, by: -1, in: order)
           }
-          .accessibilityAction(named: "Move Down") {
+          .accessibilityAction(named: "Move down") {
             order = HomeRowPreferences.moving(row, by: 1, in: order)
           }
         }
@@ -1968,8 +1968,8 @@ struct SidebarCustomizerView: View {
             )
             // Keyboard and VoiceOver users move items without dragging.
             .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Move Up") { moveItem(from: index, to: index - 1) }
-            .accessibilityAction(named: "Move Down") { moveItem(from: index, to: index + 1) }
+            .accessibilityAction(named: "Move up") { moveItem(from: index, to: index - 1) }
+            .accessibilityAction(named: "Move down") { moveItem(from: index, to: index + 1) }
           }
 
           HStack {

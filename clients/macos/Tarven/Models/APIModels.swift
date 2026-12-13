@@ -835,7 +835,7 @@ struct SaveCollectionArtworkRequest: Encodable, Sendable {
 enum BoxSetLogic {
   static func providerLabel(_ provider: String?) -> String? {
     switch provider {
-    case "tmdb": return "TMDB Collection"
+    case "tmdb": return "TMDB collection"
     case "universe": return "Universe"
     case let other? where !other.isEmpty: return other
     default: return nil
@@ -847,7 +847,7 @@ enum BoxSetLogic {
     if let label = providerLabel(summary.provider) {
       parts.append(label)
     } else if summary.isSmart {
-      parts.append("Smart List")
+      parts.append("Smart list")
     }
     if let range = summary.yearRange, !range.isEmpty { parts.append(range) }
     let total = summary.itemCount > 0 ? summary.itemCount : summary.totalCount

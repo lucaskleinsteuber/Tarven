@@ -51,8 +51,8 @@ struct ServerPerformanceCard: View {
       HStack(spacing: 24) {
         metric("Requests", performance.requests.formatted())
         metric(
-          "95 % Answered Within", ServerPerformanceText.duration(performance.p95Milliseconds))
-        metric("Slow Queries", "\(performance.slowQueries.filter { !$0.warmUp }.count)")
+          "95 % Answered within", ServerPerformanceText.duration(performance.p95Milliseconds))
+        metric("Slow queries", "\(performance.slowQueries.filter { !$0.warmUp }.count)")
         Spacer()
         Button("Reset measurements") { Task { await reset() } }
           .disabled(resetting || model.profile?.user?.role != .owner)

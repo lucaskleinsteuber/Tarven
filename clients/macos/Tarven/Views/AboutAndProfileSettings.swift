@@ -42,7 +42,7 @@ struct AboutTarvenSections: View {
                   .textSelection(.enabled)
               }
             }
-            Link("All Release Notes on GitHub", destination: Self.releases)
+            Link("All release notes on GitHub", destination: Self.releases)
               .padding(.top, 4)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,7 +107,7 @@ struct AboutTarvenSections: View {
           HStack(spacing: 16) {
             Link("Open on GitHub", destination: Self.repository)
             if ReleaseNotes.current.isEmpty {
-              Link("All Release Notes on GitHub", destination: Self.releases)
+              Link("All release notes on GitHub", destination: Self.releases)
             }
           }
         }
@@ -130,7 +130,7 @@ struct AboutTarvenSections: View {
           }
           .accessibilityIdentifier("about-licenses")
           Link(
-            "Privacy Policy",
+            "Privacy policy",
             destination: URL(
               string: "https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/PRIVACY.md")!)
           Text(
@@ -201,7 +201,7 @@ private struct MacLicenseSheet: View {
       HStack {
         Text(license.title).font(.tarven(.title2, emphasized: true))
         Spacer()
-        if let source = license.source { Link("Source Code", destination: source) }
+        if let source = license.source { Link("Source code", destination: source) }
       }
       ScrollView {
         if let text {
@@ -257,7 +257,7 @@ struct OwnProfileEditor: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Name and picture").font(.tarven(.headline))
-      TextField("Your Name", text: $name).textFieldStyle(.roundedBorder)
+      TextField("Your name", text: $name).textFieldStyle(.roundedBorder)
         .frame(maxWidth: 420)
         .accessibilityIdentifier("own-profile-name")
       Text("The name everyone sees on every device.")
@@ -266,7 +266,7 @@ struct OwnProfileEditor: View {
         id: user.id, name: trimmed, pictureRevision: user.pictureRevision, key: $pictureKey,
         photo: $photo)
       HStack(spacing: 10) {
-        Button(working ? "Saving…" : "Save Name and Picture") { save() }
+        Button(working ? "Saving…" : "Save name and picture") { save() }
           .disabled(!changed || working || !(1...40).contains(trimmed.count))
           .accessibilityIdentifier("own-profile-save")
         if let message {

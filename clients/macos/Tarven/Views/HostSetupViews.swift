@@ -142,7 +142,7 @@ struct NativeHostSetupView: View {
           ProgressView().controlSize(.large)
           Text(
             model.hostSnapshot.state == .starting
-              ? "Starting Your Server" : "Restarting Your Server"
+              ? "Starting your server" : "Restarting your server"
           )
           .font(.tarven(.title, emphasized: true))
         case .setupRequired:
@@ -228,14 +228,14 @@ struct NativeHostSetupView: View {
               .frame(width: 24)
           }
           .buttonStyle(.borderless)
-          .accessibilityLabel(showsPassword ? "Hide Password" : "Show Password")
+          .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
         }
         HStack(spacing: 8) {
           Group {
             if showsPassword {
-              TextField("Repeat Password", text: $passwordRepeat)
+              TextField("Repeat password", text: $passwordRepeat)
             } else {
-              SecureField("Repeat Password", text: $passwordRepeat)
+              SecureField("Repeat password", text: $passwordRepeat)
             }
           }
           .textFieldStyle(.roundedBorder)
@@ -331,7 +331,7 @@ struct NativeHostSetupView: View {
       Text("Sign in to the Tarven server already stored on this Mac.")
         .foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       TextField("Owner name", text: $username).textFieldStyle(.roundedBorder)
-      SecureField("Server Password", text: $password).textFieldStyle(.roundedBorder)
+      SecureField("Server password", text: $password).textFieldStyle(.roundedBorder)
       Button("Sign in") {
         Task { _ = await model.loginToLocalServer(username: username, password: password) }
       }
@@ -467,7 +467,7 @@ func chooseStorageLocations(into locations: inout [StorageLocationDraft]) {
   panel.canChooseDirectories = true
   panel.canChooseFiles = false
   panel.allowsMultipleSelection = true
-  panel.prompt = "Choose Storage Locations"
+  panel.prompt = "Choose storage locations"
   guard panel.runModal() == .OK else { return }
   for url in panel.urls where !locations.contains(where: { $0.path == url.path }) {
     locations.append(StorageLocationDraft(path: url.path))

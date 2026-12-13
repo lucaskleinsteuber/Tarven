@@ -125,7 +125,7 @@ struct ServerNetworkEditor: View {
         LabeledContent("Active name", value: configuration.active.serverName)
         LabeledContent("Connected address", value: model.profile?.baseURL.absoluteString ?? "—")
         LabeledContent("Server name") {
-          TextField("Server Name", text: $draft.value.serverName)
+          TextField("Server name", text: $draft.value.serverName)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .frame(maxWidth: 320)
@@ -328,14 +328,14 @@ struct ServerHostingEditor: View {
         .accessibilityIdentifier("server-hosting-mode")
         Divider()
         ServerSwitchRow(
-          "Start Automatically When You Log In",
+          "Start automatically when you log in",
           detail:
             "Starts the background server automatically when you sign in to this Mac so other devices can connect without opening Tarven.",
           isOn: $settings.startAtLogin
         )
         .disabled(!settings.backgroundEnabled)
         ServerSwitchRow(
-          "Keep This Mac Awake While the Server Runs",
+          "Keep this Mac awake while the server runs",
           detail:
             "Prevents automatic Mac sleep while the server is running so remote devices stay connected. On battery power this uses more energy.",
           isOn: $settings.preventIdleSleep)
@@ -375,7 +375,7 @@ struct ServerHostingEditor: View {
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
-          Button(model.isLocalHost ? "Apply" : "Request Change") {
+          Button(model.isLocalHost ? "Apply" : "Request change") {
             run { scope in
               if !settings.backgroundEnabled { settings.startAtLogin = false }
               if model.isLocalHost {
@@ -518,7 +518,7 @@ struct ServerLibraryJobsEditor: View {
           HStack {
             Text(library.name)
             Spacer()
-            Button(library.monitoringEnabled == true ? "Disable Monitoring" : "Enable Monitoring") {
+            Button(library.monitoringEnabled == true ? "Disable monitoring" : "Enable monitoring") {
               run { scope in
                 _ = try await scope.request {
                   try await client.updateLibraryMonitoring(
@@ -1064,10 +1064,10 @@ struct ServerAddressesBox: View {
 enum ServerAddressText {
   static func label(_ address: String) -> String {
     guard let host = URL(string: address)?.host() else { return "Address" }
-    if host.hasSuffix(".local") { return "By Name" }
+    if host.hasSuffix(".local") { return "By name" }
     let parts = host.split(separator: ".").compactMap { Int($0) }
     // Tailscale hands out 100.64.0.0/10.
     if parts.count == 4, parts[0] == 100, (64...127).contains(parts[1]) { return "Tailscale" }
-    return "Home Network"
+    return "Home network"
   }
 }

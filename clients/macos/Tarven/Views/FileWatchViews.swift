@@ -185,7 +185,7 @@ struct FileProblemsPanel: View {
           .accessibilityLabel("Loading file problems")
       } else if problems.isEmpty {
         ContentUnavailableView(
-          showsSetAside ? "Nothing Set Aside" : "No File Problems",
+          showsSetAside ? "Nothing set aside" : "No file problems",
           systemImage: "checkmark.shield",
           description: Text(
             showsSetAside
@@ -228,7 +228,7 @@ struct FileProblemsPanel: View {
           }
         }
         .help("Reads the file again from the start and keeps it as the new reference")
-        Button(showsSetAside ? "Bring Back" : "Set Aside") {
+        Button(showsSetAside ? "Bring back" : "Set aside") {
           let ignored = !showsSetAside
           act(done: nil) {
             try await $0.setFileProblemIgnored(mediaId: problem.mediaId, ignored: ignored)

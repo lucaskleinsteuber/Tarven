@@ -187,7 +187,7 @@ struct MediaDetailStateTests {
       item: series, metadata: metadata(series.id), seasons: [], supplements: [])
     let episode = item(kind: .episode, season: 2, episode: 5)
     for (action, prefix) in [
-      (PlaybackPlanAction.play, "Play"), (.resume, "Resume"), (.playAgain, "Play Again"),
+      (PlaybackPlanAction.play, "Play"), (.resume, "Resume"), (.playAgain, "Play again"),
     ] {
       let plan = PlaybackPlanResponse(
         target: episode, seriesId: series.id, queue: [], action: action,

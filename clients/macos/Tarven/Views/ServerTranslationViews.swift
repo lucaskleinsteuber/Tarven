@@ -19,7 +19,7 @@ struct OwnModelFileForm: View {
           .textFieldStyle(.roundedBorder)
           .accessibilityLabel("Model file address")
           .disabled(working)
-        Button(working ? "Starting…" : "Download Model File") {
+        Button(working ? "Starting…" : "Download model file") {
           guard !working else { return }
           let url = address.trimmingCharacters(in: .whitespacesAndNewlines)
           working = true
@@ -71,7 +71,7 @@ struct AIServiceForm: View {
       .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).fixedSize(
         horizontal: false, vertical: true)
       HStack {
-        Button(working ? "Saving…" : "Save Service") {
+        Button(working ? "Saving…" : "Save service") {
           guard !working else { return }
           let payload = request(removeKey: false)
           working = true

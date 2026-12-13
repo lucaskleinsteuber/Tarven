@@ -67,7 +67,7 @@ struct OfflineLibraryLayout: Equatable {
     series = grouped.map { key, episodes in
       Series(
         id: key,
-        title: episodes.first.map(Self.seriesName) ?? "TV Show",
+        title: episodes.first.map(Self.seriesName) ?? "TV show",
         episodes: episodes.sorted {
           ($0.seasonNumber ?? 0, $0.episodeNumber ?? 0, $0.title)
             < ($1.seasonNumber ?? 0, $1.episodeNumber ?? 0, $1.title)
@@ -84,6 +84,6 @@ struct OfflineLibraryLayout: Equatable {
     {
       return name
     }
-    return "TV Show"
+    return "TV show"
   }
 }

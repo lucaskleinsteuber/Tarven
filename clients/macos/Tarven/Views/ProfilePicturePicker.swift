@@ -119,7 +119,7 @@ struct ProfilePicturePicker: View {
       ArtworkCropSheet(
         image: target.image, ratio: 1, roundPreview: true, initial: target.initial,
         title: "Adjust profile photo",
-        previewAccessibilityLabel: "Circular Profile Preview",
+        previewAccessibilityLabel: "Circular profile preview",
         note: "Only the square shown goes to the server."
       ) { crop in
         apply(target.image, crop: crop)

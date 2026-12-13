@@ -38,7 +38,7 @@ struct MetadataMatchSheet: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      sheetHeader("Find Metadata Match", subtitle: mediaTitle, symbol: "magnifyingglass")
+      sheetHeader("Find metadata match", subtitle: mediaTitle, symbol: "magnifyingglass")
       VStack(spacing: 16) {
         HStack {
           TextField("Search title", text: $query).textFieldStyle(.roundedBorder)
@@ -63,7 +63,7 @@ struct MetadataMatchSheet: View {
             .frame(maxHeight: .infinity)
           } else {
             TarvenUnavailableView(
-              title: searchController.isSearching ? "Searching…" : "Compare Matches",
+              title: searchController.isSearching ? "Searching…" : "Compare matches",
               systemImage: "rectangle.and.text.magnifyingglass",
               message: "Type a title to find matches, then choose the correct result.",
               minHeight: 240
@@ -111,9 +111,9 @@ struct MetadataMatchSheet: View {
           Button("Remove match…", role: .destructive) {
             guard
               TarvenConfirm.ask(
-                "Remove the Match?",
+                "Remove the match?",
                 "The title loses its TMDB information and artwork until it is matched again.",
-                action: "Remove Match")
+                action: "Remove match")
             else { return }
             Task { await removeMatch() }
           }
@@ -180,11 +180,11 @@ private struct CollectionMemberDraft: Identifiable, Equatable {
 
   var typeLabel: String {
     if let seasonNumber {
-      return seasonNumber == 0 ? "Specials (Season 0)" : "Season \(seasonNumber)"
+      return seasonNumber == 0 ? "Specials (season 0)" : "Season \(seasonNumber)"
     }
     switch kind {
     case .movie: return "Movie"
-    case .series: return "TV Show"
+    case .series: return "TV show"
     case .episode: return "Episode"
     default: return kind.displayName
     }
@@ -278,7 +278,7 @@ struct CollectionEditorSheet: View {
   var body: some View {
     VStack(spacing: 0) {
       sheetHeader(
-        collection == nil ? "New Collection" : "Edit Collection",
+        collection == nil ? "New collection" : "Edit collection",
         subtitle: isSmart
           ? "Define automatic rules for this smart list."
           : "Customize metadata, artwork, sort order, and members.",
@@ -290,7 +290,7 @@ struct CollectionEditorSheet: View {
             Text("Name")
               .font(.tarven(.caption, emphasized: true))
               .foregroundStyle(.tarvenTextMuted)
-            TextField("Collection Name", text: $name)
+            TextField("Collection name", text: $name)
               .textFieldStyle(.roundedBorder)
           }
 
@@ -387,8 +387,8 @@ struct CollectionEditorSheet: View {
         ratio: target.kind == "poster" ? (2.0 / 3.0) : (16.0 / 9.0),
         roundPreview: false,
         initial: target.initialCrop,
-        title: target.kind == "poster" ? "Adjust Collection Cover" : "Adjust Collection Backdrop",
-        previewAccessibilityLabel: target.kind == "poster" ? "Cover Preview" : "Backdrop Preview",
+        title: target.kind == "poster" ? "Adjust collection cover" : "Adjust collection backdrop",
+        previewAccessibilityLabel: target.kind == "poster" ? "Cover preview" : "Backdrop preview",
         note: "Only the cropped region is sent to the server."
       ) { crop in
         if target.kind == "poster" {
@@ -490,7 +490,7 @@ struct CollectionEditorSheet: View {
         }
 
         VStack(alignment: .leading, spacing: 6) {
-          Button(isUploadingArtwork ? "Uploading…" : "Choose Image…") { chooseArtwork(kind: kind) }
+          Button(isUploadingArtwork ? "Uploading…" : "Choose image…") { chooseArtwork(kind: kind) }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(isSaving || isUploadingArtwork)
@@ -546,8 +546,8 @@ struct CollectionEditorSheet: View {
                 .accessibilityLabel("Remove from collection")
               }
               .accessibilityElement(children: .contain)
-              .accessibilityAction(named: "Move Up") { moveMember(index, by: -1) }
-              .accessibilityAction(named: "Move Down") { moveMember(index, by: 1) }
+              .accessibilityAction(named: "Move up") { moveMember(index, by: -1) }
+              .accessibilityAction(named: "Move down") { moveMember(index, by: 1) }
             }
             .onMove { from, to in
               members.move(fromOffsets: from, toOffset: to)
@@ -629,7 +629,7 @@ struct CollectionEditorSheet: View {
                 HStack {
                   Image(systemName: seasonSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(seasonSelected ? Color.accentColor : .secondary)
-                  Text(season.number == 0 ? "Specials (Season 0)" : "Season \(season.number)")
+                  Text(season.number == 0 ? "Specials (season 0)" : "Season \(season.number)")
                     .font(.tarven(.callout, emphasized: true))
                   Spacer()
                   Text(TarvenCountText.format(season.episodes.count, singular: "episode"))
@@ -710,12 +710,12 @@ struct CollectionEditorSheet: View {
         TextField("Genre (comma separated)", text: $smartGenre)
 
         HStack {
-          TextField("Min Year", text: $smartYearMin)
-          TextField("Max Year", text: $smartYearMax)
+          TextField("Min year", text: $smartYearMin)
+          TextField("Max year", text: $smartYearMax)
         }
 
         HStack {
-          TextField("Min Rating (0.0 - 10.0)", text: $smartRatingMin)
+          TextField("Min rating (0.0 - 10.0)", text: $smartRatingMin)
           Picker("Watched", selection: $smartWatched) {
             Text("Any").tag("any")
             Text("Unwatched").tag("unwatched")
@@ -733,7 +733,7 @@ struct CollectionEditorSheet: View {
           Toggle("Favorites only", isOn: $smartFavoritesOnly)
         }
 
-        TextField("Search Title Query", text: $smartSearch)
+        TextField("Search title query", text: $smartSearch)
       }
       .formStyle(.grouped)
 
@@ -981,7 +981,7 @@ struct MetadataReviewQueueSheet: View {
                 Text(review.reason).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              Text(review.state == .needsReview ? "Needs Review" : "Resolved")
+              Text(review.state == .needsReview ? "Needs review" : "Resolved")
                 .font(.tarven(.caption, emphasized: true))
             }
             ForEach(review.candidates.prefix(3)) { candidate in

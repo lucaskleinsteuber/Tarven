@@ -95,7 +95,7 @@ struct DriveHealthResponse: Codable, Equatable, Sendable {
 /// The words the file watch shows, the same on every app.
 enum FileWatchText {
   static let recheckChoices: [(days: Int, title: String)] = [
-    (0, "Never"), (30, "Every 30 Days"), (90, "Every 90 Days"), (180, "Every 180 Days"),
+    (0, "Never"), (30, "Every 30 days"), (90, "Every 90 days"), (180, "Every 180 days"),
   ]
 
   /// "Off", "All 120 files examined", "40 of 120 files, 2 problems, paused while someone watches, About 3 h left".
@@ -138,7 +138,7 @@ enum FileWatchText {
   static func problemTitle(_ state: String) -> String {
     switch state {
     case "unreadable": "Unreadable"
-    case "changedUnexpectedly": "Changed by Itself"
+    case "changedUnexpectedly": "Changed by itself"
     case "damaged": "Damaged"
     case "notice": "Notice"
     default: "OK"

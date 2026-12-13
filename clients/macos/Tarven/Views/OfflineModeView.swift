@@ -400,7 +400,7 @@ private struct OfflineHero: View {
           endPoint: .center)
       }
       VStack(alignment: .leading, spacing: 10) {
-        Text(title.isInProgress ? "Continue Watching" : "Downloaded")
+        Text(title.isInProgress ? "Continue watching" : "Downloaded")
           .font(.tarven(.caption, emphasized: true)).foregroundStyle(.tarvenTextMuted).textCase(
             .uppercase)
         Text(title.isEpisode ? OfflineLibraryLayout.seriesName(title) : title.title)

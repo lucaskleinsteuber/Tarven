@@ -28,7 +28,7 @@ struct AITasksSection: View {
             workers(tasks)
             Spacer()
             Button(
-              tasks.paused ? "Resume" : "Pause All",
+              tasks.paused ? "Resume" : "Pause all",
               systemImage: tasks.paused ? "play.fill" : "pause.fill"
             ) {
               Task { await setPaused(!tasks.paused) }
@@ -135,7 +135,7 @@ struct AITasksSection: View {
       }
       .buttonStyle(.borderless)
       .disabled(busy || working)
-      .help(item.isActive ? "Stop" : "Remove from the List")
+      .help(item.isActive ? "Stop" : "Remove from the list")
       .accessibilityLabel(item.isActive ? "Stop \(item.title)" : "Remove \(item.title)")
     }
     .padding(.vertical, 8)
@@ -386,10 +386,10 @@ enum AITaskText {
         ? "Paused" : "\(Int((min(max(item.progress, 0), 1) * 100).rounded())) %"
     case "saving": "Saving"
     case "done": "Done"
-    case "inSync": "Already Fits"
+    case "inSync": "Already fits"
     case "failed": "Failed"
     case "cancelled": "Stopped"
-    case "skipped": "Left Out"
+    case "skipped": "Left out"
     default: item.state.capitalized
     }
   }
@@ -456,7 +456,7 @@ struct AITaskStartSheet: View {
 
   var body: some View {
     TarvenSheet(
-      title: target.kind == .translate ? "Translate Subtitles" : "Subtitles from Speech",
+      title: target.kind == .translate ? "Translate subtitles" : "Subtitles from speech",
       subtitle: target.title,
       symbol: target.kind == .translate ? "character.book.closed" : "waveform",
       errorMessage: problem,

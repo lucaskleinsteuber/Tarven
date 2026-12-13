@@ -96,7 +96,7 @@ struct ServerProfileEditor: View {
   var body: some View {
     VStack(spacing: 0) {
       TarvenSheetHeader(
-        title: creating ? "Create Profile" : "Edit Profile",
+        title: creating ? "Create profile" : "Edit profile",
         subtitle: "Choose who can watch and what they can see.",
         symbol: "person.crop.circle.fill")
       Divider()
@@ -149,7 +149,7 @@ struct ServerProfileEditor: View {
         .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
         .keyboardShortcut(.cancelAction).disabled(working)
         .accessibilityIdentifier("profile-editor-cancel")
-        Button(working ? "Saving…" : (creating ? "Create Profile" : "Save")) { save() }
+        Button(working ? "Saving…" : (creating ? "Create profile" : "Save")) { save() }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)
           .disabled(!canSave).accessibilityIdentifier("profile-editor-save")

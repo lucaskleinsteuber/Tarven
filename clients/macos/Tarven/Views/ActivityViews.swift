@@ -89,12 +89,12 @@ struct ActivityStatisticsView: View {
           if !stats.weeklyHours.isEmpty { weeks(WatchTime.lastWeeks(stats.weeklyHours)) }
           if let titles = stats.topTitles, !titles.isEmpty {
             ranking(
-              "Most Watched", symbol: "star.fill",
+              "Most watched", symbol: "star.fill",
               description: "Series count with all their episodes.", items: titles)
           }
           if let genres = stats.topGenres, !genres.isEmpty {
             ranking(
-              "Favorite Genres", symbol: "film.stack",
+              "Favorite genres", symbol: "film.stack",
               description: "By the time you spent with them.", items: genres)
           }
           if let years = stats.yearsAvailable, !years.isEmpty { yearInReview(years) }
@@ -138,8 +138,8 @@ struct ActivityStatisticsView: View {
         }
         Spacer(minLength: 12)
         VStack(alignment: .trailing, spacing: 10) {
-          recent("Past 7 Days", hours: stats.hoursPast7Days ?? 0)
-          recent("Past 30 Days", hours: stats.hoursPast30Days ?? 0)
+          recent("Past 7 days", hours: stats.hoursPast7Days ?? 0)
+          recent("Past 30 days", hours: stats.hoursPast30Days ?? 0)
         }
       }
     }
@@ -154,13 +154,13 @@ struct ActivityStatisticsView: View {
 
   private func highlights(_ stats: UserStatistics) -> some View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
-      card("Current Streak", value: days(stats.currentStreakDays ?? 0), symbol: "flame.fill")
-      card("Longest Streak", value: days(stats.longestStreakDays ?? 0), symbol: "trophy.fill")
+      card("Current streak", value: days(stats.currentStreakDays ?? 0), symbol: "flame.fill")
+      card("Longest streak", value: days(stats.longestStreakDays ?? 0), symbol: "trophy.fill")
       card(
         "Finished", value: "\(Int(stats.completionRatePercent.rounded())) %",
         symbol: "checkmark.circle.fill")
       card(
-        "Watches Most", value: stats.busiestWeekday ?? "—",
+        "Watches most", value: stats.busiestWeekday ?? "—",
         detail: stats.busiestTimeOfDay.map(Self.timeOfDay), symbol: "calendar")
     }
   }
@@ -203,7 +203,7 @@ struct ActivityStatisticsView: View {
         Chart(weeks, id: \.period) { week in
           BarMark(
             x: .value("Week", week.period),
-            y: .value("Watch Time", week.hours)
+            y: .value("Watch time", week.hours)
           )
           .foregroundStyle(
             selectedWeek == nil || selectedWeek == week.period
@@ -294,7 +294,6 @@ struct ActivityStatisticsView: View {
           } label: {
             HStack(spacing: 14) {
               Text(String(year)).font(TarvenType.size(26, emphasized: true))
-                .foregroundStyle(Color(wrappedHex: 0xFFD84D))
               VStack(alignment: .leading, spacing: 2) {
                 Text("Play your \(String(year)) Wrapped").font(.tarven(.headline))
                 Text("Your year in slides, with commentary nobody asked for.").font(
@@ -305,21 +304,21 @@ struct ActivityStatisticsView: View {
               Spacer()
               Image(systemName: "play.fill")
             }
-            .foregroundStyle(.white)
-            .padding(14)
+            .foregroundStyle(.tarvenOnAccent)
+            .padding(16)
             .background(
-              Color(wrappedHex: 0x6A4CFF),
-              in: RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous)
+              .tarvenAccent,
+              in: RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous)
             )
             .contentShape(
-              RoundedRectangle(cornerRadius: TarvenDesign.compactRadius, style: .continuous))
+              RoundedRectangle(cornerRadius: TarvenDesign.heroRadius, style: .continuous))
           }
           .buttonStyle(TarvenPressableButtonStyle())
           .accessibilityIdentifier("statistics-wrapped")
         }
         if let review {
           LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 12)], spacing: 12) {
-            card("Watch Time", value: WatchTime.text(hours: review.totalHours), symbol: "clock")
+            card("Watch time", value: WatchTime.text(hours: review.totalHours), symbol: "clock")
             card("Titles", value: "\(review.totalTitles)", symbol: "square.stack")
             card("Movies", value: "\(review.movieCount)", symbol: "film")
             card("Episodes", value: "\(review.episodeCount)", symbol: "tv")
@@ -443,7 +442,7 @@ struct ActivityHistoryView: View {
           .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
         Spacer()
         if !items.isEmpty {
-          Button(clearing ? "Clearing…" : "Clear History…", role: .destructive) {
+          Button(clearing ? "Clearing…" : "Clear history…", role: .destructive) {
             confirmClear = true
           }
           .disabled(clearing || loading)
@@ -474,7 +473,7 @@ struct ActivityHistoryView: View {
           }
         }
         if items.count < total {
-          Button(loading ? "Loading…" : "Show More") { Task { await load(offset: items.count) } }
+          Button(loading ? "Loading…" : "Show more") { Task { await load(offset: items.count) } }
             .disabled(loading)
             .frame(maxWidth: .infinity)
         }

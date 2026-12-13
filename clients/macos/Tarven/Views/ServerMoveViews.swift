@@ -47,7 +47,7 @@ struct ServerMoveSection: View {
           : "A move code is waiting for the new server."
       )
       HStack {
-        Button(status.method == "file" ? "Show Moving File Steps…" : "Show Move Code…") {
+        Button(status.method == "file" ? "Show moving file steps…" : "Show move code…") {
           showingSheet = true
         }
         Button("Cancel move") { Task { await perform { try await $0.cancelServerMove() } } }
@@ -77,9 +77,9 @@ struct ServerMoveSection: View {
   private func undo() {
     guard
       TarvenConfirm.ask(
-        "Undo the Move?",
+        "Undo the move?",
         "This server takes over again. Turn the new server off first: two copies of the same server must never run at once.",
-        action: "Undo Move")
+        action: "Undo move")
     else { return }
     Task { await perform { try await $0.cancelServerMove() } }
   }
@@ -183,7 +183,7 @@ struct ServerMoveSheet: View {
     case .network:
       guard code == nil || isExpired else { return nil }
       return TarvenSheetAction(
-        title: code == nil ? "Show Move Code" : "New Code", busyTitle: "Starting…",
+        title: code == nil ? "Show move code" : "New code", busyTitle: "Starting…",
         isBusy: working, action: { Task { await startNetwork() } })
     case .file:
       guard savedFile == nil else { return nil }
@@ -213,11 +213,11 @@ struct ServerMoveSheet: View {
       )
       .fixedSize(horizontal: false, vertical: true)
       choice(
-        "Over the Network", symbol: "wifi",
+        "Over the network", symbol: "wifi",
         detail: "Both computers are on, in the same home network. The new one asks for a code.",
         to: .network)
       choice(
-        "With a Moving File", symbol: "doc.zipper",
+        "With a moving file", symbol: "doc.zipper",
         detail:
           "An encrypted file with a passphrase you choose, for when the computers can't reach each other.",
         to: .file)
@@ -300,7 +300,7 @@ struct ServerMoveSheet: View {
       .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
       SecureField("Passphrase (at least 12 characters)", text: $passphrase)
-      SecureField("Repeat Passphrase", text: $repeated)
+      SecureField("Repeat passphrase", text: $repeated)
       if !repeated.isEmpty, passphrase != repeated {
         Text("The passphrases don't match.").font(.tarven(.caption)).foregroundStyle(
           .tarvenTextMuted)
@@ -346,9 +346,9 @@ struct ServerMoveSheet: View {
   private func markMoved() {
     guard
       TarvenConfirm.ask(
-        "Mark This Server as Moved?",
+        "Mark this server as moved?",
         "Do this only when the new server runs. This server stops offering itself and sends devices to the new one; Undo Move brings it back.",
-        action: "Mark as Moved")
+        action: "Mark as moved")
     else { return }
     Task {
       _ = await run { try await $0.markServerMoved() }
@@ -556,9 +556,9 @@ struct StorageLocationMovedSheet: View {
     if preview.matched == 0 && !confirmed {
       guard
         TarvenConfirm.ask(
-          "None of the Files Are There",
+          "None of the files are there",
           "Tarven found none of this storage location's sample files in that folder. Its titles stay offline until their files appear. Move it anyway?",
-          action: "Move Anyway")
+          action: "Move anyway")
       else { return }
       force = true
     }

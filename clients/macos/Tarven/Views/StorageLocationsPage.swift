@@ -67,7 +67,7 @@ struct StorageLocationsPage: View {
             if !drafts.isEmpty {
               Button("Cancel") { drafts = [] }
                 .disabled(model.isWorking)
-              Button(drafts.count == 1 ? "Add and Scan" : "Add \(drafts.count) and Scan") {
+              Button(drafts.count == 1 ? "Add and scan" : "Add \(drafts.count) and Scan") {
                 let selected = drafts
                 Task {
                   if await model.addStorageLocations(selected) { drafts = [] }
@@ -388,7 +388,7 @@ private struct ScanStatusRow: View {
       HStack {
         Image(systemName: symbol)
           .foregroundStyle(color)
-        Text(library?.name ?? "Storage Location").font(.tarven(.headline))
+        Text(library?.name ?? "Storage location").font(.tarven(.headline))
         Spacer()
         if let trigger = scan.trigger {
           Text(trigger.title)
@@ -473,11 +473,11 @@ extension LibraryScanTrigger {
   fileprivate var title: String {
     switch self {
     case .manual: "Manual"
-    case .fileChange: "Automatic Change"
-    case .startup: "Startup Check"
-    case .scheduled: "Scheduled Check"
-    case .storageReconnected: "Storage Reconnected"
-    case .classificationChanged: "Classification Changed"
+    case .fileChange: "Automatic change"
+    case .startup: "Startup check"
+    case .scheduled: "Scheduled check"
+    case .storageReconnected: "Storage reconnected"
+    case .classificationChanged: "Classification changed"
     }
   }
 }

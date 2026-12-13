@@ -59,7 +59,7 @@ struct ImportPreviewView: View {
       let library = LibrarySummary(
         id: UUID(uuidString: "30000000-0000-0000-0000-000000000031")!,
         name: "Synthetic Import Archive", path: "/synthetic/Archive", kind: .automatic,
-        availability: .available, createdAt: "2026-10-02T00:00:00Z",
+        availability: .available, createdAt: "2026-10-02T00:00:00z",
         lastScanStartedAt: nil, lastScanCompletedAt: nil, lastError: nil,
         importPreviewRequired: true)
       let summary = ImportPreviewSummary(
@@ -300,7 +300,7 @@ struct ImportPreviewView: View {
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
       .disabled(isWorking)
-      Button(library.importPreviewRequired == true ? "Import Recognized Items" : "Apply and Rescan")
+      Button(library.importPreviewRequired == true ? "Import recognized items" : "Apply and rescan")
       {
         Task { await confirm() }
       }

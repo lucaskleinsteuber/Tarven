@@ -71,18 +71,18 @@ struct TarvenApp: App {
               isOfflineMode: model.offlineMode != nil, isResting: model.isResting))
       }
       CommandGroup(after: .appInfo) {
-        Button("Check for Updates…") {
+        Button("Check for updates…") {
           Task { await AppUpdater.shared.check(userInitiated: true) }
         }
       }
       CommandMenu("Playback") {
-        Button("Previous Episode") {
+        Button("Previous episode") {
           guard EpisodeKeyboardPolicy.allowsMenu else { return }
           _ = player?.playPreviousFromSystemMedia()
         }
         .keyboardShortcut(.leftArrow, modifiers: [.command, .shift])
         .disabled(player?.canPlayPrevious != true || !EpisodeKeyboardPolicy.allowsMenu)
-        Button("Next Episode") {
+        Button("Next episode") {
           guard EpisodeKeyboardPolicy.allowsMenu else { return }
           _ = player?.playNextFromSystemMedia()
         }
@@ -90,7 +90,7 @@ struct TarvenApp: App {
         .disabled(player?.canPlayNext != true || !EpisodeKeyboardPolicy.allowsMenu)
       }
       CommandGroup(after: .newItem) {
-        Button("Add Media…") { model.showMediaManager() }
+        Button("Add media…") { model.showMediaManager() }
           .keyboardShortcut("o", modifiers: .command)
           .disabled(
             !AppMenuCommandPolicy.canAddMedia(
@@ -103,13 +103,13 @@ struct TarvenApp: App {
               isResting: model.isResting))
       }
       CommandGroup(replacing: .help) {
-        Button("Tarven Tour") {
+        Button("Tarven tour") {
           model.isGuidePresented = true
         }
         .disabled(
           model.profile == nil || model.requiresProfileSelection || model.offlineMode != nil
             || model.isResting || model.playback != nil || model.wrappedLaunch != nil)
-        Button("Keyboard Shortcuts") {
+        Button("Keyboard shortcuts") {
           model.isKeyboardShortcutsPresented = true
         }
         .keyboardShortcut("/", modifiers: .command)

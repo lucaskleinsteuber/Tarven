@@ -180,7 +180,7 @@ struct ServerSecuritySection: View {
         Label("Touch ID is set up on this Mac", systemImage: "checkmark.shield")
         Spacer()
         Button("Remove…", role: .destructive) {
-          let label = passkeys.first { $0.id == keyID }?.name ?? "Touch ID on This Mac"
+          let label = passkeys.first { $0.id == keyID }?.name ?? "Touch ID on this Mac"
           passkeyToRemove = (id: keyID, name: label)
         }
       }

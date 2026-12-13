@@ -145,7 +145,7 @@ struct MediaSegmentsPanel: View {
         }
         if isSeries || times?.canAnalyze == true {
           Button(
-            isSeries ? "Re-analyze All Seasons" : isMovie ? "Re-analyze Movie" : "Re-analyze Season"
+            isSeries ? "Re-analyze all seasons" : isMovie ? "Re-analyze movie" : "Re-analyze season"
           ) {
             Task { await reanalyze() }
           }

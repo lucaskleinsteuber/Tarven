@@ -61,9 +61,9 @@ final class WishAndSleepGoodNightTests: XCTestCase {
     XCTAssertFalse(movie.isEpisode)
     XCTAssertTrue(episode.isEpisode)
     XCTAssertEqual(
-      PlaybackSleepTimer.endOfEpisode.title(isEpisode: movie.isEpisode), "At End of Movie")
+      PlaybackSleepTimer.endOfEpisode.title(isEpisode: movie.isEpisode), "At end of movie")
     XCTAssertEqual(
-      PlaybackSleepTimer.endOfEpisode.title(isEpisode: episode.isEpisode), "At End of Episode")
+      PlaybackSleepTimer.endOfEpisode.title(isEpisode: episode.isEpisode), "At end of episode")
   }
 
   func testSleepTimerShowsGoodNightReleasesWakeLockAndAutoClosesAfterFiveMinutes() async throws {

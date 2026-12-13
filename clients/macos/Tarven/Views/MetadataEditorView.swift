@@ -854,7 +854,7 @@ private struct MetadataPeopleSectionView: View {
         }
         if draft.values.credits.count > MetadataEditorSheet.peoplePage {
           TextField(
-            "Find a Person", text: $personQuery, prompt: Text("Find a person by name or role")
+            "Find a person", text: $personQuery, prompt: Text("Find a person by name or role")
           )
           .textFieldStyle(.roundedBorder)
           .accessibilityIdentifier("metadata-person-search")
@@ -879,10 +879,10 @@ private struct MetadataPeopleSectionView: View {
               personField("Name", text: personText(person.id, key: \.name))
               HStack(alignment: .top, spacing: 16) {
                 personField("Department", text: personText(person.id, key: \.department))
-                personField("Job / Role", text: personOptionalText(person.id, key: \.job))
+                personField("Job / role", text: personOptionalText(person.id, key: \.job))
               }
               personField(
-                "Character / Name in Film", text: personOptionalText(person.id, key: \.character))
+                "Character / name in film", text: personOptionalText(person.id, key: \.character))
             }.textFieldStyle(.roundedBorder)
             VStack(spacing: 10) {
               TarvenReorderHandle(payload: person.id.uuidString) { draggedPerson = person.id }
@@ -912,8 +912,8 @@ private struct MetadataPeopleSectionView: View {
                 reduceMotion: reduceMotion
               ) { draft.overrides.insert("credits") }
             )
-            .accessibilityAction(named: "Move Up") { movePerson(index, by: -1) }
-            .accessibilityAction(named: "Move Down") { movePerson(index, by: 1) }
+            .accessibilityAction(named: "Move up") { movePerson(index, by: -1) }
+            .accessibilityAction(named: "Move down") { movePerson(index, by: 1) }
         }
         if draft.values.credits.isEmpty {
           Text("No cast or crew. Add a person to begin.").foregroundStyle(.tarvenTextMuted).padding(
@@ -1040,7 +1040,7 @@ private struct MetadataMediaAndSourceSectionsView: View {
       }
       TarvenSettingsSection("Source", symbol: "doc") {
         VStack(alignment: .leading, spacing: 12) {
-          Text(draft.document?.kind == .series ? "Series Folder" : "Video File").font(
+          Text(draft.document?.kind == .series ? "Series folder" : "Video file").font(
             .tarven(.headline))
           Text(draft.source ?? draft.document?.sourcePath ?? "").font(TarvenType.mono)
             .textSelection(.enabled)

@@ -23,7 +23,7 @@ import SwiftUI
 
   init(
     image: NSImage, ratio: Double, roundPreview: Bool, initial: ArtworkCrop?,
-    title: String = "Crop Image", previewAccessibilityLabel: String = "Circular Person Preview",
+    title: String = "Crop image", previewAccessibilityLabel: String = "Circular person preview",
     note: String = "Original retained",
     onSave: @escaping (ArtworkCrop) -> Void
   ) {

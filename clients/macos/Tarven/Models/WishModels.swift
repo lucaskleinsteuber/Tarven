@@ -198,7 +198,7 @@ enum WishPresentation {
   }
 
   static func kindLabel(_ kind: MediaKind) -> String {
-    kind == .series ? "TV Series" : "Movie"
+    kind == .series ? "TV series" : "Movie"
   }
 
   static func stateLabel(_ state: WishState) -> String {

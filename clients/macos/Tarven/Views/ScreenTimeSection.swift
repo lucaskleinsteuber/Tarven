@@ -46,7 +46,7 @@ struct ScreenTimeSection: View {
           )
           .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
           Divider()
-          evening("School Nights", "Sunday to Thursday evening.", $rules.schoolNight)
+          evening("School nights", "Sunday to Thursday evening.", $rules.schoolNight)
           Divider()
           evening("Weekend", "Friday and Saturday evening.", $rules.weekend)
           if let current, let status = current.status, let grant {

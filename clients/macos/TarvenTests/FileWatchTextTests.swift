@@ -30,7 +30,7 @@ final class FileWatchTextTests: XCTestCase {
   }
 
   func testAProblemSaysWhatItIsAndWhere() throws {
-    XCTAssertEqual(FileWatchText.problemTitle("changedUnexpectedly"), "Changed by Itself")
+    XCTAssertEqual(FileWatchText.problemTitle("changedUnexpectedly"), "Changed by itself")
     XCTAssertEqual(FileWatchText.clock(3730), "1:02:10")
     XCTAssertEqual(FileWatchText.clock(245), "4:05")
     let json = """

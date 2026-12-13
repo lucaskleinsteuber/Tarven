@@ -19,8 +19,8 @@ struct SetupDevices: OptionSet, Sendable, Hashable {
   static let ordered: [(device: SetupDevices, label: String)] = [
     (.appleTV, "Apple TV"),
     (.phoneOrTablet, "iPhone or iPad"),
-    (.computer, "Another Computer"),
-    (.webBrowser, "Web Browser"),
+    (.computer, "Another computer"),
+    (.webBrowser, "Web browser"),
   ]
 }
 

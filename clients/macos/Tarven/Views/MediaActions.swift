@@ -97,7 +97,7 @@ struct AddToCollectionMenu: View {
   var body: some View {
     let groups = AddToCollectionMenuPolicy.groups(model.collections)
     Menu(
-      seasonNumber == nil ? "Add to Collection" : "Add Season to Collection",
+      seasonNumber == nil ? "Add to collection" : "Add season to collection",
       systemImage: "rectangle.stack.badge.plus"
     ) {
       ForEach(groups.own) { collection in entry(collection) }
@@ -203,7 +203,7 @@ struct MediaContextMenuItems: View {
     }
     if MediaContextMenuPolicy.canFavorite(item) {
       Button(
-        item.isFavorite ? "Remove from Favorites" : "Add to Favorites",
+        item.isFavorite ? "Remove from favorites" : "Add to favorites",
         systemImage: item.isFavorite ? "star.slash" : "star"
       ) {
         Task { _ = await model.setFavorite(mediaId: item.id, isFavorite: !item.isFavorite) }
@@ -211,7 +211,7 @@ struct MediaContextMenuItems: View {
       if model.supportsWatchlist {
         let watchlisted = model.isWatchlisted(item.id)
         Button(
-          watchlisted ? "Remove from Watchlist" : "Add to Watchlist",
+          watchlisted ? "Remove from watchlist" : "Add to watchlist",
           systemImage: watchlisted ? "bookmark.slash" : "bookmark"
         ) {
           Task { _ = await model.setWatchlist(mediaId: item.id, isWatchlisted: !watchlisted) }
@@ -271,7 +271,7 @@ struct MediaContinueWatchingMenuItem: View {
   var body: some View {
     if [.movie, .series, .episode].contains(item.kind) {
       Button(
-        item.continueWatchingHidden ? "Show in Continue Watching" : "Remove from Continue Watching",
+        item.continueWatchingHidden ? "Show in continue watching" : "Remove from continue watching",
         systemImage: item.continueWatchingHidden ? "eye" : "eye.slash"
       ) {
         let hidden = !item.continueWatchingHidden
@@ -454,14 +454,14 @@ struct MediaWatchActionConfirmation: ViewModifier {
   func body(content: Content) -> some View {
     content
       .confirmationDialog(
-        controller.pendingAction?.title ?? "Update Watched Status?",
+        controller.pendingAction?.title ?? "Update watched status?",
         isPresented: Binding(
           get: { controller.pendingAction != nil },
           set: { if !$0 { controller.cancelConfirmation() } }),
         titleVisibility: .visible
       ) {
         Button(
-          controller.pendingAction?.isWatched == true ? "Mark as Watched" : "Mark as Unwatched"
+          controller.pendingAction?.isWatched == true ? "Mark as watched" : "Mark as unwatched"
         ) {
           controller.confirm()
         }

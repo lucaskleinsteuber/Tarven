@@ -121,7 +121,7 @@ struct TarvenGuideSheet: View {
         Button("Back") { move(-1) }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .disabled(index == 0)
-        Button(index == pages.count - 1 ? "Start Watching" : "Next") {
+        Button(index == pages.count - 1 ? "Start watching" : "Next") {
           if index == pages.count - 1 { dismiss() } else { move(1) }
         }
         .keyboardShortcut(.defaultAction)

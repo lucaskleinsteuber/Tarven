@@ -170,7 +170,7 @@ struct WishesPage: View {
         .accessibilityIdentifier("wishes-search-button")
         Spacer()
         if providerEnabled {
-          Button(showManualForm ? "Hide" : "Not Found? Add by Title") {
+          Button(showManualForm ? "Hide" : "Not found? Add by title") {
             showManualForm.toggle()
           }
           .buttonStyle(.link)
@@ -278,7 +278,7 @@ struct WishesPage: View {
       poster(hit.posterPath)
         .overlay(alignment: .topLeading) {
           if hit.alreadyInLibrary {
-            badgePill("In Library", tint: .green)
+            badgePill("In library", tint: .green)
               .background(Capsule().fill(.black.opacity(0.55)))
               .padding(8)
           } else if hit.alreadyWished {
@@ -416,7 +416,7 @@ struct WishesPage: View {
   private var listSection: some View {
     VStack(alignment: .leading, spacing: 18) {
       HStack {
-        Text(searchResults == nil ? "The Family's Wishes" : "Wishes")
+        Text(searchResults == nil ? "The family's wishes" : "Wishes")
           .font(.tarven(.title3, emphasized: true))
         Spacer()
         Picker("Show", selection: $filter) {
