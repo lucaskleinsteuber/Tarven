@@ -853,11 +853,11 @@ struct TarvenSettingsSection<Content: View>: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    VStack(alignment: .leading, spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
         Text(title)
-          .font(TarvenType.section)
-          .foregroundStyle(.tarvenText)
+          .font(TarvenType.body)
+          .foregroundStyle(.tarvenTextMuted)
           .accessibilityAddTraits(.isHeader)
         if let description {
           Text(description)
@@ -866,13 +866,15 @@ struct TarvenSettingsSection<Content: View>: View {
             .tarvenSettingsDescriptionWidth()
         }
       }
+      .padding(.bottom, 8)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .bottom) {
+        Rectangle().fill(.tarvenLine).frame(height: 1)
+      }
       content
     }
-    .padding(.vertical, 24)
+    .padding(.top, 24)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .overlay(alignment: .bottom) {
-      Rectangle().fill(.tarvenLine).frame(height: 1)
-    }
   }
 }
 
@@ -1761,5 +1763,83 @@ extension TarvenSheet where Leading == EmptyView {
       title: title, subtitle: subtitle, symbol: symbol, errorMessage: errorMessage, retry: retry,
       primary: primary, cancelTitle: cancelTitle, onCancel: onCancel, leading: { EmptyView() },
       content: content)
+  }
+}
+
+/// One setting (DESIGN.md › Settings): the title, a Reset link once the value differs from its
+/// default, and one line saying what it does on the left; the control on the right; a line below.
+struct TarvenSettingRow<Control: View>: View {
+  let title: String
+  let description: String
+  var reset: (() -> Void)? = nil
+  @ViewBuilder let control: () -> Control
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 24) {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 12) {
+          Text(title).font(TarvenType.size(16)).foregroundStyle(.tarvenText)
+          if let reset {
+            Button("Reset", action: reset)
+              .buttonStyle(TarvenPlainButtonStyle())
+              .underline()
+              .accessibilityLabel("Reset \(title)")
+          }
+        }
+        Text(description)
+          .font(TarvenType.body)
+          .foregroundStyle(.tarvenTextMuted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: 520, alignment: .leading)
+      Spacer(minLength: 0)
+      control()
+    }
+    .padding(.vertical, 16)
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(.tarvenLine).frame(height: 1)
+    }
+    .accessibilityElement(children: .contain)
+  }
+}
+
+/// A segmented choice: `field` slate with a line, the chosen segment filled with the accent.
+struct TarvenSegmented<Value: Hashable>: View {
+  let options: [Value]
+  @Binding var selection: Value
+  let title: (Value) -> String
+  @Environment(\.tarvenCorners) private var corners
+  @Environment(\.tarvenReduceMotion) private var reduceMotion
+
+  var body: some View {
+    let outer = RoundedRectangle(cornerRadius: corners.control + 3, style: .continuous)
+    HStack(spacing: 2) {
+      ForEach(options, id: \.self) { option in
+        let chosen = option == selection
+        Button {
+          selection = option
+        } label: {
+          Text(title(option))
+            .font(TarvenType.body)
+            .foregroundStyle(
+              chosen ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted)
+            )
+            .padding(.horizontal, 14)
+            .frame(minHeight: 30)
+            .background(
+              RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+                .fill(chosen ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(Color.clear))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+      }
+    }
+    .padding(3)
+    .background(.tarvenField, in: outer)
+    .overlay { outer.strokeBorder(.tarvenLine, lineWidth: 1) }
+    .animation(reduceMotion ? nil : TarvenMotion.quick, value: selection)
+    .fixedSize()
   }
 }

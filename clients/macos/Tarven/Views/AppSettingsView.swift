@@ -196,6 +196,7 @@ struct AppSettingsView: View {
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.tarvenReduceTransparency) private var reduceTransparency
   @Environment(\.tarvenReduceMotion) private var reduceMotion
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject private var playbackPreferences = PlaybackPreferencesStore.shared
   @ObservedObject private var updater = AppUpdater.shared
 
@@ -385,9 +386,9 @@ struct AppSettingsView: View {
             if shouldShowCategory(category) {
               if category == firstServerPage {
                 Text("Server")
-                  .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                  .font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                  .padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 2)
+                  .padding(.horizontal, 14).padding(.top, 20).padding(.bottom, 4)
                   .accessibilityAddTraits(.isHeader)
               }
               settingsSidebarButton(category)
@@ -407,27 +408,24 @@ struct AppSettingsView: View {
       selectedCategory = category
       searchText = ""
     } label: {
-      HStack(spacing: 10) {
+      HStack(spacing: 12) {
         Image(systemName: category.symbol)
-          .font(.system(size: 14, weight: .medium))
+          .font(.system(size: 14, weight: .regular))
           .frame(width: 20)
-          .foregroundStyle(isSelected ? Color.white : .secondary)
+          .foregroundStyle(
+            isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted))
         Text(category.rawValue)
-          .font(
-            .system(
-              size: 13,
-              weight: isSelected ? .semibold : .regular)
-          )
+          .font(isSelected ? TarvenType.bodyEmphasis : TarvenType.body)
           .lineLimit(1)
           .minimumScaleFactor(0.85)
-          .foregroundStyle(isSelected ? Color.white : .primary)
+          .foregroundStyle(isSelected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
         Spacer()
       }
-      .padding(.vertical, 6)
-      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
+      .padding(.horizontal, 12)
       .background(
-        RoundedRectangle(cornerRadius: TarvenDesign.tinyRadius, style: .continuous)
-          .fill(isSelected ? Color.accentColor : Color.clear)
+        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+          .fill(isSelected ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(Color.clear))
       )
       .contentShape(Rectangle())
     }
@@ -538,12 +536,13 @@ struct AppSettingsView: View {
     // The page's name above its sentence, as in the browser: Settings sit inside the app's
     // window, which has no title of its own for the page.
     Text(category.rawValue)
-      .font(.system(size: 26, weight: .bold))
+      .font(TarvenType.size(30))
+      .foregroundStyle(.tarvenText)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier("settings-page-title")
       .padding(.bottom, -14)
     Text(category.summary)
-      .font(.callout).foregroundStyle(.secondary)
+      .font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityIdentifier("settings-page-summary")
     switch category {

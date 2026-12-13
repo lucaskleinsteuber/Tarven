@@ -4,117 +4,87 @@ import SwiftUI
 /// Settings › Appearance (DESIGN.md): theme, accent colour, corners and app icon, kept on this Mac.
 struct AppearanceSettingsSections: View {
   @ObservedObject private var store = TarvenAppearanceStore.shared
+  private let standard = TarvenAppearance.standard
 
   var body: some View {
-    TarvenSettingsSection(
-      "Theme",
-      description: "Dark is Tarven's own look. Auto follows this Mac's light or dark setting."
-    ) {
-      Picker("Theme", selection: binding(\.theme)) {
-        ForEach(TarvenThemeChoice.allCases) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .fixedSize()
-      .accessibilityIdentifier("appearance-theme")
-    }
-
-    TarvenSettingsSection(
-      "Accent colour",
-      description: "Used for the selected place, the main button, switches and progress."
-    ) {
-      HStack(spacing: 12) {
-        ForEach(TarvenAccentPreset.all) { preset in
-          AccentSwatch(
-            color: TarvenRGB(hex: preset.hex) ?? .fjordBlue, name: preset.name,
-            selected: store.appearance.accent.hex == preset.hex
-          ) {
-            store.update { $0.accent = TarvenRGB(hex: preset.hex) ?? .fjordBlue }
-          }
-        }
-        ColorPicker(
-          "Custom",
-          selection: Binding(
-            get: { store.appearance.accent.color },
-            set: { color in
-              guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return }
-              store.update {
-                $0.accent = TarvenRGB(
-                  red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
-                  blue: Double(rgb.blueComponent))
-              }
-            }),
-          supportsOpacity: false
+    VStack(spacing: 0) {
+      Rectangle().fill(.tarvenLine).frame(height: 1)
+      TarvenSettingRow(
+        title: "Theme", description: "Auto follows this Mac's light or dark setting.",
+        reset: resetIfChanged(\.theme)
+      ) {
+        TarvenSegmented(
+          options: TarvenThemeChoice.allCases, selection: binding(\.theme), title: \.title
         )
-        .labelsHidden()
-        .fixedSize()
-        .help("Custom colour")
-        .accessibilityIdentifier("appearance-accent-custom")
-        Spacer(minLength: 0)
+        .accessibilityIdentifier("appearance-theme")
       }
-      Text(accentName)
-        .font(TarvenType.caption)
-        .foregroundStyle(.tarvenTextMuted)
-      if store.appearance.accent.hex != TarvenAccentPreset.fjordBlue.hex {
-        Button("Reset to fjord blue") {
-          store.update {
-            $0.accent = TarvenRGB(hex: TarvenAccentPreset.fjordBlue.hex) ?? .fjordBlue
-          }
-        }
-        .buttonStyle(TarvenPlainButtonStyle())
-      }
-    }
 
-    TarvenSettingsSection(
-      "Corners", description: "How round windows, pictures and buttons are."
-    ) {
-      Picker("Corners", selection: binding(\.corners)) {
-        ForEach(TarvenCorners.allCases) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .fixedSize()
-      .accessibilityIdentifier("appearance-corners")
-      CornerPreview(corners: store.appearance.corners)
-    }
-
-    TarvenSettingsSection(
-      "App icon",
-      description: "The Dock shows this icon while Tarven is open. Finder keeps the cabin."
-    ) {
-      HStack(spacing: 16) {
-        ForEach(TarvenMarkChoice.allCases) { mark in
-          Button {
-            store.update { $0.mark = mark }
-          } label: {
-            VStack(spacing: 8) {
-              TarvenAppIconTile(mark: mark)
-                .frame(width: 64, height: 64)
-                .overlay {
-                  RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                      store.appearance.mark == mark
-                        ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(Color.clear),
-                      lineWidth: 2
-                    )
-                    .padding(-4)
-                }
-              Text(mark.title)
-                .font(TarvenType.caption)
-                .foregroundStyle(store.appearance.mark == mark ? .tarvenText : .tarvenTextMuted)
+      TarvenSettingRow(
+        title: "Accent colour",
+        description:
+          "Used for the Play button, selected rows, switches and progress. Only one colour is ever on screen.",
+        reset: resetIfChanged(\.accent)
+      ) {
+        HStack(spacing: 6) {
+          ForEach(TarvenAccentPreset.all) { preset in
+            AccentSwatch(
+              color: TarvenRGB(hex: preset.hex) ?? .fjordBlue, name: preset.name,
+              selected: store.appearance.accent.hex == preset.hex
+            ) {
+              store.update { $0.accent = TarvenRGB(hex: preset.hex) ?? .fjordBlue }
             }
           }
-          .buttonStyle(TarvenPressableButtonStyle())
-          .accessibilityLabel(mark.title)
-          .accessibilityAddTraits(store.appearance.mark == mark ? .isSelected : [])
+          ColorPicker("Custom colour", selection: customColor, supportsOpacity: false)
+            .labelsHidden()
+            .fixedSize()
+            .help("Custom colour")
+            .accessibilityIdentifier("appearance-accent-custom")
         }
       }
+
+      TarvenSettingRow(
+        title: "Corners",
+        description: "How round windows, artwork and buttons are. Square has no rounding at all.",
+        reset: resetIfChanged(\.corners)
+      ) {
+        TarvenSegmented(
+          options: TarvenCorners.allCases, selection: binding(\.corners), title: \.title
+        )
+        .accessibilityIdentifier("appearance-corners")
+      }
+
+      TarvenSettingRow(
+        title: "App icon",
+        description: "The picture for Tarven in the Dock while it is open.",
+        reset: resetIfChanged(\.mark)
+      ) {
+        TarvenSegmented(
+          options: TarvenMarkChoice.allCases, selection: binding(\.mark), title: \.title
+        )
+        .accessibilityIdentifier("appearance-app-icon")
+      }
     }
+    .padding(.top, 8)
   }
 
-  private var accentName: String {
-    TarvenAccentPreset.all.first { $0.hex == store.appearance.accent.hex }?.name
-      ?? "Custom, \(store.appearance.accent.hex)"
+  private var customColor: Binding<Color> {
+    Binding(
+      get: { store.appearance.accent.color },
+      set: { color in
+        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+        store.update {
+          $0.accent = TarvenRGB(
+            red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
+            blue: Double(rgb.blueComponent))
+        }
+      })
+  }
+
+  private func resetIfChanged<Value: Equatable>(
+    _ path: WritableKeyPath<TarvenAppearance, Value>
+  ) -> (() -> Void)? {
+    guard store.appearance[keyPath: path] != standard[keyPath: path] else { return nil }
+    return { store.update { $0[keyPath: path] = standard[keyPath: path] } }
   }
 
   private func binding<Value>(_ path: WritableKeyPath<TarvenAppearance, Value>) -> Binding<Value> {
@@ -147,36 +117,6 @@ private struct AccentSwatch: View {
     .help(name)
     .accessibilityLabel(name)
     .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-}
-
-private struct CornerPreview: View {
-  let corners: TarvenCorners
-
-  var body: some View {
-    HStack(alignment: .bottom, spacing: 16) {
-      RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
-        .fill(.tarvenField)
-        .overlay {
-          RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
-            .strokeBorder(.tarvenLine)
-        }
-        .frame(width: 60, height: 90)
-      VStack(alignment: .leading, spacing: 8) {
-        Text("Play").padding(.horizontal, 16).frame(height: 32)
-          .font(TarvenType.bodyEmphasis)
-          .foregroundStyle(.tarvenOnAccent)
-          .background(.tarvenAccent, in: RoundedRectangle(cornerRadius: corners.control))
-        RoundedRectangle(cornerRadius: corners.control, style: .continuous)
-          .fill(.tarvenField)
-          .overlay {
-            RoundedRectangle(cornerRadius: corners.control, style: .continuous)
-              .strokeBorder(.tarvenLine)
-          }
-          .frame(width: 160, height: 32)
-      }
-    }
-    .accessibilityHidden(true)
   }
 }
 
