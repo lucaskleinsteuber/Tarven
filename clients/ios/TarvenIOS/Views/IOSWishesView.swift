@@ -692,7 +692,7 @@ struct IOSWishesView: View {
       Button("Open in library") {
         Task { await openLibraryTitle(mediaId) }
       }
-      .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: expanded))
+      .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: expanded))
     }
 
     if model.isWishAdmin && wish.state == .open {
@@ -703,7 +703,7 @@ struct IOSWishesView: View {
             mediaID: wish.suggestions.first?.mediaId)
         }
       }
-      .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: expanded))
+      .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: expanded))
       .disabled(isBusy)
 
       Button("Decline") {

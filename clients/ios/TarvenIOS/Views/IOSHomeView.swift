@@ -633,7 +633,7 @@ struct IOSContinueCard: View {
           .accessibilityHidden(true)
       }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       Text(item.parentTitle ?? item.title).font(IOSType.captionEmphasis)
         .foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)

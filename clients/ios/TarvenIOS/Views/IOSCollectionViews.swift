@@ -40,7 +40,7 @@ struct IOSCollectionCard: View {
           }
         }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       }
       VStack(alignment: .leading, spacing: 1) {
         Text(collection.name).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
@@ -529,7 +529,7 @@ struct IOSCollectionView: View {
             )
             .frame(width: 54, height: 81)
             .clipShape(thumbShape)
-            .overlay { thumbShape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+            .overlay { thumbShape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
             VStack(alignment: .leading, spacing: 4) {
               Text("\(index + 1). \(member.displayTitle)")

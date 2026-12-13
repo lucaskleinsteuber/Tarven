@@ -26,7 +26,7 @@ struct TVPosterLabel: View {
       .aspectRatio(2 / 3, contentMode: .fit)
       .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(12) }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .overlay {
         if focused {
           RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)

@@ -229,6 +229,7 @@ struct IOSConnectionView: View {
               Label("Reconnect to \(saved.name)", tarvenIcon: "arrow.clockwise")
             }.disabled(model.isBusy)
           }
+          .listRowBackground(IOSDesign.groupedRowBackground)
         }
         Section {
           ForEach(browser.servers) { server in
@@ -253,6 +254,7 @@ struct IOSConnectionView: View {
         } header: {
           Text("On this network")
         }
+        .listRowBackground(IOSDesign.groupedRowBackground)
         Section {
           TextField(
             "Server address", text: $address,
@@ -277,6 +279,7 @@ struct IOSConnectionView: View {
             )
           }
         }
+        .listRowBackground(IOSDesign.groupedRowBackground)
       }
       .scrollDismissesKeyboard(.interactively)
       .scrollContentBackground(.hidden)
@@ -542,6 +545,7 @@ struct IOSPairingView: View {
       .frame(maxWidth: .infinity)
     }
     .clipped()
+    .background(IOSDesign.canvas.ignoresSafeArea())
     .scrollDismissesKeyboard(.interactively)
     .iosNumberPadDone { focused = false }
     .onAppear {

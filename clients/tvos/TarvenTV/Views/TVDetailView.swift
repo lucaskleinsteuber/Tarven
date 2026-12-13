@@ -617,7 +617,7 @@ private struct TVEpisodeCard: View {
       .frame(width: width, height: width * 9 / 16)
       .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(10) }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .overlay {
         if focused {
           RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
@@ -713,21 +713,24 @@ private struct TVSupplementCard: View {
         TVArtworkView(
           artwork: item.backdrop ?? item.poster, width: 1280, symbol: "film.stack",
           placeholderTitle: item.title)
-        TarvenIcon("play.fill", size: 24)
-          .foregroundStyle(.white)
-          .frame(width: 60, height: 60)
-          .background(.tarvenScrim.opacity(0.6), in: Circle())
-          .overlay { Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
       }
       .frame(width: width, height: width * 9 / 16)
       .overlay(alignment: .topTrailing) { TVItemBadges(item: item).padding(10) }
+      .overlay(alignment: .bottomTrailing) {
+        TarvenIcon("play.fill", size: 22)
+          .foregroundStyle(.white)
+          .frame(width: 56, height: 56)
+          .background(.tarvenScrim.opacity(0.6), in: Circle())
+          .overlay { Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
+          .padding(12)
+      }
       .overlay(alignment: .bottom) {
         if let fraction = item.progressFraction {
           TVProgressBar(fraction: fraction).padding(.horizontal, 12).padding(.bottom, 12)
         }
       }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .overlay {
         if focused {
           RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)

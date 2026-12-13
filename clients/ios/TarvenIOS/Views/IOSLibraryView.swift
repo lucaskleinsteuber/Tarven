@@ -25,7 +25,7 @@ struct IOSPosterLabel: View {
       .aspectRatio(2 / 3, contentMode: .fit)
       .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
       VStack(alignment: .leading, spacing: 2) {
         Text(item.title)

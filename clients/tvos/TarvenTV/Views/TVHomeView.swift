@@ -452,7 +452,7 @@ struct TVContinueCard: View {
       }
       .frame(width: TVDesign.landscapeWidth, height: TVDesign.landscapeWidth * 9 / 16)
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .overlay {
         if focused {
           RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)
@@ -523,7 +523,7 @@ struct TVCollectionCard: View {
             }
           }
           .clipShape(shape)
-          .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+          .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
           if let badge = TVCollectionPresentation.providerLabel(for: collection) {
             Text(badge)
               .font(TVType.size(23, emphasized: true))
@@ -829,7 +829,7 @@ struct TVCollectionView: View {
         )
         .frame(width: 210, height: 315)
         .clipShape(coverShape)
-        .overlay { coverShape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .overlay { coverShape.strokeBorder(.tarvenLine, lineWidth: 1) }
         VStack(alignment: .leading, spacing: 16) {
           TVMetadataLine(
             parts: [
@@ -1187,7 +1187,7 @@ private struct TVCollectionEpisodeCard: View {
       .frame(width: width, height: width * 9 / 16)
       .overlay(alignment: .topTrailing) { TVItemBadges(item: episode).padding(10) }
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .overlay {
         if focused {
           RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)

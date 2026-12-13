@@ -14,6 +14,14 @@ enum IOSDesign {
   static let surface = IOSDynamicColor.color(.field)
   static let raised = IOSDynamicColor.color(.field)
   static let hairline = IOSDynamicColor.color(.line)
+  /// Row fill for grouped forms and lists: deep Nordic slate in dark mode, white in light mode.
+  static let groupedRowBackground = Color(
+    uiColor: UIColor { traits in
+      if traits.userInterfaceStyle == .dark {
+        return IOSPalette(dark: true, accentColor: .fjordBlue).rgb(.sidebar).uiColor
+      }
+      return .white
+    })
 
   /// The side margin of every screen, adapting to compact iPad Slide Over / Split View.
   static var margin: CGFloat { isPad ? 28 : 16 }

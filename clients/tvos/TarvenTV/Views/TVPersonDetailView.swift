@@ -182,7 +182,7 @@ private struct TVKnownForCard: View {
       TVWishPosterThumbnail(posterPath: hit.posterPath, kind: hit.kind)
         .frame(width: TVDesign.posterWidth, height: TVDesign.posterWidth * 1.5)
         .clipShape(shape)
-        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .overlay {
           if focused {
             RoundedRectangle(cornerRadius: TVCorners.artwork + 6, style: .continuous)

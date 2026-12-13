@@ -210,7 +210,7 @@ struct IOSSettingsRoot: View {
       List(selection: selection) { content() }
         .listStyle(.sidebar)
     } else {
-      List { content() }
+      List { content().listRowBackground(IOSDesign.groupedRowBackground) }
     }
   }
 
