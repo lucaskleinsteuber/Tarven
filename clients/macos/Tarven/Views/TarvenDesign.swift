@@ -1107,6 +1107,8 @@ struct TarvenSecondaryActionButtonStyle: ButtonStyle {
 /// A button laid over artwork (the hero): white at 14 % with white text, so it reads on any picture.
 struct TarvenOnArtworkButtonStyle: ButtonStyle {
   var compact = false
+  /// 46 pt beside a hero's Play button (DESIGN.md › Buttons).
+  var large = false
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.tarvenReduceMotion) private var reduceMotion
   @Environment(\.tarvenCorners) private var corners
@@ -1117,7 +1119,7 @@ struct TarvenOnArtworkButtonStyle: ButtonStyle {
       .font(TarvenType.bodyEmphasis)
       .foregroundStyle(.white)
       .padding(.horizontal, compact ? 12 : 16)
-      .frame(minHeight: compact ? 32 : 38)
+      .frame(minHeight: large ? 46 : (compact ? 32 : 38))
       .background(Color.white.opacity(0.14), in: shape)
       .contentShape(shape)
       .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)

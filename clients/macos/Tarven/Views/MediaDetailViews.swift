@@ -379,8 +379,9 @@ struct MediaDetailView: View {
         } label: {
           // One text, so the menu doesn't lift the arrow in front of the title as its icon.
           Text(
-            "\(Text(seasonTitle(selectedSeason ?? detail.seasons.first?.number ?? 0)).font(TarvenDesign.sectionTitle))  \(Text(Image(systemName: "chevron.down")).font(.system(size: 11, weight: .semibold)))"
+            "\(Text(seasonTitle(selectedSeason ?? detail.seasons.first?.number ?? 0)).font(TarvenType.section))  \(Text(Image(systemName: "chevron.up.chevron.down")).font(.system(size: 12, weight: .regular)))"
           )
+          .foregroundStyle(.tarvenText)
           .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
@@ -405,12 +406,11 @@ struct MediaDetailView: View {
           if !season.episodes.isEmpty,
             season.episodes.allSatisfy({ MediaWatchPresentation.isWatched($0.item) })
           {
-            Label("Watched", systemImage: "checkmark.circle.fill")
-              .font(.caption).foregroundStyle(.secondary)
+            Text("Watched").font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
           }
           Text(season.episodes.count == 1 ? "1 episode" : "\(season.episodes.count) episodes")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(TarvenType.body)
+            .foregroundStyle(.tarvenTextMuted)
             .contentTransition(.numericText())
         }
       }
@@ -851,53 +851,59 @@ private struct DetailHero: View {
         placeholderSymbolSize: 64
       )
       .backgroundExtensionEffect()
+      // DESIGN.md's functional scrim, as on Home: the left side darkened for the text, and a
+      // 96 pt fade at the bottom into the window.
       LinearGradient(
         stops: [
-          .init(color: .black.opacity(0.46), location: 0),
-          .init(color: .black.opacity(0.24), location: 0.38),
-          .init(color: .black.opacity(0.04), location: 0.72),
-          .init(color: .clear, location: 1),
+          .init(color: TarvenPalette.darkScrim.opacity(0.82), location: 0),
+          .init(color: TarvenPalette.darkScrim.opacity(0.5), location: 0.38),
+          .init(color: .clear, location: 0.7),
         ],
         startPoint: .leading,
-        endPoint: .trailing
-      )
-      .frame(maxWidth: 860)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      LinearGradient(
-        stops: [
-          .init(color: .clear, location: 0.42),
-          .init(color: TarvenDesign.canvas.opacity(0.24), location: 0.64),
-          .init(color: TarvenDesign.canvas.opacity(0.72), location: 0.86),
-          .init(color: TarvenDesign.canvas, location: 1),
-        ],
-        startPoint: .top,
-        endPoint: .bottom)
-
-      VStack(alignment: .leading, spacing: 12) {
-        Text(metadataLine).font(.caption.weight(.bold)).tracking(1).foregroundStyle(
-          .white.opacity(0.74)
+        endPoint: .trailing)
+      VStack(spacing: 0) {
+        Spacer(minLength: 0)
+        LinearGradient(
+          colors: [.clear, TarvenDesign.canvas], startPoint: .top, endPoint: .bottom
         )
+        .frame(height: 96)
+      }
+
+      VStack(alignment: .leading, spacing: 16) {
+        HStack(spacing: 16) {
+          ForEach(metadataValues, id: \.self) { Text($0) }
+        }
+        .font(TarvenType.body)
+        .foregroundStyle(.white.opacity(0.82))
+        .lineLimit(1)
         .tarvenRiseIn(0)
         Text(detail.metadata.title)
-          .font(TarvenDesign.heroTitle)
-          .tracking(-0.6)
+          .font(TarvenType.hero)
+          .foregroundStyle(.white)
           .lineLimit(2)
           .tarvenRiseIn(1)
-        if !detail.metadata.genres.isEmpty {
-          Text(detail.metadata.genres.prefix(3).joined(separator: "  ·  "))
-            .font(.callout.weight(.semibold)).foregroundStyle(.white.opacity(0.78))
-            .tarvenRiseIn(2)
+        VStack(alignment: .leading, spacing: 8) {
+          if let overview = detail.metadata.overview {
+            Text(overview)
+              .font(TarvenType.size(17))
+              .lineLimit(3)
+              .multilineTextAlignment(.leading)
+              .foregroundStyle(.white.opacity(0.86))
+              .lineSpacing(5)
+              .frame(maxWidth: 640, alignment: .leading)
+          }
+          let starring = CreditPresentation.starring(detail.metadata.credits)
+          if !starring.isEmpty {
+            Text("With \(Self.listed(starring))")
+              .font(TarvenType.body)
+              .foregroundStyle(.white.opacity(0.78))
+              .lineLimit(1)
+              .accessibilityIdentifier("media-starring")
+          }
         }
-        if let overview = detail.metadata.overview {
-          Text(overview)
-            .lineLimit(3)
-            .multilineTextAlignment(.leading)
-            .foregroundStyle(.white.opacity(0.78))
-            .lineSpacing(2)
-            .frame(maxWidth: 620, alignment: .leading)
-            .tarvenRiseIn(3)
-        }
+        .tarvenRiseIn(2)
         actionBar
+          .padding(.top, 8)
           .tarvenRiseIn(4)
         if let playTarget,
           MediaAvailabilityPresentation.message(
@@ -935,34 +941,8 @@ private struct DetailHero: View {
           .tarvenRiseIn(4)
         }
       }
-      .padding(TarvenDesign.pagePadding)
-      .padding(.bottom, 16)
-
-      // The leading cast sits at the lower right of the artwork, as in the Apple TV app,
-      // when the hero is wide enough to keep it clear of the overview.
-      let starring = CreditPresentation.starring(detail.metadata.credits)
-      if !starring.isEmpty {
-        GeometryReader { geometry in
-          if geometry.size.width >= 1_040 {
-            Text(
-              "Starring \(Text(starring.joined(separator: ", ")).foregroundStyle(.white.opacity(0.92)))"
-            )
-            .foregroundStyle(.white.opacity(0.6))
-            .font(.callout.weight(.medium))
-            .multilineTextAlignment(.trailing)
-            .lineLimit(2)
-            .frame(maxWidth: 300, alignment: .trailing)
-            .padding(TarvenDesign.pagePadding)
-            .padding(.bottom, 22)
-            .frame(
-              width: geometry.size.width, height: geometry.size.height, alignment: .bottomTrailing
-            )
-            .tarvenRiseIn(5)
-            .accessibilityIdentifier("media-starring")
-          }
-        }
-        .allowsHitTesting(false)
-      }
+      .padding(.horizontal, TarvenDesign.pagePadding)
+      .padding(.bottom, 96)
 
       VStack {
         HStack {
@@ -988,7 +968,7 @@ private struct DetailHero: View {
       }
     }
     .frame(maxWidth: .infinity)
-    .frame(height: 540)
+    .frame(height: 600)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("media-hero")
   }
@@ -1011,9 +991,10 @@ private struct DetailHero: View {
     HStack(spacing: 10) {
       Button(action: onPlay) {
         Label(isPlayLoading ? "Loading…" : playLabel, systemImage: "play.fill")
-          .font(.headline)
+          .font(TarvenType.size(17, emphasized: true))
           .lineLimit(1)
-          .padding(.horizontal, 5)
+          .padding(.horizontal, 6)
+          .frame(minHeight: 46)
       }
       .buttonStyle(TarvenPrimaryActionButtonStyle())
       .fixedSize()
@@ -1028,10 +1009,11 @@ private struct DetailHero: View {
       }
 
       if MediaWatchPresentation.isWatched(detail.item) {
-        Label("Watched", systemImage: "checkmark.circle.fill")
-          .font(.caption.weight(.medium))
-          .foregroundStyle(.white.opacity(0.84))
-          .fixedSize()
+        HStack(spacing: 8) {
+          TarvenArtworkMarker(kind: .watched)
+          Text("Watched").font(TarvenType.body).foregroundStyle(.white.opacity(0.86))
+        }
+        .fixedSize()
       }
     }
   }
@@ -1055,7 +1037,7 @@ private struct DetailHero: View {
         .contentTransition(.symbolEffect(.replace))
         .symbolEffect(.bounce, value: reduceMotion ? false : detail.item.isFavorite)
       }
-      .buttonStyle(TarvenSecondaryActionButtonStyle())
+      .buttonStyle(TarvenOnArtworkButtonStyle(large: true))
       .fixedSize()
       .help(fullLabel)
       .accessibilityLabel(fullLabel)
@@ -1082,7 +1064,7 @@ private struct DetailHero: View {
         .contentTransition(.symbolEffect(.replace))
         .symbolEffect(.bounce, value: reduceMotion ? false : isWatchlisted)
       }
-      .buttonStyle(TarvenSecondaryActionButtonStyle())
+      .buttonStyle(TarvenOnArtworkButtonStyle(large: true))
       .fixedSize()
       .help(fullLabel)
       .accessibilityLabel(fullLabel)
@@ -1090,67 +1072,85 @@ private struct DetailHero: View {
     }
   }
 
-  private var metadataLine: String {
-    var values = [detail.item.kind == .movie ? "MOVIE" : "TV SHOW"]
+  /// "Series  2022  Drama, thriller  FSK 16": words with space between them, no dots, no capitals.
+  private var metadataValues: [String] {
+    var values = [detail.item.kind.displayName]
     if let year = detail.metadata.year { values.append(String(year)) }
+    let genres = detail.metadata.genres.prefix(2)
+    if let first = genres.first {
+      values.append(([first] + genres.dropFirst().map { $0.lowercased() }).joined(separator: ", "))
+    }
     if detail.item.kind == .movie, let runtime = detail.metadata.runtimeMinutes {
-      values.append("\(runtime) MIN")
+      values.append(runtime >= 60 ? "\(runtime / 60) h \(runtime % 60) min" : "\(runtime) min")
     }
     if let fsk = detail.metadata.fskAge { values.append("FSK \(fsk)") }
-    return values.joined(separator: "  ·  ")
+    return values
   }
+
+  /// "A", "A and B", "A, B and C".
+  static func listed(_ names: [String]) -> String {
+    let names = Array(names.prefix(3))
+    guard names.count > 1, let last = names.last else { return names.first ?? "" }
+    return names.dropLast().joined(separator: ", ") + " and " + last
+  }
+
 }
 
 private struct EpisodeCard: View {
   let episode: EpisodePresentation
   @State private var hovering = false
   @Environment(\.tarvenReduceMotion) private var reduceMotion
-  @Environment(\.tarvenContrast) private var contrast
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
-    ZStack(alignment: .bottomLeading) {
-      AuthenticatedArtwork(
-        artwork: episode.item.backdrop ?? episode.item.poster,
-        symbol: "play.rectangle")
-      LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-      VStack(alignment: .leading, spacing: 5) {
-        Text("EPISODE \(episode.episodeNumber)").font(.caption2.weight(.bold)).tracking(1.2)
-        Text(episode.item.title).font(.headline).lineLimit(1)
-        if let overview = episode.item.overview {
-          Text(overview).font(.caption).foregroundStyle(.white.opacity(0.72)).lineLimit(2)
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    VStack(alignment: .leading, spacing: 12) {
+      ZStack(alignment: .bottom) {
+        AuthenticatedArtwork(
+          artwork: episode.item.backdrop ?? episode.item.poster,
+          symbol: "play.rectangle", placeholderTitle: episode.item.title)
+        if MediaWatchPresentation.isWatched(episode.item) {
+          Rectangle().fill(.tarvenScrim).opacity(0.35)
         }
-        HStack {
-          Text(episode.item.year.map(String.init) ?? "Episode").font(.caption)
-          Spacer()
-          if MediaWatchPresentation.isWatched(episode.item) {
-            Label("Watched", systemImage: "checkmark.circle.fill")
-              .font(.caption)
-          }
+        if let progress = episode.item.progressFraction {
+          TarvenProgressPill(fraction: progress).padding(.horizontal, 12).padding(.bottom, 10)
+        }
+      }
+      .frame(width: 420, height: 236)
+      .clipShape(shape)
+      .overlay(alignment: .topTrailing) {
+        HStack(spacing: 6) {
           AvailabilityBadge(
             availability: episode.item.availability,
             libraryAvailability: episode.item.libraryAvailability)
-        }
-      }.padding(16)
-      if let progress = episode.item.progressFraction {
-        GeometryReader { geometry in
-          VStack {
-            Spacer()
-            Capsule().fill(.white).frame(width: geometry.size.width * progress, height: 4)
+          if MediaWatchPresentation.isWatched(episode.item) {
+            TarvenArtworkMarker(kind: .watched)
           }
-        }.padding(.horizontal, 10).padding(.bottom, 7)
+        }
+        .padding(10)
       }
+      .overlay {
+        shape.strokeBorder(
+          hovering ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenLine),
+          lineWidth: hovering ? 2 : 1)
+      }
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Episode \(episode.episodeNumber)")
+          .font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
+        Text(episode.item.title)
+          .font(TarvenType.size(17, emphasized: true)).foregroundStyle(.tarvenText)
+          .lineLimit(1)
+        if let overview = episode.item.overview {
+          Text(overview)
+            .font(TarvenType.body).foregroundStyle(.tarvenTextMuted)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      .frame(width: 420, alignment: .leading)
     }
-    .frame(width: 420, height: 236)
-    .clipShape(RoundedRectangle(cornerRadius: TarvenDesign.cardRadius))
-    .overlay {
-      RoundedRectangle(cornerRadius: TarvenDesign.cardRadius)
-        .stroke(
-          TarvenDesign.cardStroke(for: contrast, hovering: hovering),
-          lineWidth: TarvenDesign.strokeWidth(for: contrast))
-    }
-    .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
-    .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)
-    .animation(reduceMotion ? nil : TarvenDesign.responsiveSpring, value: hovering)
+    .contentShape(Rectangle())
+    .animation(reduceMotion ? nil : TarvenMotion.quick, value: hovering)
     .onHover { hovering = $0 }
   }
 }
