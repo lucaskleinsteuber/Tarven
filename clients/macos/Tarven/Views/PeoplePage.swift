@@ -220,7 +220,6 @@ private struct PeopleCard: View {
             lineWidth: hovering || contrast == .increased ? 1.5 : 1)
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
-        .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)
       Text(person.name).font(.tarven(.callout, emphasized: true)).lineLimit(1)
       Text(PeoplePresentation.role(person)).font(.tarven(.caption)).foregroundStyle(
         .tarvenTextMuted

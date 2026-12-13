@@ -206,7 +206,7 @@ struct LibraryShellView: View {
       .padding(.bottom, 24)
     }
     .animation(
-      reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.82),
+      reduceMotion ? .easeOut(duration: 0.15) : TarvenMotion.standard,
       value: model.visibleErrorMessage
     )
     .overlayPreferenceValue(TourAnchorKey.self) { anchors in
@@ -362,7 +362,7 @@ struct LibraryShellView: View {
           .buttonStyle(SidebarFooterButtonStyle())
           .disabled(model.isSelectingProfile)
           .help("Switch profile")
-          .accessibilityLabel("Switch Profile, \(model.profile?.user?.shownName ?? "")")
+          .accessibilityLabel("Switch profile, \(model.profile?.user?.shownName ?? "")")
           .accessibilityIdentifier("switch-watching-profile")
           .tarvenTourTarget(.profile)
         } else {
@@ -706,7 +706,7 @@ private struct HomePage: View {
     case .becauseYouWatched:
       ForEach(model.home?.becauseYouWatched ?? []) { rail in
         posterRow(
-          "Because You Watched \(rail.sourceTitle)", items: rail.suggestions.map(\.item))
+          "Because you watched \(rail.sourceTitle)", items: rail.suggestions.map(\.item))
       }
     case .genres:
       // Computed once per drawing: each pass goes through the whole catalog.
@@ -1457,7 +1457,6 @@ private struct CollectionCard: View {
         .lineLimit(1)
         .frame(width: 210, alignment: .leading)
     }
-    .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)
     .animation(reduceMotion ? nil : TarvenDesign.responsiveSpring, value: hovering)
     .onHover { hovering = $0 }
   }

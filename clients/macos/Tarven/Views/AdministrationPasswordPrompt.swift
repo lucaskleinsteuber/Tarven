@@ -23,7 +23,7 @@ enum AdministrationPasswordPrompt {
     let alert = NSAlert()
     alert.messageText = "Unlock server management"
     alert.informativeText =
-      "The server restarted for this network trial. Enter the Server Password for \(serverName) to unlock management for ten minutes. Your Profile PIN cannot unlock management."
+      "The server restarted for this network trial. Enter the server password for \(serverName) to unlock management for ten minutes. Your Profile PIN cannot unlock management."
     alert.addButton(withTitle: "Unlock")
     alert.addButton(withTitle: "Cancel")
     let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 26))

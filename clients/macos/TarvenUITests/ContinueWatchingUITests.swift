@@ -8,12 +8,12 @@ final class ContinueWatchingUITests: XCTestCase {
     scrollPage(app, by: -320)
     let episode = app.buttons["continue-20000000-0000-0000-0000-000000000010"]
     XCTAssertTrue(episode.waitForExistence(timeout: 5))
-    XCTAssertEqual(episode.label, "Continue Pilot, Breaking Bad · Season 1 · Episode 1")
+    XCTAssertEqual(episode.label, "Continue Pilot, Breaking Bad, Season 1, Episode 1")
     shot(app, "Continue Watching - Episode and Movie on Home")
     click(episode, in: app)
     assertPlayer(app, title: "Pilot", elapsed: "0:30")
     XCTAssertEqual(
-      text(app.staticTexts["player-subtitle"]), "Breaking Bad · Season 1 · Episode 1")
+      text(app.staticTexts["player-subtitle"]), "Breaking Bad, Season 1, Episode 1")
     shot(app, "Continue Watching - Episode Resumed at 30 Seconds")
     app.buttons["player-play-pause"].click()
     app.buttons["player-back"].click()

@@ -839,7 +839,7 @@ struct WishesPage: View {
       case .created(let created):
         bannerMessage =
           created.mergedIntoExistingSupport
-          ? "Added your Me Too support to “\(created.wish.title)”."
+          ? "Added your me too support to “\(created.wish.title)”."
           : "Added “\(created.wish.title)” to Family Wishes."
         wishNote = ""
         searchResults = nil

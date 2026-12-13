@@ -208,13 +208,14 @@ final class ProfileAndNotesUITests: XCTestCase {
     )
     .allElementsBoundByIndex
     XCTAssertFalse(profiles.isEmpty)
-    let rows = Dictionary(grouping: profiles) { Int($0.frame.minY.rounded()) }
+    // Rows are far apart; a label's font metrics may move one entry by a point or two.
+    let rows = Dictionary(grouping: profiles) { Int(($0.frame.minY / 40).rounded()) }
     for row in rows.values {
       let sorted = row.sorted { $0.frame.minX < $1.frame.minX }
       guard let first = sorted.first, let last = sorted.last else { continue }
       XCTAssertEqual(
         (first.frame.minX + last.frame.maxX) / 2, app.windows.firstMatch.frame.midX, accuracy: 3)
-      for item in sorted { XCTAssertEqual(item.frame.width, 140, accuracy: 3) }
+      for item in sorted { XCTAssertEqual(item.frame.width, 140, accuracy: 3, item.label) }
       for index in 1..<sorted.count {
         XCTAssertEqual(sorted[index].frame.minX - sorted[index - 1].frame.maxX, 24, accuracy: 3)
       }

@@ -251,7 +251,7 @@ import SwiftUI
       .frame(width: 44, height: 44).contentShape(Rectangle())
       .position(point)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Resize Crop \(handle.rawValue)")
+      .accessibilityLabel("Resize crop \(handle.rawValue)")
       .accessibilityIdentifier("crop-handle-\(handle.rawValue)")
       .accessibilityAdjustableAction { direction in
         let delta: CGFloat = direction == .increment ? 2 : -2

@@ -25,7 +25,7 @@ final class TarvenUITests: XCTestCase {
 
     XCTAssertTrue(app.staticTexts["Import preview"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.staticTexts["17 files"].exists)
-    XCTAssertTrue(app.staticTexts["12 extras · 0 trailers"].exists)
+    XCTAssertTrue(app.staticTexts["12 extras, 0 trailers"].exists)
     XCTAssertFalse(app.webViews.firstMatch.exists)
     recordImportScreenshot(app, named: "Import Preview - Collapsed Synthetic Series")
 
@@ -73,7 +73,7 @@ final class TarvenUITests: XCTestCase {
     XCTAssertFalse(app.descendants(matching: .any)["import-entire-series"].exists)
     app.buttons["Cancel"].click()
     XCTAssertTrue(app.staticTexts["Edit import assignment"].waitForNonExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["12 extras · 0 trailers"].exists)
+    XCTAssertTrue(app.staticTexts["12 extras, 0 trailers"].exists)
     assertNoUnexpectedDialog(in: app)
   }
 
@@ -169,16 +169,15 @@ final class TarvenUITests: XCTestCase {
     defer { app.terminate() }
     app.typeKey(",", modifierFlags: .command)
     // The connection to the server is at the foot of Settings › Server.
-    XCTAssertTrue(app.buttons["Server"].waitForExistence(timeout: 8))
-    app.buttons["Server"].click()
+    openSettingsPage("Server", in: app)
     let restore = app.buttons["restore-local-host"]
     XCTAssertTrue(restore.waitForExistence(timeout: 8))
     for _ in 0..<8 where !restore.isHittable { app.scrollViews.firstMatch.swipeUp() }
-    XCTAssertTrue(app.staticTexts["owner · Owner"].exists)
+    XCTAssertTrue(app.staticTexts["owner, Owner"].exists)
     recordImportScreenshot(app, named: "Server settings - restore hosting without signing out")
     restore.click()
     XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["owner · Owner"].exists)
+    XCTAssertTrue(app.staticTexts["owner, Owner"].exists)
     XCTAssertFalse(app.buttons["disconnect-server"].exists)
     // The restored server is managed under Settings › Server again.
     app.buttons["Server"].click()
@@ -417,7 +416,7 @@ final class TarvenUITests: XCTestCase {
     let status = app.staticTexts["metadata-wait-status"].firstMatch
     XCTAssertTrue(status.waitForExistence(timeout: 8))
     let displayedStatus = status.value as? String ?? status.label
-    XCTAssertTrue(displayedStatus.hasPrefix("Waiting for TMDB · Retry at "), displayedStatus)
+    XCTAssertTrue(displayedStatus.hasPrefix("Waiting for TMDB, Retry at "), displayedStatus)
     XCTAssertTrue(app.staticTexts["1 skipped"].exists)
     XCTAssertTrue(app.buttons["Cancel"].exists)
     XCTAssertFalse(app.staticTexts["The server returned an invalid response."].exists)
@@ -603,11 +602,11 @@ final class TarvenUITests: XCTestCase {
     let episode = app.buttons[
       "search-episode-20000000-0000-0000-0000-000000000010"]
     XCTAssertTrue(episode.waitForExistence(timeout: 5))
-    XCTAssertEqual(episode.label, "Pilot, Breaking Bad · Season 1 · Episode 1")
+    XCTAssertEqual(episode.label, "Pilot, Breaking Bad, Season 1, Episode 1")
     episode.click()
     let player = app.descendants(matching: .any)["native-player"]
     XCTAssertTrue(player.waitForExistence(timeout: 5))
-    XCTAssertEqual(player.label, "Native Player · Pilot")
+    XCTAssertEqual(player.label, "Native player, Pilot")
   }
 
   @MainActor
@@ -627,7 +626,7 @@ final class TarvenUITests: XCTestCase {
     app.buttons["Done"].click()
 
     let movie = app.buttons["media-10000000-0000-0000-0000-000000000001"]
-    XCTAssertTrue(movie.waitForExistence(timeout: 8))
+    XCTAssertTrue(revealInLibrary(movie, in: app))
     movie.click()
     // Editing belongs to the native More Actions menu, without a separate pencil control.
     XCTAssertFalse(app.buttons["media-edit-metadata"].exists)
@@ -800,9 +799,32 @@ final class TarvenUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["sidebar-library"].waitForExistence(timeout: 8))
     app.descendants(matching: .any)["sidebar-library"].click()
     XCTAssertTrue(
-      app.buttons["media-10000000-0000-0000-0000-000000000001"]
-        .waitForExistence(timeout: 8))
+      revealInLibrary(app.buttons["media-10000000-0000-0000-0000-000000000001"], in: app))
     return app
+  }
+
+  /// Library rows load lazily: scrolls down until the card exists and can be clicked, since the
+  /// collections row above may fill a small test window.
+  @MainActor private func revealInLibrary(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+    _ = element.waitForExistence(timeout: 4)
+    for _ in 0..<10 where !(element.exists && element.isHittable) {
+      app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+        .scroll(byDeltaX: 0, deltaY: -220)
+    }
+    return element.waitForExistence(timeout: 4) && element.isHittable
+  }
+
+  /// The settings sidebar is longer than a small test window: scrolls it until the page row is
+  /// visible, then opens the page.
+  @MainActor private func openSettingsPage(_ name: String, in app: XCUIApplication) {
+    let row = app.buttons[name].firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 8))
+    let sidebar = app.scrollViews.firstMatch
+    for _ in 0..<8 where !row.isHittable || row.frame.maxY > sidebar.frame.maxY - 4 {
+      app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.6))
+        .scroll(byDeltaX: 0, deltaY: -200)
+    }
+    row.click()
   }
 
   @MainActor

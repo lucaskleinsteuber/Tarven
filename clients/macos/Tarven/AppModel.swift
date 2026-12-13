@@ -4416,7 +4416,7 @@ final class AppModel: ObservableObject {
             // bypass that decision by launching another host from the UI process.
             if self.hostSnapshot != snapshot { self.hostSnapshot = snapshot }
             self.errorMessage =
-              snapshot.message ?? "The local server stopped. Choose Try Again to restart it."
+              snapshot.message ?? "The local server stopped. Choose Try again to restart it."
             self.hostPollTask = nil
             return
           }
@@ -4449,7 +4449,7 @@ final class AppModel: ObservableObject {
               state: .failed, message: error.localizedDescription,
               bootstrapToken: nil, serverInfo: nil)
             self.errorMessage =
-              "Local server stopped: \(error.localizedDescription) Choose Try Again to restart it. Your saved account is unchanged."
+              "Local server stopped: \(error.localizedDescription) Choose Try again to restart it. Your saved account is unchanged."
             self.writeIsolatedHostResult(ready: false)
             self.hostPollTask = nil
             return

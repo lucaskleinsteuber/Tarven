@@ -490,22 +490,15 @@ private struct ProfileAvatarButtonStyle: ButtonStyle {
     configuration.label
       .overlay(alignment: .top) {
         Circle()
-          .strokeBorder(.white.opacity(hovering && isEnabled ? 0.9 : 0), lineWidth: 3)
+          .strokeBorder(.tarvenAccentText.opacity(hovering && isEnabled ? 1 : 0), lineWidth: 3)
           .frame(width: 124, height: 124)
           .offset(y: -6)
           .allowsHitTesting(false)
       }
-      .scaleEffect(
-        reduceMotion ? 1 : (configuration.isPressed ? 0.96 : (hovering && isEnabled ? 1.05 : 1))
-      )
+      .opacity(configuration.isPressed ? 0.85 : 1)
       .opacity(isEnabled || !dimWhenDisabled ? 1 : TarvenDesign.disabledOpacity(for: contrast))
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.72), value: hovering
-      )
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7),
-        value: configuration.isPressed
-      )
+      .animation(reduceMotion ? nil : TarvenMotion.quick, value: hovering)
+      .animation(reduceMotion ? nil : TarvenMotion.press, value: configuration.isPressed)
       .onHover { hovering = $0 }
   }
 }

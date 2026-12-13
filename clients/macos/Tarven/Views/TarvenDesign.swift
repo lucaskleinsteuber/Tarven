@@ -850,7 +850,6 @@ struct TarvenSettingsSection<Content: View>: View {
         Text(title)
           .font(TarvenType.body)
           .foregroundStyle(.tarvenTextMuted)
-          .accessibilityAddTraits(.isHeader)
         if let description {
           Text(description)
             .font(TarvenType.caption)
@@ -1313,7 +1312,6 @@ struct TarvenDelayedProgress: View {
   }
 }
 
-/// Cards stay fully lit when pressed and sink slightly with a spring instead of dimming.
 /// Cards dim to 85 % when pressed; nothing sinks or springs.
 struct TarvenCardButtonStyle: ButtonStyle {
   @Environment(\.tarvenReduceMotion) private var reduceMotion

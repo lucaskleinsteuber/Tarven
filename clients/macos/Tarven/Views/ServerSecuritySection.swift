@@ -113,7 +113,7 @@ struct ServerSecuritySection: View {
         )
       }
       .confirmationDialog(
-        "Sign Out “\(sessionToSignOut?.name ?? "Device")”?",
+        "Sign out “\(sessionToSignOut?.name ?? "Device")”?",
         isPresented: Binding(
           get: { sessionToSignOut != nil },
           set: { if !$0 { sessionToSignOut = nil } }),

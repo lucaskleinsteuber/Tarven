@@ -342,7 +342,7 @@ struct LibraryLocationRow: View {
           if model.profile?.user?.role == .owner {
             Button("Files moved…") { relocating = true }
               .disabled(model.isWorking)
-              .accessibilityLabel("Storage Location Moved for \(library.name)")
+              .accessibilityLabel("Storage location moved for \(library.name)")
             Divider()
           }
           Button("Remove…", role: .destructive) { confirmingRemoval = true }

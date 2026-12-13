@@ -1909,7 +1909,7 @@ struct SpeechAudioTrack: Codable, Identifiable, Equatable, Sendable {
     if let code = SpeechLanguages.code(forTrack: language) {
       parts.append(SubtitleLanguages.name(code))
     } else {
-      parts.append("Sound Track \(index)")
+      parts.append("Sound track \(index)")
     }
     parts.append(
       channels >= 6 ? "5.1" : channels == 2 ? "Stereo" : channels == 1 ? "Mono" : "\(channels) ch")

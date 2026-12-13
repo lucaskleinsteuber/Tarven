@@ -351,7 +351,7 @@ struct PlayerView: View {
       Color.clear
         .frame(width: 1, height: 1)
         .accessibilityElement()
-        .accessibilityLabel("Native Player, \(controller.presentation.title)")
+        .accessibilityLabel("Native player, \(controller.presentation.title)")
         .accessibilityIdentifier("native-player")
     }
     .frame(width: viewport.width, height: viewport.height)
@@ -720,7 +720,7 @@ struct PlayerView: View {
               preferencesStore.preferences.volumeLeveling = mode
               // In the night hours the sound can change while the setting already says so.
               if changesSound, !changesSetting { controller.reopenForAudioChange() }
-              showHUD("Volume Leveling: \(mode.title)", symbol: "waveform")
+              showHUD("Volume leveling: \(mode.title)", symbol: "waveform")
               revealControls()
             }
           }
@@ -1214,7 +1214,7 @@ struct PlayerView: View {
         Button {
           controller.playNextNow()
         } label: {
-          Label("Play Now, \(upNext.seconds)", systemImage: "play.fill")
+          Label("Play now, \(upNext.seconds)", systemImage: "play.fill")
             .monospacedDigit()
             .frame(minWidth: cardWidth < 280 ? 92 : 120)
         }
@@ -1802,7 +1802,7 @@ private struct PlayerPressButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+      .opacity(configuration.isPressed ? 0.85 : 1)
       .opacity(configuration.isPressed ? 0.82 : 1)
       .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
   }

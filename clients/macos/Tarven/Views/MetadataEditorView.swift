@@ -924,10 +924,10 @@ private struct MetadataPeopleSectionView: View {
         } else if personQuery.isEmpty, draft.values.credits.count > peopleShown {
           let rest = draft.values.credits.count - peopleShown
           HStack(spacing: 12) {
-            Button("Show \(min(rest, MetadataEditorSheet.peoplePage)) More") {
+            Button("Show \(min(rest, MetadataEditorSheet.peoplePage)) more") {
               peopleShown += MetadataEditorSheet.peoplePage
             }
-            Button("Show All \(draft.values.credits.count)") {
+            Button("Show all \(draft.values.credits.count)") {
               peopleShown = draft.values.credits.count
             }
             Text("\(rest) more not shown").font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)

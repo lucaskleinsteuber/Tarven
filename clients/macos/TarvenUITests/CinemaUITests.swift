@@ -153,8 +153,10 @@ final class CinemaUITests: XCTestCase {
           let color = try XCTUnwrap(image.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
           return (color.redComponent + color.greenComponent + color.blueComponent) / 3
         }
+        // The left edge sits under the reading scrim (DESIGN.md), which halves its contrast.
         XCTAssertGreaterThan(
-          try XCTUnwrap(values.max()) - XCTUnwrap(values.min()), 0.20,
+          try XCTUnwrap(values.max()) - XCTUnwrap(values.min()),
+          range.lowerBound < 0.5 ? 0.08 : 0.20,
           "\(label): the actual image must reach the edge, not a blurred side strip")
       }
     }
@@ -385,7 +387,10 @@ final class CinemaUITests: XCTestCase {
       if heading.isHittable { break }
       scroll.scroll(byDeltaX: 0, deltaY: -240)
     }
-    XCTAssertTrue(heading.isHittable, "Editor section \(name) must be visible")
+    XCTAssertTrue(
+      heading.isHittable,
+      "Editor section \(name) must be visible (exists \(heading.exists), \(heading.frame), scroll \(scroll.frame))"
+    )
   }
 
   @MainActor func testRailArrowsAndLocalizedSidebarUseTheActualScrollableCards() throws {
@@ -612,11 +617,11 @@ final class CinemaUITests: XCTestCase {
     detailScroll(app).scroll(byDeltaX: 0, deltaY: -2500)
     pointer(app.buttons["media-60000000-0000-0000-0000-000000000001"], in: app).hover()
     shot(app, "Cinema - Home - Hover Before Arrow")
-    let homeNext = app.buttons["rail-Recently Added-next"]
+    let homeNext = app.buttons["rail-Recently added-next"]
     XCTAssertTrue(homeNext.waitForExistence(timeout: 5))
     pointer(homeNext, in: app).hover()
     pointer(homeNext, in: app).click()
-    XCTAssertTrue(app.buttons["rail-Recently Added-previous"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["rail-Recently added-previous"].waitForExistence(timeout: 5))
     shot(app, "Cinema - Home - Shared Arrow Navigation")
   }
 

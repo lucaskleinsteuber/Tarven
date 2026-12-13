@@ -89,7 +89,7 @@ final class LibraryStateActionsUITests: XCTestCase {
     let season = app.descendants(matching: .any)["season-1"]
     XCTAssertTrue(season.waitForExistence(timeout: 5))
     season.click()
-    app.menuItems["Mark Season as Watched"].click()
+    app.menuItems["Mark season as watched"].click()
     let confirm = app.sheets.firstMatch.buttons["Mark as watched"]
     XCTAssertTrue(confirm.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["Mark 12 episodes as watched?"].exists)
@@ -103,15 +103,15 @@ final class LibraryStateActionsUITests: XCTestCase {
     scroll(app, by: 600)
     wait(for: "label == 'Play S02 E01'", on: play)
     app.descendants(matching: .any)["media-actions"].click()
-    app.menuItems["Mark Series as Watched"].click()
+    app.menuItems["Mark series as watched"].click()
     XCTAssertTrue(confirm.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["Mark 14 episodes as watched?"].exists)
     screenshot(app, "1.5.3 - Series Watch Confirmation")
     confirm.click()
     XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-    wait(for: "label == 'Play Again S01 E01'", on: play)
+    wait(for: "label == 'Play again S01 E01'", on: play)
     app.descendants(matching: .any)["media-actions"].click()
-    app.menuItems["Mark Series as Unwatched"].click()
+    app.menuItems["Mark series as unwatched"].click()
     let unwatched = app.sheets.firstMatch.buttons["Mark as unwatched"]
     XCTAssertTrue(unwatched.waitForExistence(timeout: 5))
     XCTAssertTrue(

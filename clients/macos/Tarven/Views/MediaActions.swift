@@ -195,11 +195,11 @@ struct MediaContextMenuItems: View {
       if item.kind == .series, let seasonNumber {
         MediaWatchMenuItems(
           item: item, controller: controller, scope: .season,
-          seasonNumber: seasonNumber, includeContinueWatching: false, subjectPrefix: "Season")
+          seasonNumber: seasonNumber, includeContinueWatching: false, subjectPrefix: "season")
       }
       MediaWatchMenuItems(
         item: item, controller: controller, includeContinueWatching: false,
-        subjectPrefix: item.kind == .series && seasonNumber != nil ? "Series" : nil)
+        subjectPrefix: item.kind == .series && seasonNumber != nil ? "series" : nil)
     }
     if MediaContextMenuPolicy.canFavorite(item) {
       Button(
@@ -412,15 +412,15 @@ struct MediaWatchMenuItems: View {
   private var aggregate: Bool { resolvedScope == .series || resolvedScope == .season }
   private var subject: String {
     if let subjectPrefix { return "\(subjectPrefix) " }
-    return resolvedScope == .season ? "Season " : ""
+    return resolvedScope == .season ? "season " : ""
   }
 
   var body: some View {
     if item.kind == .movie || item.kind == .series || item.kind == .episode {
       Divider()
-      Button("Mark \(subject)as Watched", systemImage: "checkmark.circle") { mark(watched: true) }
+      Button("Mark \(subject)as watched", systemImage: "checkmark.circle") { mark(watched: true) }
         .disabled(!model.supportsLibraryState || controller.isWorking)
-      Button("Mark \(subject)as Unwatched", systemImage: "circle") { mark(watched: false) }
+      Button("Mark \(subject)as unwatched", systemImage: "circle") { mark(watched: false) }
         .disabled(!model.supportsLibraryState || controller.isWorking)
       if includeContinueWatching {
         MediaContinueWatchingMenuItem(item: item, controller: controller)

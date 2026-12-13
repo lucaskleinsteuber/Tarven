@@ -482,7 +482,6 @@ private struct OfflineEpisodeCard: View {
           lineWidth: TarvenDesign.strokeWidth(for: contrast))
     }
     .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
-    .scaleEffect(hovering && !reduceMotion ? 1.012 : 1)
     .contentShape(Rectangle())
     .animation(reduceMotion ? nil : TarvenDesign.responsiveSpring, value: hovering)
     .onHover { hovering = $0 }
@@ -502,7 +501,7 @@ struct DownloadMenuItems: View {
       if let share = downloads.active[item.id] {
         Button(
           downloads.isWaiting(item.id)
-            ? "Cancel download (waiting)" : "Cancel Download (\(Int(share * 100)) %)",
+            ? "Cancel download (waiting)" : "Cancel download (\(Int(share * 100)) %)",
           systemImage: "xmark.circle"
         ) {
           downloads.cancel(item.id)

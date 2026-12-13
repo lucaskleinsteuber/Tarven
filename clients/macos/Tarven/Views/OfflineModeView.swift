@@ -464,9 +464,8 @@ private struct OfflinePosterCard: View {
       )
       .frame(width: 154, alignment: .leading)
     }
-    .scaleEffect(hovering && !reduceMotion ? 1.035 : 1)
     .animation(
-      reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.78), value: hovering
+      reduceMotion ? nil : TarvenMotion.standard, value: hovering
     )
     .onHover { hovering = $0 }
   }
@@ -505,9 +504,8 @@ private struct OfflineLandscapeCard: View {
       }
       Text(title.title).font(.tarven(.headline)).lineLimit(1).frame(width: 300, alignment: .leading)
     }
-    .scaleEffect(hovering && !reduceMotion ? 1.03 : 1)
     .animation(
-      reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.78), value: hovering
+      reduceMotion ? nil : TarvenMotion.standard, value: hovering
     )
     .onHover { hovering = $0 }
   }

@@ -93,7 +93,7 @@ struct ServerPerformanceCard: View {
       if !performance.slowQueries.isEmpty {
         Divider()
         Text(
-          "Slow Database Queries (\(performance.slowQueries.count), over \(performance.slowQueryMilliseconds) ms)"
+          "Slow database queries (\(performance.slowQueries.count), over \(performance.slowQueryMilliseconds) ms)"
         )
         .font(.tarven(.caption, emphasized: true))
         .foregroundStyle(.tarvenTextMuted)

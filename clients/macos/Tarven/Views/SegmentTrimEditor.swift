@@ -429,7 +429,7 @@ struct SegmentTrimEditor: View {
         part == .intro
           ? "Remove this \(kindLabel)'s intro?" : "Remove this \(kindLabel)'s credits?",
         part == .intro
-          ? "Its intro times are deleted and Skip Intro no longer appears in this \(kindLabel)."
+          ? "Its intro times are deleted and skip intro no longer appears in this \(kindLabel)."
           : "Its credits time is deleted and Up Next appears only in the last seconds.",
         action: part == .intro ? "No intro" : "No credits")
       guard ok else { return }

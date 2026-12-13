@@ -368,10 +368,10 @@ struct MediaDetailView: View {
             MediaWatchMenuItems(
               item: detail.item, controller: watchActions, scope: .season,
               seasonNumber: season.number, includeContinueWatching: false,
-              subjectPrefix: "Season")
+              subjectPrefix: "season")
             MediaWatchMenuItems(
               item: detail.item, controller: watchActions, scope: .series,
-              includeContinueWatching: false, subjectPrefix: "Series")
+              includeContinueWatching: false, subjectPrefix: "series")
             Divider()
             AddToCollectionMenu(item: detail.item, seasonNumber: season.number)
             seasonDownloadButton(season)
@@ -393,10 +393,10 @@ struct MediaDetailView: View {
             MediaWatchMenuItems(
               item: detail.item, controller: watchActions, scope: .season,
               seasonNumber: season.number, includeContinueWatching: false,
-              subjectPrefix: "Season")
+              subjectPrefix: "season")
             MediaWatchMenuItems(
               item: detail.item, controller: watchActions, scope: .series,
-              includeContinueWatching: false, subjectPrefix: "Series")
+              includeContinueWatching: false, subjectPrefix: "series")
             Divider()
             AddToCollectionMenu(item: detail.item, seasonNumber: season.number)
           }
@@ -1175,7 +1175,6 @@ private struct PersonCreditCard: View {
             lineWidth: hovering || contrast == .increased ? 1.5 : 1)
         }
         .shadow(color: .black.opacity(hovering ? 0.34 : 0), radius: 14, y: 8)
-        .scaleEffect(hovering && !reduceMotion ? 1.04 : 1)
       Text(credit.name).font(.tarven(.callout, emphasized: true)).lineLimit(1)
       if let subtitle = credit.subtitle {
         Text(subtitle).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(2)

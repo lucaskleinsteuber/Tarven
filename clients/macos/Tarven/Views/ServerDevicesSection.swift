@@ -58,7 +58,7 @@ struct ServerDevicesSection: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .confirmationDialog(
-      "Sign Out “\(sessionToSignOut?.deviceName ?? "Device")”?",
+      "Sign out “\(sessionToSignOut?.deviceName ?? "Device")”?",
       isPresented: Binding(
         get: { sessionToSignOut != nil },
         set: { if !$0 { sessionToSignOut = nil } }),

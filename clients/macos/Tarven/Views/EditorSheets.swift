@@ -512,7 +512,7 @@ struct CollectionEditorSheet: View {
       if !members.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
           HStack {
-            Text("Selected Members (\(members.count))")
+            Text("Selected members (\(members.count))")
               .font(.tarven(.caption, emphasized: true))
               .foregroundStyle(.tarvenTextMuted)
             Spacer()
