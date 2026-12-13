@@ -13,6 +13,24 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Mac 3.8.0 (201)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.8.0-201) - 13.12.2026
+
+### Added
+
+- Mac: Settings › Appearance chooses the theme (Dark, Light or Auto, which follows the Mac), the accent colour (six colours or your own), the corners (Square, Sharp, Medium or Round) and the app icon (Cabin, Lit window or Pier).
+- Mac: a light mode; the player stays dark.
+
+### Changed
+
+- Mac: the new Nordic design from `DESIGN.md` on every screen: slate instead of black, Schibsted Grotesk type, flat surfaces without gradients or glow, an accent-filled sidebar selection, titles below the artwork and settings as quiet rows with an explanation under each.
+- Mac: the app icon is a white cabin on slate, and Tarven draws its own outline icons; menus keep the system symbols.
+- Mac: every label, button and page name is in sentence case (for example "Subtitles & intros" and "Storage locations").
+- Mac: no more springs or hover zooming; buttons fade slightly when pressed, and Reduce Motion turns movements into fades.
+
+### Fixed
+
+- Mac: wish states stay readable on every poster in both modes.
+
 ## [Server 3.10.1 (192) and Mac 3.7.1 (200)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.1-192) - 09.12.2026
 
 ### Fixed
