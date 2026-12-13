@@ -13,6 +13,20 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Apple TV 3.5.0 (56) and iPhone & iPad 3.7.0 (51)] - 13.12.2026
+
+### Added
+
+- iPhone & iPad: Settings › Appearance chooses the theme (Dark, Light or Auto), the accent colour (six presets or your own), the corners (Square, Sharp, Medium or Round) and the home screen app icon (Cabin, Lit window or Pier via alternate app icons).
+- iPhone & iPad and Apple TV: light mode support (Apple TV follows the TV's system appearance automatically; the player stays dark on both).
+- iPhone & iPad and Apple TV: bundled Schibsted Grotesk and JetBrains Mono fonts and Tarven's custom Nordic icon set.
+
+### Changed
+
+- iPhone & iPad and Apple TV: redesigned across all screens to match Tarven's Nordic design language (calm slate and snow surfaces, single accent, sentence case, space-separated metadata without dot separators, titles below artwork, and restrained motion without springs or press scaling).
+- iPhone & iPad and Apple TV: profile PIN entry now uses a single centered column with the system numeric keyboard instead of a custom on-screen keypad, matching the Mac.
+- iPhone & iPad and Apple TV: new Cabin app icons on slate (and new flat slate Top Shelf artwork on Apple TV).
+
 ## [Server 3.11.0 (193) and Mac 3.10.0 (203)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.11.0-193) - 13.12.2026
 
 ### Added
