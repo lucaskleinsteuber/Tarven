@@ -115,7 +115,7 @@ struct ActivityStatisticsView: View {
   private var empty: some View {
     TarvenSettingsSection("Statistics", symbol: "chart.bar.xaxis") {
       VStack(spacing: 10) {
-        Image(systemName: "chart.bar.xaxis").font(.system(size: 34)).foregroundStyle(
+        TarvenIcon("chart.bar.xaxis").font(.system(size: 34)).foregroundStyle(
           .tarvenTextMuted)
         Text("No viewing activity yet").font(.tarven(.headline))
         Text("Watch a movie or an episode, and your watch time, streaks and favorites appear here.")
@@ -130,7 +130,7 @@ struct ActivityStatisticsView: View {
     TarvenSurface {
       HStack(alignment: .center, spacing: 24) {
         VStack(alignment: .leading, spacing: 6) {
-          Label("Total watch time", systemImage: "clock.fill")
+          Label("Total watch time", tarvenIcon: "clock.fill")
             .font(.tarven(.callout, emphasized: true)).foregroundStyle(.tarvenTextMuted)
           Text(WatchTime.text(hours: stats.totalHoursWatched))
             .font(TarvenType.size(34, emphasized: true))
@@ -170,7 +170,7 @@ struct ActivityStatisticsView: View {
     -> some View
   {
     VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: symbol).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
+      Label(title, tarvenIcon: symbol).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       Text(value).font(.tarven(.title3, emphasized: true)).lineLimit(1).minimumScaleFactor(0.8)
       if let detail {
         Text(detail).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(1)
@@ -303,7 +303,7 @@ struct ActivityStatisticsView: View {
                 .opacity(0.85)
               }
               Spacer()
-              Image(systemName: "play.fill")
+              TarvenIcon("play.fill")
             }
             .foregroundStyle(.tarvenOnAccent)
             .padding(16)
@@ -533,7 +533,7 @@ struct ActivityHistoryView: View {
         Text("Watched \(WatchTime.text(seconds: Int(item.secondsWatched)))")
           .font(.tarven(.callout)).monospacedDigit()
         if item.isCompleted {
-          Label("Finished", systemImage: "checkmark.circle.fill")
+          Label("Finished", tarvenIcon: "checkmark.circle.fill")
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         } else {
           ProgressView(value: min(max(item.completionPercentage / 100, 0), 1))
@@ -545,7 +545,7 @@ struct ActivityHistoryView: View {
         Button {
           onSelect(item.mediaId)
         } label: {
-          Image(systemName: "chevron.right.circle.fill").font(.tarven(.title3))
+          TarvenIcon("chevron.right.circle.fill").font(.tarven(.title3))
         }
         .buttonStyle(TarvenPressableButtonStyle())
         .help("Open title")
@@ -553,7 +553,7 @@ struct ActivityHistoryView: View {
       Button {
         Task { await remove(item) }
       } label: {
-        Image(systemName: "xmark.circle").foregroundStyle(.tarvenTextMuted)
+        TarvenIcon("xmark.circle").foregroundStyle(.tarvenTextMuted)
       }
       .buttonStyle(TarvenPressableButtonStyle())
       .disabled(clearing || removingIDs.contains(item.id))

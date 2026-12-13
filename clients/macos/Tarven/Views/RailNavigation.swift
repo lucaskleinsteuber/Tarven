@@ -41,7 +41,7 @@ struct RailArrow: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: forward ? "chevron.right" : "chevron.left")
+      TarvenIcon(forward ? "chevron.right" : "chevron.left")
         .font(.system(size: 20, weight: .medium))
         .frame(width: 28, height: 52)
         .background {

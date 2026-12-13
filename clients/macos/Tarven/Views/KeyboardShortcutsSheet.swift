@@ -88,7 +88,7 @@ struct KeyboardShortcutsSheet: View {
 
   private var header: some View {
     HStack(spacing: 14) {
-      Image(systemName: "keyboard.fill")
+      TarvenIcon("keyboard.fill")
         .font(.system(size: 28, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .foregroundStyle(.white.opacity(0.88))

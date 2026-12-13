@@ -27,7 +27,7 @@ struct OperatingModeView: View {
     ScrollView {
       VStack(spacing: 26) {
         Spacer(minLength: 24)
-        Image(systemName: "play.rectangle.on.rectangle.fill")
+        TarvenIcon("play.rectangle.on.rectangle.fill")
           .font(.system(size: 58, weight: .medium))
           .symbolRenderingMode(.hierarchical)
         VStack(spacing: 8) {
@@ -80,7 +80,7 @@ struct OperatingModeView: View {
     primary: Bool
   ) -> some View {
     HStack(spacing: 16) {
-      Image(systemName: symbol)
+      TarvenIcon(symbol)
         .font(.system(size: 23, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .frame(width: 44, height: 44)
@@ -97,7 +97,7 @@ struct OperatingModeView: View {
           .multilineTextAlignment(.leading)
       }
       Spacer(minLength: 12)
-      Image(systemName: "chevron.right")
+      TarvenIcon("chevron.right")
         .font(.tarven(.callout, emphasized: true))
         .foregroundStyle(.tarvenTextMuted)
     }
@@ -135,7 +135,7 @@ struct NativeHostSetupView: View {
     ScrollView {
       VStack(spacing: 24) {
         Spacer(minLength: 24)
-        Image(systemName: statusSymbol)
+        TarvenIcon(statusSymbol)
           .font(.system(size: 50, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .foregroundStyle(statusColor)
@@ -226,7 +226,7 @@ struct NativeHostSetupView: View {
           Button {
             showsPassword.toggle()
           } label: {
-            Image(systemName: showsPassword ? "eye.slash" : "eye")
+            TarvenIcon(showsPassword ? "eye.slash" : "eye")
               .frame(width: 24)
           }
           .buttonStyle(.borderless)
@@ -262,7 +262,7 @@ struct NativeHostSetupView: View {
           HStack {
             Text("Advanced")
             Spacer()
-            Image(systemName: "chevron.right")
+            TarvenIcon("chevron.right")
               .rotationEffect(.degrees(showsAdvancedSetup ? 90 : 0))
               .foregroundStyle(.tarvenTextMuted)
           }
@@ -361,7 +361,7 @@ struct InitialLibrarySetupView: View {
     ScrollView {
       VStack(spacing: 22) {
         Spacer(minLength: 24)
-        Image(systemName: "externaldrive.fill.badge.plus")
+        TarvenIcon("externaldrive.fill.badge.plus")
           .font(.system(size: 48)).symbolRenderingMode(.hierarchical)
         Text("Choose storage locations").font(.tarven(.title, emphasized: true))
         Text("Select a drive or folder. Tarven will recognize movies and TV shows for you.")
@@ -419,7 +419,7 @@ struct StorageLocationList: View {
     VStack(spacing: 8) {
       ForEach(locations) { location in
         HStack {
-          Image(systemName: "externaldrive.fill")
+          TarvenIcon("externaldrive.fill")
           VStack(alignment: .leading, spacing: 2) {
             Text(location.resolvedName ?? location.suggestedName).font(.tarven(.headline))
             Text(location.path).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).lineLimit(
@@ -429,7 +429,7 @@ struct StorageLocationList: View {
           Button(role: .destructive) {
             locations.removeAll { $0.id == location.id }
           } label: {
-            Image(systemName: "minus.circle.fill")
+            TarvenIcon("minus.circle.fill")
           }
           .buttonStyle(TarvenPressableButtonStyle())
           .help("Remove this folder")

@@ -394,7 +394,7 @@ struct PlayerView: View {
               Button {
                 togglePictureInPicture()
               } label: {
-                Image(systemName: isPictureInPicture ? "pip.exit" : "pip.enter")
+                TarvenIcon(isPictureInPicture ? "pip.exit" : "pip.enter")
                   .frame(width: 36, height: 36)
               }
               .buttonStyle(.plain)
@@ -470,7 +470,7 @@ struct PlayerView: View {
             controller.togglePlayback()
             revealControls()
           } label: {
-            Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
+            TarvenIcon(controller.isPlaying ? "pause.fill" : "play.fill")
               .font(.system(size: 19, weight: .medium))
               .offset(x: controller.isPlaying ? 0 : 1)
               .frame(width: 44, height: 44)
@@ -550,7 +550,7 @@ struct PlayerView: View {
 
       if let notice = controller.noticeMessage, controller.errorMessage == nil {
         HStack(spacing: 8) {
-          Image(systemName: "info.circle")
+          TarvenIcon("info.circle")
           Text(notice).font(.tarven(.caption)).lineLimit(2)
         }
         .padding(.horizontal, 12)
@@ -565,7 +565,7 @@ struct PlayerView: View {
 
       if let message = controller.progressMessage {
         HStack(spacing: 10) {
-          Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
+          TarvenIcon("exclamationmark.arrow.triangle.2.circlepath")
           Text(message).font(.tarven(.caption)).lineLimit(2)
           if controller.hasProgressConflict {
             Button("Use current position…") { confirmProgressReplacement = true }
@@ -586,7 +586,7 @@ struct PlayerView: View {
             _ = controller.playPreviousFromSystemMedia()
             revealControls()
           } label: {
-            Image(systemName: "backward.end.fill").frame(width: 36, height: 44)
+            TarvenIcon("backward.end.fill").frame(width: 36, height: 44)
           }
           .buttonStyle(.plain).disabled(!controller.canPlayPrevious)
           .accessibilityLabel("Previous episode").help("Previous episode (p)")
@@ -596,7 +596,7 @@ struct PlayerView: View {
             controller.togglePlayback()
             revealControls()
           } label: {
-            Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
+            TarvenIcon(controller.isPlaying ? "pause.fill" : "play.fill")
               .font(.system(size: 21, weight: .medium))
               .offset(x: controller.isPlaying ? 0 : 1)
               .frame(width: 50, height: 50)
@@ -613,7 +613,7 @@ struct PlayerView: View {
             _ = controller.playNextFromSystemMedia()
             revealControls()
           } label: {
-            Image(systemName: "forward.end.fill").frame(width: 36, height: 44)
+            TarvenIcon("forward.end.fill").frame(width: 36, height: 44)
           }
           .buttonStyle(.plain).disabled(!controller.canPlayNext)
           .accessibilityLabel("Next episode").help("Next episode (n)")
@@ -725,7 +725,7 @@ struct PlayerView: View {
             }
           }
       ) {
-        PlayerControlLabel { Image(systemName: "waveform") }
+        PlayerControlLabel { TarvenIcon("waveform") }
       }
       .accessibilityValue(
         controller.audioTracks.first(where: { $0.id == controller.selectedAudioTrackID })?.title
@@ -749,7 +749,7 @@ struct PlayerView: View {
 
       trackedMenu("Sleep timer", id: "sleep", options: sleepOptions) {
         PlayerControlLabel {
-          Image(systemName: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill")
+          TarvenIcon(controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill")
         }
       }
       .accessibilityValue(
@@ -762,7 +762,7 @@ struct PlayerView: View {
         if !notesPresented { sceneNotes.create(at: controller.currentTimeMilliseconds) }
         notesPresented.toggle()
       } label: {
-        PlayerControlLabel { Image(systemName: "bookmark") }
+        PlayerControlLabel { TarvenIcon("bookmark") }
       }
       .buttonStyle(.plain).accessibilityLabel("Scene notes")
       .help("Scene notes")
@@ -786,7 +786,7 @@ struct PlayerView: View {
         model.isKeyboardShortcutsPresented = true
         revealControls()
       } label: {
-        PlayerControlLabel { Image(systemName: "questionmark.circle") }
+        PlayerControlLabel { TarvenIcon("questionmark.circle") }
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Keyboard shortcuts")
@@ -967,7 +967,7 @@ struct PlayerView: View {
               }
             }
         ) {
-          PlayerControlLabel { Image(systemName: "list.bullet.rectangle") }
+          PlayerControlLabel { TarvenIcon("list.bullet.rectangle") }
         }
       }
       Button {
@@ -977,7 +977,7 @@ struct PlayerView: View {
           symbol: controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
         revealControls()
       } label: {
-        Image(systemName: controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+        TarvenIcon(controller.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
           .frame(width: 42, height: 42)
       }
       .buttonStyle(.plain)
@@ -1025,7 +1025,7 @@ struct PlayerView: View {
         Button {
           togglePictureInPicture()
         } label: {
-          Image(systemName: isPictureInPicture ? "pip.exit" : "pip.enter")
+          TarvenIcon(isPictureInPicture ? "pip.exit" : "pip.enter")
             .frame(width: 42, height: 42)
         }
         .buttonStyle(.plain)
@@ -1098,7 +1098,7 @@ struct PlayerView: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Image(systemName: systemImage)
+      TarvenIcon(systemImage)
         .font(.system(size: 18, weight: .medium))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .playerMaterial(reduceTransparency: reduceTransparency, shape: Circle())
@@ -1118,10 +1118,10 @@ struct PlayerView: View {
       revealControls()
     } label: {
       HStack(spacing: 12) {
-        Image(systemName: "forward.end.fill")
+        TarvenIcon("forward.end.fill")
         Text("Skip intro")
         // The key that skips without the mouse (S works too).
-        Label("Return", systemImage: "return")
+        Label("Return", tarvenIcon: "return")
           .font(.tarven(.caption, emphasized: true))
           .foregroundStyle(.tarvenTextMuted)
           .padding(.horizontal, 7)
@@ -1214,7 +1214,7 @@ struct PlayerView: View {
         Button {
           controller.playNextNow()
         } label: {
-          Label("Play now, \(upNext.seconds)", systemImage: "play.fill")
+          Label("Play now, \(upNext.seconds)", tarvenIcon: "play.fill")
             .monospacedDigit()
             .frame(minWidth: cardWidth < 280 ? 92 : 120)
         }
@@ -1887,7 +1887,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
   var body: some View {
     ZStack {
       if let note = lastTitleNote, controlsVisible, !showsGoodNight {
-        Label(note, systemImage: "moon.fill")
+        Label(note, tarvenIcon: "moon.fill")
           .font(.tarven(.callout, emphasized: true))
           .padding(.horizontal, 14).padding(.vertical, 8)
           .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
@@ -1898,7 +1898,7 @@ private struct PlayerHUDAndCuesOverlayView: View {
       }
 
       if let hudStatus, !showsGoodNight {
-        Label(hudStatus.text, systemImage: hudStatus.symbol)
+        Label(hudStatus.text, tarvenIcon: hudStatus.symbol)
           .font(.tarven(.callout, emphasized: true))
           .padding(.horizontal, 16).padding(.vertical, 9)
           .playerMaterial(reduceTransparency: reduceTransparency, shape: Capsule())
@@ -1942,7 +1942,7 @@ private struct PlayerPlaybackErrorOverlayView: View {
 
   var body: some View {
     VStack(spacing: 14) {
-      Image(systemName: "exclamationmark.triangle").font(.tarven(.largeTitle))
+      TarvenIcon("exclamationmark.triangle").font(.tarven(.largeTitle))
       Text("Playback unavailable").font(.tarven(.title2, emphasized: true))
       Text(error).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       HStack {
@@ -1976,7 +1976,7 @@ private struct PlayerStillWatchingOverlayView: View {
         Button("Stop", action: onStop)
           .accessibilityIdentifier("still-watching-stop")
         Button(action: onContinue) {
-          Label("Continue watching", systemImage: "play.fill")
+          Label("Continue watching", tarvenIcon: "play.fill")
         }
         .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
         .keyboardShortcut(.defaultAction)
@@ -2043,7 +2043,7 @@ private struct PlayerSuggestionCardOverlayView: View {
 
   @ViewBuilder private var buttons: some View {
     Button(action: onPlay) {
-      Label("Watch now", systemImage: "play.fill").frame(minWidth: 110)
+      Label("Watch now", tarvenIcon: "play.fill").frame(minWidth: 110)
     }
     .buttonStyle(TarvenPrimaryActionButtonStyle())
     .help("Starts \(suggestion.item.title); this title counts as watched.")
@@ -2081,7 +2081,7 @@ private struct PlayerGoodNightOverlayView: View {
       .opacity(0.96)
       .ignoresSafeArea()
       VStack(spacing: 18) {
-        Image(systemName: "moon.stars.fill")
+        TarvenIcon("moon.stars.fill")
           .font(.system(size: 72))
           .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
           .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 24)
@@ -2175,7 +2175,7 @@ private struct PlayerSuggestionEndOverlayView: View {
       let watchNow = Button {
         onPlay(suggestion.item)
       } label: {
-        Label("Watch now", systemImage: "play.fill")
+        Label("Watch now", tarvenIcon: "play.fill")
       }
       Group {
         if index == 0 {

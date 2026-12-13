@@ -58,19 +58,19 @@ struct ServerUpdatesEditor: View {
               .frame(maxWidth: 520, alignment: .leading)
               .accessibilityIdentifier("server-update-progress")
             } else if let result, !result.contradicts(status) {
-              Label(result.text, systemImage: result.symbol)
+              Label(result.text, tarvenIcon: result.symbol)
                 .foregroundStyle(result.tone.style)
                 .fontWeight(result.tone == .quiet ? .regular : .semibold)
                 .accessibilityIdentifier("server-update-result")
             } else if status.updateAvailable, status.state == "idle" {
               // A new version is the one thing on this page that asks for something: in the
               // accent color, never the green of "all is well".
-              Label(summary(status), systemImage: symbol(status))
+              Label(summary(status), tarvenIcon: symbol(status))
                 .foregroundStyle(.tint)
                 .fontWeight(.medium)
                 .accessibilityIdentifier("server-update-state")
             } else {
-              Label(summary(status), systemImage: symbol(status))
+              Label(summary(status), tarvenIcon: symbol(status))
                 .foregroundStyle(status.state == "failed" ? .orange : .secondary)
                 .accessibilityIdentifier("server-update-state")
             }

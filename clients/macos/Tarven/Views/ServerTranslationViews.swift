@@ -506,13 +506,13 @@ struct ServerHardwareNote: View {
       VStack(alignment: .leading, spacing: 6) {
         if let hardware {
           Label(
-            hardware.summary, systemImage: hardware.acceleration == "metal" ? "cpu.fill" : "cpu"
+            hardware.summary, tarvenIcon: hardware.acceleration == "metal" ? "cpu.fill" : "cpu"
           )
           .font(.tarven(.callout))
           .accessibilityIdentifier("server-hardware-summary")
         }
         if let advice {
-          Label(advice, systemImage: "lightbulb")
+          Label(advice, tarvenIcon: "lightbulb")
             .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("server-hardware-advice")

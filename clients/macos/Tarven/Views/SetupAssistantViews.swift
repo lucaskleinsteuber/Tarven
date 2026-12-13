@@ -169,7 +169,7 @@ struct SetupIntroductionView: View {
       connect(to: server)
     } label: {
       HStack(spacing: 14) {
-        Image(systemName: "server.rack")
+        TarvenIcon("server.rack")
           .font(.system(size: 21, weight: .medium))
           .frame(width: 44, height: 44)
           .background(
@@ -185,7 +185,7 @@ struct SetupIntroductionView: View {
           Text("Connect").font(.tarven(.callout, emphasized: true)).foregroundStyle(
             .tarvenTextMuted)
         }
-        Image(systemName: "chevron.right").font(.tarven(.callout, emphasized: true))
+        TarvenIcon("chevron.right").font(.tarven(.callout, emphasized: true))
           .foregroundStyle(.tarvenTextMuted)
       }
       .padding(16)
@@ -211,7 +211,7 @@ struct SetupIntroductionView: View {
     _ title: String, symbol: String, @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: symbol).font(.tarven(.headline))
+      Label(title, tarvenIcon: symbol).font(.tarven(.headline))
       content()
     }
     .padding(18)
@@ -394,7 +394,7 @@ struct SetupIntroductionView: View {
   }
 
   private var arrow: some View {
-    Image(systemName: "chevron.right")
+    TarvenIcon("chevron.right")
       .font(.tarven(.callout, emphasized: true))
       .foregroundStyle(.tarvenTextMuted)
       .padding(.top, 26)
@@ -403,7 +403,7 @@ struct SetupIntroductionView: View {
 
   private func station(_ symbol: String, _ title: String, _ detail: String) -> some View {
     VStack(spacing: 10) {
-      Image(systemName: symbol)
+      TarvenIcon(symbol)
         .font(.system(size: 28, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .frame(width: 64, height: 64)
@@ -426,7 +426,7 @@ struct SetupIntroductionView: View {
   ) -> some View {
     Button(action: action) {
       HStack(spacing: 16) {
-        Image(systemName: symbol)
+        TarvenIcon(symbol)
           .font(.system(size: 23, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .frame(width: 44, height: 44)
@@ -441,7 +441,7 @@ struct SetupIntroductionView: View {
             .multilineTextAlignment(.leading)
         }
         Spacer(minLength: 12)
-        Image(systemName: "chevron.right").font(.tarven(.callout, emphasized: true))
+        TarvenIcon("chevron.right").font(.tarven(.callout, emphasized: true))
           .foregroundStyle(.tarvenTextMuted)
       }
       .padding(18)
@@ -505,7 +505,7 @@ struct SetupStepBar: View {
               position <= index
                 ? Color.accentColor : Color.white.opacity(contrast == .increased ? 0.34 : 0.2))
             if done {
-              Image(systemName: "checkmark").font(.system(size: 9, weight: .medium))
+              TarvenIcon("checkmark").font(.system(size: 9, weight: .medium))
             } else {
               Text("\(position + 1)").font(TarvenType.size(11, emphasized: true))
             }
@@ -600,7 +600,7 @@ struct SetupFinishView: View {
 
   private var people: some View {
     VStack(spacing: 22) {
-      Image(systemName: "person.2.fill").font(.system(size: 44)).symbolRenderingMode(.hierarchical)
+      TarvenIcon("person.2.fill").font(.system(size: 44)).symbolRenderingMode(.hierarchical)
       VStack(spacing: 8) {
         Text("Who else watches?").font(TarvenType.size(32, emphasized: true))
         Text("Add a profile for everyone at home. They pick it in “Who's watching?” on any device.")
@@ -617,7 +617,7 @@ struct SetupFinishView: View {
                   .tarvenTextMuted)
               }
               Spacer()
-              Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+              TarvenIcon("checkmark.circle.fill").foregroundStyle(.green)
             }
             .padding(12)
             .background(
@@ -785,7 +785,7 @@ struct SetupFinishView: View {
 
   private var allSet: some View {
     VStack(spacing: 22) {
-      Image(systemName: "checkmark").font(.system(size: 44, weight: .medium))
+      TarvenIcon("checkmark").font(.system(size: 44, weight: .medium))
         .foregroundStyle(Color.accentColor)
       VStack(spacing: 8) {
         Text("You're all set").font(TarvenType.size(32, emphasized: true))
@@ -892,7 +892,7 @@ struct SetupFinishView: View {
 
   private func check(_ text: String, done: Bool = true) -> some View {
     HStack(alignment: .top, spacing: 10) {
-      Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
+      TarvenIcon(done ? "checkmark.circle.fill" : "circle.dashed")
         .foregroundStyle(done ? Color.accentColor : .secondary)
       Text(text).fixedSize(horizontal: false, vertical: true)
     }
@@ -900,7 +900,7 @@ struct SetupFinishView: View {
 
   private func deviceCard(_ symbol: String, _ title: String, _ steps: String...) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(title, systemImage: symbol).font(.tarven(.headline))
+      Label(title, tarvenIcon: symbol).font(.tarven(.headline))
       ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
         HStack(alignment: .top, spacing: 10) {
           Text("\(index + 1)")

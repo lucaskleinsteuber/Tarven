@@ -22,7 +22,7 @@ struct OfflineModeView: View {
 /// A small tag that says the app shows only what is on this Mac.
 struct OfflineBadge: View {
   var body: some View {
-    Label("Offline", systemImage: "wifi.slash")
+    Label("Offline", tarvenIcon: "wifi.slash")
       .font(.tarven(.caption, emphasized: true))
       .padding(.horizontal, 10)
       .padding(.vertical, 5)
@@ -103,7 +103,7 @@ private struct OfflineProfileChooser: View {
                 Text(entry.card?.name ?? "Profile").font(.tarven(.headline)).lineLimit(2)
                   .multilineTextAlignment(.center)
                 if entry.card?.pinProtected == true {
-                  Image(systemName: "lock.fill").font(.system(size: 10, weight: .medium))
+                  TarvenIcon("lock.fill").font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.tarvenTextMuted)
                 }
               }
@@ -414,7 +414,7 @@ private struct OfflineHero: View {
           Button {
             model.playOffline(title)
           } label: {
-            Label(title.isInProgress ? "Resume" : "Play", systemImage: "play.fill")
+            Label(title.isInProgress ? "Resume" : "Play", tarvenIcon: "play.fill")
           }
           .buttonStyle(TarvenPrimaryActionButtonStyle())
           .keyboardShortcut(.defaultAction)
@@ -530,7 +530,7 @@ private struct OfflineProgressBar: View {
       HStack {
         Spacer()
         VStack {
-          Image(systemName: "checkmark.circle.fill").font(.tarven(.caption, emphasized: true))
+          TarvenIcon("checkmark.circle.fill").font(.tarven(.caption, emphasized: true))
             .padding(8).background(.black.opacity(0.44), in: Circle()).padding(8)
             .accessibilityLabel("Watched")
           Spacer()
@@ -590,7 +590,7 @@ private struct OfflineTitleDetail: View {
             dismiss()
             model.playOffline(title)
           } label: {
-            Label(title.isInProgress ? "Resume" : "Play", systemImage: "play.fill")
+            Label(title.isInProgress ? "Resume" : "Play", tarvenIcon: "play.fill")
           }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .keyboardShortcut(.defaultAction)

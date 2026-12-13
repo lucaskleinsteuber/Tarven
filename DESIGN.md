@@ -272,7 +272,9 @@ Artwork is the colour of Tarven; it gets room and is never decorated.
   Never colour an icon to show what it is (today's blue sidebar icons go).
 - The set lives as SVG paths and is copied, not linked, into each client: Linux in
   `TarvenIcons.axaml` (replacing today's filled shapes), the browser as inline SVG symbols, the
-  Apple clients as template images in their asset catalogs.
+  Apple clients as the same path strings drawn by a small shape (`TarvenIcons.swift` on the Mac:
+  `TarvenIcon("name")` and `Label(_:tarvenIcon:)`, which take an SF Symbol name and fall back to
+  the symbol when no glyph is drawn yet). `TarvenIcons.swift` is the source the others copy from.
 - SF Symbols are used only where the system draws the control itself (Mac menu bar menus,
   context menus, share sheets) and in the iPhone, iPad and Apple TV tab bars if a custom image
   would not render as a template there.
@@ -489,7 +491,7 @@ Where each part lives today, so every client moves to the same values:
 
 | Client | Tokens and styles | Icons | App icon |
 |---|---|---|---|
-| Mac | `clients/macos/Tarven/Views/TarvenDesign.swift` | asset catalog (new set) | `TarvenAppIcon.icon` |
+| Mac | `clients/macos/Tarven/Views/TarvenDesign.swift` | `Views/TarvenIcons.swift` | `TarvenAppIcon.icon` |
 | iPhone and iPad | `clients/ios/TarvenIOS/Views/IOSDesign.swift` | asset catalog | asset catalog + alternate icons |
 | Apple TV | `clients/tvos/TarvenTV/Views/TVFocusStyles.swift` (`TVDesign`, `TVEyebrow`) | asset catalog | layered icon |
 | Linux | `clients/linux/Tarven.Linux/Design/TarvenTokens.axaml`, `TarvenStyles.axaml` | `TarvenIcons.axaml` | packaging icons |

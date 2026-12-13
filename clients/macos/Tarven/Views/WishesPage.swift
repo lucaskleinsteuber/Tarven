@@ -131,7 +131,7 @@ struct WishesPage: View {
       Button {
         Task { await loadWishes(reset: true, markSeen: true) }
       } label: {
-        Image(systemName: "arrow.clockwise")
+        TarvenIcon("arrow.clockwise")
       }
       .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
       .help("Refresh")
@@ -307,7 +307,7 @@ struct WishesPage: View {
           }
         } else if hit.alreadyWished, let existingId = hit.existingWishId {
           if hit.supportedByCaller {
-            Label("You want it too", systemImage: "checkmark")
+            Label("You want it too", tarvenIcon: "checkmark")
               .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
           } else {
             Button("Me too") {
@@ -321,7 +321,7 @@ struct WishesPage: View {
             wishNote = ""
             notingHit = hit
           } label: {
-            Label("Wish", systemImage: "sparkles")
+            Label("Wish", tarvenIcon: "sparkles")
           }
           .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
           .disabled(submittingKey == hit.id)
@@ -383,7 +383,7 @@ struct WishesPage: View {
   private var feedbackSection: some View {
     if let conflict = alreadyInLibraryConflict {
       HStack(spacing: 12) {
-        Image(systemName: "checkmark.circle.fill")
+        TarvenIcon("checkmark.circle.fill")
           .foregroundStyle(.green)
         Text(conflict.message)
           .font(.tarven(.callout))
@@ -504,7 +504,7 @@ struct WishesPage: View {
         }
         .overlay(alignment: .bottomTrailing) {
           if !wish.supporters.isEmpty {
-            Label("\(wish.supporters.count + 1)", systemImage: "person.2.fill")
+            Label("\(wish.supporters.count + 1)", tarvenIcon: "person.2.fill")
               .font(.tarven(.caption, emphasized: true))
               .padding(.horizontal, 8).padding(.vertical, 4)
               .background(Capsule().fill(.black.opacity(0.55)))
@@ -554,7 +554,7 @@ struct WishesPage: View {
             Task { await toggleSupport(wishID: wish.id, supported: !wish.supportedByCaller) }
           } label: {
             if wish.supportedByCaller {
-              Label("Me too", systemImage: "checkmark")
+              Label("Me too", tarvenIcon: "checkmark")
             } else {
               Text("Me too")
             }
@@ -576,7 +576,7 @@ struct WishesPage: View {
               Button("Withdraw…") { deletingWish = wish }
             }
           } label: {
-            Image(systemName: "ellipsis.circle")
+            TarvenIcon("ellipsis.circle")
           }
           .menuStyle(.borderlessButton)
           .menuIndicator(.hidden)
@@ -604,7 +604,7 @@ struct WishesPage: View {
           } label: {
             Label(
               suggestion.year.map { "\(suggestion.title) (\($0))" } ?? suggestion.title,
-              systemImage: "checkmark.circle"
+              tarvenIcon: "checkmark.circle"
             )
           }
           .buttonStyle(.bordered)
@@ -949,7 +949,7 @@ struct WishPosterThumbnail: View {
           .resizable()
           .aspectRatio(contentMode: .fill)
       } else {
-        Image(systemName: "film")
+        TarvenIcon("film")
           .font(.tarven(.callout))
           .foregroundStyle(.tarvenTextMuted)
       }

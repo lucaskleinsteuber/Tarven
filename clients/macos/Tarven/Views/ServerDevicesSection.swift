@@ -91,7 +91,7 @@ struct ServerDevicesSection: View {
   /// The server serves Tarven for web browsers itself; a browser signs in with a code too.
   private var browserAccess: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Label("Web browser", systemImage: "safari").font(.tarven(.headline))
+      Label("Web browser", tarvenIcon: "safari").font(.tarven(.headline))
       if !model.libraryCapabilities.contains("web-app-v1") {
         Text("Using Tarven in a web browser requires Tarven Server 1.10.0.")
           .font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
@@ -147,7 +147,7 @@ struct ServerDevicesSection: View {
   /// Linux computer, an iPhone, iPad, Apple TV or a browser.
   private var macPairing: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label("Add a device", systemImage: "plus.circle").font(.tarven(.headline))
+      Label("Add a device", tarvenIcon: "plus.circle").font(.tarven(.headline))
       PairingDirection(
         from: ("laptopcomputer", "This Mac shows the code"),
         to: ("appletv", "You type it on the new device"))
@@ -237,7 +237,7 @@ private struct PairingDirection: View {
   var body: some View {
     HStack(spacing: 10) {
       side(from)
-      Image(systemName: "arrow.right").font(.tarven(.caption, emphasized: true)).foregroundStyle(
+      TarvenIcon("arrow.right").font(.tarven(.caption, emphasized: true)).foregroundStyle(
         .tarvenTextMuted)
       side(to)
     }
@@ -250,7 +250,7 @@ private struct PairingDirection: View {
   }
 
   private func side(_ entry: (symbol: String, text: String)) -> some View {
-    Label(entry.text, systemImage: entry.symbol).font(.tarven(.callout, emphasized: true))
+    Label(entry.text, tarvenIcon: entry.symbol).font(.tarven(.callout, emphasized: true))
   }
 }
 

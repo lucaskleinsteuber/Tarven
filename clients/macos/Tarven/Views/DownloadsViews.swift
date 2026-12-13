@@ -92,7 +92,7 @@ private struct DownloadStorageSummary: View {
     let free = freeBytes
     let share = free.map { totalBytes > 0 ? Double(totalBytes) / Double(totalBytes + $0) : 0 } ?? 0
     HStack(spacing: 18) {
-      Image(systemName: "internaldrive")
+      TarvenIcon("internaldrive")
         .font(.system(size: 26, weight: .light))
         .foregroundStyle(.tint)
         .frame(width: 44)
@@ -170,7 +170,7 @@ private struct ActiveDownloadCard: View {
         )
         .rotationEffect(.degrees(-90))
         .tarvenAnimation(.easeOut(duration: 0.3), value: share)
-        Image(systemName: "arrow.down").font(.system(size: 13, weight: .medium))
+        TarvenIcon("arrow.down").font(.system(size: 13, weight: .medium))
       }
       .frame(width: 38, height: 38)
       VStack(alignment: .leading, spacing: 3) {
@@ -376,7 +376,7 @@ private struct OfflinePosterCard: View {
         LinearGradient(
           colors: [.clear, .black.opacity(hovering ? 0.55 : 0.0)], startPoint: .center,
           endPoint: .bottom)
-        Image(systemName: "play.fill")
+        TarvenIcon("play.fill")
           .font(.tarven(.title3))
           .frame(width: 46, height: 46)
           .tarvenGlass(in: Circle())
@@ -396,7 +396,7 @@ private struct OfflinePosterCard: View {
       .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
       .overlay(alignment: .topTrailing) {
         if title.isCompleted {
-          Image(systemName: "checkmark").font(.tarven(.caption, emphasized: true))
+          TarvenIcon("checkmark").font(.tarven(.caption, emphasized: true))
             .frame(width: 24, height: 24).background(.black.opacity(0.56), in: Circle()).padding(8)
         }
       }
@@ -457,7 +457,7 @@ private struct OfflineEpisodeCard: View {
       }
       .padding(14)
       .padding(.trailing, 44)
-      Image(systemName: "play.fill")
+      TarvenIcon("play.fill")
         .font(.system(size: 14, weight: .medium))
         .foregroundStyle(.black)
         .frame(width: 32, height: 32)

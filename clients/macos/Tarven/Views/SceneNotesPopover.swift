@@ -8,13 +8,13 @@ struct SceneNotesPopover: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Label("Scene notes", systemImage: "bookmark").font(.tarven(.headline))
+        Label("Scene notes", tarvenIcon: "bookmark").font(.tarven(.headline))
         Spacer()
         if notes.isLoading { ProgressView().controlSize(.small) }
         Button {
           notes.reload()
         } label: {
-          Image(systemName: "arrow.clockwise")
+          TarvenIcon("arrow.clockwise")
         }
         .buttonStyle(.plain).help("Reload scene notes without replacing your draft")
       }
@@ -56,7 +56,7 @@ struct SceneNotesPopover: View {
                   Button("Edit") { notes.edit(note) }.disabled(notes.draft != nil)
                   Button("Remove", role: .destructive) { Task { await notes.remove(note) } }
                 } label: {
-                  Image(systemName: "ellipsis")
+                  TarvenIcon("ellipsis")
                 }
                 .menuStyle(.borderlessButton).frame(width: 22).disabled(notes.isSaving)
               }
@@ -103,7 +103,7 @@ struct SceneNotesPopover: View {
       Button {
         value.wrappedValue = SceneNoteTime.format(currentPosition())
       } label: {
-        Image(systemName: "clock.arrow.circlepath")
+        TarvenIcon("clock.arrow.circlepath")
       }.buttonStyle(.plain).help("Use current playback position")
     }
   }

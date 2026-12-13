@@ -284,7 +284,7 @@ struct ServerManagementView: View {
               HStack(spacing: 10) {
                 Label(
                   pinStatus(access.user),
-                  systemImage: access.user.pinProtectionEnabled
+                  tarvenIcon: access.user.pinProtectionEnabled
                     ? "lock" : "person.crop.circle")
                 Text(contentStatus(access.user))
               }.font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)

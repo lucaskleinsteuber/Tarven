@@ -297,7 +297,7 @@ struct ServerWakeCheckSection: View {
       VStack(alignment: .leading, spacing: 12) {
         ForEach(items, id: \.title) { item in
           HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: Self.symbol(item.state))
+            TarvenIcon(Self.symbol(item.state))
               .foregroundStyle(Self.color(item.state))
               .accessibilityLabel(Self.label(item.state))
             VStack(alignment: .leading, spacing: 2) {
@@ -577,7 +577,7 @@ struct ServerVideoConversionCard: View {
           VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Encoder", value: status.encoderSummary)
             if let hint = status.hint {
-              Label(hint, systemImage: "lightbulb")
+              Label(hint, tarvenIcon: "lightbulb")
                 .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }

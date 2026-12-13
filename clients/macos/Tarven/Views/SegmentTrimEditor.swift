@@ -231,7 +231,7 @@ struct SegmentTrimEditor: View {
           if player.failed {
             Label(
               "The \(kindLabel) can't be played right now.",
-              systemImage: "exclamationmark.triangle"
+              tarvenIcon: "exclamationmark.triangle"
             )
             .foregroundStyle(.tarvenTextMuted)
           } else {
@@ -247,7 +247,7 @@ struct SegmentTrimEditor: View {
           Button {
             player.isMuted.toggle()
           } label: {
-            Image(systemName: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+            TarvenIcon(player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
               .frame(width: 22, height: 22)
           }
           .help(player.isMuted ? "Turns the sound back on." : "Plays the selection without sound.")
@@ -257,7 +257,7 @@ struct SegmentTrimEditor: View {
           Button {
             if player.isPlaying { player.pause() } else { player.play(from: start, to: end) }
           } label: {
-            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").frame(
+            TarvenIcon(player.isPlaying ? "pause.fill" : "play.fill").frame(
               width: 22, height: 22)
           }
           .keyboardShortcut(.space, modifiers: [])
@@ -359,7 +359,7 @@ struct SegmentTrimEditor: View {
       Button {
         set(value - 100)
       } label: {
-        Image(systemName: "chevron.left")
+        TarvenIcon("chevron.left")
       }
       .help("Moves it a tenth of a second earlier.")
       .accessibilityLabel("\(title) Earlier")
@@ -370,7 +370,7 @@ struct SegmentTrimEditor: View {
       Button {
         set(value + 100)
       } label: {
-        Image(systemName: "chevron.right")
+        TarvenIcon("chevron.right")
       }
       .help("Moves it a tenth of a second later.")
       .accessibilityLabel("\(title) Later")
@@ -571,7 +571,7 @@ private struct SegmentTrimStrip: View {
       .fill(Color.yellow)
       .frame(width: handle)
       .overlay(
-        Image(systemName: edge == .leading ? "chevron.compact.left" : "chevron.compact.right")
+        TarvenIcon(edge == .leading ? "chevron.compact.left" : "chevron.compact.right")
           .font(.system(size: 14, weight: .medium)).foregroundStyle(.black)
       )
       .contentShape(Rectangle())

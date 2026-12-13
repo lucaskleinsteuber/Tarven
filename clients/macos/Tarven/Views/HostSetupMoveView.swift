@@ -176,7 +176,7 @@ struct HostSetupMoveView: View {
 
   @ViewBuilder private var mapping: some View {
     if let source = status?.source {
-      Label("Data from “\(source.name)” is here.", systemImage: "checkmark.circle.fill")
+      Label("Data from “\(source.name)” is here.", tarvenIcon: "checkmark.circle.fill")
         .foregroundStyle(.green)
     }
     let locations = status?.locations ?? []

@@ -80,7 +80,7 @@ struct ServerFileWatchEditor: View {
                 .font(.tarven(.caption).monospacedDigit()).foregroundStyle(.tarvenTextMuted)
                 .accessibilityIdentifier("server-file-watch-status")
               if let current = FileWatchText.current(stored) {
-                Label(current, systemImage: "doc.text.magnifyingglass")
+                Label(current, tarvenIcon: "doc.text.magnifyingglass")
                   .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
               }
             }
@@ -205,7 +205,7 @@ struct FileProblemsPanel: View {
 
   private func row(_ problem: FileProblemSummary) -> some View {
     HStack(alignment: .top, spacing: 12) {
-      Image(systemName: FileWatchText.problemSymbol(problem.state))
+      TarvenIcon(FileWatchText.problemSymbol(problem.state))
         .foregroundStyle(problem.state == "notice" ? Color.secondary : Color.orange)
         .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {

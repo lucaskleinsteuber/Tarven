@@ -252,7 +252,7 @@ struct ServerProfileEditor: View {
             LazyVStack(alignment: .leading, spacing: 8) {
               ForEach(exceptionTitles) { item in
                 HStack(spacing: 8) {
-                  Image(systemName: item.kind == .series ? "tv" : "film")
+                  TarvenIcon(item.kind == .series ? "tv" : "film")
                     .foregroundStyle(.tarvenTextMuted).frame(width: 18)
                   Text(item.title).lineLimit(1)
                   if let year = item.year {
@@ -392,7 +392,7 @@ struct ServerProfileEditor: View {
                       })
                   ) {
                     HStack(spacing: 8) {
-                      Image(systemName: item.kind == .series ? "tv" : "film")
+                      TarvenIcon(item.kind == .series ? "tv" : "film")
                         .foregroundStyle(.tarvenTextMuted).frame(width: 18)
                       Text(item.title).lineLimit(1)
                     }

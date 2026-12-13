@@ -526,7 +526,7 @@ struct CollectionEditorSheet: View {
             ForEach(Array(members.enumerated()), id: \.element.id) { index, member in
               HStack(spacing: 8) {
                 // The List moves a row dragged anywhere; the handle shows where to grab it.
-                Image(systemName: "equal")
+                TarvenIcon("equal")
                   .foregroundStyle(.tarvenTextMuted)
                   .font(.system(size: 13, weight: .medium))
                   .help("Drag to move")
@@ -540,7 +540,7 @@ struct CollectionEditorSheet: View {
                   guard members.indices.contains(index) else { return }
                   members.remove(at: index)
                 } label: {
-                  Image(systemName: "minus.circle.fill")
+                  TarvenIcon("minus.circle.fill")
                     .foregroundStyle(.tarvenTextMuted)
                 }
                 .buttonStyle(.borderless)
@@ -583,7 +583,7 @@ struct CollectionEditorSheet: View {
                   mediaId: item.id, seasonNumber: nil, title: item.title, kind: item.kind))
             } label: {
               HStack {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                TarvenIcon(selected ? "checkmark.circle.fill" : "circle")
                   .foregroundStyle(selected ? Color.accentColor : .secondary)
                 Text(item.title)
                 Spacer()
@@ -629,7 +629,7 @@ struct CollectionEditorSheet: View {
                 toggleMember(seasonDraft)
               } label: {
                 HStack {
-                  Image(systemName: seasonSelected ? "checkmark.circle.fill" : "circle")
+                  TarvenIcon(seasonSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(seasonSelected ? Color.accentColor : .secondary)
                   Text(season.number == 0 ? "Specials (season 0)" : "Season \(season.number)")
                     .font(.tarven(.callout, emphasized: true))
@@ -656,7 +656,7 @@ struct CollectionEditorSheet: View {
                   toggleMember(epDraft)
                 } label: {
                   HStack {
-                    Image(systemName: epSelected ? "checkmark.circle.fill" : "circle")
+                    TarvenIcon(epSelected ? "checkmark.circle.fill" : "circle")
                       .foregroundStyle(epSelected ? Color.accentColor : .secondary)
                     Text("\(epCode), \(episode.item.title)")
                       .font(.tarven(.caption))
@@ -740,7 +740,7 @@ struct CollectionEditorSheet: View {
       .formStyle(.grouped)
 
       HStack {
-        Image(systemName: "sparkles")
+        TarvenIcon("sparkles")
           .foregroundStyle(.tint)
         Text(previewMatchText)
           .font(.tarven(.callout))

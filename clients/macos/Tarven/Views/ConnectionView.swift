@@ -19,7 +19,7 @@ struct ConnectionView: View {
     ScrollView {
       VStack(spacing: 28) {
         Spacer(minLength: 30)
-        Image(systemName: "house.lodge.fill")
+        TarvenIcon("house.lodge.fill")
           .font(.system(size: 54, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .foregroundStyle(.white)
@@ -39,7 +39,7 @@ struct ConnectionView: View {
         }
 
         if let error = model.errorMessage {
-          Label(error, systemImage: "exclamationmark.triangle.fill")
+          Label(error, tarvenIcon: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
             .font(.tarven(.callout))
             .multilineTextAlignment(.center)
@@ -120,7 +120,7 @@ struct ConnectionView: View {
             Task { await model.inspect(discovered: server) }
           } label: {
             HStack(spacing: 14) {
-              Image(systemName: "externaldrive.connected.to.line.below")
+              TarvenIcon("externaldrive.connected.to.line.below")
                 .font(.tarven(.title3))
                 .frame(width: 28)
               VStack(alignment: .leading, spacing: 3) {
@@ -131,7 +131,7 @@ struct ConnectionView: View {
                   .foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              Image(systemName: "chevron.right")
+              TarvenIcon("chevron.right")
                 .foregroundStyle(.tarvenTextMuted)
             }
             .contentShape(Rectangle())
@@ -148,7 +148,7 @@ struct ConnectionView: View {
         Task { await model.selectHostMode() }
       } label: {
         HStack(spacing: 12) {
-          Image(systemName: "macstudio.fill")
+          TarvenIcon("macstudio.fill")
             .font(.tarven(.title3))
             .frame(width: 28)
           VStack(alignment: .leading, spacing: 2) {
@@ -159,7 +159,7 @@ struct ConnectionView: View {
               .foregroundStyle(.tarvenTextMuted)
           }
           Spacer()
-          Image(systemName: "chevron.right")
+          TarvenIcon("chevron.right")
             .foregroundStyle(.tarvenTextMuted)
         }
         .contentShape(Rectangle())
@@ -208,11 +208,11 @@ struct ConnectionView: View {
           resetStages()
           model.cancelInspection()
         } label: {
-          Label("Back", systemImage: "chevron.left")
+          Label("Back", tarvenIcon: "chevron.left")
         }
         .buttonStyle(TarvenPressableButtonStyle())
         Spacer()
-        Label("Encrypted", systemImage: "lock.fill")
+        Label("Encrypted", tarvenIcon: "lock.fill")
           .font(.tarven(.caption, emphasized: true))
           .foregroundStyle(.green)
       }

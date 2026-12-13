@@ -30,7 +30,7 @@ struct ServerSummaryCard: View {
     TarvenSurface {
       VStack(alignment: .leading, spacing: 16) {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-          Image(systemName: "server.rack")
+          TarvenIcon("server.rack")
             .font(.system(size: 16, weight: .medium))
             .foregroundStyle(.tarvenTextMuted)
             .frame(width: 22)
@@ -51,7 +51,7 @@ struct ServerSummaryCard: View {
           }
         }
         ForEach(problems) { component in
-          Label(component.detail, systemImage: "exclamationmark.triangle.fill")
+          Label(component.detail, tarvenIcon: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
         }
         if let configuration {
@@ -60,7 +60,7 @@ struct ServerSummaryCard: View {
               ? "Devices on your home network can connect."
               : model.isLocalHost
                 ? "Only this Mac can connect." : "Only the server computer itself can connect.",
-            systemImage: configuration.active.lanAccessEnabled ? "wifi" : "laptopcomputer"
+            tarvenIcon: configuration.active.lanAccessEnabled ? "wifi" : "laptopcomputer"
           )
           .foregroundStyle(.tarvenTextMuted)
         }
@@ -75,7 +75,7 @@ struct ServerSummaryCard: View {
         if let bytes = status.freeDiskBytes, bytes < 1024 * 1024 * 1024 {
           Label(
             "The server's disk is almost full. Backups and library updates may fail.",
-            systemImage: "exclamationmark.triangle"
+            tarvenIcon: "exclamationmark.triangle"
           ).foregroundStyle(.orange)
         }
         HStack {
@@ -356,7 +356,7 @@ struct ServerHealthCard: View {
     TarvenSurface {
       VStack(alignment: .leading, spacing: 14) {
         HStack {
-          Label("Server health", systemImage: "heart.text.square")
+          Label("Server health", tarvenIcon: "heart.text.square")
             .font(TarvenDesign.sectionTitle)
           Spacer()
         }

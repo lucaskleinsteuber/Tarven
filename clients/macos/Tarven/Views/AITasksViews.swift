@@ -38,7 +38,7 @@ struct AITasksSection: View {
           }
           if tasks.paused {
             Label(
-              "Paused: nothing is worked on until you choose Resume.", systemImage: "pause.circle"
+              "Paused: nothing is worked on until you choose Resume.", tarvenIcon: "pause.circle"
             )
             .font(.tarven(.callout)).foregroundStyle(.orange)
           }
@@ -80,10 +80,10 @@ struct AITasksSection: View {
 
   private func workers(_ tasks: AITasksResponse) -> some View {
     HStack(spacing: 18) {
-      Label("Speech: \(AITaskText.worker(tasks.speechWorker))", systemImage: "waveform")
+      Label("Speech: \(AITaskText.worker(tasks.speechWorker))", tarvenIcon: "waveform")
       Label(
         "Translation: \(AITaskText.worker(tasks.translationWorker))",
-        systemImage: "character.book.closed")
+        tarvenIcon: "character.book.closed")
     }
     .font(.tarven(.caption))
     .foregroundStyle(.tarvenTextMuted)
@@ -108,7 +108,7 @@ struct AITasksSection: View {
 
   private func row(_ item: AITaskItem) -> some View {
     HStack(alignment: .center, spacing: 12) {
-      Image(systemName: AITaskText.symbol(item))
+      TarvenIcon(AITaskText.symbol(item))
         .foregroundStyle(AITaskText.isProblem(item) ? Color.orange : Color.secondary)
         .frame(width: 20)
       VStack(alignment: .leading, spacing: 4) {
@@ -131,7 +131,7 @@ struct AITasksSection: View {
       Button {
         Task { await cancel(item) }
       } label: {
-        Image(systemName: item.isActive ? "xmark.circle.fill" : "minus.circle")
+        TarvenIcon(item.isActive ? "xmark.circle.fill" : "minus.circle")
       }
       .buttonStyle(.borderless)
       .disabled(busy || working)
@@ -157,7 +157,7 @@ struct AITasksSection: View {
       }
       ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { _, rule in
         HStack {
-          Image(systemName: rule.kind == .speech ? "waveform" : "character.book.closed")
+          TarvenIcon(rule.kind == .speech ? "waveform" : "character.book.closed")
             .foregroundStyle(.tarvenTextMuted)
           Text(AITaskText.rule(rule))
           Spacer()
@@ -168,7 +168,7 @@ struct AITasksSection: View {
               Task { _ = await save(remaining) }
             }
           } label: {
-            Image(systemName: "minus.circle")
+            TarvenIcon("minus.circle")
           }
           .buttonStyle(.borderless)
           .disabled(working)
@@ -474,7 +474,7 @@ struct AITaskStartSheet: View {
             queued == 1
               ? "Queued. Follow it in Settings › AI Subtitles."
               : "\(queued) titles queued. Follow them in Settings › AI Subtitles.",
-            systemImage: "checkmark.circle.fill")
+            tarvenIcon: "checkmark.circle.fill")
           Button("Open AI subtitles") {
             dismiss()
             model.openSettings(.aiSubtitles)

@@ -51,15 +51,15 @@ struct DeviceRequestWaitingView: View {
           Text("Allowed. Opening your library…")
         }
       case .denied:
-        Label("The owner didn't allow this Mac.", systemImage: "hand.raised.fill")
+        Label("The owner didn't allow this Mac.", tarvenIcon: "hand.raised.fill")
           .foregroundStyle(.orange)
         Button("Ask again", action: retry)
       case .cancelled:
-        Label("The request was withdrawn.", systemImage: "xmark.circle")
+        Label("The request was withdrawn.", tarvenIcon: "xmark.circle")
           .foregroundStyle(.tarvenTextMuted)
         Button("Ask again", action: retry)
       case .failed(let message):
-        Label(message, systemImage: "exclamationmark.triangle.fill")
+        Label(message, tarvenIcon: "exclamationmark.triangle.fill")
           .foregroundStyle(.orange)
           .fixedSize(horizontal: false, vertical: true)
         Button("Try again", action: retry)
@@ -87,7 +87,7 @@ struct DeviceRequestBanner: View {
   var body: some View {
     if let notice = requests.notice {
       HStack(alignment: .center, spacing: 14) {
-        Image(systemName: symbol(for: notice.request.platform))
+        TarvenIcon(symbol(for: notice.request.platform))
           .font(.system(size: 22, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .frame(width: 40, height: 40)
@@ -124,7 +124,7 @@ struct DeviceRequestBanner: View {
         Button {
           requests.dismiss(notice.request.id)
         } label: {
-          Image(systemName: "xmark").font(.tarven(.caption, emphasized: true))
+          TarvenIcon("xmark").font(.tarven(.caption, emphasized: true))
         }
         .buttonStyle(.borderless)
         .help("Hide this notice. The device stays in Settings › Profiles and Devices.")
@@ -171,7 +171,7 @@ struct PendingDeviceRequestsList: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label("Waiting to connect", systemImage: "hourglass").font(.tarven(.headline))
+      Label("Waiting to connect", tarvenIcon: "hourglass").font(.tarven(.headline))
       if requests.requests.isEmpty {
         Text(
           "No device is waiting. A new device that asks to connect shows up here and on this Mac's screen, with the code it shows."
@@ -181,7 +181,7 @@ struct PendingDeviceRequestsList: View {
       }
       ForEach(requests.requests) { request in
         HStack(spacing: 12) {
-          Image(systemName: DevicePlatformSymbol.name(request.platform)).frame(width: 24)
+          TarvenIcon(DevicePlatformSymbol.name(request.platform)).frame(width: 24)
           VStack(alignment: .leading, spacing: 2) {
             Text(request.deviceName)
             Text(

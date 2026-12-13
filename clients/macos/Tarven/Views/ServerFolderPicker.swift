@@ -84,7 +84,7 @@ struct ServerFolderPicker: View {
             Task { await load(drive.path) }
           } label: {
             VStack(alignment: .leading, spacing: 1) {
-              Label(drive.name, systemImage: "externaldrive.fill").lineLimit(1)
+              Label(drive.name, tarvenIcon: "externaldrive.fill").lineLimit(1)
               Text(
                 "\(ByteCountFormatter.string(fromByteCount: drive.freeBytes, countStyle: .file)) free of \(ByteCountFormatter.string(fromByteCount: drive.totalBytes, countStyle: .file))"
               )
@@ -101,7 +101,7 @@ struct ServerFolderPicker: View {
         Button {
           Task { await load(nil) }
         } label: {
-          Label("Places", systemImage: "folder")
+          Label("Places", tarvenIcon: "folder")
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10).padding(.vertical, 6)
             .contentShape(Rectangle())
@@ -131,7 +131,7 @@ struct ServerFolderPicker: View {
       Button {
         Task { await load(listing?.parent) }
       } label: {
-        Image(systemName: "chevron.left")
+        TarvenIcon("chevron.left")
           .frame(width: 24, height: 24)
       }
       .buttonStyle(TarvenPressableButtonStyle())
@@ -177,7 +177,7 @@ struct ServerFolderPicker: View {
               Task { await load(folder.path) }
             } label: {
               HStack(spacing: 12) {
-                Image(systemName: listing?.path == nil ? "externaldrive.fill" : "folder.fill")
+                TarvenIcon(listing?.path == nil ? "externaldrive.fill" : "folder.fill")
                   .foregroundStyle(.tarvenTextMuted)
                   .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
@@ -190,7 +190,7 @@ struct ServerFolderPicker: View {
                 }
                 Spacer()
                 Text(folder.countText).font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
-                Image(systemName: "chevron.right")
+                TarvenIcon("chevron.right")
                   .foregroundStyle(.tarvenTextMuted)
               }
               .padding(.horizontal, 16)

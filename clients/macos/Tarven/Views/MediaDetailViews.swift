@@ -622,7 +622,7 @@ private struct MediaDetailSupplementsSection: View {
               ZStack {
                 LandscapeMediaCard(
                   item: supplement.item, width: 360, eyebrow: supplement.category)
-                Image(systemName: "play.fill")
+                TarvenIcon("play.fill")
                   .font(.tarven(.title2))
                   .frame(width: 50, height: 50)
                   .tarvenGlass(in: Circle())
@@ -991,7 +991,7 @@ private struct DetailHero: View {
   private func actionRow(mode: ActionBarMode) -> some View {
     HStack(spacing: 10) {
       Button(action: onPlay) {
-        Label(isPlayLoading ? "Loading…" : playLabel, systemImage: "play.fill")
+        Label(isPlayLoading ? "Loading…" : playLabel, tarvenIcon: "play.fill")
           .font(TarvenType.size(17, emphasized: true))
           .lineLimit(1)
           .padding(.horizontal, 6)
@@ -1032,7 +1032,7 @@ private struct DetailHero: View {
       Button(action: onFavorite) {
         Label(
           mode == .full ? fullLabel : (detail.item.isFavorite ? "Favorited" : "Favorite"),
-          systemImage: symbol
+          tarvenIcon: symbol
         )
         .lineLimit(1)
         .contentTransition(.symbolEffect(.replace))
@@ -1059,7 +1059,7 @@ private struct DetailHero: View {
       Button(action: action) {
         Label(
           mode == .full ? fullLabel : (isWatchlisted ? "Watchlisted" : "Watchlist"),
-          systemImage: symbol
+          tarvenIcon: symbol
         )
         .lineLimit(1)
         .contentTransition(.symbolEffect(.replace))

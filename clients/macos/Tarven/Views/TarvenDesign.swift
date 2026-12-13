@@ -624,7 +624,7 @@ struct TarvenUnavailableView: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      Image(systemName: systemImage)
+      TarvenIcon(systemImage)
         .font(.system(size: 40, weight: .light))
         .symbolRenderingMode(.monochrome)
         .foregroundStyle(.tarvenTextMuted)
@@ -920,14 +920,14 @@ struct TarvenSearchField: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass")
+      TarvenIcon("magnifyingglass")
         .foregroundStyle(.tarvenTextMuted)
       field
       if !text.isEmpty {
         Button {
           text = ""
         } label: {
-          Image(systemName: "xmark.circle.fill")
+          TarvenIcon("xmark.circle.fill")
             .foregroundStyle(.tarvenTextMuted)
         }
         .buttonStyle(.plain)
@@ -971,7 +971,7 @@ struct TarvenIconControl: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: symbol)
+      TarvenIcon(symbol)
         .font(.system(size: 15, weight: .regular))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .tarvenGlass(in: Circle(), selected: selected)
@@ -993,7 +993,7 @@ struct TarvenTitleBarGlyphButton: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: symbol)
+      TarvenIcon(symbol)
         .font(.system(size: 16, weight: .regular))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .contentShape(Rectangle())
@@ -1034,7 +1034,7 @@ struct TarvenIconMenu<Content: View>: View {
 
   var body: some View {
     Menu(content: content) {
-      Image(systemName: symbol)
+      TarvenIcon(symbol)
         .font(.system(size: 15, weight: .regular))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .tarvenGlass(in: Circle())
@@ -1248,7 +1248,7 @@ struct MediaArtworkPlaceholder: View {
           .frame(width: geometry.size.width, height: geometry.size.height)
         }
       } else {
-        Image(systemName: symbol)
+        TarvenIcon(symbol)
           .font(.system(size: symbolSize, weight: .light))
           .foregroundStyle(.tarvenTextMuted)
       }
@@ -1352,21 +1352,21 @@ struct TarvenArtworkMarker: View {
   var body: some View {
     switch kind {
     case .watched:
-      Image(systemName: "checkmark")
+      TarvenIcon("checkmark")
         .font(.system(size: 11, weight: .bold))
         .foregroundStyle(.tarvenOnAccent)
         .frame(width: 24, height: 24)
         .background(.tarvenAccent, in: Circle())
         .accessibilityLabel("Watched")
     case .favorite:
-      Image(systemName: "star.fill")
+      TarvenIcon("star.fill")
         .font(.system(size: 12))
         .foregroundStyle(.white)
         .frame(width: 26, height: 26)
         .background(Color.black.opacity(0.45), in: Circle())
         .accessibilityLabel("Favorite")
     case .unavailable:
-      Image(systemName: "exclamationmark")
+      TarvenIcon("exclamationmark")
         .font(.system(size: 12, weight: .bold))
         .foregroundStyle(.black)
         .frame(width: 24, height: 24)
@@ -1528,7 +1528,7 @@ struct AvailabilityBadge: View {
     if let message = MediaAvailabilityPresentation.message(
       availability: availability, libraryAvailability: libraryAvailability)
     {
-      Label(message, systemImage: "exclamationmark.triangle")
+      Label(message, tarvenIcon: "exclamationmark.triangle")
         .font(TarvenType.caption)
         .foregroundStyle(.tarvenWarningText)
         .lineLimit(1)
@@ -1628,7 +1628,7 @@ struct ErrorBanner: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     let banner = HStack(spacing: 12) {
-      Image(systemName: "exclamationmark.triangle")
+      TarvenIcon("exclamationmark.triangle")
         .foregroundStyle(.tarvenWarningText)
         .accessibilityHidden(true)
       Text(message)

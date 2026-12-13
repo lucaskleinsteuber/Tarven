@@ -80,7 +80,7 @@ import SwiftUI
       Text("Drag the frame or its handles. Drag outside the frame to pan; pinch to zoom.")
         .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted).padding(.horizontal, 20)
       HStack(spacing: 14) {
-        Label("Zoom", systemImage: "magnifyingglass")
+        Label("Zoom", tarvenIcon: "magnifyingglass")
         Slider(
           value: Binding(get: { zoom }, set: { setZoom($0) }), in: 1...6,
           onEditingChanged: { active in
@@ -103,7 +103,7 @@ import SwiftUI
           history.undo(&geometry)
           fit()
         } label: {
-          Image(systemName: "arrow.uturn.backward")
+          TarvenIcon("arrow.uturn.backward")
         }
         .disabled(history.undo.isEmpty).accessibilityLabel("Undo crop")
         .accessibilityIdentifier("crop-undo").keyboardShortcut("z", modifiers: .command)
@@ -111,7 +111,7 @@ import SwiftUI
           history.redo(&geometry)
           fit()
         } label: {
-          Image(systemName: "arrow.uturn.forward")
+          TarvenIcon("arrow.uturn.forward")
         }
         .disabled(history.redo.isEmpty).accessibilityLabel("Redo crop")
         .accessibilityIdentifier("crop-redo").keyboardShortcut("z", modifiers: [.command, .shift])

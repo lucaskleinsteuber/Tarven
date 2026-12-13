@@ -399,10 +399,10 @@ struct PlayerSeekGlyph: View {
 
   var body: some View {
     if let name = Self.numberedSymbol(interval: interval, forward: forward) {
-      Image(systemName: name).font(.system(size: 21, weight: .medium))
+      TarvenIcon(name).font(.system(size: 21, weight: .medium))
     } else {
       ZStack {
-        Image(systemName: forward ? "goforward" : "gobackward")
+        TarvenIcon(forward ? "goforward" : "gobackward")
           .font(.system(size: 21, weight: .medium))
         Text(String(interval))
           .font(.system(size: 8, weight: .bold, design: .rounded))

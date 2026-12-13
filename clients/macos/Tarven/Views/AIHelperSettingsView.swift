@@ -95,11 +95,11 @@ struct AIHelperSettingsSections: View {
         case .translating, .listening, .starting:
           ProgressView().controlSize(.small)
         case .notAllowed, .failed:
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          TarvenIcon("exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .waiting:
-          Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+          TarvenIcon("checkmark.circle.fill").foregroundStyle(.green)
         default:
-          Image(systemName: "pause.circle").foregroundStyle(.tarvenTextMuted)
+          TarvenIcon("pause.circle").foregroundStyle(.tarvenTextMuted)
         }
         Text(helper.activity.text)
           .foregroundStyle(helper.activity.isProblem ? Color.orange : Color.primary)

@@ -8,7 +8,7 @@ struct ServerUnreachableView: View {
   var body: some View {
     VStack(spacing: 22) {
       if let status = model.connectionStatus {
-        Image(systemName: "power")
+        TarvenIcon("power")
           .font(.system(size: 46, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .foregroundStyle(.white.opacity(0.86))
@@ -23,7 +23,7 @@ struct ServerUnreachableView: View {
       } else if let host = model.currentServerAppHost {
         // A server inside Tarven on a desktop or laptop: its owner starts it there.
         let computer = host == "linuxApp" ? "Linux PC" : "Mac"
-        Image(systemName: host == "linuxApp" ? "desktopcomputer" : "laptopcomputer")
+        TarvenIcon(host == "linuxApp" ? "desktopcomputer" : "laptopcomputer")
           .font(.system(size: 46, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .foregroundStyle(.white.opacity(0.86))
@@ -44,7 +44,7 @@ struct ServerUnreachableView: View {
           .accessibilityIdentifier("server-retry")
         if model.canOfferOfflineMode { WatchOfflineButton().padding(.top, 12) }
       } else {
-        Image(systemName: model.canWakeCurrentServer ? "moon.zzz.fill" : "wifi.slash")
+        TarvenIcon(model.canWakeCurrentServer ? "moon.zzz.fill" : "wifi.slash")
           .font(.system(size: 46, weight: .medium))
           .symbolRenderingMode(.hierarchical)
           .foregroundStyle(.white.opacity(0.86))

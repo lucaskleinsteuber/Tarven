@@ -371,7 +371,7 @@ struct LibraryShellView: View {
         Button {
           model.isSettingsPresented = true
         } label: {
-          Image(systemName: "gearshape")
+          TarvenIcon("gearshape")
             .font(.system(size: 16, weight: .medium))
             .frame(width: 38, height: 46)
             .contentShape(Rectangle())
@@ -411,7 +411,7 @@ struct LibraryShellView: View {
       if item == .home { Task { await model.refreshHome() } }
     } label: {
       HStack(spacing: 12) {
-        Image(systemName: item.symbol)
+        TarvenIcon(item.symbol)
           .font(.system(size: 15, weight: .regular))
           .frame(width: 22)
           .foregroundStyle(
@@ -889,7 +889,7 @@ private struct HomeHero: View {
         Button(action: action) {
           Label(
             continues ? "Continue" : "Open",
-            systemImage: continues ? "play.fill" : "arrow.right"
+            tarvenIcon: continues ? "play.fill" : "arrow.right"
           )
           .font(TarvenType.size(17, emphasized: true))
           .padding(.horizontal, 6)
@@ -957,7 +957,7 @@ private struct LibraryPage: View {
           search = recent
           searchFocused = true
         } label: {
-          Label(recent, systemImage: "clock.arrow.circlepath").lineLimit(1)
+          Label(recent, tarvenIcon: "clock.arrow.circlepath").lineLimit(1)
         }
         .buttonStyle(.bordered).controlSize(.small)
       }
@@ -1180,9 +1180,9 @@ private struct LibraryPage: View {
       showingMetadataReviewQueue = true
     } label: {
       if compact {
-        Image(systemName: "checklist")
+        TarvenIcon("checklist")
       } else {
-        Label("Review matches", systemImage: "checklist")
+        Label("Review matches", tarvenIcon: "checklist")
       }
     }
     .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -1197,9 +1197,9 @@ private struct LibraryPage: View {
       showingCollectionEditor = true
     } label: {
       if compact {
-        Image(systemName: "rectangle.stack.badge.plus")
+        TarvenIcon("rectangle.stack.badge.plus")
       } else {
-        Label("New collection", systemImage: "rectangle.stack.badge.plus")
+        Label("New collection", tarvenIcon: "rectangle.stack.badge.plus")
       }
     }
     .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -1213,9 +1213,9 @@ private struct LibraryPage: View {
       model.showMediaManager()
     } label: {
       if compact {
-        Image(systemName: "plus")
+        TarvenIcon("plus")
       } else {
-        Label("Add media", systemImage: "plus")
+        Label("Add media", tarvenIcon: "plus")
       }
     }
     .buttonStyle(TarvenPrimaryActionButtonStyle(compact: true))
@@ -1428,7 +1428,7 @@ private struct CollectionCard: View {
         if let providerBadge = BoxSetLogic.providerLabel(collection.provider) {
           Label(
             providerBadge,
-            systemImage: collection.provider == "universe"
+            tarvenIcon: collection.provider == "universe"
               ? "sparkles.square.filled.on.square" : "film.stack"
           )
           .font(.tarven(.caption2, emphasized: true))
@@ -1438,7 +1438,7 @@ private struct CollectionCard: View {
           .padding(.top, 20)
           .padding(.trailing, 20)
         } else if collection.isSmart {
-          Label("Smart", systemImage: "sparkles")
+          Label("Smart", tarvenIcon: "sparkles")
             .font(.tarven(.caption2, emphasized: true))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -1496,7 +1496,7 @@ private struct CollectionDetailView: View {
         VStack(alignment: .leading, spacing: 16) {
           if let statusNotice {
             HStack(spacing: 10) {
-              Image(systemName: "checkmark.circle.fill")
+              TarvenIcon("checkmark.circle.fill")
                 .foregroundStyle(.green)
               Text(statusNotice)
                 .font(.tarven(.callout))
@@ -1679,7 +1679,7 @@ private struct CollectionDetailView: View {
               Button {
                 Task { await model.startCollectionPlayback(detail: detail) }
               } label: {
-                Label(BoxSetLogic.playLabel(for: detail.nextItem), systemImage: "play.fill")
+                Label(BoxSetLogic.playLabel(for: detail.nextItem), tarvenIcon: "play.fill")
               }
               .buttonStyle(TarvenPrimaryActionButtonStyle())
             }
@@ -1690,7 +1690,7 @@ private struct CollectionDetailView: View {
               } label: {
                 Label(
                   isSavingCopy ? "Saving…" : "Save as collection",
-                  systemImage: "plus.rectangle.on.rectangle")
+                  tarvenIcon: "plus.rectangle.on.rectangle")
               }
               .buttonStyle(TarvenSecondaryActionButtonStyle())
               .disabled(isSavingCopy)
@@ -1701,7 +1701,7 @@ private struct CollectionDetailView: View {
               Button {
                 showingEditor = true
               } label: {
-                Label("Edit collection", systemImage: "pencil")
+                Label("Edit collection", tarvenIcon: "pencil")
               }
               .buttonStyle(TarvenSecondaryActionButtonStyle())
             }
@@ -1747,7 +1747,7 @@ private struct CollectionDetailView: View {
       HStack(spacing: 14) {
         if canReorder {
           // The whole card is dragged; the two lines show where to grab it (owner, 30.11.2026).
-          Image(systemName: "equal")
+          TarvenIcon("equal")
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(.tarvenTextMuted)
             .frame(width: 22, height: 24)
@@ -1795,7 +1795,7 @@ private struct CollectionDetailView: View {
                 .font(.tarven(.caption))
                 .foregroundStyle(.tarvenTextMuted)
             } else if member.watchedCount > 0 {
-              Label("Watched", systemImage: "checkmark.circle.fill")
+              Label("Watched", tarvenIcon: "checkmark.circle.fill")
                 .font(.tarven(.caption))
                 .foregroundStyle(.tarvenTextMuted)
             }
@@ -1816,7 +1816,7 @@ private struct CollectionDetailView: View {
           Button {
             Task { await model.startCollectionPlayback(detail: detail, target: firstPlayable) }
           } label: {
-            Image(systemName: "play.fill")
+            TarvenIcon("play.fill")
           }
           .buttonStyle(.bordered)
           .help("Play from here")
@@ -1825,7 +1825,7 @@ private struct CollectionDetailView: View {
         Button {
           onSelect(member.mediaId)
         } label: {
-          Image(systemName: "info.circle")
+          TarvenIcon("info.circle")
         }
         .buttonStyle(.bordered)
         .help("Open details")
@@ -1834,7 +1834,7 @@ private struct CollectionDetailView: View {
           Button {
             toggleExpanded(member.id)
           } label: {
-            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+            TarvenIcon(isExpanded ? "chevron.up" : "chevron.down")
           }
           .buttonStyle(.bordered)
           .help(isExpanded ? "Hide episodes" : "Show episodes")
@@ -1849,7 +1849,7 @@ private struct CollectionDetailView: View {
             else { return }
             Task { await removeMember(member) }
           } label: {
-            Image(systemName: "trash")
+            TarvenIcon("trash")
               .foregroundStyle(.tarvenTextMuted)
           }
           .buttonStyle(.borderless)
@@ -1879,14 +1879,14 @@ private struct CollectionDetailView: View {
                 .lineLimit(1)
               Spacer()
               if episode.watchState == .completed || episode.progress?.isCompleted == true {
-                Image(systemName: "checkmark.circle.fill")
+                TarvenIcon("checkmark.circle.fill")
                   .foregroundStyle(.tarvenTextMuted)
                   .font(.tarven(.caption))
               }
               Button {
                 Task { await model.startCollectionPlayback(detail: detail, target: episode) }
               } label: {
-                Image(systemName: "play.fill")
+                TarvenIcon("play.fill")
               }
               .buttonStyle(.borderless)
               .help("Play \(episode.title)")
@@ -2384,14 +2384,14 @@ private struct PersonDetailView: View {
   @ViewBuilder
   private func wishControl(_ hit: WishSearchHit) -> some View {
     if hit.alreadyWished && hit.supportedByCaller {
-      Label("Wished", systemImage: "checkmark")
+      Label("Wished", tarvenIcon: "checkmark")
         .font(.tarven(.caption, emphasized: true))
         .foregroundStyle(.tarvenTextMuted)
     } else {
       Button {
         Task { await wish(hit) }
       } label: {
-        Label(hit.alreadyWished ? "Me Too" : "Wish", systemImage: "gift")
+        Label(hit.alreadyWished ? "Me Too" : "Wish", tarvenIcon: "gift")
       }
       .buttonStyle(.bordered)
       .controlSize(.small)
@@ -2463,7 +2463,7 @@ private struct CollectionsPage: View {
           Button {
             showingCreate = true
           } label: {
-            Label("New collection", systemImage: "plus")
+            Label("New collection", tarvenIcon: "plus")
           }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
           .accessibilityIdentifier("new-collection-button")

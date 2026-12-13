@@ -116,11 +116,11 @@ struct EditorImagePreview: View {
         ProgressView().controlSize(.small).accessibilityLabel("Loading image")
       } else if failed {
         VStack(spacing: 8) {
-          Image(systemName: "exclamationmark.triangle").foregroundStyle(.tarvenTextMuted)
+          TarvenIcon("exclamationmark.triangle").foregroundStyle(.tarvenTextMuted)
           Button("Retry") { Task { await load() } }.font(.tarven(.caption))
         }.accessibilityLabel("Image unavailable")
       } else {
-        Image(systemName: circular ? "person.fill" : "photo")
+        TarvenIcon(circular ? "person.fill" : "photo")
           .font(.system(size: 28, weight: .light)).foregroundStyle(.tarvenTextMuted)
           .accessibilityLabel("No image selected")
       }

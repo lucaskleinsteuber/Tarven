@@ -45,7 +45,7 @@ struct RootView: View {
           OfflineModeView()
         } else if model.isStarting {
           VStack(spacing: 22) {
-            Image(systemName: "play.rectangle.on.rectangle.fill")
+            TarvenIcon("play.rectangle.on.rectangle.fill")
               .font(.system(size: 46, weight: .medium))
               .symbolRenderingMode(.hierarchical)
               .foregroundStyle(.white.opacity(0.86))
@@ -281,7 +281,7 @@ struct WatchOfflineButton: View {
     Button {
       model.openOfflineMode()
     } label: {
-      Label("Watch downloads offline", systemImage: "arrow.down.circle")
+      Label("Watch downloads offline", tarvenIcon: "arrow.down.circle")
     }
     .help("Stop looking for the server and show only the titles downloaded to this Mac")
     .accessibilityIdentifier("open-offline-mode")

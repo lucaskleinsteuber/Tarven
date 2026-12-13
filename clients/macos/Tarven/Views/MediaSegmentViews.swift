@@ -369,7 +369,7 @@ struct ServerMediaSegmentsEditor: View {
       if settings.running, let title = settings.currentTitle {
         Label(
           [title, settings.currentStep].compactMap { $0 }.joined(separator: ", "),
-          systemImage: "waveform"
+          tarvenIcon: "waveform"
         )
         .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
         .accessibilityIdentifier("server-media-segments-current")

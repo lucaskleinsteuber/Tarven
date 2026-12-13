@@ -409,7 +409,7 @@ struct AppSettingsView: View {
       searchText = ""
     } label: {
       HStack(spacing: 12) {
-        Image(systemName: category.symbol)
+        TarvenIcon(category.symbol)
           .font(.system(size: 14, weight: .regular))
           .frame(width: 20)
           .foregroundStyle(
@@ -1466,7 +1466,7 @@ struct AppSettingsView: View {
             // A finished job says so plainly instead of leaving a full progress bar behind.
             Label(
               summary,
-              systemImage: job.state == .completed
+              tarvenIcon: job.state == .completed
                 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
             )
             .foregroundStyle(job.state == .completed ? Color.green : Color.orange)
@@ -1929,7 +1929,7 @@ struct SidebarCustomizerView: View {
               TarvenReorderHandle(payload: item.rawValue) { dragged = item }
                 .accessibilityIdentifier("sidebar-drag-\(item.rawValue)")
 
-              Image(systemName: item.symbol)
+              TarvenIcon(item.symbol)
                 .font(.system(size: 15, weight: .medium))
                 .frame(width: 24)
                 .foregroundStyle(isItemVisible(item) ? Color.accentColor : Color.secondary)
@@ -2037,7 +2037,7 @@ struct TarvenReorderHandle: View {
   let onStart: () -> Void
 
   var body: some View {
-    Image(systemName: "equal")
+    TarvenIcon("equal")
       .font(.system(size: 14, weight: .medium))
       .foregroundStyle(.tarvenTextMuted)
       .frame(width: 22, height: 24)

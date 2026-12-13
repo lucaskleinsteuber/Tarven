@@ -313,7 +313,7 @@ struct HostSetupExtrasView: View {
 
   private func header(_ symbol: String, _ title: String, _ detail: String) -> some View {
     VStack(spacing: 12) {
-      Image(systemName: symbol).font(.system(size: 44)).symbolRenderingMode(.hierarchical)
+      TarvenIcon(symbol).font(.system(size: 44)).symbolRenderingMode(.hierarchical)
       Text(title).font(TarvenType.size(32, emphasized: true)).multilineTextAlignment(.center)
       Text(detail).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

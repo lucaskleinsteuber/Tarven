@@ -233,14 +233,14 @@ struct ServerMoveSheet: View {
       if target == .network { Task { await startNetwork() } }
     } label: {
       HStack(spacing: 14) {
-        Image(systemName: symbol).font(.tarven(.title2)).frame(width: 36)
+        TarvenIcon(symbol).font(.tarven(.title2)).frame(width: 36)
         VStack(alignment: .leading, spacing: 3) {
           Text(title).font(.tarven(.headline))
           Text(detail).font(.tarven(.callout)).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
-        Image(systemName: "chevron.right").foregroundStyle(.tarvenTextMuted)
+        TarvenIcon("chevron.right").foregroundStyle(.tarvenTextMuted)
       }
       .padding(14)
       .contentShape(Rectangle())
@@ -313,7 +313,7 @@ struct ServerMoveSheet: View {
     Label {
       Text(ServerMoveText.movedSummary(status)).fixedSize(horizontal: false, vertical: true)
     } icon: {
-      Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+      TarvenIcon("checkmark.circle.fill").foregroundStyle(.green)
     }
   }
 
@@ -447,7 +447,7 @@ struct StorageLocationMovedSheet: View {
           if let preview, previewedPath == trimmedPath {
             Label(
               ServerMoveText.match(preview.matched, of: preview.sampled),
-              systemImage: preview.matched > 0
+              tarvenIcon: preview.matched > 0
                 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
             )
             .foregroundStyle(preview.matched > 0 ? .primary : Color.orange)
@@ -489,7 +489,7 @@ struct StorageLocationMovedSheet: View {
           previewedPath = suggestion.path
         } label: {
           HStack {
-            Image(systemName: path == suggestion.path ? "largecircle.fill.circle" : "circle")
+            TarvenIcon(path == suggestion.path ? "largecircle.fill.circle" : "circle")
             VStack(alignment: .leading, spacing: 2) {
               Text(suggestion.path).lineLimit(1).truncationMode(.middle)
               Text(ServerMoveText.match(suggestion.matched, of: suggestions.sampled))

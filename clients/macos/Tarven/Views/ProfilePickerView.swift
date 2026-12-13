@@ -131,7 +131,7 @@ struct ProfilePickerView: View {
                 Text(profile.name).font(.tarven(.headline)).lineLimit(2)
                   .multilineTextAlignment(.center)
                 if profile.pinProtectionEnabled || profile.needsPinSetup {
-                  Image(systemName: "lock.fill")
+                  TarvenIcon("lock.fill")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(TarvenDesign.mutedText(for: contrast))
                 }
@@ -295,7 +295,7 @@ struct ProfilePickerView: View {
     let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     return Group {
       if let systemImage {
-        Label(text, systemImage: systemImage)
+        Label(text, tarvenIcon: systemImage)
       } else {
         Text(text)
       }
@@ -671,7 +671,7 @@ struct PINRequirementNote: View {
 struct PINProblemText: View {
   let message: String
   var body: some View {
-    Label(message, systemImage: "exclamationmark.triangle.fill").font(.tarven(.caption))
+    Label(message, tarvenIcon: "exclamationmark.triangle.fill").font(.tarven(.caption))
       .foregroundStyle(.orange).accessibilityIdentifier("pin-requirement-error")
   }
 }

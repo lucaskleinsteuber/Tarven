@@ -60,7 +60,7 @@ struct LibraryFilterBar: View {
           Button {
             query.clearFilters(preserving: section.fixedKind)
           } label: {
-            Label("Reset filters", systemImage: "xmark.circle.fill")
+            Label("Reset filters", tarvenIcon: "xmark.circle.fill")
               .font(.tarven(.callout, emphasized: true))
           }
           .buttonStyle(TarvenSecondaryActionButtonStyle(compact: true))
@@ -223,7 +223,7 @@ struct LibrarySortButton: View {
       HStack {
         Text(title)
         Spacer()
-        if selected { Image(systemName: "checkmark").font(.tarven(.callout, emphasized: true)) }
+        if selected { TarvenIcon("checkmark").font(.tarven(.callout, emphasized: true)) }
       }
       .padding(.horizontal, 10)
       .frame(height: 30)
@@ -250,10 +250,10 @@ struct FilterChip: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: 6) {
-        if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .medium)) }
+        if let symbol { TarvenIcon(symbol).font(.system(size: 11, weight: .medium)) }
         Text(title).lineLimit(1)
         if opensPopover {
-          Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
+          TarvenIcon("chevron.down").font(.system(size: 9, weight: .medium))
             .opacity(0.7)
         }
       }

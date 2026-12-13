@@ -72,7 +72,7 @@ struct TarvenGuideSheet: View {
   var body: some View {
     let page = pages[index]
     VStack(spacing: 18) {
-      Image(systemName: page.symbol)
+      TarvenIcon(page.symbol)
         .font(.system(size: 52, weight: .medium))
         .symbolRenderingMode(.hierarchical)
         .foregroundStyle(.white)

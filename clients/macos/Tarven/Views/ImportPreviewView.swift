@@ -217,7 +217,7 @@ struct ImportPreviewView: View {
           Label(
             "\(counts.errors) \(counts.errors == 1 ? "error" : "errors") – fix or ignore "
               + "\(counts.errors == 1 ? "it" : "them") to import",
-            systemImage: "exclamationmark.triangle.fill")
+            tarvenIcon: "exclamationmark.triangle.fill")
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.orange)
@@ -254,7 +254,7 @@ struct ImportPreviewView: View {
 
   private func previewRow(_ node: ImportPreviewNode) -> some View {
     HStack(spacing: 10) {
-      Image(systemName: node.children != nil ? "folder" : symbol(node.item?.kind))
+      TarvenIcon(node.children != nil ? "folder" : symbol(node.item?.kind))
         .foregroundStyle(.tarvenTextMuted).frame(width: 22)
       VStack(alignment: .leading, spacing: 2) {
         Text(node.item?.title ?? node.title).lineLimit(1)
@@ -274,7 +274,7 @@ struct ImportPreviewView: View {
         Button {
           editing = [item]
         } label: {
-          Image(systemName: "pencil")
+          TarvenIcon("pencil")
         }
         .buttonStyle(.borderless).disabled(isWorking)
         .accessibilityLabel("Edit assignment for \(item.title)")

@@ -177,7 +177,7 @@ struct ServerSecuritySection: View {
       TarvenDelayedProgress(controlSize: .small)
     case .configured(let keyID):
       HStack {
-        Label("Touch ID is set up on this Mac", systemImage: "checkmark.shield")
+        Label("Touch ID is set up on this Mac", tarvenIcon: "checkmark.shield")
         Spacer()
         Button("Remove…", role: .destructive) {
           let label = passkeys.first { $0.id == keyID }?.name ?? "Touch ID on this Mac"
@@ -666,7 +666,7 @@ struct SecurityAlertBanner: View {
         card {
           Label(
             "\(request.deviceName) asks to manage the server as \(request.profileName). It shows the code \(request.code).",
-            systemImage: "lock.open")
+            tarvenIcon: "lock.open")
           HStack {
             Spacer()
             Button("Deny") {
@@ -695,7 +695,7 @@ struct SecurityAlertBanner: View {
         card {
           Label(
             "New device signed in: \(device.deviceName)\(SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress).isEmpty ? "" : ", " + SecurityText.deviceLine(platform: device.platform, ipAddress: device.ipAddress)), \(ServerDateText.display(device.createdAt))",
-            systemImage: "exclamationmark.shield")
+            tarvenIcon: "exclamationmark.shield")
           HStack {
             Spacer()
             Button("Block…", role: .destructive) {

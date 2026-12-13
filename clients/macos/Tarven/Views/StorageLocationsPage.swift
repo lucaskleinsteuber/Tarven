@@ -88,7 +88,7 @@ struct StorageLocationsPage: View {
   /// A folder chosen but not added yet: its name and what it holds.
   private func draftRow(_ draft: Binding<StorageLocationDraft>) -> some View {
     HStack(spacing: 10) {
-      Image(systemName: "folder.badge.plus").foregroundStyle(.tarvenTextMuted)
+      TarvenIcon("folder.badge.plus").foregroundStyle(.tarvenTextMuted)
       VStack(alignment: .leading, spacing: 6) {
         Text(draft.wrappedValue.path).font(.tarven(.callout)).lineLimit(1).truncationMode(.middle)
         HStack {
@@ -107,7 +107,7 @@ struct StorageLocationsPage: View {
       Button {
         drafts.removeAll { $0.id == draft.wrappedValue.id }
       } label: {
-        Image(systemName: "minus.circle.fill")
+        TarvenIcon("minus.circle.fill")
       }
       .buttonStyle(TarvenPressableButtonStyle())
       .accessibilityLabel("Don't Add \(draft.wrappedValue.suggestedName)")
@@ -285,7 +285,7 @@ struct LibraryLocationRow: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: 10) {
-      Image(systemName: availabilitySymbol)
+      TarvenIcon(availabilitySymbol)
         .foregroundStyle(library.availability == .available ? Color.secondary : Color.orange)
         .frame(width: 22)
       VStack(alignment: .leading, spacing: 3) {
@@ -349,7 +349,7 @@ struct LibraryLocationRow: View {
             .disabled(model.isWorking)
             .accessibilityLabel("Remove \(library.name)")
         } label: {
-          Image(systemName: "ellipsis.circle")
+          TarvenIcon("ellipsis.circle")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -387,7 +387,7 @@ private struct ScanStatusRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 7) {
       HStack {
-        Image(systemName: symbol)
+        TarvenIcon(symbol)
           .foregroundStyle(color)
         Text(library?.name ?? "Storage location").font(.tarven(.headline))
         Spacer()

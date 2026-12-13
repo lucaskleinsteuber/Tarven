@@ -12,7 +12,7 @@ struct TarvenRestView: View {
       TarvenBackdrop()
       VStack(spacing: 22) {
         if model.isLeavingRest {
-          Image(systemName: "power")
+          TarvenIcon("power")
             .font(.system(size: 46, weight: .medium))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.white.opacity(0.86))
@@ -26,7 +26,7 @@ struct TarvenRestView: View {
             WatchOfflineButton()
           }
         } else {
-          Image(systemName: "moon.zzz.fill")
+          TarvenIcon("moon.zzz.fill")
             .font(.system(size: 46, weight: .medium))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.white.opacity(0.86))

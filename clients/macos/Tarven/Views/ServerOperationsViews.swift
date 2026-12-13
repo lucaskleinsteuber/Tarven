@@ -347,7 +347,7 @@ struct ServerHostingEditor: View {
             HStack {
               Label(
                 "macOS must allow Tarven to run in the background (\(permission)).",
-                systemImage: "exclamationmark.triangle"
+                tarvenIcon: "exclamationmark.triangle"
               )
               .font(.tarven(.caption)).foregroundStyle(.orange)
               Spacer()
@@ -356,7 +356,7 @@ struct ServerHostingEditor: View {
           }
           if let pending {
             Label(
-              "A trusted owner requested a hosting change.", systemImage: "exclamationmark.triangle"
+              "A trusted owner requested a hosting change.", tarvenIcon: "exclamationmark.triangle"
             )
             Button("Review requested mode") { settings = pending.settings }
           }
@@ -987,16 +987,16 @@ struct TarvenCopyButton: View {
     } label: {
       if iconOnly {
         if copied {
-          Label("Copied", systemImage: "checkmark")
+          Label("Copied", tarvenIcon: "checkmark")
             .font(.tarven(.caption, emphasized: true))
             .foregroundStyle(.green)
         } else {
-          Image(systemName: "doc.on.doc")
+          TarvenIcon("doc.on.doc")
         }
       } else {
         Label(
           copied ? "Copied" : label,
-          systemImage: copied ? "checkmark" : "doc.on.doc"
+          tarvenIcon: copied ? "checkmark" : "doc.on.doc"
         )
       }
     }

@@ -234,7 +234,7 @@ struct MetadataEditorSheet: View {
       }
       Spacer(minLength: 12)
       if draft.dirty {
-        Label("Unsaved changes", systemImage: "circle.fill")
+        Label("Unsaved changes", tarvenIcon: "circle.fill")
           .font(.tarven(.caption)).foregroundStyle(.tarvenTextMuted)
       }
     }
@@ -365,7 +365,7 @@ private struct EditorTagList: View {
             guard values.indices.contains(index) else { return }
             values.remove(at: index)
           } label: {
-            Image(systemName: "minus.circle")
+            TarvenIcon("minus.circle")
           }
           .buttonStyle(.borderless)
           .help("Remove \(value)")
@@ -529,7 +529,7 @@ private struct ServerVideoPicker: View {
           Button {
             if entry.isDirectory { path = entry.relativePath } else { onSelect(entry.relativePath) }
           } label: {
-            Label(entry.name, systemImage: entry.isDirectory ? "folder" : "film").frame(
+            Label(entry.name, tarvenIcon: entry.isDirectory ? "folder" : "film").frame(
               maxWidth: .infinity, alignment: .leading)
           }.buttonStyle(.plain)
         }
@@ -730,7 +730,7 @@ private struct MetadataFieldBox<Content: View>: View {
       }
       content()
       if let error = draft.validationErrors[key] {
-        Label(error, systemImage: "exclamationmark.circle")
+        Label(error, tarvenIcon: "exclamationmark.circle")
           .font(.tarven(.caption)).foregroundStyle(.red).fixedSize(
             horizontal: false, vertical: true)
       }
@@ -891,7 +891,7 @@ private struct MetadataPeopleSectionView: View {
                 draft.values.credits.removeAll { $0.id == person.id }
                 draft.overrides.insert("credits")
               } label: {
-                Image(systemName: "trash")
+                TarvenIcon("trash")
               }
               .accessibilityLabel("Remove \(person.name)")
             }.buttonStyle(.borderless)
@@ -941,7 +941,7 @@ private struct MetadataPeopleSectionView: View {
       }
       .onDisappear { draggedPerson = nil }
       if let error = draft.validationErrors["credits"] {
-        Label(error, systemImage: "exclamationmark.circle")
+        Label(error, tarvenIcon: "exclamationmark.circle")
           .font(.tarven(.caption)).foregroundStyle(.red).fixedSize(
             horizontal: false, vertical: true)
       }
@@ -1082,7 +1082,7 @@ private struct MetadataMediaAndSourceSectionsView: View {
           Button("Remove image", role: .destructive) { onSetArtwork(nil, field, nil) }
             .disabled(selection == nil)
         } label: {
-          Image(systemName: "ellipsis")
+          TarvenIcon("ellipsis")
         }
         .menuIndicator(.hidden).fixedSize().accessibilityLabel("\(title) Image Actions")
       }

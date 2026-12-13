@@ -130,7 +130,7 @@ struct WrappedStoryView: View {
     Button {
       close()
     } label: {
-      Image(systemName: "xmark")
+      TarvenIcon("xmark")
         .font(.tarven(.headline))
         .frame(width: TarvenDesign.minimumControlSize, height: TarvenDesign.minimumControlSize)
         .contentShape(Rectangle())
@@ -376,7 +376,7 @@ struct MonthlyWrappedButton: View {
             0.85)
         }
         Spacer()
-        Image(systemName: "play.fill")
+        TarvenIcon("play.fill")
       }
       .foregroundStyle(.tarvenOnAccent)
       .padding(16)

@@ -182,7 +182,7 @@ struct LibraryHealthView: View {
             VStack(spacing: 8) {
               ForEach(group.items) { item in
                 HStack(spacing: 12) {
-                  Image(systemName: item.isAvailable ? "film" : "exclamationmark.triangle")
+                  TarvenIcon(item.isAvailable ? "film" : "exclamationmark.triangle")
                     .foregroundStyle(item.isAvailable ? Color.secondary : Color.orange)
 
                   VStack(alignment: .leading, spacing: 2) {
@@ -278,7 +278,7 @@ struct LibraryHealthView: View {
       } else {
         ForEach(offlineTitles) { title in
           HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle")
+            TarvenIcon("exclamationmark.triangle")
               .font(.tarven(.title2))
               .foregroundStyle(.orange)
               .frame(width: 44, height: 44)
@@ -361,7 +361,7 @@ struct LibraryHealthView: View {
       } else {
         ForEach(unmatchedTitles) { title in
           HStack(spacing: 12) {
-            Image(systemName: "questionmark.folder")
+            TarvenIcon("questionmark.folder")
               .font(.tarven(.title2))
               .foregroundStyle(.tarvenTextMuted)
               .frame(width: 44, height: 44)
@@ -415,7 +415,7 @@ struct LibraryHealthView: View {
 
       ForEach(exclusions) { excluded in
         HStack {
-          Label(excluded.relativePath, systemImage: excluded.isDirectory ? "folder" : "film")
+          Label(excluded.relativePath, tarvenIcon: excluded.isDirectory ? "folder" : "film")
             .lineLimit(2)
           Spacer()
           Button("Reimport…") { selectedExclusion = excluded }

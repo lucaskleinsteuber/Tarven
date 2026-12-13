@@ -439,7 +439,7 @@ struct SubtitleDownloadPanel: View {
         HStack {
           Label(
             job.message ?? (job.state == .done ? "Saved." : "Stopped."),
-            systemImage: job.state == .failed ? "exclamationmark.triangle.fill" : "checkmark.circle"
+            tarvenIcon: job.state == .failed ? "exclamationmark.triangle.fill" : "checkmark.circle"
           )
           .foregroundStyle(job.state == .failed ? .orange : .primary)
           Spacer()
@@ -551,7 +551,7 @@ struct SubtitleDownloadPanel: View {
       }
     case .saved(let subtitle):
       HStack {
-        Label("\(subtitle.title) is ready on every device.", systemImage: "checkmark.circle.fill")
+        Label("\(subtitle.title) is ready on every device.", tarvenIcon: "checkmark.circle.fill")
           .foregroundStyle(.green)
         Button("Done") { speech.dismiss(mediaId) }
       }
@@ -562,11 +562,11 @@ struct SubtitleDownloadPanel: View {
       HStack {
         Label(
           "These subtitles already fit the speech; nothing was changed.",
-          systemImage: "checkmark.circle")
+          tarvenIcon: "checkmark.circle")
         Button("Done") { speech.dismiss(mediaId) }
       }
     case .unsaved(let message):
-      Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      Label(message, tarvenIcon: "exclamationmark.triangle.fill").foregroundStyle(.orange)
       HStack {
         Button("Save subtitles") {
           speech.saveAgain(
@@ -577,7 +577,7 @@ struct SubtitleDownloadPanel: View {
         Button("Discard", role: .destructive) { speech.cancel(mediaId) }
       }
     case .failed(let message):
-      Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      Label(message, tarvenIcon: "exclamationmark.triangle.fill").foregroundStyle(.orange)
       Button("OK") { speech.dismiss(mediaId) }
     }
   }
