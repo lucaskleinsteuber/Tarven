@@ -175,6 +175,9 @@ struct RootView: View {
     .tarvenAnimation(TarvenMotion.page, value: model.wrappedLaunch)
     .tarvenAnimation(TarvenMotion.standard, value: phase)
     .tarvenAppearanceRoot(appearanceStore.appearance)
+    .onChange(of: appearanceStore.appearance.mark, initial: true) { _, mark in
+      TarvenDockIcon.apply(mark)
+    }
     // While playing, the window may shrink to a 16:9 picture-in-picture size; a library minimum
     // combined with the 16:9 ratio would leave macOS no valid size when the edge is dragged.
     .frame(

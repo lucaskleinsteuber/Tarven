@@ -21,6 +21,7 @@ Two rules hold on every client:
 | Page | Mac | Linux | Browser | iPhone & iPad | Apple TV |
 |---|---|---|---|---|---|
 | General | ✓ | ✓ | ✓ | ✓ (with alerts and stored artwork) | — |
+| Appearance | ✓ (theme, accent colour, corners, app icon; DESIGN.md) | follows with its Nordic redesign | follows with its Nordic redesign | follows with its Nordic redesign | — (always dark) |
 | Home | ✓ | ✓ | ✓ | ✓ | — (follows the profile) |
 | Sidebar | ✓ | ✓ | ✓ | — (the tab bar has no order) | — |
 | Activity | ✓ | ✓ | ✓ | ✓ | Watch History and Statistics in the Profile tab |

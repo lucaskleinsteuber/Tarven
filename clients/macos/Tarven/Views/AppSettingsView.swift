@@ -6,6 +6,7 @@ import SwiftUI
 /// behind an "Advanced" disclosure (owner, 30.11.2026).
 enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   case general = "General"
+  case appearance = "Appearance"
   case home = "Home"
   case sidebar = "Sidebar"
   case activity = "Activity"
@@ -44,6 +45,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   var symbol: String {
     switch self {
     case .general: "gearshape.fill"
+    case .appearance: "paintpalette"
     case .home: "house.fill"
     case .sidebar: "sidebar.left"
     case .activity: "chart.bar.xaxis"
@@ -72,7 +74,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   /// One sentence at the top of the page: what it is for.
   var summary: String {
     switch self {
-    case .general: "How Tarven looks, starts and behaves on this Mac."
+    case .general: "How Tarven starts and behaves on this Mac."
+    case .appearance: "Theme, accent colour, corners and app icon on this Mac."
     case .home: "Which rows Home shows and in which order."
     case .sidebar: "Which places the sidebar shows and in which order."
     case .activity: "Your watch history and statistics."
@@ -104,6 +107,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
   var keywords: String {
     switch self {
     case .general: "interface display poster window quit rest energy start screen motion offline"
+    case .appearance: "theme dark light auto accent color colour corners round square icon dock"
     case .home: "rows continue watching because genres favorites collections recently added"
     case .sidebar: "navigation pages order hide show"
     case .activity: "statistics history watch time hours streak"
@@ -157,7 +161,8 @@ enum SettingsCategoryVisibility {
   ) -> Bool {
     let owner = role == .owner
     switch category {
-    case .general, .home, .sidebar, .activity, .playback, .subtitles, .downloads, .profile,
+    case .general, .appearance, .home, .sidebar, .activity, .playback, .subtitles, .downloads,
+      .profile,
       .updates, .about:
       return true
     case .server:
@@ -545,6 +550,8 @@ struct AppSettingsView: View {
     case .general:
       interfaceDisplaySection
       windowSystemSection
+    case .appearance:
+      AppearanceSettingsSections()
     case .home:
       HomeRowsCustomizerSection()
     case .sidebar:
