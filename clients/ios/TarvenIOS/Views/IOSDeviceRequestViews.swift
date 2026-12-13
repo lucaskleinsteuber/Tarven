@@ -4,6 +4,7 @@ import SwiftUI
 /// large, and a way to type a code made by the owner instead.
 struct IOSDeviceRequestView: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var controller: IOSDeviceRequestController
   @ScaledMetric(relativeTo: .largeTitle) private var codeSize: CGFloat = 46
 
@@ -11,15 +12,15 @@ struct IOSDeviceRequestView: View {
     IOSSetupScrollView {
       VStack(spacing: 22) {
         Spacer()
-        Image(systemName: IOSDesign.isPad ? "ipad.badge.checkmark" : "iphone.badge.checkmark")
-          .font(.system(size: 44)).foregroundStyle(.secondary)
+        TarvenIcon(IOSDesign.isPad ? "ipad.badge.checkmark" : "iphone.badge.checkmark", size: 44)
+          .foregroundStyle(.tarvenTextMuted)
           .accessibilityHidden(true)
         content
         if let error = model.error { IOSErrorText(message: error) }
         Spacer()
         VStack(spacing: 10) {
           if controller.phase != .approved {
-            Button("Enter a Code Instead") { model.enterCodeInstead() }
+            Button("Enter a code instead") { model.enterCodeInstead() }
               .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
               .accessibilityIdentifier("device-request-enter-code")
           }
@@ -34,31 +35,35 @@ struct IOSDeviceRequestView: View {
 
   @ViewBuilder
   private var content: some View {
+    let codeShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     switch controller.phase {
     case .requesting:
       ProgressView("Asking \(model.inspected?.info.name ?? "the server")…")
     case .waiting(let code, _):
       VStack(spacing: 14) {
-        Text("Allow This \(IOSDesign.deviceName)").font(.title.bold())
+        Text("Allow this \(IOSDesign.deviceName)").font(IOSType.pageTitle)
+          .foregroundStyle(.tarvenText)
           .multilineTextAlignment(.center)
         Text("Allow this \(IOSDesign.deviceName) on tarven.local or in another Tarven app.")
-          .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(IOSType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         Text(IOSDeviceCodeText.grouped(code))
-          .font(.system(size: min(codeSize, 64), weight: .bold, design: .monospaced))
+          .font(IOSType.mono(size: min(codeSize, 64), relativeTo: .largeTitle))
+          .foregroundStyle(.tarvenText)
           .minimumScaleFactor(0.5).lineLimit(1)
           .textSelection(.enabled)
           .padding(.vertical, 14).frame(maxWidth: .infinity)
-          .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .background(.tarvenField, in: codeShape)
+          .overlay { codeShape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .accessibilityLabel("Code \(IOSDeviceCodeText.spoken(code))")
           .accessibilityIdentifier("device-request-code")
         Text(
           "Open tarven.local in a browser, or Tarven on another device signed in as the owner. “\(model.deviceName)” asks to connect there; allow it if it shows this code. A new code follows every five minutes."
         )
-        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 10) {
           ProgressView()
-          Text("Waiting for the owner…").font(.subheadline).foregroundStyle(.secondary)
+          Text("Waiting for the owner…").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         .accessibilityElement(children: .combine)
       }
@@ -75,9 +80,10 @@ struct IOSDeviceRequestView: View {
 
   private func outcome(_ text: String, symbol: String) -> some View {
     VStack(spacing: 14) {
-      Label(text, systemImage: symbol)
-        .font(.headline).foregroundStyle(.orange).multilineTextAlignment(.center)
-      Button("Ask Again") { model.retryDeviceRequest() }
+      Label(text, tarvenIcon: symbol)
+        .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenWarningText).multilineTextAlignment(
+          .center)
+      Button("Ask again") { model.retryDeviceRequest() }
         .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
         .accessibilityIdentifier("device-request-retry")
     }
@@ -85,13 +91,13 @@ struct IOSDeviceRequestView: View {
 }
 
 /// The owner's notice that a device waits to be let in, above the library: the code to compare,
-/// and Deny or Allow (or Enter Code… when the server no longer knows the code).
+/// and Deny or Allow (or Enter code… when the server no longer knows the code).
 struct IOSDeviceRequestBanner: View {
   @EnvironmentObject private var model: IOSAppModel
   @ObservedObject var requests: IOSPendingDeviceRequests
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
   @State private var typingCode: IOSPendingDeviceRequest?
   @State private var containerWidth: CGFloat = 390
 
@@ -126,19 +132,21 @@ struct IOSDeviceRequestBanner: View {
   private var stacked: Bool { typeSize.isAccessibilitySize || containerWidth < 380 }
 
   private func card(_ notice: IOSDeviceRequestNotice) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .top, spacing: 12) {
-        Image(systemName: notice.request.symbol).font(.title3)
+        TarvenIcon(notice.request.symbol, size: 22)
+          .foregroundStyle(.tarvenAccentText)
           .frame(width: 32)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
-          Text(notice.title).font(.headline)
-          Text(notice.detail).foregroundStyle(.secondary)
+          Text(notice.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+          Text(notice.detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           if let others = notice.others {
-            Text(others).font(.caption).foregroundStyle(.secondary)
+            Text(others).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           if let problem = requests.problem {
-            Text(problem).font(.caption).foregroundStyle(.orange)
+            Text(problem).font(IOSType.caption).foregroundStyle(.tarvenWarningText)
           }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -156,21 +164,17 @@ struct IOSDeviceRequestBanner: View {
             .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: stacked))
             .accessibilityIdentifier("device-request-allow")
         } else {
-          Button("Enter Code…") { typingCode = notice.request }
+          Button("Enter code…") { typingCode = notice.request }
             .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: stacked))
             .accessibilityIdentifier("device-request-enter-code")
         }
       }
       .disabled(requests.working != nil)
     }
-    .font(.subheadline)
     .padding(14)
     .frame(maxWidth: 560, alignment: .leading)
-    .background(
-      reduceTransparency ? AnyShapeStyle(IOSDesign.raised) : AnyShapeStyle(.ultraThickMaterial),
-      in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-    )
-    .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("device-request-banner")
   }

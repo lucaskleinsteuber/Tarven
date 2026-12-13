@@ -17,18 +17,18 @@ struct IOSPlaybackSettingsView: View {
     Form {
       if part == .playback {
         Section {
-          Toggle("Automatic Resume", isOn: $value.automaticResume)
+          Toggle("Automatic resume", isOn: $value.automaticResume)
             .accessibilityIdentifier("settings-resume")
-          Toggle("Play Next Episode Automatically", isOn: $value.automaticallyPlayNextEpisode)
+          Toggle("Play next episode automatically", isOn: $value.automaticallyPlayNextEpisode)
             .accessibilityIdentifier("settings-next")
           Toggle(
-            "Show Good Night When the Sleep Timer Ends", isOn: $value.showGoodNightOnSleepTimer
+            "Show Good night when the sleep timer ends", isOn: $value.showGoodNightOnSleepTimer
           )
           .accessibilityIdentifier("settings-sleep-good-night")
-          Picker("Dialogue Boost", selection: $value.dialogueBoost) {
+          Picker("Dialogue boost", selection: $value.dialogueBoost) {
             ForEach(DialogueBoost.allCases, id: \.self) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-dialogue-boost")
-          Picker("Volume Leveling", selection: $value.volumeLeveling) {
+          Picker("Volume leveling", selection: $value.volumeLeveling) {
             ForEach(VolumeLeveling.allCases, id: \.self) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-volume-leveling")
         } footer: {
@@ -37,7 +37,7 @@ struct IOSPlaybackSettingsView: View {
           )
         }
         Section {
-          Toggle("Night Sound at Set Hours", isOn: $value.nightSoundAtHours)
+          Toggle("Night sound at set hours", isOn: $value.nightSoundAtHours)
             .accessibilityIdentifier("settings-night-sound")
           if value.nightSoundAtHours {
             Picker("From", selection: $value.nightSoundFrom) {
@@ -49,30 +49,30 @@ struct IOSPlaybackSettingsView: View {
           }
         } footer: {
           Text(
-            "A title you start in these hours plays with Sleep leveling. Your Volume Leveling setting stays as it is."
+            "A title you start in these hours plays with Sleep leveling. Your Volume leveling setting stays as it is."
           )
         }
         if model.capabilities?.supportsSuggestions == true {
           Section {
-            Toggle("Play Suggestions Automatically", isOn: $value.playSuggestionsAutomatically)
+            Toggle("Play suggestions automatically", isOn: $value.playSuggestionsAutomatically)
               .accessibilityIdentifier("settings-play-suggestions")
           } footer: {
             Text(
-              "When a movie or a series' last episode reaches its credits, your server suggests what to watch next, with Watch Now, Watch Credits and Done. Turned on, the suggestion starts by itself when the title ends; otherwise an end screen shows it with two more."
+              "When a movie or a series' last episode reaches its credits, your server suggests what to watch next, with Watch now, Watch credits and Done. Turned on, the suggestion starts by itself when the title ends; otherwise an end screen shows it with two more."
             )
           }
         }
         if model.capabilities?.supportsCinema == true {
           Section {
-            Toggle("Cinema Mode", isOn: $value.cinemaMode)
+            Toggle("Cinema mode", isOn: $value.cinemaMode)
               .accessibilityIdentifier("settings-cinema")
             if value.cinemaMode {
               Toggle("Ads", isOn: $value.cinemaAds).accessibilityIdentifier("settings-cinema-ads")
               Picker("Trailers", selection: $value.cinemaTrailers) {
                 Text("None").tag(0)
-                Text("1 Trailer").tag(1)
-                Text("2 Trailers").tag(2)
-                Text("3 Trailers").tag(3)
+                Text("1 trailer").tag(1)
+                Text("2 trailers").tag(2)
+                Text("3 trailers").tag(3)
               }.accessibilityIdentifier("settings-cinema-trailers")
             }
           } footer: {
@@ -83,7 +83,7 @@ struct IOSPlaybackSettingsView: View {
         }
         if model.supportsAdaptiveStreaming {
           Section {
-            Picker("Streaming Quality", selection: $value.streamingQuality) {
+            Picker("Streaming quality", selection: $value.streamingQuality) {
               ForEach(IOSStreamingQuality.allCases) { Text($0.title).tag($0) }
             }.accessibilityIdentifier("settings-streaming-quality")
           } footer: {
@@ -93,53 +93,53 @@ struct IOSPlaybackSettingsView: View {
           }
         }
         Section {
-          Picker("Playback Rate", selection: $value.defaultPlaybackRate) {
+          Picker("Playback speed", selection: $value.defaultPlaybackRate) {
             ForEach(IOSPlaybackPreferences.supportedRates, id: \.self) { rate in
               Text(rate == 1 ? "Normal" : String(format: "%gx", rate)).tag(rate)
             }
           }.accessibilityIdentifier("settings-rate")
-          Picker("Skip Back", selection: $value.seekBackInterval) {
+          Picker("Skip back", selection: $value.seekBackInterval) {
             ForEach([5, 10, 15, 30, 45, 60], id: \.self) { Text("\($0) seconds").tag($0) }
           }.accessibilityIdentifier("settings-seek-back")
-          Picker("Skip Forward", selection: $value.seekInterval) {
+          Picker("Skip forward", selection: $value.seekInterval) {
             ForEach([5, 10, 15, 30, 45, 60], id: \.self) { Text("\($0) seconds").tag($0) }
           }.accessibilityIdentifier("settings-seek")
-          Toggle("Show Time Left", isOn: $value.showRemainingTime)
+          Toggle("Show time left", isOn: $value.showRemainingTime)
             .accessibilityIdentifier("settings-show-remaining-time")
-          Picker("Hide Controls After", selection: $value.controlsDelay) {
+          Picker("Hide controls after", selection: $value.controlsDelay) {
             ForEach([2.0, 4, 6, 8], id: \.self) { Text("\(Int($0)) seconds").tag($0) }
           }.accessibilityIdentifier("settings-delay")
         }
       }
       if part == .subtitles {
         Section {
-          Picker("Default Audio Language", selection: $value.defaultAudioLanguage) {
+          Picker("Default audio language", selection: $value.defaultAudioLanguage) {
             ForEach([IOSPlaybackLanguage.original] + IOSPlaybackLanguage.choices, id: \.self) {
               Text(IOSPlaybackLanguage.title($0)).tag($0)
             }
           }.accessibilityIdentifier("settings-audio-language")
-          Picker("Default Subtitle Language", selection: $value.defaultSubtitleLanguage) {
+          Picker("Default subtitle language", selection: $value.defaultSubtitleLanguage) {
             ForEach([IOSPlaybackLanguage.off] + IOSPlaybackLanguage.choices, id: \.self) {
               Text(IOSPlaybackLanguage.title($0)).tag($0)
             }
           }.accessibilityIdentifier("settings-subtitle-language")
-          Picker("Subtitle Size", selection: $value.subtitleSize) {
+          Picker("Subtitle size", selection: $value.subtitleSize) {
             ForEach(IOSSubtitleSize.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-subtitle-size")
-          Picker("Subtitle Background", selection: $value.subtitleBackground) {
+          Picker("Subtitle background", selection: $value.subtitleBackground) {
             ForEach(IOSSubtitleBackground.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-subtitle-background")
-          Picker("Subtitle Color", selection: $value.subtitleColor) {
+          Picker("Subtitle color", selection: $value.subtitleColor) {
             ForEach(IOSSubtitleColor.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-subtitle-color")
-          Picker("Subtitle Edge", selection: $value.subtitleEdge) {
+          Picker("Subtitle edge", selection: $value.subtitleEdge) {
             ForEach(IOSSubtitleEdge.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-subtitle-edge")
-          Picker("Subtitle Position", selection: $value.subtitlePosition) {
+          Picker("Subtitle position", selection: $value.subtitlePosition) {
             ForEach(IOSSubtitlePosition.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-subtitle-position")
         } header: {
-          Text("Audio & Subtitles")
+          Text("Audio & subtitles")
         } footer: {
           Text(
             "The default languages apply until you choose tracks in the player; a series keeps its own choice. The subtitle look applies from the next title you open; Raised keeps subtitles clear of text in the picture."
@@ -150,27 +150,27 @@ struct IOSPlaybackSettingsView: View {
             ForEach(IOSIntroSkipping.allCases) { Text($0.title).tag($0) }
           }.accessibilityIdentifier("settings-intros")
           if value.introSkipping != .off {
-            Picker("Land Before the Intro Ends", selection: $value.introLandingLead) {
+            Picker("Land before the intro ends", selection: $value.introLandingLead) {
               ForEach(IOSPlaybackPreferences.introLandingChoices, id: \.seconds) { choice in
                 Text(choice.label).tag(choice.seconds)
               }
             }.accessibilityIdentifier("settings-intro-landing")
             if value.introSkipping == .automatic {
-              Picker("Skip Automatically After", selection: $value.introSkipDelay) {
+              Picker("Skip automatically after", selection: $value.introSkipDelay) {
                 ForEach(IOSPlaybackPreferences.introDelayChoices, id: \.seconds) { choice in
                   Text(choice.label).tag(choice.seconds)
                 }
               }.accessibilityIdentifier("settings-intro-delay")
             }
-            Toggle("Soft Skip", isOn: $value.softIntroSkip)
+            Toggle("Soft skip", isOn: $value.softIntroSkip)
               .accessibilityIdentifier("settings-intro-soft")
           }
-          Toggle("Offer Next Episode When Credits Begin", isOn: $value.upNextAtCredits)
+          Toggle("Offer next episode when credits begin", isOn: $value.upNextAtCredits)
             .disabled(!value.automaticallyPlayNextEpisode)
             .accessibilityIdentifier("settings-up-next-credits")
         } footer: {
           Text(
-            "Your server finds where an episode's intro and credits are. Show Skip Intro offers a button while the intro plays; Skip Automatically jumps past it once per episode, but never when you go back into it yourself. Soft Skip fades the sound down before jumping and back up after. Up Next appears when the credits begin, with Watch Credits."
+            "Your server finds where an episode's intro and credits are. Show Skip intro offers a button while the intro plays; Skip automatically jumps past it once per episode, but never when you go back into it yourself. Soft skip fades the sound down before jumping and back up after. Up next appears when the credits begin, with Watch credits."
           )
         }
         // How the server finds them, for its owner, on this page as on the Mac.
@@ -182,7 +182,7 @@ struct IOSPlaybackSettingsView: View {
               IOSAdminSegmentsView()
             } label: {
               IOSAdminToggleLabel(
-                "Intros and Credits on the Server", "Finds them so players can offer Skip Intro.")
+                "Intros and credits on the server", "Finds them so players can offer Skip intro.")
             }
             .accessibilityIdentifier("settings-server-segments")
           }
@@ -190,11 +190,11 @@ struct IOSPlaybackSettingsView: View {
       }
       Section {
         if part == .subtitles {
-          Button("Forget Audio and Subtitle Choices") { confirmForget = true }
+          Button("Forget audio and subtitle choices") { confirmForget = true }
             .accessibilityIdentifier("settings-forget-tracks")
         }
         Button(
-          part == .playback ? "Restore Playback Defaults" : "Restore Subtitle Defaults",
+          part == .playback ? "Restore playback defaults" : "Restore subtitle defaults",
           role: .destructive
         ) {
           confirmDefaults = true
@@ -202,7 +202,7 @@ struct IOSPlaybackSettingsView: View {
         .accessibilityIdentifier("settings-defaults")
       } footer: {
         if let error {
-          Text(error).foregroundStyle(.orange)
+          Text(error).foregroundStyle(.tarvenWarningText)
         } else {
           Text("These settings apply to this profile on this device.")
         }
@@ -210,14 +210,14 @@ struct IOSPlaybackSettingsView: View {
     }
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle(part == .playback ? "Playback" : "Subtitles & Intros")
+    .navigationTitle(part == .playback ? "Playback" : "Subtitles & intros")
     .confirmationDialog(
       part == .playback
         ? "Restore Playback settings to their defaults?"
-        : "Restore Subtitles & Intros settings to their defaults?",
+        : "Restore Subtitles & intros settings to their defaults?",
       isPresented: $confirmDefaults, titleVisibility: .visible
     ) {
-      Button("Restore Defaults", role: .destructive) {
+      Button("Restore defaults", role: .destructive) {
         value =
           part == .playback
           ? value.resettingPlaybackDefaults()
@@ -228,7 +228,7 @@ struct IOSPlaybackSettingsView: View {
       "Forget the sound and subtitle choices Tarven remembered for each series?",
       isPresented: $confirmForget, titleVisibility: .visible
     ) {
-      Button("Forget Choices", role: .destructive) {
+      Button("Forget choices", role: .destructive) {
         value.preferredAudioTrack = nil
         value.preferredSubtitleTrack = nil
         value.subtitleTrackChosen = false

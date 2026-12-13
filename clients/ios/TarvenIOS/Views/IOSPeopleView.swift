@@ -33,13 +33,13 @@ struct IOSPeopleView: View {
         } else if let error, people.isEmpty {
           VStack(spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await load(reset: true) } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await load(reset: true) } }.buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
           .padding(.horizontal, margin).padding(.top, 60)
         } else if people.isEmpty {
           ContentUnavailableView(
-            search.isEmpty ? "No People Yet" : "No One Found",
+            search.isEmpty ? "No people yet" : "No one found",
             systemImage: "person.2",
             description: Text(
               search.isEmpty
@@ -69,7 +69,7 @@ struct IOSPeopleView: View {
           } else if let error {
             VStack(spacing: 12) {
               IOSErrorText(message: error)
-              Button("Try Again") { Task { await load(reset: false) } }
+              Button("Try again") { Task { await load(reset: false) } }
                 .buttonStyle(IOSButtonStyle())
             }
             .frame(maxWidth: .infinity)
@@ -82,7 +82,7 @@ struct IOSPeopleView: View {
     .scrollDismissesKeyboard(.interactively)
     .background(IOSDesign.canvas.ignoresSafeArea())
     .navigationTitle("People")
-    .searchable(text: $search, prompt: "Find a Person")
+    .searchable(text: $search, prompt: "Find a person")
     .task(id: search) {
       // Typing waits a moment before asking; the people shown stay until the answer arrives.
       if loaded { try? await Task.sleep(for: .milliseconds(250)) }
@@ -131,11 +131,12 @@ private struct IOSPeopleCard: View {
     VStack(spacing: 6) {
       IOSArtworkView(artwork: person.profile, width: 320, symbol: "person.fill")
         .frame(width: 84, height: 84).clipShape(Circle())
-        .overlay(Circle().stroke(.white.opacity(0.08), lineWidth: 0.5))
-      Text(person.name).font(.caption.weight(.semibold))
+        .overlay(Circle().stroke(.tarvenLine, lineWidth: 1))
+      Text(person.name).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         .multilineTextAlignment(.center)
-      Text(IOSPeoplePresentation.role(person)).font(.caption2).foregroundStyle(.secondary)
+      Text(IOSPeoplePresentation.role(person)).font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         .multilineTextAlignment(.center)
     }

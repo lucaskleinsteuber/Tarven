@@ -5,8 +5,8 @@ struct IOSDetailView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.tarvenAppearance) private var appearance
+  @Environment(\.tarvenCorners) private var corners
   let id: UUID
   let initial: IOSCatalogItem
   var selectedEpisodeID: UUID? = nil
@@ -44,7 +44,7 @@ struct IOSDetailView: View {
         if let error {
           VStack(alignment: .leading, spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await load() } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await load() } }.buttonStyle(IOSButtonStyle())
           }.padding(.horizontal, margin)
         }
         if item.kind == .series && !seasons.isEmpty {
@@ -77,7 +77,7 @@ struct IOSDetailView: View {
       if let detail { IOSAboutSheet(detail: detail) }
     }
     .alert(
-      "Not Available",
+      "Not available",
       isPresented: Binding(get: { unavailable != nil }, set: { if !$0 { unavailable = nil } }),
       presenting: unavailable
     ) { _ in
@@ -100,7 +100,7 @@ struct IOSDetailView: View {
           IOSPlayerView(makeController: {
             let controller = IOSPlaybackController(
               connection: connection, session: session, mediaID: target.id,
-              title: target.episodeLabel.map { "\(item.title) · \($0)" } ?? target.title,
+              title: target.episodeLabel.map { "\(item.title), \($0)" } ?? target.title,
               outbox: model.environment.outbox,
               api: model.makeClient(connection: connection, session: session),
               runtime: model.environment.makePlaybackRuntime(),
@@ -135,7 +135,8 @@ struct IOSDetailView: View {
   /// Real artwork reaches the edges and fades into the canvas. Missing or failed artwork uses
   /// the same compact, readable title treatment as Home instead of reserving empty image space.
   private var header: some View {
-    VStack(spacing: 0) {
+    let iconShape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    return VStack(spacing: 0) {
       if showsHeaderArtwork, let artwork = headerArtwork {
         IOSArtworkView(
           artwork: artwork, width: 1280, symbol: nil,
@@ -152,10 +153,11 @@ struct IOSDetailView: View {
         .overlay {
           LinearGradient(
             stops: [
-              .init(color: .black.opacity(0.4), location: 0),
+              .init(color: IOSPalette.darkScrim.opacity(0.45), location: 0),
               .init(color: .clear, location: 0.24),
-              .init(color: .clear, location: 0.5),
-              .init(color: IOSDesign.canvas.opacity(0.85), location: 0.86),
+              .init(color: .clear, location: 0.48),
+              .init(color: IOSDesign.canvas.opacity(0.92), location: 0.78),
+              .init(color: IOSDesign.canvas, location: 0.88),
               .init(color: IOSDesign.canvas, location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
@@ -164,33 +166,31 @@ struct IOSDetailView: View {
       VStack(alignment: showsHeaderArtwork ? .center : .leading, spacing: 16) {
         HStack(alignment: .top, spacing: 16) {
           if !showsHeaderArtwork, !dynamicTypeSize.isAccessibilitySize {
-            Image(systemName: item.kind == .movie ? "film" : "tv")
-              .font(.title2.weight(.light)).foregroundStyle(.secondary)
+            TarvenIcon(item.kind == .movie ? "film" : "tv", size: 24)
+              .foregroundStyle(.tarvenTextMuted)
               .frame(width: 52, height: 64)
-              .background(
-                IOSDesign.surface,
-                in: RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous)
-              )
+              .background(.tarvenField, in: iconShape)
+              .overlay { iconShape.strokeBorder(.tarvenLine, lineWidth: 1) }
               .accessibilityHidden(true)
           }
           VStack(alignment: showsHeaderArtwork ? .center : .leading, spacing: 6) {
-            Text(item.title).font(.title.weight(.bold))
+            Text(item.title).font(IOSType.hero).foregroundStyle(.tarvenText)
               .multilineTextAlignment(showsHeaderArtwork ? .center : .leading)
               .fixedSize(horizontal: false, vertical: true)
-            if !facts.isEmpty {
-              Text(facts).font(.footnote).foregroundStyle(.secondary)
-                .multilineTextAlignment(showsHeaderArtwork ? .center : .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            if !factParts.isEmpty {
+              IOSMetadataLine(
+                parts: factParts, alignment: showsHeaderArtwork ? .center : .leading)
             }
           }
           .frame(maxWidth: .infinity, alignment: showsHeaderArtwork ? .center : .leading)
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
         if let target = plan?.target, let unavailable = target.availabilityMessage {
-          Label(unavailable, systemImage: "exclamationmark.triangle.fill")
-            .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+          Label(unavailable, tarvenIcon: "exclamationmark.triangle.fill")
+            .font(IOSType.captionEmphasis).foregroundStyle(.tarvenWarningText)
         } else if !loading, plan?.target == nil {
-          Text("No playable media available.").font(.footnote).foregroundStyle(.secondary)
+          Text("No playable media available.").font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         if dynamicTypeSize.isAccessibilitySize {
           VStack(spacing: 10) {
@@ -210,9 +210,9 @@ struct IOSDetailView: View {
         }
         if let target = plan?.target, let fraction = target.progressFraction {
           HStack(spacing: 10) {
-            IOSProgressBar(fraction: fraction).frame(width: 72)
+            IOSProgressBar(fraction: fraction, onArtwork: false).frame(width: 72)
             if let left = remaining(target) {
-              Text(left).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+              Text(left).font(IOSType.captionEmphasis).foregroundStyle(.tarvenTextMuted)
             }
             Spacer()
           }
@@ -246,9 +246,9 @@ struct IOSDetailView: View {
     } label: {
       HStack(spacing: 8) {
         if launching || (loading && plan == nil) {
-          ProgressView().tint(.black)
+          ProgressView().tint(IOSPalette.onAccent(for: appearance.accent).color)
         } else {
-          Image(systemName: "play.fill")
+          TarvenIcon("play.fill", size: 16)
         }
         Text(playLabel)
       }
@@ -265,16 +265,18 @@ struct IOSDetailView: View {
       Button {
         Task { await actions.favorite(item, model: model) }
       } label: {
-        Image(systemName: item.isFavorite ? "star.fill" : "star")
+        TarvenIcon("star", size: 20)
+          .foregroundStyle(
+            item.isFavorite ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenText))
       }
-      .buttonStyle(IOSButtonStyle(kind: .icon))
+      .buttonStyle(IOSDetailCircleButtonStyle())
       .accessibilityIdentifier("detail-favorite")
-      .accessibilityLabel(item.isFavorite ? "Remove from Favorites" : "Add to Favorites")
+      .accessibilityLabel(item.isFavorite ? "Remove from favorites" : "Add to favorites")
     }
     Menu {
-      // Movies only: a series continues with its episodes and has no Start Over.
+      // Movies only: a series continues with its episodes and has no Start over.
       if item.kind == .movie, plan?.action == .resume, plan?.target?.isPlayable == true {
-        Button("Start Over", systemImage: "arrow.counterclockwise") {
+        Button("Start over", systemImage: "arrow.counterclockwise") {
           playTarget(startOver: true)
         }
         .accessibilityIdentifier("detail-start-over")
@@ -289,18 +291,18 @@ struct IOSDetailView: View {
       if item.kind == .series, let selectedSeason {
         let name = selectedSeason == 0 ? "Specials" : "Season \(selectedSeason)"
         if model.supportsCollections {
-          Button("Add \(name) to Collection…", systemImage: "rectangle.stack.badge.plus") {
+          Button("Add \(name) to collection…", systemImage: "rectangle.stack.badge.plus") {
             actions.requestAddToCollection(
-              item: item, seasonNumber: selectedSeason, title: "\(item.title) · \(name)")
+              item: item, seasonNumber: selectedSeason, title: "\(item.title), \(name)")
           }
         }
         if model.canGiveAITasks {
           IOSAITaskMenu(item: item, actions: actions, seasonNumber: selectedSeason)
         }
-        Button("Mark \(name) as Watched", systemImage: "checkmark.circle") {
+        Button("Mark \(name) as watched", systemImage: "checkmark.circle") {
           seasonWatch(true)
         }
-        Button("Mark \(name) as Unwatched", systemImage: "circle", role: .destructive) {
+        Button("Mark \(name) as unwatched", systemImage: "circle", role: .destructive) {
           seasonWatch(false)
         }
         if let episodes = season?.episodes.map({ model.overlay($0.item) }),
@@ -313,18 +315,13 @@ struct IOSDetailView: View {
         }
       }
     } label: {
-      Image(systemName: "ellipsis").font(.body.weight(.semibold))
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      TarvenIcon("ellipsis", size: 20)
+        .foregroundStyle(.tarvenText)
         .frame(width: 48, height: 48)
-        .background(reduceTransparency ? IOSDesign.surface : IOSDesign.raised, in: Circle())
-        .overlay {
-          if contrast == .increased || reduceTransparency {
-            Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
-          }
-        }
+        .background(.tarvenField, in: Circle())
+        .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
         .contentShape(Circle())
     }
-    .tint(.white)
     .accessibilityIdentifier("detail-more").accessibilityLabel("More")
   }
 
@@ -356,13 +353,13 @@ struct IOSDetailView: View {
           }
         } label: {
           HStack(spacing: 6) {
-            Text(seasonName(selectedSeason ?? 1)).font(.title3.weight(.bold))
+            Text(seasonName(selectedSeason ?? 1)).font(IOSType.section)
             if seasons.count >= 2 {
-              Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+              TarvenIcon("chevron.down", size: 16)
                 .accessibilityHidden(true)
             }
           }
-          .foregroundStyle(.white)
+          .foregroundStyle(.tarvenText)
           .frame(minHeight: 44)
           .contentShape(Rectangle())
         }
@@ -371,9 +368,9 @@ struct IOSDetailView: View {
         .contextMenu {
           if let selectedSeason, model.supportsCollections {
             let name = selectedSeason == 0 ? "Specials" : "Season \(selectedSeason)"
-            Button("Add \(name) to Collection…", systemImage: "rectangle.stack.badge.plus") {
+            Button("Add \(name) to collection…", systemImage: "rectangle.stack.badge.plus") {
               actions.requestAddToCollection(
-                item: item, seasonNumber: selectedSeason, title: "\(item.title) · \(name)")
+                item: item, seasonNumber: selectedSeason, title: "\(item.title), \(name)")
             }
           }
           if let selectedSeason, model.canGiveAITasks {
@@ -383,8 +380,8 @@ struct IOSDetailView: View {
         if !dynamicTypeSize.isAccessibilitySize { Spacer() }
         if let count = season?.episodes.count {
           Text(IOSLayoutMetrics.countPhrase(count, singular: "episode", plural: "episodes"))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
       }
       .padding(.horizontal, margin)
@@ -396,7 +393,8 @@ struct IOSDetailView: View {
             launchTask = Task { await openEpisode(episode) }
           } label: {
             IOSWideCard(
-              item: episode, eyebrow: episode.episodeNumber.map { "EPISODE \($0)" } ?? "EPISODE",
+              item: episode,
+              label: episode.episodeNumber.map { "Episode \($0)" } ?? "Episode",
               highlighted: episode.id == plan?.target?.id)
           }
           .buttonStyle(IOSContentButtonStyle())
@@ -422,7 +420,7 @@ struct IOSDetailView: View {
               playSupplement(value)
             } label: {
               IOSWideCard(
-                item: value, eyebrow: supplement.category.uppercased(), highlighted: false)
+                item: value, label: supplement.category, highlighted: false)
             }.buttonStyle(IOSContentButtonStyle()).disabled(launching)
               .accessibilityIdentifier("supplement-\(value.id)")
           }
@@ -454,7 +452,7 @@ struct IOSDetailView: View {
     let people = IOSDetailPresentation.people(credits)
     if !people.isEmpty {
       VStack(alignment: .leading, spacing: 10) {
-        IOSSectionHeader(title: "Cast & Crew", count: people.count)
+        IOSSectionHeader(title: "Cast & crew", count: people.count)
         IOSShelf {
           ForEach(people) { person in
             if model.supportsWatchlist {
@@ -490,8 +488,8 @@ struct IOSDetailView: View {
       LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
         ForEach(fields, id: \.title) { field in
           VStack(alignment: .leading, spacing: 2) {
-            Text(field.title).font(.caption).foregroundStyle(.secondary)
-            Text(field.value).font(.subheadline)
+            Text(field.title).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+            Text(field.value).font(IOSType.body).foregroundStyle(.tarvenText)
           }
           .accessibilityElement(children: .combine)
         }
@@ -501,14 +499,14 @@ struct IOSDetailView: View {
     }
   }
 
-  /// "TV Show · 2008 · Drama, Crime · 16", the facts under the title.
-  private var facts: String {
+  /// Plain metadata words under the title, separated by space rather than dots.
+  private var factParts: [String] {
     [
       item.kindLabel, item.year.map(String.init),
       detail?.metadata.runtimeMinutes.map { "\($0) min" },
       item.genres.isEmpty ? nil : item.genres.prefix(2).joined(separator: ", "),
       detail?.metadata.contentRating,
-    ].compactMap { $0 }.joined(separator: " · ")
+    ].compactMap { $0 }
   }
 
   private func seasonName(_ number: Int) -> String { number == 0 ? "Specials" : "Season \(number)" }
@@ -529,7 +527,7 @@ struct IOSDetailView: View {
       } ?? true
     switch plan?.action {
     case .resume: action = resumeEnabled ? "Resume" : "Play"
-    case .playAgain: action = "Play Again"
+    case .playAgain: action = "Play again"
     default: action = "Play"
     }
     return plan?.target?.episodeLabel.map { "\(action) \($0)" } ?? action
@@ -646,18 +644,20 @@ struct IOSDetailView: View {
   }
 }
 
-/// A wide card with the title over its picture, as on the Mac: an episode with its number, title,
-/// description and year, or a trailer or extra with its kind. At accessibility text sizes the text
-/// moves below the 16:9 image so nothing clips inside the fixed artwork height.
+/// A wide card with its picture and calm title, number and description (DESIGN.md). At
+/// accessibility text sizes the text moves below the 16:9 image so nothing clips.
 private struct IOSWideCard: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   let item: IOSCatalogItem
-  let eyebrow: String
+  let label: String
   let highlighted: Bool
   private var width: CGFloat { IOSDesign.wideCardWidth(for: sizeClass) }
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    let darkWarning = IOSPalette(dark: true, accentColor: .fjordBlue).color(.warningText)
     Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 8) {
@@ -671,20 +671,24 @@ private struct IOSWideCard: View {
               IOSProgressBar(fraction: fraction).padding(.horizontal, 10).padding(.bottom, 10)
             }
           }
-          .clipShape(RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous))
+          .clipShape(shape)
+          .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
           .opacity(item.isPlayable ? 1 : 0.6)
           VStack(alignment: .leading, spacing: 4) {
-            Text(item.availabilityMessage ?? eyebrow).font(.caption2.weight(.bold)).tracking(0.6)
+            Text(item.availabilityMessage ?? label)
+              .font(IOSType.captionEmphasis)
               .foregroundStyle(
                 item.availabilityMessage != nil
-                  ? Color.orange : highlighted ? Color.accentColor : .secondary)
-            Text(item.title).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                  ? AnyShapeStyle(.tarvenWarningText)
+                  : highlighted ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted)
+              )
+            Text(item.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
             if let overview = item.overview, !overview.isEmpty {
-              Text(overview).font(.caption).foregroundStyle(.secondary)
+              Text(overview).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 .lineLimit(3).multilineTextAlignment(.leading)
             }
             if let year = item.year {
-              Text(String(year)).font(.caption2).foregroundStyle(.secondary)
+              Text(String(year)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
           .frame(width: width, alignment: .leading)
@@ -697,22 +701,29 @@ private struct IOSWideCard: View {
           .frame(width: width, height: width * 9 / 16)
           .opacity(item.isPlayable ? 1 : 0.55)
           LinearGradient(
-            colors: [.clear, .black.opacity(0.4), .black.opacity(0.88)], startPoint: .top,
-            endPoint: .bottom)
+            colors: [
+              .clear, IOSPalette.darkScrim.opacity(0.45), IOSPalette.darkScrim.opacity(0.9),
+            ],
+            startPoint: .top, endPoint: .bottom)
           VStack(alignment: .leading, spacing: 3) {
-            Text(item.availabilityMessage ?? eyebrow).font(.caption2.weight(.bold)).tracking(0.6)
+            Text(item.availabilityMessage ?? label)
+              .font(IOSType.caption)
               .foregroundStyle(
                 item.availabilityMessage != nil
-                  ? Color.orange : highlighted ? Color.accentColor : .white.opacity(0.85)
+                  ? AnyShapeStyle(darkWarning)
+                  : highlighted
+                    ? AnyShapeStyle(IOSPalette.heroText) : AnyShapeStyle(IOSPalette.heroMetadata)
               )
               .lineLimit(1)
-            Text(item.title).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+            Text(item.title).font(IOSType.captionEmphasis).foregroundStyle(IOSPalette.heroText)
+              .lineLimit(1)
             if let overview = item.overview, !overview.isEmpty {
-              Text(overview).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
+              Text(overview).font(IOSType.caption).foregroundStyle(IOSPalette.heroMetadata)
+                .lineLimit(2)
                 .multilineTextAlignment(.leading)
             }
             if let year = item.year {
-              Text(String(year)).font(.caption2).foregroundStyle(.white.opacity(0.75))
+              Text(String(year)).font(IOSType.caption).foregroundStyle(IOSPalette.heroMetadata)
             }
             if let fraction = item.progressFraction {
               IOSProgressBar(fraction: fraction).padding(.top, 4)
@@ -722,12 +733,29 @@ private struct IOSWideCard: View {
         }
         .frame(width: width, height: width * 9 / 16)
         .overlay(alignment: .topTrailing) { IOSItemBadges(item: item).padding(6) }
-        .clipShape(RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous))
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(eyebrow), \(item.title)")
+    .accessibilityLabel("\(label), \(item.title)")
     .accessibilityValue(item.accessibilitySummary)
+  }
+}
+
+/// Circular action on the detail canvas (field fill, 1 px line, readable in light and dark).
+private struct IOSDetailCircleButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .frame(width: 48, height: 48)
+      .background(.tarvenField, in: Circle())
+      .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
+      .contentShape(Circle())
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+      .animation(reduceMotion ? nil : IOSMotion.press, value: configuration.isPressed)
   }
 }
 
@@ -739,12 +767,12 @@ private struct IOSPersonLabel: View {
     VStack(spacing: 6) {
       IOSArtworkView(artwork: person.profile, width: 320, symbol: "person.fill")
         .frame(width: 76, height: 76).clipShape(Circle())
-        .overlay(Circle().stroke(.white.opacity(0.08), lineWidth: 0.5))
-      Text(person.name).font(.caption.weight(.semibold))
+        .overlay(Circle().stroke(.tarvenLine, lineWidth: 1))
+      Text(person.name).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         .multilineTextAlignment(.center)
       if let subtitle = person.subtitle {
-        Text(subtitle).font(.caption2).foregroundStyle(.secondary)
+        Text(subtitle).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           .multilineTextAlignment(.center)
       }
@@ -768,8 +796,8 @@ private struct IOSOverviewSnippet: View {
     let isTruncated = clampedSize.height > 0 && fullHeight > clampedSize.height + 1
     let expandable = isTruncated || hasExtraDetails
     let clamped = Text(overview)
-      .font(.subheadline)
-      .foregroundStyle(.white.opacity(0.85))
+      .font(IOSType.body)
+      .foregroundStyle(.tarvenText)
       .lineLimit(3)
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -781,7 +809,7 @@ private struct IOSOverviewSnippet: View {
       .background {
         if clampedSize.width.isFinite && clampedSize.width > 0 {
           Text(overview)
-            .font(.subheadline)
+            .font(IOSType.body)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: clampedSize.width, alignment: .leading)
@@ -797,7 +825,7 @@ private struct IOSOverviewSnippet: View {
       Button(action: open) {
         VStack(alignment: .leading, spacing: 4) {
           clamped
-          Text("More").font(.subheadline.weight(.semibold))
+          Text("More").font(IOSType.captionEmphasis).foregroundStyle(.tarvenAccentText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -820,21 +848,23 @@ private struct IOSAboutSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 18) {
           if let original = detail.metadata.originalTitle, original != detail.metadata.title {
-            Text(original).font(.subheadline).foregroundStyle(.secondary)
+            Text(original).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
           Text(detail.metadata.overview ?? detail.item.overview ?? "No description available.")
-            .font(.body)
-          Divider()
+            .font(IOSType.body)
+            .foregroundStyle(.tarvenText)
+          Rectangle().fill(.tarvenLine).frame(height: 1)
           ForEach(IOSDetailPresentation.information(detail), id: \.title) { field in
             VStack(alignment: .leading, spacing: 2) {
-              Text(field.title).font(.caption).foregroundStyle(.secondary)
-              Text(field.value).font(.subheadline)
+              Text(field.title).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+              Text(field.value).font(IOSType.body).foregroundStyle(.tarvenText)
             }
             .accessibilityElement(children: .combine)
           }
         }
         .padding(IOSDesign.margin(for: sizeClass)).frame(maxWidth: .infinity, alignment: .leading)
       }
+      .background(IOSDesign.canvas.ignoresSafeArea())
       .navigationTitle(detail.metadata.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

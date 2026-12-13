@@ -52,23 +52,23 @@ struct IOSTestToolsSection: View {
 
   var body: some View {
     Section {
-      Button("Show Introduction") {
+      Button("Show introduction") {
         NotificationCenter.default.post(name: .iosShowIntroduction, object: nil)
       }
-      Button("Show Tour") { model.setupGuide.requestTour() }
-      Button("Reset App Data", role: .destructive) { confirmingReset = true }
+      Button("Show tour") { model.setupGuide.requestTour() }
+      Button("Reset app data", role: .destructive) { confirmingReset = true }
         .accessibilityIdentifier("test-reset-app-data")
     } header: {
-      Text("Test Tools")
+      Text("Test tools")
     } footer: {
       Text(
-        "Only in Tarven Test. Reset App Data erases this test app's server, profile and settings and closes it; open it again to start from the beginning. The real Tarven app and your media stay untouched."
+        "Only in Tarven Test. Reset app data erases this test app's server, profile and settings and closes it; open it again to start from the beginning. The real Tarven app and your media stay untouched."
       )
     }
     .confirmationDialog(
       "Erase Tarven Test's data?", isPresented: $confirmingReset, titleVisibility: .visible
     ) {
-      Button("Reset App Data", role: .destructive) { IOSTestEdition.resetAppData() }
+      Button("Reset app data", role: .destructive) { IOSTestEdition.resetAppData() }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("The app closes afterwards. Open it again to set it up from the beginning.")

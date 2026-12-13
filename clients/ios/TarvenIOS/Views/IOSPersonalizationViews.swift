@@ -45,11 +45,11 @@ struct IOSProfileSymbol: View {
         IOSRocketShape().fill(.white, style: FillStyle(eoFill: true))
           .frame(width: size * 0.5, height: size * 0.5)
       } else {
-        Image(systemName: IOSProfilePictures.systemImage(for: symbol))
-          .font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(.white)
+        TarvenIcon(IOSProfilePictures.systemImage(for: symbol), size: size * 0.42)
+          .font(IOSType.fixed(size * 0.42, emphasized: true))
+          .foregroundStyle(.white)
       }
     }
-    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
   }
 }
 
@@ -128,7 +128,7 @@ struct IOSNameAndPictureView: View {
         .listRowBackground(Color.clear)
       }
       Section {
-        TextField("Your Name", text: $name)
+        TextField("Your name", text: $name)
           .textInputAutocapitalization(.words)
           .submitLabel(.done)
           .accessibilityIdentifier("own-profile-name")
@@ -138,7 +138,7 @@ struct IOSNameAndPictureView: View {
         Text("The name everyone sees on every device.")
       }
       Section("Picture") {
-        Text("Symbol").font(.caption).foregroundStyle(.secondary)
+        Text("Symbol").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         LazyVGrid(
           columns: [GridItem(.adaptive(minimum: 44, maximum: 52), spacing: 8)],
           alignment: .leading, spacing: 8
@@ -160,20 +160,21 @@ struct IOSNameAndPictureView: View {
                 .overlay { IOSProfileSymbol(symbol: symbol, size: 40) }
                 .overlay {
                   Circle().strokeBorder(
-                    selected ? Color.white : .clear, lineWidth: 2)
+                    selected ? AnyShapeStyle(.tarvenText) : AnyShapeStyle(Color.clear), lineWidth: 2
+                  )
                 }
                 .frame(width: 40, height: 40)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IOSContentButtonStyle())
             .accessibilityLabel("\(symbol.capitalized) picture")
             .accessibilityValue("\(spokenPalette.capitalized) color")
             .accessibilityAddTraits(selected ? .isSelected : [])
           }
         }
         .padding(.vertical, 6)
-        Text("Color").font(.caption).foregroundStyle(.secondary)
+        Text("Color").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         if let builtin = selectedBuiltin {
           LazyVGrid(
             columns: [GridItem(.adaptive(minimum: 44, maximum: 52), spacing: 8)],
@@ -193,13 +194,15 @@ struct IOSNameAndPictureView: View {
                       colors: [colors.0, colors.1], startPoint: .top, endPoint: .bottom)
                   )
                   .overlay {
-                    Circle().strokeBorder(selected ? Color.white : .clear, lineWidth: 2)
+                    Circle().strokeBorder(
+                      selected ? AnyShapeStyle(.tarvenText) : AnyShapeStyle(Color.clear),
+                      lineWidth: 2)
                   }
                   .frame(width: 28, height: 28)
                   .frame(maxWidth: .infinity, minHeight: 44)
                   .contentShape(Rectangle())
               }
-              .buttonStyle(.plain)
+              .buttonStyle(IOSContentButtonStyle())
               .accessibilityLabel("\(candidate.capitalized) color")
               .accessibilityValue("\(builtin.symbol.capitalized) picture")
               .accessibilityAddTraits(selected ? .isSelected : [])
@@ -208,12 +211,12 @@ struct IOSNameAndPictureView: View {
           .padding(.vertical, 4)
         } else {
           Text("Choose a symbol to use a color.")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         PhotosPicker(selection: $photoItem, matching: .images) {
-          Label("Choose Photo", systemImage: "photo")
+          Label("Choose photo", tarvenIcon: "photo")
         }
-        Button("Use Initial") {
+        Button("Use initial") {
           pictureKey = nil
           photo = nil
           preview = nil
@@ -226,14 +229,15 @@ struct IOSNameAndPictureView: View {
           .accessibilityIdentifier("own-profile-save")
       } footer: {
         if let message {
-          Text(message).foregroundStyle(failed ? .orange : .secondary)
+          Text(message).foregroundStyle(
+            failed ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
         }
       }
     }
     .scrollDismissesKeyboard(.interactively)
     .scrollContentBackground(.hidden)
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle(showNavigationTitle ? "Name and Picture" : "Profile")
+    .navigationTitle(showNavigationTitle ? "Name and picture" : "Profile")
     .navigationBarTitleDisplayMode(.inline)
     .onAppear {
       guard let user else { return }
@@ -310,6 +314,7 @@ struct IOSNameAndPictureView: View {
 struct IOSAboutView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.tarvenAppearance) private var appearance
   static let repository = URL(string: "https://github.com/lucaskleinsteuber/Tarven")!
 
   private var version: String {
@@ -322,10 +327,12 @@ struct IOSAboutView: View {
     List {
       Section {
         VStack(spacing: 8) {
-          Image(systemName: "play.rectangle.fill").font(.system(size: 44))
-            .foregroundStyle(.white.opacity(0.85))
-          Text("Tarven for iPhone and iPad").font(.headline)
-          Text(version).font(.subheadline).foregroundStyle(.secondary)
+          IOSMarkShape(mark: appearance.mark)
+            .fill(.tarvenText, style: FillStyle(eoFill: true))
+            .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
+          Text("Tarven for iPhone and iPad").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+          Text(version).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .accessibilityIdentifier("about-version")
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -335,7 +342,7 @@ struct IOSAboutView: View {
         NavigationLink {
           IOSGuideView()
         } label: {
-          Label("Tarven Tour", systemImage: "sparkles")
+          Label("Tarven tour", tarvenIcon: "sparkles")
         }
         .accessibilityIdentifier("about-tour")
       } footer: {
@@ -345,15 +352,15 @@ struct IOSAboutView: View {
       // shows it once, at setup.
       if IOSTestEdition.isActive {
         Section {
-          Button("Show Introduction") {
+          Button("Show introduction") {
             NotificationCenter.default.post(name: .iosShowIntroduction, object: nil)
           }
-          Button("Show Tour") {
+          Button("Show tour") {
             model.setupGuide.requestTour()
             dismiss()
           }
         } header: {
-          Text("Getting Started")
+          Text("Getting started")
         } footer: {
           Text("See again how Tarven works, or take the short tour of the app.")
         }
@@ -361,13 +368,13 @@ struct IOSAboutView: View {
       Section {
         Link("Open on GitHub", destination: Self.repository)
       } header: {
-        Text("Source Code")
+        Text("Source code")
       } footer: {
         Text("Tarven is open source. Its code, releases and full change history are on GitHub.")
       }
       Section {
         Text("© 2026 Lucas Kleinsteuber")
-        NavigationLink("Tarven License (MIT)") {
+        NavigationLink("Tarven license (MIT)") {
           IOSLicenseView(title: "Tarven", resource: "LICENSE", source: nil)
         }
         NavigationLink("MobileVLCKit (LGPL 2.1 or later)") {
@@ -376,7 +383,7 @@ struct IOSAboutView: View {
             source: URL(string: "https://code.videolan.org/videolan/VLCKit"))
         }
         Link(
-          "Privacy Policy",
+          "Privacy policy",
           destination: URL(
             string: "https://github.com/lucaskleinsteuber/Tarven/blob/main/docs/PRIVACY.md")!)
       } header: {
@@ -412,10 +419,10 @@ private struct IOSLicenseView: View {
       VStack(alignment: .leading, spacing: 16) {
         if let source {
           Link(destination: source) {
-            Label("Source Code of \(title)", systemImage: "arrow.up.right.square")
+            Label("Source code of \(title)", tarvenIcon: "arrow.up.right.square")
           }
         }
-        Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+        Text(text).font(IOSType.monoCompact).foregroundStyle(.tarvenText).textSelection(.enabled)
       }
       .padding(IOSDesign.margin(for: sizeClass))
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -430,7 +437,7 @@ extension Notification.Name {
   static let iosShowIntroduction = Notification.Name("TarvenIOSShowIntroduction")
 }
 
-/// The setup assistant's start: "Connect to My Server" or "I'm New to Tarven". New users learn how
+/// The setup assistant's start: "Connect to my server" or "I'm new to Tarven". New users learn how
 /// Tarven works, then "Do you have a Tarven server?". Without one, a short guide with a QR code
 /// to the download page and a way back to that question.
 struct IOSSetupIntroductionView: View {
@@ -443,6 +450,8 @@ struct IOSSetupIntroductionView: View {
   @State private var page: Page = .welcome
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.tarvenAppearance) private var appearance
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
     IOSCenteredScrollView {
@@ -460,15 +469,16 @@ struct IOSSetupIntroductionView: View {
       .frame(maxWidth: 560)
     }
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: page)
+    .animation(reduceMotion ? nil : IOSMotion.page, value: page)
     .onAppear { if replay { page = .howItWorks } }
     .accessibilityIdentifier("setup-introduction")
   }
 
   private var welcome: some View {
     VStack(spacing: 24) {
-      Image(systemName: "play.rectangle.fill").font(.system(size: 56))
-        .foregroundStyle(.white.opacity(0.85))
+      IOSMarkShape(mark: appearance.mark)
+        .fill(.tarvenText, style: FillStyle(eoFill: true))
+        .frame(width: 56, height: 56)
         .accessibilityHidden(true)
       heading(
         "Welcome to Tarven",
@@ -481,12 +491,12 @@ struct IOSSetupIntroductionView: View {
   private var howItWorks: some View {
     VStack(spacing: 24) {
       heading(
-        "How Tarven Works", "One computer serves your library. Everything else just watches.")
+        "How Tarven works", "One computer serves your library. Everything else just watches.")
       VStack(spacing: 14) {
-        station("externaldrive.fill", "Your Files", "Movies and shows stay where they are.")
-        station("server.rack", "Tarven Server", "Runs on a Mac or Linux computer at home.")
+        station("externaldrive.fill", "Your files", "Movies and shows stay where they are.")
+        station("server.rack", "Tarven server", "Runs on a Mac or Linux computer at home.")
         station(
-          IOSDesign.isPad ? "ipad" : "iphone", "This Device",
+          IOSDesign.isPad ? "ipad.badge.checkmark" : "iphone.badge.checkmark", "This device",
           "Plays from the server on your home network.")
       }
       Button(replay ? "Done" : "Continue") {
@@ -496,9 +506,8 @@ struct IOSSetupIntroductionView: View {
       .accessibilityIdentifier("setup-continue")
       if !replay {
         Button("Back") { page = .welcome }
-          .tint(.white.opacity(0.8))
+          .buttonStyle(IOSPlainButtonStyle())
           .frame(minHeight: 44)
-          .contentShape(Rectangle())
       }
     }
   }
@@ -506,27 +515,27 @@ struct IOSSetupIntroductionView: View {
   private var server: some View {
     VStack(spacing: 24) {
       heading(
-        "Do You Have a Tarven Server?",
+        "Do you have a Tarven server?",
         "It runs in Tarven on a Mac, or on a Linux computer at home.")
       VStack(spacing: 12) {
-        Button("Yes, Connect to It") { guide.start() }
+        Button("Yes, connect to it") { guide.start() }
           .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
           .accessibilityIdentifier("setup-has-server")
-        Button("Not Yet") { page = .noServer }
+        Button("Not yet") { page = .noServer }
           .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
           .accessibilityIdentifier("setup-no-server")
       }
       Button("Back") { page = .howItWorks }
-        .tint(.white.opacity(0.8))
+        .buttonStyle(IOSPlainButtonStyle())
         .frame(minHeight: 44)
-        .contentShape(Rectangle())
     }
   }
 
   private var noServer: some View {
-    VStack(spacing: 22) {
+    let qrShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return VStack(spacing: 22) {
       heading(
-        "Set Up a Server First",
+        "Set up a server first",
         "Install Tarven on the Mac or Linux computer whose drives hold your movies and shows, and choose to use it as the server."
       )
       if let image = IOSQRCode.image(for: IOSQRCode.downloadPage.absoluteString) {
@@ -534,42 +543,46 @@ struct IOSSetupIntroductionView: View {
           .interpolation(.none).resizable().scaledToFit()
           .frame(width: 180, height: 180)
           .padding(14)
-          .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+          .background(.white, in: qrShape)
+          .overlay { qrShape.strokeBorder(.tarvenLine, lineWidth: 1) }
       }
       Text("Scan this with the computer's camera, or open the download page on GitHub.")
-        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       Link(destination: IOSAboutView.repository) {
-        Label("Open Tarven on GitHub", systemImage: "arrow.up.right.square")
+        Label("Open Tarven on GitHub", tarvenIcon: "arrow.up.right.square")
       }
       .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
       .accessibilityIdentifier("setup-no-server-github")
-      Text("When the server runs, go back and choose Yes, Connect to It.")
-        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Text("When the server runs, go back and choose Yes, connect to it.")
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
       Button("Back") { page = .server }
-        .tint(.white.opacity(0.8))
+        .buttonStyle(IOSPlainButtonStyle())
         .frame(minHeight: 44)
-        .contentShape(Rectangle())
         .accessibilityIdentifier("setup-no-server-back")
     }
   }
 
   private func heading(_ title: String, _ detail: String) -> some View {
     VStack(spacing: 8) {
-      Text(title).font(.title.bold()).multilineTextAlignment(.center)
-      Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Text(title).font(IOSType.pageTitle).foregroundStyle(.tarvenText)
+        .multilineTextAlignment(.center)
+      Text(detail).font(IOSType.body).foregroundStyle(.tarvenTextMuted)
+        .multilineTextAlignment(.center)
     }
   }
 
   private func station(_ symbol: String, _ title: String, _ detail: String) -> some View {
-    HStack(spacing: 14) {
-      Image(systemName: symbol).font(.title2)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return HStack(spacing: 14) {
+      TarvenIcon(symbol, size: 22)
+        .foregroundStyle(.tarvenAccentText)
         .frame(width: 52, height: 52)
-        .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.tarvenField, in: shape)
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(title).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        Text(title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+        Text(detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       }
       Spacer(minLength: 0)
     }
@@ -581,17 +594,20 @@ struct IOSSetupIntroductionView: View {
 /// “Living Room” in your network"), the connection screen, and the guide for new people.
 private struct IOSWelcomeActions: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var browser: IOSBonjourBrowser
   @ObservedObject var guide: IOSSetupGuide
   let showAround: () -> Void
 
   var body: some View {
     let found = IOSFoundServers(browser.servers)
+    let cardShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     VStack(spacing: 20) {
       if let headline = found.headline {
         VStack(spacing: 14) {
-          Label(headline, systemImage: "server.rack")
-            .font(.headline).multilineTextAlignment(.center)
+          Label(headline, tarvenIcon: "server.rack")
+            .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
           ForEach(found.servers) { server in
             Button(found.servers.count == 1 ? "Connect" : "Connect to \(server.name)") {
@@ -605,7 +621,8 @@ private struct IOSWelcomeActions: View {
           }
         }
         .padding(18)
-        .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.tarvenField, in: cardShape)
+        .overlay { cardShape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("setup-found-servers")
       }
@@ -615,7 +632,7 @@ private struct IOSWelcomeActions: View {
             IOSButtonStyle(kind: found == .none ? .primary : .secondary, fullWidth: true)
           )
           .accessibilityIdentifier("setup-connect")
-        Button("I'm New to Tarven", action: showAround)
+        Button("I'm new to Tarven", action: showAround)
           .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
           .accessibilityIdentifier("setup-show-me-around")
       }
@@ -625,33 +642,41 @@ private struct IOSWelcomeActions: View {
 
 /// The guided connection's progress at the top of each screen.
 struct IOSSetupStepBar: View {
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   let current: IOSSetupStep
 
   var body: some View {
     let steps = IOSSetupStep.allCases
     let index = steps.firstIndex(of: current) ?? 0
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     Group {
       if dynamicTypeSize.isAccessibilitySize {
         Text("Step \(index + 1) of \(steps.count): \(current.title)")
-          .font(.footnote.weight(.semibold))
+          .font(IOSType.captionEmphasis)
+          .foregroundStyle(.tarvenText)
           .multilineTextAlignment(.center)
       } else {
         HStack(spacing: 8) {
           ForEach(Array(steps.enumerated()), id: \.element) { position, step in
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
               ZStack {
-                Circle().fill(position <= index ? Color.accentColor : Color.white.opacity(0.2))
+                Circle()
+                  .fill(
+                    position <= index ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(.tarvenLine))
                 if position < index {
-                  Image(systemName: "checkmark").font(.system(size: 8, weight: .bold))
+                  TarvenIcon("checkmark", size: 11)
+                    .foregroundStyle(.tarvenOnAccent)
                 } else {
-                  Text("\(position + 1)").font(.system(size: 10, weight: .semibold))
+                  Text("\(position + 1)").font(IOSType.fixed(13, emphasized: true))
+                    .foregroundStyle(
+                      position <= index
+                        ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenTextMuted))
                 }
               }
-              .foregroundStyle(.white).frame(width: 18, height: 18)
+              .frame(width: 22, height: 22)
               if position == index {
-                Text(step.title).font(.caption.weight(.semibold))
+                Text(step.title).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
               }
             }
             .accessibilityElement(children: .combine)
@@ -661,34 +686,31 @@ struct IOSSetupStepBar: View {
       }
     }
     .padding(.horizontal, 14).padding(.vertical, 7)
-    .background {
-      if reduceTransparency {
-        Capsule().fill(IOSDesign.surface)
-      } else {
-        Capsule().fill(.ultraThinMaterial)
-      }
-    }
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .padding(.horizontal, 16)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("setup-step-bar")
   }
 }
 
-/// "You're All Set" after the guided connection, then the tour.
+/// "You're all set" after the guided connection, then the tour.
 struct IOSSetupDoneView: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var guide: IOSSetupGuide
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     IOSSetupScrollView {
       VStack(spacing: 24) {
         Spacer()
-        Image(systemName: "checkmark").font(.system(size: 48, weight: .semibold))
-          .foregroundStyle(Color.accentColor)
+        TarvenIcon("checkmark", size: 48)
+          .foregroundStyle(.tarvenAccentText)
         VStack(spacing: 8) {
-          Text("You're All Set").font(.largeTitle.bold())
-          Text("Here is what Tarven set up with you.").font(.subheadline).foregroundStyle(
-            .secondary)
+          Text("You're all set").font(IOSType.hero).foregroundStyle(.tarvenText)
+          Text("Here is what Tarven set up with you.").font(IOSType.body)
+            .foregroundStyle(.tarvenTextMuted)
         }
         VStack(alignment: .leading, spacing: 12) {
           check("This device is connected to \(model.connection?.name ?? "your server").")
@@ -699,9 +721,10 @@ struct IOSSetupDoneView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.tarvenField, in: shape)
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         Spacer()
-        Button("Start Watching") { guide.finish() }
+        Button("Start watching") { guide.finish() }
           .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
           .accessibilityIdentifier("setup-start-watching")
       }
@@ -712,8 +735,9 @@ struct IOSSetupDoneView: View {
 
   private func check(_ text: String) -> some View {
     HStack(alignment: .top, spacing: 10) {
-      Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-      Text(text).fixedSize(horizontal: false, vertical: true)
+      TarvenIcon("checkmark.circle.fill", size: 18).foregroundStyle(.tarvenAccentText)
+      Text(text).font(IOSType.body).foregroundStyle(.tarvenText)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 }
@@ -729,9 +753,9 @@ struct IOSLibraryTour: View {
   static let stops: [Stop] = [
     Stop(
       tab: 0, title: "Home",
-      text: "Continue Watching, new titles and your favorites. Tap a poster to see its details."),
+      text: "Continue watching, new titles and your favorites. Tap a poster to see its details."),
     Stop(
-      tab: 1, title: "Movies and TV Shows",
+      tab: 1, title: "Movies and TV shows",
       text: "Your whole library, sorted and filterable. Hold a poster for more actions."),
     Stop(tab: 3, title: "Search", text: "Find titles, people and genres in your library."),
     Stop(
@@ -744,35 +768,37 @@ struct IOSLibraryTour: View {
   @State private var index = 0
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     ZStack(alignment: .bottom) {
-      Color.black.opacity(0.45).ignoresSafeArea()
+      IOSPalette.darkScrim.opacity(0.45).ignoresSafeArea()
         .onTapGesture {}
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-          Text(Self.stops[index].title).font(.headline)
-          Text(Self.stops[index].text).font(.subheadline).foregroundStyle(.secondary)
+          Text(Self.stops[index].title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+          Text(Self.stops[index].text).font(IOSType.body).foregroundStyle(.tarvenTextMuted)
             .fixedSize(horizontal: false, vertical: true)
           if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 10) {
-              Text("\(index + 1) of \(Self.stops.count)").font(.caption).foregroundStyle(.secondary)
+              Text("\(index + 1) of \(Self.stops.count)").font(IOSType.caption)
+                .foregroundStyle(.tarvenTextMuted)
               Button(index == Self.stops.count - 1 ? "Done" : "Next") { advance() }
                 .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
                 .accessibilityIdentifier("tour-next")
-              Button("Skip Tour") { finished() }
+              Button("Skip tour") { finished() }
                 .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
                 .accessibilityIdentifier("tour-skip")
             }
           } else {
             HStack(spacing: 12) {
-              Text("\(index + 1) of \(Self.stops.count)").font(.caption).foregroundStyle(.secondary)
+              Text("\(index + 1) of \(Self.stops.count)").font(IOSType.caption)
+                .foregroundStyle(.tarvenTextMuted)
               Spacer()
-              Button("Skip Tour") { finished() }
-                .font(.subheadline.weight(.semibold))
-                .tint(.white.opacity(0.8))
+              Button("Skip tour") { finished() }
+                .buttonStyle(IOSPlainButtonStyle())
                 .frame(minHeight: 44)
-                .contentShape(Rectangle())
                 .accessibilityIdentifier("tour-skip")
               Button(index == Self.stops.count - 1 ? "Done" : "Next") { advance() }
                 .buttonStyle(IOSButtonStyle(kind: .primary))
@@ -785,11 +811,8 @@ struct IOSLibraryTour: View {
       .scrollBounceBehavior(.basedOnSize)
       .frame(maxHeight: 340)
       .fixedSize(horizontal: false, vertical: true)
-      .background(
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .fill(Color(red: 0.14, green: 0.15, blue: 0.17).opacity(0.97))
-          .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
-      )
+      .background(.tarvenWindow, in: shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .padding(.horizontal, IOSDesign.margin(for: sizeClass))
       .padding(.bottom, sizeClass == .regular ? 24 : 76)
       .frame(maxWidth: 520)
@@ -885,7 +908,7 @@ struct IOSPhotoCropSheet: View {
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) } }
           ToolbarItem(placement: .confirmationAction) {
-            Button("Use Photo") {
+            Button("Use photo") {
               let rect = IOSPhotoCrop.rect(
                 imageSize: imageSize, side: side, zoom: zoom, offset: offset)
               done(IOSPhotoCrop.croppedJPEG(image, rect: rect))
@@ -897,7 +920,7 @@ struct IOSPhotoCropSheet: View {
         .accessibilityLabel("Photo to crop")
         .accessibilityHint("Drag to move the photo, pinch to zoom.")
       }
-      .navigationTitle("Move and Scale")
+      .navigationTitle("Move and scale")
       .navigationBarTitleDisplayMode(.inline)
     }
   }

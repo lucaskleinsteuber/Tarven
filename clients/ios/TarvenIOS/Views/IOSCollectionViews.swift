@@ -2,17 +2,19 @@ import SwiftUI
 
 struct IOSCollectionCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
   let collection: IOSCollection
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     VStack(alignment: .leading, spacing: 6) {
       VStack(spacing: 2) {
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
-          .fill(Color.white.opacity(0.14))
+        RoundedRectangle(cornerRadius: min(corners.control, 3), style: .continuous)
+          .fill(.tarvenLine)
+          .opacity(0.55)
           .frame(height: 3)
           .padding(.horizontal, 14)
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
-          .fill(Color.white.opacity(0.22))
+        RoundedRectangle(cornerRadius: min(corners.control, 4), style: .continuous)
+          .fill(.tarvenLine)
           .frame(height: 4)
           .padding(.horizontal, 7)
         IOSArtworkView(
@@ -37,29 +39,27 @@ struct IOSCollectionCard: View {
               .padding(8)
           }
         }
-        .clipShape(RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous))
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
       }
       VStack(alignment: .leading, spacing: 1) {
-        Text(collection.name).font(.footnote.weight(.semibold))
+        Text(collection.name).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         Text(IOSCollectionRules.cardSubtitle(collection))
-          .font(.caption).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
       }
     }
   }
 
   private func badge(_ text: String) -> some View {
-    Text(text).font(.caption2.weight(.bold))
-      .padding(.horizontal, 6).padding(.vertical, 3)
-      .background {
-        if reduceTransparency {
-          Capsule().fill(IOSDesign.canvas.opacity(0.9))
-        } else {
-          Capsule().fill(.ultraThinMaterial)
-          Capsule().fill(.black.opacity(0.35))
-        }
-      }
+    Text(text).font(IOSType.captionEmphasis)
+      .foregroundStyle(IOSPalette.heroText)
+      .padding(.horizontal, 7).padding(.vertical, 3)
+      .background(
+        IOSPalette.darkScrim.opacity(0.8),
+        in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+      )
       .padding(6)
   }
 }
@@ -96,13 +96,13 @@ struct IOSCollectionsView: View {
         if let error {
           VStack(spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await next(replacing: true) } }
+            Button("Try again") { Task { await next(replacing: true) } }
               .buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
         }
         if complete && collections.isEmpty {
-          ContentUnavailableView("No Collections", systemImage: "rectangle.stack")
+          ContentUnavailableView("No collections", systemImage: "rectangle.stack")
         }
       }.padding(.horizontal, IOSDesign.margin(for: sizeClass)).padding(.vertical, 12)
     }
@@ -114,9 +114,9 @@ struct IOSCollectionsView: View {
           Button {
             creating = true
           } label: {
-            Image(systemName: "plus")
+            TarvenIcon("plus", size: 20)
           }
-          .accessibilityLabel("New Collection")
+          .accessibilityLabel("New collection")
         }
       }
     }
@@ -186,6 +186,7 @@ struct IOSCollectionView: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
 
   private struct CollectionPlaybackRequest: Identifiable {
     let item: IOSCatalogItem
@@ -233,14 +234,14 @@ struct IOSCollectionView: View {
             .accessibilityIdentifier("collection-loading")
         }
         if unavailable {
-          ContentUnavailableView("Collection Unavailable", systemImage: "rectangle.stack")
+          ContentUnavailableView("Collection unavailable", systemImage: "rectangle.stack")
             .padding(.top, 60)
             .accessibilityIdentifier("collection-unavailable")
         }
         if let error {
           VStack(spacing: 10) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await reload() } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await reload() } }.buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
           .padding(.horizontal, IOSDesign.margin(for: sizeClass))
@@ -257,14 +258,14 @@ struct IOSCollectionView: View {
       if canEdit {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
-            Button("Edit Collection…", systemImage: "pencil") { editing = true }
-            Button("Delete Collection", systemImage: "trash", role: .destructive) {
+            Button("Edit collection…", systemImage: "pencil") { editing = true }
+            Button("Delete collection", systemImage: "trash", role: .destructive) {
               confirmDelete = true
             }
           } label: {
-            Image(systemName: "ellipsis.circle")
+            TarvenIcon("ellipsis.circle", size: 20)
           }
-          .accessibilityLabel("Edit Collection")
+          .accessibilityLabel("Edit collection")
         }
       }
     }
@@ -278,7 +279,7 @@ struct IOSCollectionView: View {
       "Delete \(detail?.name ?? collection.name)?", isPresented: $confirmDelete,
       titleVisibility: .visible
     ) {
-      Button("Delete Collection", role: .destructive) { Task { await delete() } }
+      Button("Delete collection", role: .destructive) { Task { await delete() } }
     } message: {
       Text("Only the collection goes away; its titles stay in the library.")
     }
@@ -295,7 +296,7 @@ struct IOSCollectionView: View {
             let controller = IOSPlaybackController(
               connection: connection, session: session, mediaID: target.id,
               title: target.episodeLabel.map {
-                "\(target.parentTitle ?? target.title) · \($0)"
+                "\(target.parentTitle ?? target.title), \($0)"
               } ?? target.title,
               outbox: model.environment.outbox,
               api: model.makeClient(connection: connection, session: session),
@@ -329,6 +330,7 @@ struct IOSCollectionView: View {
 
   private func heroSection(_ detail: IOSCollectionDetail) -> some View {
     let margin = IOSDesign.margin(for: sizeClass)
+    let coverShape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     return VStack(spacing: 0) {
       IOSArtworkView(artwork: heroArtwork, width: 1280, symbol: nil)
         .frame(maxWidth: .infinity)
@@ -340,9 +342,10 @@ struct IOSCollectionView: View {
         .overlay {
           LinearGradient(
             stops: [
-              .init(color: .black.opacity(0.45), location: 0),
+              .init(color: IOSPalette.darkScrim.opacity(0.45), location: 0),
               .init(color: .clear, location: 0.28),
-              .init(color: IOSDesign.canvas.opacity(0.88), location: 0.85),
+              .init(color: IOSDesign.canvas.opacity(0.92), location: 0.72),
+              .init(color: IOSDesign.canvas, location: 0.84),
               .init(color: IOSDesign.canvas, location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
@@ -355,10 +358,8 @@ struct IOSCollectionView: View {
         headerLayout {
           IOSArtworkView(artwork: boxCoverArtwork, width: 320, symbol: "rectangle.stack")
             .frame(width: 84, height: 126)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-              RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(.white.opacity(0.14), lineWidth: 1))
+            .clipShape(coverShape)
+            .overlay { coverShape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
           VStack(alignment: .leading, spacing: 4) {
             Text(
@@ -366,14 +367,14 @@ struct IOSCollectionView: View {
                 ?? (detail.isSmart ? "Smart list" : "Collection")
             )
             .font(IOSType.caption)
-            .foregroundStyle(IOSPalette.heroMetadata)
-            Text(detail.name).font(.title2.weight(.bold))
+            .foregroundStyle(.tarvenTextMuted)
+            Text(detail.name).font(IOSType.section).foregroundStyle(.tarvenText)
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(IOSCollectionRules.statsLine(detail))
-              .font(.caption).foregroundStyle(.secondary)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             if !detail.genres.isEmpty {
-              Text(detail.genres.prefix(3).joined(separator: " · "))
-                .font(.caption2).foregroundStyle(.secondary)
+              Text(detail.genres.prefix(3).joined(separator: ", "))
+                .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
           if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
@@ -381,19 +382,19 @@ struct IOSCollectionView: View {
 
         if detail.itemCount > 0 {
           let fraction = Double(detail.watchedCount) / Double(detail.itemCount)
-          IOSProgressBar(fraction: fraction)
+          IOSProgressBar(fraction: fraction, onArtwork: false)
         }
 
         if let overview = detail.overview, !overview.isEmpty {
           Button {
             fullOverview.toggle()
           } label: {
-            Text(overview).font(.subheadline).foregroundStyle(.white.opacity(0.85))
+            Text(overview).font(IOSType.body).foregroundStyle(.tarvenText)
               .lineLimit(fullOverview ? nil : 3)
               .multilineTextAlignment(.leading)
               .frame(maxWidth: .infinity, alignment: .leading)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSContentButtonStyle())
         }
 
         let playable = IOSCollectionRules.playableItems(from: detail)
@@ -407,7 +408,7 @@ struct IOSCollectionView: View {
               Task { await playCollection(detail) }
             } label: {
               HStack(spacing: 8) {
-                Image(systemName: "play.fill")
+                TarvenIcon("play.fill", size: 16)
                 Text(IOSCollectionRules.playLabel(detail.nextItem))
               }
             }
@@ -418,9 +419,9 @@ struct IOSCollectionView: View {
                 Task { await saveAsCollection(detail) }
               } label: {
                 if savingCopy {
-                  ProgressView().tint(.white)
+                  ProgressView()
                 } else {
-                  Label("Save", systemImage: "square.and.arrow.down")
+                  Label("Save", tarvenIcon: "square.and.arrow.down")
                 }
               }
               .buttonStyle(
@@ -433,7 +434,7 @@ struct IOSCollectionView: View {
           Button {
             Task { await saveAsCollection(detail) }
           } label: {
-            Label("Save as Collection", systemImage: "square.and.arrow.down")
+            Label("Save as collection", tarvenIcon: "square.and.arrow.down")
           }
           .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
           .disabled(savingCopy)
@@ -450,12 +451,13 @@ struct IOSCollectionView: View {
   private func membersSection(_ detail: IOSCollectionDetail) -> some View {
     let margin = IOSDesign.margin(for: sizeClass)
     if detail.members.isEmpty {
-      ContentUnavailableView("No Titles Available", systemImage: "rectangle.stack")
+      ContentUnavailableView("No titles available", systemImage: "rectangle.stack")
         .padding(.horizontal, margin)
     } else {
       VStack(alignment: .leading, spacing: 12) {
-        Text("In This Collection")
-          .font(.title3.weight(.bold))
+        Text("In this collection")
+          .font(IOSType.section)
+          .foregroundStyle(.tarvenText)
           .accessibilityAddTraits(.isHeader)
           .padding(.horizontal, margin)
 
@@ -498,6 +500,8 @@ struct IOSCollectionView: View {
       return list
     }()
 
+    let cardShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    let thumbShape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     return VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 12) {
         NavigationLink {
@@ -524,24 +528,26 @@ struct IOSCollectionView: View {
               width: 320, symbol: member.kind == .movie ? "film" : "tv"
             )
             .frame(width: 54, height: 81)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(thumbShape)
+            .overlay { thumbShape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
 
             VStack(alignment: .leading, spacing: 4) {
               Text("\(index + 1). \(member.displayTitle)")
-                .font(.subheadline.weight(.semibold))
+                .font(IOSType.bodyEmphasis)
+                .foregroundStyle(.tarvenText)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               if !subtitleParts.isEmpty {
-                Text(subtitleParts.joined(separator: " · "))
-                  .font(.caption).foregroundStyle(.secondary)
+                Text(subtitleParts.joined(separator: ", "))
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                   .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               }
               if let fraction = linkedItem?.progressFraction {
-                IOSProgressBar(fraction: fraction).frame(maxWidth: 140)
+                IOSProgressBar(fraction: fraction, onArtwork: false).frame(maxWidth: 140)
               }
             }
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IOSContentButtonStyle())
 
         Spacer(minLength: 4)
 
@@ -553,13 +559,13 @@ struct IOSCollectionView: View {
               expandedMembers.insert(member.id)
             }
           } label: {
-            Image(systemName: expanded ? "chevron.up" : "chevron.down")
-              .font(.caption.weight(.bold))
+            TarvenIcon(expanded ? "chevron.up" : "chevron.down", size: 16)
+              .foregroundStyle(.tarvenTextMuted)
               .frame(width: 44, height: 44)
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
-          .accessibilityLabel(expanded ? "Hide Episodes" : "Show Episodes")
+          .buttonStyle(IOSContentButtonStyle())
+          .accessibilityLabel(expanded ? "Hide episodes" : "Show episodes")
         }
 
         if let playTarget =
@@ -569,11 +575,12 @@ struct IOSCollectionView: View {
           Button {
             startPlayback(detail: detail, target: playTarget, startOver: false)
           } label: {
-            Image(systemName: "play.circle.fill").font(.title3)
+            TarvenIcon("play.circle.fill", size: 24)
+              .foregroundStyle(.tarvenAccentText)
               .frame(width: 44, height: 44)
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSContentButtonStyle())
           .accessibilityLabel("Play \(member.displayTitle)")
         }
       }
@@ -583,37 +590,38 @@ struct IOSCollectionView: View {
         }
         if canEdit {
           if index > 0 {
-            Button("Move Up", systemImage: "arrow.up") {
+            Button("Move up", systemImage: "arrow.up") {
               Task { await moveMember(at: index, by: -1) }
             }
           }
           if index + 1 < detail.members.count {
-            Button("Move Down", systemImage: "arrow.down") {
+            Button("Move down", systemImage: "arrow.down") {
               Task { await moveMember(at: index, by: 1) }
             }
           }
-          Button("Remove from Collection", role: .destructive) {
+          Button("Remove from collection", role: .destructive) {
             Task { await remove(member) }
           }
         }
       }
 
       if expanded && !episodes.isEmpty {
-        Divider().opacity(0.3)
+        Rectangle().fill(.tarvenLine).frame(height: 1)
         ForEach(episodes) { originalEp in
           let ep = model.overlay(originalEp)
           Button {
             startPlayback(detail: detail, target: ep, startOver: false)
           } label: {
             HStack(spacing: 10) {
-              Image(systemName: "play.fill").font(.caption2).foregroundStyle(.secondary)
+              TarvenIcon("play.fill", size: 12).foregroundStyle(.tarvenTextMuted)
                 .accessibilityHidden(true)
-              Text(ep.episodeLabel.map { "\($0) · \(ep.title)" } ?? ep.title)
-                .font(.caption)
+              Text(ep.episodeLabel.map { "\($0), \(ep.title)" } ?? ep.title)
+                .font(IOSType.caption)
+                .foregroundStyle(.tarvenText)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               Spacer()
               if ep.watchState == "completed" {
-                Image(systemName: "checkmark").font(.caption2).foregroundStyle(.secondary)
+                TarvenIcon("checkmark", size: 13).foregroundStyle(.tarvenAccentText)
                   .accessibilityLabel("Watched")
               }
             }
@@ -621,13 +629,14 @@ struct IOSCollectionView: View {
             .padding(.leading, 8)
             .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSContentButtonStyle())
           .disabled(!ep.isPlayable)
         }
       }
     }
     .padding(10)
-    .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(.tarvenField, in: cardShape)
+    .overlay { cardShape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .accessibilityIdentifier("collection-item-\(member.mediaId)")
   }
 
@@ -811,7 +820,7 @@ struct IOSAddToCollectionSheet: View {
           Button {
             creating = true
           } label: {
-            Label("New Collection…", systemImage: "plus.circle")
+            Label("New collection…", tarvenIcon: "plus.circle")
           }
         } header: {
           Text(target.title)
@@ -821,7 +830,7 @@ struct IOSAddToCollectionSheet: View {
           ProgressView().frame(maxWidth: .infinity)
         } else if editableCollections.isEmpty {
           Text("No editable collections yet. Create one above.")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         } else {
           Section("Collections") {
             ForEach(editableCollections) { col in
@@ -830,16 +839,16 @@ struct IOSAddToCollectionSheet: View {
               } label: {
                 HStack {
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(col.name).foregroundStyle(.primary)
+                    Text(col.name).foregroundStyle(.tarvenText)
                     Text(IOSCollectionRules.cardSubtitle(col))
-                      .font(.caption).foregroundStyle(.secondary)
+                      .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                   }
                   Spacer()
                   if busyID == col.id {
                     ProgressView()
                   } else {
-                    Image(systemName: "plus.circle")
-                      .foregroundStyle(Color.accentColor)
+                    TarvenIcon("plus.circle", size: 20)
+                      .foregroundStyle(.tarvenAccentText)
                   }
                 }
               }
@@ -850,11 +859,13 @@ struct IOSAddToCollectionSheet: View {
 
         if let error {
           Section {
-            Text(error).font(.footnote).foregroundStyle(.red)
+            Text(error).font(IOSType.caption).foregroundStyle(.tarvenDangerText)
           }
         }
       }
-      .navigationTitle("Add to Collection")
+      .scrollContentBackground(.hidden)
+      .background(IOSDesign.canvas.ignoresSafeArea())
+      .navigationTitle("Add to collection")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

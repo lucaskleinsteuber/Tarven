@@ -29,15 +29,16 @@ struct IOSPersonDetailView: View {
           VStack(spacing: 10) {
             IOSArtworkView(artwork: person.profile, width: 320, symbol: "person.fill")
               .frame(width: 120, height: 120).clipShape(Circle())
-              .overlay(Circle().stroke(.white.opacity(0.08), lineWidth: 0.5))
-            Text(person.name).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+              .overlay(Circle().stroke(.tarvenLine, lineWidth: 1))
+            Text(person.name).font(IOSType.pageTitle).foregroundStyle(.tarvenText)
+              .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
             if let subtitle = person.subtitle, !subtitle.isEmpty {
-              Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+              Text(subtitle).font(IOSType.body).foregroundStyle(.tarvenTextMuted)
                 .multilineTextAlignment(.center)
             }
             if let life = IOSPeoplePresentation.life(profile?.about) {
-              Text(life).font(.footnote).foregroundStyle(.secondary)
+              Text(life).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 .multilineTextAlignment(.center)
             }
           }
@@ -53,7 +54,7 @@ struct IOSPersonDetailView: View {
           if !person.items.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
               IOSSectionHeader(
-                title: showsProfile ? "In Your Library" : "Appears In", count: person.items.count)
+                title: showsProfile ? "In your library" : "Appears in", count: person.items.count)
               LazyVGrid(
                 columns: IOSDesign.gridColumns(for: sizeClass, typeSize: dynamicTypeSize),
                 spacing: 20
@@ -71,7 +72,7 @@ struct IOSPersonDetailView: View {
               .padding(.horizontal, margin)
             }
           } else {
-            ContentUnavailableView("No Titles Found", systemImage: "film").padding(.top, 40)
+            ContentUnavailableView("No titles found", systemImage: "film").padding(.top, 40)
           }
 
           if let knownFor = profile?.knownFor, !knownFor.isEmpty {
@@ -82,7 +83,7 @@ struct IOSPersonDetailView: View {
         } else if let error {
           VStack(spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await load() } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await load() } }.buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
           .padding(.horizontal, margin).padding(.top, 60)
@@ -104,20 +105,19 @@ struct IOSPersonDetailView: View {
   private func biographySection(_ biography: String) -> some View {
     let collapsible = biography.count > (dynamicTypeSize.isAccessibilitySize ? 100 : 240)
     return VStack(alignment: .leading, spacing: 8) {
-      Text("Biography").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+      Text("Biography").font(IOSType.section).foregroundStyle(.tarvenText)
+        .accessibilityAddTraits(.isHeader)
       Text(biography)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .font(IOSType.body)
+        .foregroundStyle(.tarvenTextMuted)
         .lineLimit(biographyOpen || !collapsible ? nil : 5)
       HStack(spacing: 12) {
         if collapsible {
           Button(biographyOpen ? "Less" : "More") { biographyOpen.toggle() }
-            .font(.subheadline.weight(.semibold))
-            .tint(.white)
+            .buttonStyle(IOSPlainButtonStyle())
             .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        Text("From TMDB").font(.caption).foregroundStyle(.secondary)
+        Text("From TMDB").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       }
     }
     .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth, alignment: .leading)
@@ -128,9 +128,9 @@ struct IOSPersonDetailView: View {
   private func knownForSection(_ hits: [IOSWishSearchHit]) -> some View {
     let cardWidth = IOSDesign.posterWidth(for: sizeClass, typeSize: dynamicTypeSize)
     return VStack(alignment: .leading, spacing: 10) {
-      IOSSectionHeader(title: "Known For", count: hits.count)
+      IOSSectionHeader(title: "Known for", count: hits.count)
       if let wishMessage {
-        Text(wishMessage).font(.footnote).foregroundStyle(.secondary)
+        Text(wishMessage).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .padding(.horizontal, margin)
       }
       IOSShelf {
@@ -139,14 +139,14 @@ struct IOSPersonDetailView: View {
             IOSWishPosterView(
               posterPath: hit.posterPath, kind: hit.kind, width: cardWidth,
               height: cardWidth * 1.5)
-            Text(hit.title).font(.caption.weight(.semibold))
+            Text(hit.title).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(
-              [hit.year.map(String.init), hit.kind == .series ? "TV Show" : "Movie"].compactMap {
+              [hit.year.map(String.init), hit.kind == .series ? "TV show" : "Movie"].compactMap {
                 $0
-              }.joined(separator: " · ")
+              }.joined(separator: ", ")
             )
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             if model.supportsWishes { wishControl(hit) }
           }
@@ -160,22 +160,19 @@ struct IOSPersonDetailView: View {
   @ViewBuilder
   private func wishControl(_ hit: IOSWishSearchHit) -> some View {
     if hit.alreadyWished && hit.supportedByCaller {
-      Label("Wished", systemImage: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(
-        .secondary)
+      Label("Wished", tarvenIcon: "checkmark").font(IOSType.captionEmphasis)
+        .foregroundStyle(.tarvenTextMuted)
     } else {
       Button {
         Task { await wish(hit) }
       } label: {
-        Label(hit.alreadyWished ? "Me Too" : "Wish", systemImage: "gift")
-          .font(.caption.weight(.semibold))
-          .frame(minHeight: 36)
+        Label(hit.alreadyWished ? "Me too" : "Wish", tarvenIcon: "gift")
+          .font(IOSType.captionEmphasis)
       }
-      .buttonStyle(.bordered)
-      .tint(.white)
-      .frame(minHeight: 44)
+      .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
       .disabled(wishing != nil)
       .accessibilityLabel(
-        hit.alreadyWished ? "Me Too for \(hit.title)" : "Wish for \(hit.title)")
+        hit.alreadyWished ? "Me too for \(hit.title)" : "Wish for \(hit.title)")
     }
   }
 

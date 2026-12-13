@@ -8,7 +8,7 @@ struct IOSPendingDownloadChoice: Identifiable {
   let id: UUID
 
   var title: String {
-    items.count == 1 ? "Download \(items[0].title)?" : "Download \(items.count) Episodes?"
+    items.count == 1 ? "Download \(items[0].title)?" : "Download \(items.count) episodes?"
   }
 }
 
@@ -25,7 +25,7 @@ struct IOSDownloadQualityDialog: ViewModifier {
         get: { model.downloadChoice != nil }, set: { if !$0 { model.downloadChoice = nil } }),
       titleVisibility: .visible, presenting: model.downloadChoice
     ) { choice in
-      Button("Original · \(IOSDownloadText.size(choice.options.originalBytes))") {
+      Button("Original, \(IOSDownloadText.size(choice.options.originalBytes))") {
         model.confirmDownloads(choice, quality: nil)
       }
       ForEach(choice.options.qualities) { quality in
@@ -62,7 +62,7 @@ struct IOSDownloadQualityDialog: ViewModifier {
       pendingError = nil
     }
     .alert(
-      "Download Could Not Start",
+      "Download could not start",
       isPresented: Binding(
         get: { presentedError != nil }, set: { if !$0 { dismissError() } })
     ) {

@@ -14,22 +14,22 @@ struct IOSServerSetupView: View {
       Form {
         Section {
           if dynamicTypeSize.isAccessibilitySize {
-            Picker("Set Up", selection: $moving) {
-              Text("New Server").tag(false)
-              Text("Move from Another Server").tag(true)
+            Picker("Set up", selection: $moving) {
+              Text("New server").tag(false)
+              Text("Move from another server").tag(true)
             }
             .pickerStyle(.menu)
             .disabled(model.setupSignedIn != nil)
           } else {
-            Picker("Set Up", selection: $moving) {
-              Text("New Server").tag(false)
-              Text("Move Server").tag(true)
+            Picker("Set up", selection: $moving) {
+              Text("New server").tag(false)
+              Text("Move server").tag(true)
             }
             .pickerStyle(.segmented)
             .disabled(model.setupSignedIn != nil)
           }
         } header: {
-          Text(model.inspected?.info.name ?? "Tarven Server")
+          Text(model.inspected?.info.name ?? "Tarven server")
         } footer: {
           Text(
             "This server has no owner yet. Its setup code is on the server computer: run sudo tarven setup --browser (Docker: docker compose exec tarven tarven setup-code)."
@@ -44,7 +44,7 @@ struct IOSServerSetupView: View {
       .scrollDismissesKeyboard(.interactively)
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Set Up Server")
+      .navigationTitle("Set up server")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -52,12 +52,12 @@ struct IOSServerSetupView: View {
         }
       }
     }
-    .tint(.blue)
   }
 }
 
 private struct IOSNewServerForm: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenAppearance) private var appearance
   @State private var code = ""
   @State private var ownerName = ""
   @State private var password = ""
@@ -72,27 +72,27 @@ private struct IOSNewServerForm: View {
 
   var body: some View {
     Section {
-      TextField("Setup Code", text: $code, prompt: Text("ABCDE-FGHJK"))
+      TextField("Setup code", text: $code, prompt: Text("ABCDE-FGHJK"))
         .textInputAutocapitalization(.characters).autocorrectionDisabled()
-        .font(.body.monospaced())
+        .font(IOSType.mono)
         .accessibilityIdentifier("setup-code")
         .disabled(model.setupSignedIn != nil)
     } header: {
-      Text("Setup Code")
+      Text("Setup code")
     }
     Section {
-      TextField("Owner Name", text: $ownerName)
+      TextField("Owner name", text: $ownerName)
         .textContentType(.username).autocorrectionDisabled()
         .accessibilityIdentifier("setup-owner")
-      SecureField("Server Password", text: $password).textContentType(.newPassword)
+      SecureField("Server password", text: $password).textContentType(.newPassword)
         .accessibilityIdentifier("setup-password")
-      SecureField("Repeat Server Password", text: $again).textContentType(.newPassword)
+      SecureField("Repeat server password", text: $again).textContentType(.newPassword)
         .accessibilityIdentifier("setup-password-again")
     } header: {
       Text("Owner")
     } footer: {
       Text(
-        "The owner manages the server. The Server Password, at least 12 characters, confirms important changes; keep it somewhere safe."
+        "The owner manages the server. The server password, at least 12 characters, confirms important changes; keep it somewhere safe."
       )
     }
     Section {
@@ -114,10 +114,12 @@ private struct IOSNewServerForm: View {
         model.setUpServer(code: code, ownerName: ownerName, password: password, pin: pin)
       } label: {
         HStack {
-          Text(model.setupSignedIn == nil ? "Set Up Server" : "Save PIN and Continue")
+          Text(model.setupSignedIn == nil ? "Set up server" : "Save PIN and continue")
           if model.isBusy {
             Spacer()
-            ProgressView().tint(.black).accessibilityLabel("Setting up server")
+            ProgressView()
+              .tint(IOSPalette.onAccent(for: appearance.accent).color)
+              .accessibilityLabel("Setting up server")
           }
         }
       }
@@ -127,11 +129,11 @@ private struct IOSNewServerForm: View {
       .accessibilityIdentifier("setup-submit")
     } footer: {
       if let error = model.error {
-        Text(error).foregroundStyle(.orange)
+        Text(error).foregroundStyle(.tarvenWarningText)
       } else if let problem, !code.isEmpty || !ownerName.isEmpty || !password.isEmpty {
         Text(problem)
       } else {
-        Text("Storage locations are added next, in Settings › Storage Locations.")
+        Text("Storage locations are added next, in Settings › Storage locations.")
       }
     }
     .iosNumberPadDone { pinFocused = false }
@@ -162,11 +164,11 @@ private struct IOSSetupMoveForm: View {
   var body: some View {
     if finished {
       Section {
-        Label("The server is moving.", systemImage: "checkmark.circle.fill")
+        Label("The server is moving.", tarvenIcon: "checkmark.circle.fill")
         Text(
           "It restarts with the old server's titles, profiles and settings. Devices that used the old server follow it by themselves; connect this one again when it is back."
         )
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.tarvenTextMuted)
         Button("Done") { model.finishedMoveIntoServer() }
       }
     } else if let status, status.state == "received" {
@@ -177,33 +179,35 @@ private struct IOSSetupMoveForm: View {
   }
 
   @ViewBuilder private var start: some View {
-    Section("Setup Code") {
-      TextField("Setup Code, such as ABCDE-FGHJK", text: $setupCode)
+    Section("Setup code") {
+      TextField("Setup code, such as ABCDE-FGHJK", text: $setupCode)
         .textInputAutocapitalization(.characters).autocorrectionDisabled()
-        .font(.body.monospaced())
+        .font(IOSType.mono)
     }
     Section {
       Picker("From", selection: $withFile) {
-        Text("Move Code").tag(false)
-        Text("Moving File").tag(true)
+        Text("Move code").tag(false)
+        Text("Moving file").tag(true)
       }
       .pickerStyle(.segmented)
       if withFile {
-        Button(file?.lastPathComponent ?? "Choose Moving File…", systemImage: "doc") {
+        Button {
           importing = true
+        } label: {
+          Label(file?.lastPathComponent ?? "Choose moving file…", tarvenIcon: "doc")
         }
         SecureField("Passphrase", text: $passphrase)
       } else {
-        TextField("Old Server's Address, such as 192.168.1.20", text: $address)
+        TextField("Old server's address, such as 192.168.1.20", text: $address)
           .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-        TextField("Move Code", text: $moveCode)
+        TextField("Move code", text: $moveCode)
           .textInputAutocapitalization(.characters).autocorrectionDisabled()
       }
       Button {
         Task { await begin() }
       } label: {
         HStack {
-          Text("Start Moving")
+          Text("Start moving")
           if busy {
             Spacer()
             ProgressView()
@@ -214,15 +218,15 @@ private struct IOSSetupMoveForm: View {
         busy || code == nil
           || (withFile ? file == nil || passphrase.isEmpty : address.isEmpty || moveCode.isEmpty))
     } header: {
-      Text("Old Server")
+      Text("Old server")
     } footer: {
       if let error {
-        Text(error).foregroundStyle(.orange)
+        Text(error).foregroundStyle(.tarvenWarningText)
       } else if let status, status.state == "receiving" {
         Text(receivingText(status.progress))
       } else {
         Text(
-          "On the old server, choose Settings › Move to a New Server. It shows a move code, or saves a moving file with a passphrase. Media files are not copied."
+          "On the old server, choose Settings › Move to a new server. It shows a move code, or saves a moving file with a passphrase. Media files are not copied."
         )
       }
     }
@@ -247,7 +251,7 @@ private struct IOSSetupMoveForm: View {
     }
     ForEach(status.locations) { location in
       Section(location.name) {
-        Text("Was \(location.oldPath)").font(.footnote).foregroundStyle(.secondary)
+        Text("Was \(location.oldPath)").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         ForEach(location.suggestions) { suggestion in
           let selected = paths[location.id] == suggestion.path
           Button {
@@ -257,18 +261,21 @@ private struct IOSSetupMoveForm: View {
           } label: {
             HStack {
               VStack(alignment: .leading) {
-                Text(suggestion.path).font(.footnote.monospaced())
+                Text(suggestion.path).font(IOSType.monoCompact).foregroundStyle(.tarvenText)
                 Text(IOSRelocateDecision.matchText(suggestion.matched, of: location.sampled))
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
               Spacer()
-              if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
+              if selected {
+                TarvenIcon("checkmark", size: 15).foregroundStyle(.tarvenAccentText)
+                  .accessibilityHidden(true)
+              }
             }
           }
           .accessibilityAddTraits(selected ? .isSelected : [])
         }
         TextField(
-          "Folder on This Computer",
+          "Folder on this computer",
           text: Binding(
             get: { paths[location.id] ?? "" },
             set: {
@@ -278,7 +285,7 @@ private struct IOSSetupMoveForm: View {
         )
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         if dynamicTypeSize.isAccessibilitySize {
-          Button("Check Folder") { Task { await preview(location) } }
+          Button("Check folder") { Task { await preview(location) } }
             .disabled((paths[location.id] ?? "").isEmpty || busy)
           Button("Later") {
             paths[location.id] = nil
@@ -286,7 +293,7 @@ private struct IOSSetupMoveForm: View {
           }
         } else {
           HStack {
-            Button("Check Folder") { Task { await preview(location) } }
+            Button("Check folder") { Task { await preview(location) } }
               .buttonStyle(.borderless)
               .frame(minHeight: 44)
               .disabled((paths[location.id] ?? "").isEmpty || busy)
@@ -300,7 +307,8 @@ private struct IOSSetupMoveForm: View {
           }
         }
         if let match = previews[location.id] {
-          Text(IOSRelocateDecision.matchText(match.matched, of: match.sampled)).font(.footnote)
+          Text(IOSRelocateDecision.matchText(match.matched, of: match.sampled)).font(
+            IOSType.caption)
         }
       }
     }
@@ -309,7 +317,7 @@ private struct IOSSetupMoveForm: View {
         Task { await finish(status) }
       } label: {
         HStack {
-          Text("Finish Move")
+          Text("Finish move")
           if busy {
             Spacer()
             ProgressView()
@@ -317,9 +325,9 @@ private struct IOSSetupMoveForm: View {
         }
       }
       .disabled(busy)
-      Button("Start Over", role: .destructive) { Task { await discard() } }
+      Button("Start over", role: .destructive) { Task { await discard() } }
     } footer: {
-      if let error { Text(error).foregroundStyle(.orange) }
+      if let error { Text(error).foregroundStyle(.tarvenWarningText) }
     }
   }
 

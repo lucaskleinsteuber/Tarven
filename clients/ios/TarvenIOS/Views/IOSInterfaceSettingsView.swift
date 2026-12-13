@@ -37,18 +37,18 @@ struct IOSInterfaceSettingsView: View {
 
   @ViewBuilder private var general: some View {
     Section {
-      Picker("Start Screen", selection: $value.startScreen) {
+      Picker("Start screen", selection: $value.startScreen) {
         ForEach(IOSStartScreen.allCases) { Text($0.title).tag($0) }
       }.accessibilityIdentifier("interface-start-screen")
-      Toggle("Show Watched Titles in Rows", isOn: $value.showWatchedInRows)
+      Toggle("Show watched titles in rows", isOn: $value.showWatchedInRows)
         .accessibilityIdentifier("interface-show-watched")
       if sizeClass == .regular {
-        Picker("Poster Size", selection: $value.posterSize) {
+        Picker("Poster size", selection: $value.posterSize) {
           ForEach(IOSPosterSize.allCases) { Text($0.title).tag($0) }
         }.accessibilityIdentifier("interface-poster-size")
       }
     } footer: {
-      Text("Rows on Home leave out finished titles when Show Watched Titles is off.")
+      Text("Rows on Home leave out finished titles when Show watched titles is off.")
     }
   }
 
@@ -86,21 +86,21 @@ struct IOSInterfaceSettingsView: View {
     }
     Section {
       if dynamicTypeSize.isAccessibilitySize {
-        Picker("Remove from Continue Watching After", selection: $value.continueWatchingMonths) {
+        Picker("Remove from Continue watching after", selection: $value.continueWatchingMonths) {
           ForEach(IOSInterfacePreferences.continueWatchingMonthChoices, id: \.self) { months in
-            Text(months == 0 ? "Never" : months == 1 ? "1 Month" : "\(months) Months").tag(months)
+            Text(months == 0 ? "Never" : months == 1 ? "1 month" : "\(months) months").tag(months)
           }
         }
         .pickerStyle(.navigationLink)
         .accessibilityIdentifier("interface-continue-watching-months")
       } else {
-        Picker("Remove from Continue Watching After", selection: $value.continueWatchingMonths) {
+        Picker("Remove from Continue watching after", selection: $value.continueWatchingMonths) {
           ForEach(IOSInterfacePreferences.continueWatchingMonthChoices, id: \.self) { months in
-            Text(months == 0 ? "Never" : months == 1 ? "1 Month" : "\(months) Months").tag(months)
+            Text(months == 0 ? "Never" : months == 1 ? "1 month" : "\(months) months").tag(months)
           }
         }.accessibilityIdentifier("interface-continue-watching-months")
       }
-      Button("Reset Home to Defaults") {
+      Button("Reset Home to defaults") {
         value.homeRowOrder = IOSHomeRow.allCases
         value.hiddenHomeRows = []
         value.continueWatchingMonths = 0
@@ -108,7 +108,7 @@ struct IOSInterfaceSettingsView: View {
       .accessibilityIdentifier("interface-home-reset")
     } footer: {
       Text(
-        "A title nobody played for the chosen time leaves Continue Watching; its progress stays. These settings apply to this profile on this device."
+        "A title nobody played for the chosen time leaves Continue watching; its progress stays. These settings apply to this profile on this device."
       )
     }
   }

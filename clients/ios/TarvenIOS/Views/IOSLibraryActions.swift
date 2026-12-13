@@ -144,7 +144,7 @@ struct IOSLibraryActionPresentation: ViewModifier {
       titleVisibility: .visible, presenting: actions.pending
     ) { pending in
       Button(
-        pending.watched ? "Mark as Watched" : "Mark as Unwatched",
+        pending.watched ? "Mark as watched" : "Mark as unwatched",
         role: pending.watched ? nil : .destructive
       ) { Task { await actions.confirm(pending, model: model) } }
       Button("Cancel", role: .cancel) { actions.pending = nil }
@@ -160,7 +160,7 @@ struct IOSLibraryActionPresentation: ViewModifier {
             : "The selected episodes will be marked as watched."))
     }
     .alert(
-      "Couldn't Update Title",
+      "Couldn't update title",
       isPresented: Binding(get: { actions.error != nil }, set: { if !$0 { actions.error = nil } })
     ) {
       Button("OK") { actions.error = nil }
@@ -198,7 +198,7 @@ struct IOSMediaContextActions: View {
   var body: some View {
     if includeFavorite, item.kind == .movie || item.kind == .series {
       Button(
-        item.isFavorite ? "Remove from Favorites" : "Add to Favorites",
+        item.isFavorite ? "Remove from favorites" : "Add to favorites",
         systemImage: item.isFavorite ? "star.slash" : "star"
       ) {
         Task { await actions.favorite(item, model: model) }
@@ -206,7 +206,7 @@ struct IOSMediaContextActions: View {
     }
     let watched = item.watchState == "completed" || item.progress?.isCompleted == true
     Button(
-      watched ? "Mark as Unwatched" : "Mark as Watched",
+      watched ? "Mark as unwatched" : "Mark as watched",
       systemImage: watched ? "circle" : "checkmark.circle"
     ) {
       Task {
@@ -217,7 +217,7 @@ struct IOSMediaContextActions: View {
     if model.supportsWatchlist, item.kind == .movie || item.kind == .series {
       let watchlisted = model.isWatchlisted(item.id)
       Button(
-        watchlisted ? "Remove from Watchlist" : "Add to Watchlist",
+        watchlisted ? "Remove from watchlist" : "Add to watchlist",
         systemImage: watchlisted ? "bookmark.slash" : "bookmark"
       ) {
         Task { _ = await model.setWatchlist(mediaId: item.id, isWatchlisted: !watchlisted) }
@@ -226,7 +226,7 @@ struct IOSMediaContextActions: View {
     if model.supportsCollections,
       item.kind == .movie || item.kind == .series || item.kind == .episode
     {
-      Button("Add to Collection…", systemImage: "rectangle.stack.badge.plus") {
+      Button("Add to collection…", systemImage: "rectangle.stack.badge.plus") {
         actions.requestAddToCollection(item: item)
       }
     }
@@ -236,7 +236,7 @@ struct IOSMediaContextActions: View {
     if continuation || item.kind == .movie || item.kind == .series {
       let hidden = item.continueWatchingHidden == true
       Button(
-        hidden ? "Show in Continue Watching" : "Remove from Continue Watching",
+        hidden ? "Show in Continue watching" : "Remove from Continue watching",
         systemImage: hidden ? "eye" : "eye.slash"
       ) {
         Task { await actions.continuation(item, hidden: !hidden, model: model) }
@@ -254,16 +254,16 @@ struct IOSAITaskMenu: View {
 
   var body: some View {
     Menu {
-      Button("Translate Subtitles…", systemImage: "character.book.closed") {
+      Button("Translate subtitles…", systemImage: "character.book.closed") {
         actions.requestAITask(item: item, seasonNumber: seasonNumber, kind: .translate)
       }
-      Button("Write Subtitles from Speech…", systemImage: "waveform") {
+      Button("Write subtitles from speech…", systemImage: "waveform") {
         actions.requestAITask(item: item, seasonNumber: seasonNumber, kind: .speech)
       }
     } label: {
       Label(
         item.kind == .series && seasonNumber != nil
-          ? "Subtitles with AI for Season" : "Subtitles with AI",
+          ? "Subtitles with AI for season" : "Subtitles with AI",
         systemImage: "text.bubble")
     }
   }

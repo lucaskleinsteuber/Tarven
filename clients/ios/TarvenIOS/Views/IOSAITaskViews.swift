@@ -28,14 +28,14 @@ struct IOSAITaskStartSheet: View {
     NavigationStack {
       Form {
         Section {
-          Text(target.title).font(.headline)
+          Text(target.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         }
         if let queued {
           Section {
-            Label(IOSAITaskText.queued(queued), systemImage: "checkmark.circle.fill")
+            Label(IOSAITaskText.queued(queued), tarvenIcon: "checkmark.circle.fill")
               .accessibilityIdentifier("ai-task-queued")
             if canOpenSettings {
-              Button("Open AI Subtitles") {
+              Button("Open AI subtitles") {
                 model.requestedSettingsPage = .aiSubtitles
                 dismiss()
               }
@@ -45,7 +45,7 @@ struct IOSAITaskStartSheet: View {
         } else {
           if target.kind == .translate {
             Section {
-              Toggle("Translate from Any Language", isOn: $anySource)
+              Toggle("Translate from any language", isOn: $anySource)
               if !anySource {
                 IOSAITaskLanguagePicker(title: "From", selection: $source)
               }
@@ -62,11 +62,11 @@ struct IOSAITaskStartSheet: View {
             }
           } else {
             Section {
-              IOSAITaskLanguagePicker(title: "Spoken Language", selection: $language)
+              IOSAITaskLanguagePicker(title: "Spoken language", selection: $language)
             }
           }
           Section {
-            Toggle("Also Titles That Have These Subtitles", isOn: $again)
+            Toggle("Also titles that have these subtitles", isOn: $again)
           } footer: {
             Text(
               target.isSeries
@@ -76,14 +76,14 @@ struct IOSAITaskStartSheet: View {
         }
         if let problem {
           Section {
-            Label(problem, systemImage: "exclamationmark.triangle.fill")
-              .foregroundStyle(.orange)
+            Label(problem, tarvenIcon: "exclamationmark.triangle.fill")
+              .foregroundStyle(.tarvenWarningText)
           }
         }
       }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle(target.kind == .translate ? "Translate Subtitles" : "Subtitles from Speech")
+      .navigationTitle(target.kind == .translate ? "Translate subtitles" : "Subtitles from speech")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         if queued == nil {
@@ -104,7 +104,6 @@ struct IOSAITaskStartSheet: View {
         }
       }
     }
-    .tint(.blue)
     .interactiveDismissDisabled(working)
     .task {
       admin.attach(model)
@@ -174,7 +173,7 @@ struct IOSAITasksSection: View {
     Section {
       if let tasks {
         LabeledContent {
-          Button(tasks.paused ? "Resume" : "Pause All") {
+          Button(tasks.paused ? "Resume" : "Pause all") {
             Task { await setPaused(!tasks.paused) }
           }
           .buttonStyle(.borderless)
@@ -184,13 +183,13 @@ struct IOSAITasksSection: View {
             Text("Speech: \(IOSAITaskText.worker(tasks.speechWorker))")
             Text("Translation: \(IOSAITaskText.worker(tasks.translationWorker))")
           }
-          .font(.caption).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         if tasks.paused {
           Label(
-            "Paused: nothing is worked on until you choose Resume.", systemImage: "pause.circle"
+            "Paused: nothing is worked on until you choose Resume.", tarvenIcon: "pause.circle"
           )
-          .foregroundStyle(.orange)
+          .foregroundStyle(.tarvenWarningText)
         }
         if tasks.preparing > 0 {
           Label {
@@ -200,14 +199,14 @@ struct IOSAITasksSection: View {
           } icon: {
             ProgressView()
           }
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.tarvenTextMuted)
         }
         if tasks.items.isEmpty && tasks.preparing == 0 {
-          Text("Nothing to do right now.").foregroundStyle(.secondary)
+          Text("Nothing to do right now.").foregroundStyle(.tarvenTextMuted)
         }
         ForEach(tasks.items) { row($0) }
         if tasks.items.contains(where: { !$0.isActive }) {
-          Button("Clear Finished") { Task { await clearFinished(tasks.items) } }
+          Button("Clear finished") { Task { await clearFinished(tasks.items) } }
         }
       } else if let message {
         IOSAdminSectionProblem(message: message) { await load() }
@@ -227,18 +226,18 @@ struct IOSAITasksSection: View {
         ForEach(Array((rules?.rules ?? []).enumerated()), id: \.offset) { index, rule in
           Label(
             IOSAITaskText.rule(rule),
-            systemImage: rule.kind == .speech ? "waveform" : "character.book.closed")
+            tarvenIcon: rule.kind == .speech ? "waveform" : "character.book.closed")
         }
         .onDelete { offsets in
           var remaining = rules?.rules ?? []
           remaining.remove(atOffsets: offsets)
           Task { await save(remaining) }
         }
-        Button("Add Rule…") { addingRule = true }
+        Button("Add rule…") { addingRule = true }
           .disabled((rules?.rules.count ?? 0) >= 10)
           .accessibilityIdentifier("ai-tasks-add-rule")
       } header: {
-        Text("For New Titles")
+        Text("For new titles")
       } footer: {
         Text(
           "Rules give movies and episodes that arrive from now on their subtitles by themselves. Swipe a rule to remove it."
@@ -255,20 +254,26 @@ struct IOSAITasksSection: View {
 
   private func row(_ item: IOSAITaskItem) -> some View {
     HStack(alignment: .center, spacing: 12) {
-      Image(systemName: IOSAITaskText.symbol(item))
-        .foregroundStyle(item.state == "failed" ? Color.orange : Color.secondary)
+      TarvenIcon(IOSAITaskText.symbol(item), size: 20)
+        .foregroundStyle(
+          item.state == "failed"
+            ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+        )
         .frame(width: 22)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        Text(item.title).lineLimit(2)
-        Text("\(IOSAITaskText.what(item)) · \(IOSAITaskText.state(item))")
-          .font(.caption).foregroundStyle(.secondary)
+        Text(item.title).font(IOSType.body).foregroundStyle(.tarvenText).lineLimit(2)
+        Text("\(IOSAITaskText.what(item)), \(IOSAITaskText.state(item))")
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         if item.state == "working" || item.state == "saving" {
           ProgressView(value: min(max(item.progress, 0), 1)).progressViewStyle(.linear)
         }
         if let detail = IOSAITaskText.detail(item) {
-          Text(detail).font(.caption)
-            .foregroundStyle(item.state == "failed" ? Color.orange : .secondary)
+          Text(detail).font(IOSType.caption)
+            .foregroundStyle(
+              item.state == "failed"
+                ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted)
+            )
             .lineLimit(3)
         }
       }
@@ -276,7 +281,7 @@ struct IOSAITasksSection: View {
       Button {
         Task { await cancel(item) }
       } label: {
-        Image(systemName: item.isActive ? "xmark.circle.fill" : "minus.circle")
+        TarvenIcon(item.isActive ? "xmark.circle.fill" : "minus.circle", size: 20)
           .frame(minWidth: 44, minHeight: 44)
       }
       .buttonStyle(.borderless)
@@ -349,14 +354,14 @@ struct IOSAITaskRuleSheet: View {
       Form {
         Section {
           Picker("Do", selection: $kind) {
-            Text("Translate Subtitles").tag(IOSAITaskKind.translate)
-            Text("Write Subtitles from Speech").tag(IOSAITaskKind.speech)
+            Text("Translate subtitles").tag(IOSAITaskKind.translate)
+            Text("Write subtitles from speech").tag(IOSAITaskKind.speech)
           }
           if kind == .translate {
             IOSAITaskLanguagePicker(title: "From", selection: $source)
             IOSAITaskLanguagePicker(title: "Into", selection: $language)
           } else {
-            IOSAITaskLanguagePicker(title: "Spoken Language", selection: $language)
+            IOSAITaskLanguagePicker(title: "Spoken language", selection: $language)
           }
         }
         if kind == .translate {
@@ -367,22 +372,22 @@ struct IOSAITaskRuleSheet: View {
           }
         }
         Section {
-          Toggle("New Movies", isOn: $movies)
-          Toggle("New Episodes", isOn: $episodes)
+          Toggle("New movies", isOn: $movies)
+          Toggle("New episodes", isOn: $episodes)
         } footer: {
           Text("Titles that have subtitles in that language already are left out.")
         }
       }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Add Rule")
+      .navigationTitle("Add rule")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Add Rule") {
+          Button("Add rule") {
             onAdd(
               IOSAITaskRule(
                 kind: kind, language: language,
@@ -399,6 +404,5 @@ struct IOSAITaskRuleSheet: View {
         }
       }
     }
-    .tint(.blue)
   }
 }

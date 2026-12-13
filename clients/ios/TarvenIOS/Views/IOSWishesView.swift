@@ -30,7 +30,7 @@ struct IOSWishesView: View {
   enum Filter: String, CaseIterable, Identifiable {
     case all = "All"
     case open = "Open"
-    case fulfilled = "In Library"
+    case fulfilled = "In library"
     case declined = "Declined"
 
     var id: String { rawValue }
@@ -48,6 +48,7 @@ struct IOSWishesView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.tarvenCorners) private var corners
   @FocusState private var manualYearFocused: Bool
 
   @State private var wishes: [IOSWishSummary] = []
@@ -101,7 +102,7 @@ struct IOSWishesView: View {
     .scrollDismissesKeyboard(.interactively)
     .iosNumberPadDone { manualYearFocused = false }
     .background(IOSDesign.canvas.ignoresSafeArea())
-    .navigationTitle("Family Wishes")
+    .navigationTitle("Family wishes")
     .navigationDestination(item: $openedLibraryItem) { target in
       IOSDetailView(id: target.item.detailID, initial: target.item)
     }
@@ -143,8 +144,8 @@ struct IOSWishesView: View {
         ? "Titles requested by the household."
         : "Request a movie or TV series for the library."
     )
-    .font(.subheadline)
-    .foregroundStyle(.secondary)
+    .font(IOSType.body)
+    .foregroundStyle(.tarvenTextMuted)
     .fixedSize(horizontal: false, vertical: true)
   }
 
@@ -154,11 +155,11 @@ struct IOSWishesView: View {
       if composerExpanded && !providerEnabled { showManualForm = true }
     } label: {
       Label {
-        Text(composerExpanded ? "Close" : "Make a Wish")
+        Text(composerExpanded ? "Close" : "Make a wish")
           .lineLimit(expanded ? nil : 1)
           .fixedSize(horizontal: !expanded, vertical: true)
       } icon: {
-        Image(systemName: composerExpanded ? "xmark" : "plus")
+        TarvenIcon(composerExpanded ? "xmark" : "plus", size: 16)
       }
       .labelStyle(.titleAndIcon)
       .frame(minWidth: 44, maxWidth: expanded ? .infinity : nil, minHeight: 44)
@@ -170,33 +171,42 @@ struct IOSWishesView: View {
   }
 
   private var filterBar: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
         ForEach(Filter.allCases) { item in
+          let selected = filter == item
           Button(item.rawValue) {
             filter = item
           }
-          .font(.subheadline.weight(.semibold))
+          .font(IOSType.captionEmphasis)
           .padding(.horizontal, 14)
           .frame(minHeight: 44)
-          .foregroundStyle(filter == item ? Color.black : Color.white)
+          .foregroundStyle(selected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
           .background(
-            filter == item ? Color.white : IOSDesign.surface,
-            in: Capsule()
+            selected ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(.tarvenField),
+            in: shape
           )
-          .accessibilityAddTraits(filter == item ? .isSelected : [])
+          .overlay {
+            if !selected { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+          }
+          .buttonStyle(IOSContentButtonStyle())
+          .accessibilityAddTraits(selected ? .isSelected : [])
         }
       }
     }
   }
 
   private var composerSection: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    let panelShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    let fieldShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 10) {
         TextField("Search for a movie or TV series…", text: $searchQuery)
           .textFieldStyle(.plain)
           .padding(12)
-          .background(IOSDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+          .background(.tarvenWindow, in: fieldShape)
+          .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .submitLabel(.search)
           .onSubmit {
             Task { await performSearch() }
@@ -209,11 +219,11 @@ struct IOSWishesView: View {
             searchResults = nil
             alreadyInLibraryConflict = nil
           } label: {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+            TarvenIcon("xmark.circle.fill", size: 20).foregroundStyle(.tarvenTextMuted)
               .frame(width: 44, height: 44)
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSContentButtonStyle())
           .accessibilityLabel("Clear search")
         }
       }
@@ -227,7 +237,7 @@ struct IOSWishesView: View {
           HStack(spacing: 8) {
             kindChip(title: "All", selection: nil)
             kindChip(title: "Movie", selection: .movie)
-            kindChip(title: "TV Series", selection: .series)
+            kindChip(title: "TV series", selection: .series)
           }
         }
         if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
@@ -247,20 +257,21 @@ struct IOSWishesView: View {
         TextField("Optional note (e.g. director’s cut or season)", text: $wishNote)
           .textFieldStyle(.plain)
           .padding(10)
-          .background(IOSDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+          .background(.tarvenWindow, in: fieldShape)
+          .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .accessibilityIdentifier("wishes-note-field")
       }
 
       if isSearching {
         HStack(spacing: 8) {
           ProgressView()
-          Text("Searching TMDB…").font(.footnote).foregroundStyle(.secondary)
+          Text("Searching TMDB…").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
       } else if let searchResults {
         if searchResults.isEmpty {
           Text("No matches found on TMDB.")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(IOSType.body)
+            .foregroundStyle(.tarvenTextMuted)
         } else {
           VStack(spacing: 10) {
             ForEach(searchResults) { hit in
@@ -277,30 +288,36 @@ struct IOSWishesView: View {
           manualTitle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
           showManualForm = true
         }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(.white.opacity(0.85))
+        .buttonStyle(IOSPlainButtonStyle())
+        .font(IOSType.captionEmphasis)
         .frame(minHeight: 44)
-        .contentShape(Rectangle())
       }
     }
     .padding(16)
-    .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(.tarvenField, in: panelShape)
+    .overlay { panelShape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   private func kindChip(title: String, selection: IOSMediaKind?) -> some View {
     let selected = searchKindFilter == selection
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     return Button(title) {
       searchKindFilter = selection
     }
-    .font(.caption.weight(.semibold))
+    .font(IOSType.captionEmphasis)
     .padding(.horizontal, 12)
     .frame(minHeight: 44)
-    .foregroundStyle(selected ? Color.black : Color.white)
-    .background(selected ? Color.white : IOSDesign.raised, in: Capsule())
+    .foregroundStyle(selected ? AnyShapeStyle(.tarvenOnAccent) : AnyShapeStyle(.tarvenText))
+    .background(selected ? AnyShapeStyle(.tarvenAccent) : AnyShapeStyle(.tarvenWindow), in: shape)
+    .overlay {
+      if !selected { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+    }
+    .buttonStyle(IOSContentButtonStyle())
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private func searchHitRow(_ hit: IOSWishSearchHit) -> some View {
+    let rowShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     let layout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
@@ -312,12 +329,12 @@ struct IOSWishesView: View {
         }
         VStack(alignment: .leading, spacing: 4) {
           Text(hit.year.map { "\(hit.title) (\($0))" } ?? hit.title)
-            .font(.subheadline.weight(.semibold))
+            .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           Text(IOSWishPresentation.kindLabel(hit.kind))
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
           if let overview = hit.overview, !overview.isEmpty {
-            Text(overview).font(.caption).foregroundStyle(.secondary)
+            Text(overview).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
           }
         }
@@ -326,17 +343,17 @@ struct IOSWishesView: View {
       if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 6) }
 
       if hit.alreadyInLibrary, let mediaId = hit.existingMediaId {
-        Button("In Library") {
+        Button("In library") {
           Task { await openLibraryTitle(mediaId) }
         }
         .buttonStyle(IOSButtonStyle(kind: .secondary))
       } else if hit.alreadyWished, let wishId = hit.existingWishId {
         if hit.supportedByCaller {
           Text("Wished")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(IOSType.captionEmphasis)
+            .foregroundStyle(.tarvenTextMuted)
         } else {
-          Button("+ Me Too") {
+          Button("+ Me too") {
             Task { await toggleSupport(wishID: wishId, supported: true) }
           }
           .buttonStyle(IOSButtonStyle(kind: .secondary))
@@ -350,31 +367,34 @@ struct IOSWishesView: View {
       }
     }
     .padding(10)
-    .background(
-      IOSDesign.canvas.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(.tarvenWindow, in: rowShape)
+    .overlay { rowShape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   private var manualComposerCard: some View {
+    let cardShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    let fieldShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     let actionLayout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
       : AnyLayout(HStackLayout(spacing: 10))
     return VStack(alignment: .leading, spacing: 10) {
       Text(
-        providerEnabled ? "Write a Wish Manually" : "TMDB search is off — enter details manually"
+        providerEnabled ? "Write a wish manually" : "TMDB search is off — enter details manually"
       )
-      .font(.subheadline.weight(.semibold))
+      .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
 
       Picker("Type", selection: $manualKind) {
         Text("Movie").tag(IOSMediaKind.movie)
-        Text("TV Series").tag(IOSMediaKind.series)
+        Text("TV series").tag(IOSMediaKind.series)
       }
       .pickerStyle(.segmented)
 
       TextField("Title", text: $manualTitle)
         .textFieldStyle(.plain)
         .padding(10)
-        .background(IOSDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.tarvenWindow, in: fieldShape)
+        .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .accessibilityIdentifier("wishes-manual-title")
 
       TextField("Year (optional)", text: $manualYear)
@@ -382,16 +402,18 @@ struct IOSWishesView: View {
         .focused($manualYearFocused)
         .textFieldStyle(.plain)
         .padding(10)
-        .background(IOSDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.tarvenWindow, in: fieldShape)
+        .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .accessibilityIdentifier("wishes-manual-year")
 
       TextField("Note (optional)", text: $manualNote)
         .textFieldStyle(.plain)
         .padding(10)
-        .background(IOSDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.tarvenWindow, in: fieldShape)
+        .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
       actionLayout {
-        Button("Send Wish") {
+        Button("Send wish") {
           manualYearFocused = false
           Task { await submitManualWish() }
         }
@@ -412,22 +434,24 @@ struct IOSWishesView: View {
       }
     }
     .padding(12)
-    .background(IOSDesign.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(.tarvenWindow, in: cardShape)
+    .overlay { cardShape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   @ViewBuilder
   private func conflictBanner(_ problem: IOSWishAlreadyInLibraryProblem) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     let layout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
       : AnyLayout(HStackLayout(spacing: 12))
     layout {
       HStack(spacing: 12) {
-        Image(systemName: "checkmark.circle.fill").foregroundStyle(.white)
+        TarvenIcon("checkmark.circle.fill", size: 20).foregroundStyle(.tarvenAccentText)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
-          Text("Already in the library").font(.subheadline.weight(.semibold))
-          Text(problem.message).font(.caption).foregroundStyle(.secondary)
+          Text("Already in the library").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
+          Text(problem.message).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
       }
       if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 6) }
@@ -437,16 +461,19 @@ struct IOSWishesView: View {
       .buttonStyle(IOSButtonStyle(kind: .secondary))
     }
     .padding(12)
-    .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   private func noticeBanner(_ text: String, isError: Bool) -> some View {
-    Text(text)
-      .font(.footnote)
-      .foregroundStyle(isError ? .orange : .white)
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return Text(text)
+      .font(IOSType.caption)
+      .foregroundStyle(isError ? AnyShapeStyle(.tarvenDangerText) : AnyShapeStyle(.tarvenText))
       .padding(12)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .background(.tarvenField, in: shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   @ViewBuilder
@@ -454,15 +481,15 @@ struct IOSWishesView: View {
     if isLoading && wishes.isEmpty {
       HStack(spacing: 10) {
         ProgressView()
-        Text("Loading wishes…").foregroundStyle(.secondary)
+        Text("Loading wishes…").foregroundStyle(.tarvenTextMuted)
       }
       .frame(maxWidth: .infinity, alignment: .center)
       .padding(.top, 32)
     } else if wishes.isEmpty {
       ContentUnavailableView(
-        "No Wishes",
+        "No wishes",
         systemImage: "sparkles",
-        description: Text("Tap Make a Wish above when there's a movie or TV series you'd like.")
+        description: Text("Tap Make a wish above when there's a movie or TV series you'd like.")
       )
       .padding(.top, 24)
     } else {
@@ -477,7 +504,7 @@ struct IOSWishesView: View {
             if isLoadingMore {
               ProgressView()
             } else {
-              Text("Show More")
+              Text("Show more")
             }
           }
           .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
@@ -490,6 +517,8 @@ struct IOSWishesView: View {
   private func wishCard(_ wish: IOSWishSummary) -> some View {
     let isBusy = busyWishIDs.contains(wish.id)
     let isOwnWish = model.session?.user.id == wish.userId
+    let cardShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    let matchShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
 
     return VStack(alignment: .leading, spacing: 10) {
       wishHeaderLayout {
@@ -502,25 +531,25 @@ struct IOSWishesView: View {
 
         VStack(alignment: .leading, spacing: 4) {
           Text(wish.year.map { "\(wish.title) (\($0))" } ?? wish.title)
-            .font(.headline)
+            .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
             .fixedSize(horizontal: false, vertical: true)
 
           wishBadges(wish, isOwnWish: isOwnWish)
 
           Text("Wished by \(wish.userName)")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
 
           if !wish.supporters.isEmpty {
             Text("Also wished by \(wish.supporters.map(\.name).joined(separator: ", "))")
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted)
           }
 
           if let note = wish.note, !note.isEmpty {
             Text("“\(note)”")
-              .font(.caption)
-              .foregroundStyle(.white.opacity(0.85))
+              .font(IOSType.caption)
+              .foregroundStyle(.tarvenText)
           }
 
           if wish.state != .open {
@@ -529,11 +558,11 @@ struct IOSWishesView: View {
                 wish.state == .fulfilled
                   ? "Marked in library by \(by)" : "Declined by \(by)"
               )
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted)
             }
             if let resolution = wish.resolutionNote, !resolution.isEmpty {
-              Text("Note: \(resolution)").font(.caption).foregroundStyle(.secondary)
+              Text("Note: \(resolution)").font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -542,8 +571,8 @@ struct IOSWishesView: View {
       if wish.state == .open && model.isWishAdmin && !wish.suggestions.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
           Text("Possible matches in your library")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(IOSType.captionEmphasis)
+            .foregroundStyle(.tarvenTextMuted)
           ForEach(wish.suggestions) { suggestion in
             Button {
               Task {
@@ -555,15 +584,16 @@ struct IOSWishesView: View {
                 Text(
                   suggestion.year.map { "\(suggestion.title) (\($0))" } ?? suggestion.title
                 )
-                .font(.caption)
+                .font(IOSType.caption).foregroundStyle(.tarvenText)
                 Spacer()
-                Text("Link & Complete").font(.caption.weight(.semibold))
+                Text("Link & complete").font(IOSType.captionEmphasis)
+                  .foregroundStyle(.tarvenAccentText)
               }
               .padding(8)
-              .background(
-                IOSDesign.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+              .background(.tarvenWindow, in: matchShape)
+              .overlay { matchShape.strokeBorder(.tarvenLine, lineWidth: 1) }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IOSContentButtonStyle())
             .disabled(isBusy)
           }
         }
@@ -572,7 +602,8 @@ struct IOSWishesView: View {
       wishActions(wish, isBusy: isBusy, isOwnWish: isOwnWish)
     }
     .padding(14)
-    .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(.tarvenField, in: cardShape)
+    .overlay { cardShape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   private var wishHeaderLayout: AnyLayout {
@@ -585,35 +616,41 @@ struct IOSWishesView: View {
 
   @ViewBuilder
   private func wishBadges(_ wish: IOSWishSummary, isOwnWish: Bool) -> some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 6) {
-        wishBadgeLabels(wish, isOwnWish: isOwnWish, wrapping: true)
+    let parts = [
+      IOSWishPresentation.kindLabel(wish.kind),
+      wish.ageRating.flatMap { $0.isEmpty ? nil : $0 },
+    ].compactMap { $0 }
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 8) {
+        statusBadge(wish.state)
+        if wish.state == .fulfilled && isOwnWish && wish.seenByWisherAt == nil {
+          Text("New").font(IOSType.captionEmphasis).foregroundStyle(.tarvenAccentText)
+        }
       }
-    } else {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 6) {
-          wishBadgeLabels(wish, isOwnWish: isOwnWish, wrapping: false)
-        }
-        .fixedSize(horizontal: true, vertical: false)
-        VStack(alignment: .leading, spacing: 6) {
-          wishBadgeLabels(wish, isOwnWish: isOwnWish, wrapping: true)
-        }
+      if !parts.isEmpty {
+        IOSMetadataLine(parts: parts)
       }
     }
   }
 
-  @ViewBuilder
-  private func wishBadgeLabels(
-    _ wish: IOSWishSummary, isOwnWish: Bool, wrapping: Bool
-  ) -> some View {
-    badgePill(IOSWishPresentation.kindLabel(wish.kind), wrapping: wrapping)
-    badgePill(IOSWishPresentation.stateLabel(wish.state), wrapping: wrapping)
-    if let rating = wish.ageRating, !rating.isEmpty {
-      badgePill(rating, wrapping: wrapping)
+  private func statusBadge(_ state: IOSWishState) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    let dotStyle: AnyShapeStyle =
+      switch state {
+      case .open: AnyShapeStyle(.tarvenWarningText)
+      case .fulfilled: AnyShapeStyle(.tarvenAccentText)
+      case .declined: AnyShapeStyle(.tarvenTextMuted)
+      }
+    return HStack(spacing: 6) {
+      Circle().fill(dotStyle).frame(width: 7, height: 7)
+      Text(IOSWishPresentation.stateLabel(state))
+        .font(IOSType.captionEmphasis)
+        .foregroundStyle(.tarvenText)
     }
-    if wish.state == .fulfilled && isOwnWish && wish.seenByWisherAt == nil {
-      badgePill("New", wrapping: wrapping)
-    }
+    .padding(.horizontal, 8)
+    .padding(.vertical, 3)
+    .background(.tarvenWindow, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
   }
 
   @ViewBuilder
@@ -644,7 +681,7 @@ struct IOSWishesView: View {
     _ wish: IOSWishSummary, isBusy: Bool, isOwnWish: Bool, expanded: Bool
   ) -> some View {
     if wish.state == .open && wish.canSupport {
-      Button(wish.supportedByCaller ? "Remove Vote" : "+ Me Too") {
+      Button(wish.supportedByCaller ? "Remove vote" : "+ Me too") {
         Task { await toggleSupport(wishID: wish.id, supported: !wish.supportedByCaller) }
       }
       .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: expanded))
@@ -652,14 +689,14 @@ struct IOSWishesView: View {
     }
 
     if wish.state == .fulfilled, let mediaId = wish.fulfilledMediaItemId {
-      Button("Open in Library") {
+      Button("Open in library") {
         Task { await openLibraryTitle(mediaId) }
       }
       .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: expanded))
     }
 
     if model.isWishAdmin && wish.state == .open {
-      Button("In Library") {
+      Button("In library") {
         Task {
           await resolveWish(
             wish, state: .fulfilled, note: nil,
@@ -686,29 +723,19 @@ struct IOSWishesView: View {
     }
   }
 
-  private func badgePill(_ text: String, wrapping: Bool) -> some View {
-    Text(text)
-      .font(.caption2.weight(.semibold))
-      .lineLimit(wrapping ? nil : 1)
-      .fixedSize(horizontal: !wrapping, vertical: true)
-      .padding(.horizontal, 7)
-      .padding(.vertical, 2)
-      .background(IOSDesign.raised, in: Capsule())
-  }
-
   private func declineSheet(for wish: IOSWishSummary) -> some View {
     NavigationStack {
       Form {
         Section {
           Text("Decline “\(wish.title)”?")
-            .font(.headline)
+            .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           TextField("Optional note for the family", text: $declineNote, axis: .vertical)
             .lineLimit(3...5)
         }
       }
       .scrollContentBackground(.hidden)
       .background(IOSDesign.canvas.ignoresSafeArea())
-      .navigationTitle("Decline Wish")
+      .navigationTitle("Decline wish")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") { decliningWish = nil }
@@ -887,7 +914,7 @@ struct IOSWishesView: View {
         bannerMessage =
           response.mergedIntoExistingSupport
           ? "Someone already wished for \(response.wish.title) — added your support."
-          : "Added \(response.wish.title) to Family Wishes."
+          : "Added \(response.wish.title) to Family wishes."
         wishNote = ""
         searchResults = nil
         composerExpanded = false
@@ -976,6 +1003,7 @@ private struct IOSWishLibraryDestination: Hashable {
 
 struct IOSWishPosterView: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenCorners) private var corners
   let posterPath: String?
   let kind: IOSMediaKind
   let width: CGFloat
@@ -994,20 +1022,21 @@ struct IOSWishPosterView: View {
   }
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     ZStack {
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .fill(IOSDesign.raised)
+      shape.fill(.tarvenField)
       if let image {
         Image(uiImage: image)
           .resizable()
           .aspectRatio(contentMode: .fill)
       } else {
-        Image(systemName: kind == .series ? "tv.fill" : "film")
-          .foregroundStyle(.secondary)
+        TarvenIcon(kind == .series ? "tv" : "film", size: 20)
+          .foregroundStyle(.tarvenTextMuted)
       }
     }
     .frame(width: width, height: height)
-    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    .clipShape(shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .task(id: cacheKey) {
       image = nil
       guard let trimmedPath, let cacheKey, let api = model.client else { return }

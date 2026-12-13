@@ -85,7 +85,7 @@ struct IOSArtworkCropSheet: View {
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) } }
           ToolbarItem(placement: .confirmationAction) {
-            Button("Use Artwork") {
+            Button("Use artwork") {
               done(
                 IOSRectCrop.normalizedCrop(
                   imageSize: imageSize, frameSize: frameSize, zoom: zoom, offset: offset))

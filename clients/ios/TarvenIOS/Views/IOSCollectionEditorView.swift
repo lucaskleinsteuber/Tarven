@@ -5,6 +5,7 @@ struct IOSCollectionEditorView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   @FocusState private var yearFieldFocused: Bool
 
   let existing: IOSCollectionDetail?
@@ -78,18 +79,18 @@ struct IOSCollectionEditorView: View {
           TextField("Name", text: $name)
           TextField("Overview", text: $overview, axis: .vertical)
             .lineLimit(2...5)
-          Toggle("Smart List", isOn: $isSmart)
+          Toggle("Smart list", isOn: $isSmart)
             .onChange(of: isSmart) { _, smart in
               if smart, sortMode == "custom" { sortMode = "release" }
             }
             .accessibilityIdentifier("collection-smart")
-          Picker("Sort Order", selection: $sortMode) {
+          Picker("Sort order", selection: $sortMode) {
             if !isSmart { Text("Custom").tag("custom") }
-            Text("Release Date").tag("release")
+            Text("Release date").tag("release")
             Text("Title").tag("title")
           }
           if canShare {
-            Toggle("Share with Household", isOn: $isShared)
+            Toggle("Share with household", isOn: $isShared)
           }
         }
 
@@ -108,15 +109,17 @@ struct IOSCollectionEditorView: View {
 
         if let error {
           Section {
-            Text(error).font(.footnote).foregroundStyle(.red)
+            Text(error).font(IOSType.caption).foregroundStyle(.tarvenDangerText)
           }
         }
       }
+      .scrollContentBackground(.hidden)
+      .background(IOSDesign.canvas.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
       .iosNumberPadDone { yearFieldFocused = false }
       .disabled(saving || uploadingArtwork)
       .navigationTitle(
-        existing == nil && savedCollection == nil ? "New Collection" : "Edit Collection"
+        existing == nil && savedCollection == nil ? "New collection" : "Edit collection"
       )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -148,7 +151,7 @@ struct IOSCollectionEditorView: View {
       .sheet(item: $cropDraft) { draft in
         IOSArtworkCropSheet(
           image: draft.image, aspectRatio: draft.aspectRatio,
-          title: draft.kind == "backdrop" ? "Crop Backdrop" : "Crop Cover"
+          title: draft.kind == "backdrop" ? "Crop backdrop" : "Crop cover"
         ) { crop in
           cropDraft = nil
           guard let crop else { return }
@@ -163,7 +166,8 @@ struct IOSCollectionEditorView: View {
   }
 
   private var coverRow: some View {
-    HStack(spacing: 12) {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return HStack(spacing: 12) {
       Group {
         if let stagedCover {
           Image(decorative: stagedCover.preview, scale: 1)
@@ -171,21 +175,22 @@ struct IOSCollectionEditorView: View {
         } else if !removeCover, let poster = existing?.poster {
           IOSArtworkView(artwork: poster, width: 320, symbol: "photo")
         } else {
-          Image(systemName: "photo").foregroundStyle(.secondary)
+          TarvenIcon("photo", size: 20).foregroundStyle(.tarvenTextMuted)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(IOSDesign.surface)
+            .background(.tarvenField)
         }
       }
       .frame(width: 48, height: 72)
-      .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
       let hasCover = stagedCover != nil || (existing?.poster != nil && !removeCover)
       VStack(alignment: .leading, spacing: 4) {
-        Text("Cover (2:3)").font(.subheadline.weight(.semibold))
+        Text("Cover (2:3)").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         HStack(spacing: 12) {
           PhotosPicker(selection: $coverPickerItem, matching: .images) {
             Text(hasCover ? "Replace" : "Choose")
-              .font(.footnote.weight(.semibold))
+              .font(IOSType.captionEmphasis)
               .frame(minHeight: 44)
           }
           .buttonStyle(.borderless)
@@ -197,7 +202,7 @@ struct IOSCollectionEditorView: View {
               removeCover = true
             }
             .buttonStyle(.borderless)
-            .font(.footnote)
+            .font(IOSType.caption)
             .frame(minHeight: 44)
           }
         }
@@ -207,7 +212,8 @@ struct IOSCollectionEditorView: View {
   }
 
   private var backdropRow: some View {
-    HStack(spacing: 12) {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return HStack(spacing: 12) {
       Group {
         if let stagedBackdrop {
           Image(decorative: stagedBackdrop.preview, scale: 1)
@@ -215,21 +221,22 @@ struct IOSCollectionEditorView: View {
         } else if !removeBackdrop, let backdrop = existing?.backdrop {
           IOSArtworkView(artwork: backdrop, width: 640, symbol: "photo")
         } else {
-          Image(systemName: "photo").foregroundStyle(.secondary)
+          TarvenIcon("photo", size: 20).foregroundStyle(.tarvenTextMuted)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(IOSDesign.surface)
+            .background(.tarvenField)
         }
       }
       .frame(width: 96, height: 54)
-      .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
 
       let hasBackdrop = stagedBackdrop != nil || (existing?.backdrop != nil && !removeBackdrop)
       VStack(alignment: .leading, spacing: 4) {
-        Text("Backdrop (16:9)").font(.subheadline.weight(.semibold))
+        Text("Backdrop (16:9)").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         HStack(spacing: 12) {
           PhotosPicker(selection: $backdropPickerItem, matching: .images) {
             Text(hasBackdrop ? "Replace" : "Choose")
-              .font(.footnote.weight(.semibold))
+              .font(IOSType.captionEmphasis)
               .frame(minHeight: 44)
           }
           .buttonStyle(.borderless)
@@ -241,7 +248,7 @@ struct IOSCollectionEditorView: View {
               removeBackdrop = true
             }
             .buttonStyle(.borderless)
-            .font(.footnote)
+            .font(IOSType.caption)
             .frame(minHeight: 44)
           }
         }
@@ -255,25 +262,24 @@ struct IOSCollectionEditorView: View {
       Button {
         showingMemberPicker = true
       } label: {
-        Label("Add Movies, Shows or Seasons…", systemImage: "plus.circle")
+        Label("Add movies, shows or seasons…", tarvenIcon: "plus.circle")
       }
 
       if members.isEmpty {
         Text("Optional: add titles now or later from any movie, show or season.")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       } else {
         ForEach(members) { member in
           HStack(spacing: 10) {
-            Image(
-              systemName: member.seasonNumber != nil
-                ? "tv" : member.kind == .movie ? "film" : "tv.fill"
+            TarvenIcon(
+              member.seasonNumber != nil ? "tv" : member.kind == .movie ? "film" : "tv", size: 18
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tarvenTextMuted)
             VStack(alignment: .leading, spacing: 2) {
-              Text(member.title).font(.body)
+              Text(member.title).font(IOSType.body).foregroundStyle(.tarvenText)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
               if let subtitle = member.subtitle {
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(subtitle).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
             }
           }
@@ -298,20 +304,20 @@ struct IOSCollectionEditorView: View {
   @ViewBuilder private var smartRulesSections: some View {
     Section {
       Picker("Titles", selection: $rules.kind) {
-        Text("Movies and Shows").tag(String?.none)
+        Text("Movies and shows").tag(String?.none)
         Text("Movies").tag(Optional("movie"))
         Text("Shows").tag(Optional("series"))
       }
       if dynamicTypeSize.isAccessibilitySize {
         Picker("Match", selection: $rules.combination) {
-          Text("All Rules").tag("and")
-          Text("Any Rule").tag("or")
+          Text("All rules").tag("and")
+          Text("Any rule").tag("or")
         }
         .pickerStyle(.menu)
       } else {
         Picker("Match", selection: $rules.combination) {
-          Text("All Rules").tag("and")
-          Text("Any Rule").tag("or")
+          Text("All rules").tag("and")
+          Text("Any rule").tag("or")
         }
         .pickerStyle(.segmented)
       }
@@ -324,7 +330,7 @@ struct IOSCollectionEditorView: View {
       ForEach(rules.genres, id: \.self) { Text($0) }
         .onDelete { rules.genres.remove(atOffsets: $0) }
       HStack {
-        TextField("Add Genre, such as Comedy", text: $genreEntry)
+        TextField("Add genre, such as Comedy", text: $genreEntry)
           .onSubmit(addGenre)
         Button("Add", action: addGenre)
           .buttonStyle(.borderless)
@@ -332,34 +338,34 @@ struct IOSCollectionEditorView: View {
           .disabled(genreEntry.trimmingCharacters(in: .whitespaces).isEmpty)
       }
     }
-    Section("Time and Rating") {
+    Section("Time and rating") {
       Picker("Decade", selection: $rules.decade) {
         Text("Any").tag(Int?.none)
         ForEach(IOSSmartRules.decades, id: \.self) { Text("\($0)s").tag(Optional($0)) }
       }
       if dynamicTypeSize.isAccessibilitySize {
-        TextField("From Year", text: yearBinding(\.yearMin)).keyboardType(.numberPad)
+        TextField("From year", text: yearBinding(\.yearMin)).keyboardType(.numberPad)
           .focused($yearFieldFocused)
-        TextField("Until Year", text: yearBinding(\.yearMax)).keyboardType(.numberPad)
+        TextField("Until year", text: yearBinding(\.yearMax)).keyboardType(.numberPad)
           .focused($yearFieldFocused)
       } else {
         HStack {
-          TextField("From Year", text: yearBinding(\.yearMin)).keyboardType(.numberPad)
+          TextField("From year", text: yearBinding(\.yearMin)).keyboardType(.numberPad)
             .focused($yearFieldFocused)
-          TextField("Until Year", text: yearBinding(\.yearMax)).keyboardType(.numberPad)
+          TextField("Until year", text: yearBinding(\.yearMax)).keyboardType(.numberPad)
             .focused($yearFieldFocused)
         }
       }
-      Picker("Rated at Least", selection: $rules.ratingMin) {
+      Picker("Rated at least", selection: $rules.ratingMin) {
         Text("Any").tag(Double?.none)
         ForEach([5.0, 6.0, 7.0, 7.5, 8.0, 9.0], id: \.self) {
           Text($0.formatted()).tag(Optional($0))
         }
       }
       Picker("Added", selection: $rules.addedWithinDays) {
-        Text("Any Time").tag(Int?.none)
+        Text("Any time").tag(Int?.none)
         ForEach(IOSSmartRules.addedChoices, id: \.self) {
-          Text("In the Last \($0) Days").tag(Optional($0))
+          Text("In the last \($0) days").tag(Optional($0))
         }
       }
     }
@@ -367,19 +373,19 @@ struct IOSCollectionEditorView: View {
       Picker("Watched", selection: $rules.watchedState) {
         Text("Any").tag(String?.none)
         Text("Unwatched").tag(Optional("unwatched"))
-        Text("In Progress").tag(Optional("inProgress"))
+        Text("In progress").tag(Optional("inProgress"))
         Text("Watched").tag(Optional("watched"))
       }
-      Toggle("Favorites Only", isOn: $rules.favoritesOnly)
-      Toggle("Watchlist Only", isOn: $rules.watchlistOnly)
+      Toggle("Favorites only", isOn: $rules.favoritesOnly)
+      Toggle("Watchlist only", isOn: $rules.watchlistOnly)
       TextField(
-        "Title Contains",
+        "Title contains",
         text: Binding(get: { rules.textContains ?? "" }, set: { rules.textContains = $0 }))
     } header: {
-      Text("For This Profile")
+      Text("For this profile")
     } footer: {
       if let problem = rules.problem {
-        Text(problem).foregroundStyle(.orange)
+        Text(problem).foregroundStyle(.tarvenWarningText)
       } else {
         Text(
           "The server picks the titles and keeps the list up to date. Watched, favorites and the watchlist count for whoever looks at it."
@@ -604,8 +610,10 @@ private struct IOSCollectionMemberPickerSheet: View {
           }
         }
       }
+      .scrollContentBackground(.hidden)
+      .background(IOSDesign.canvas.ignoresSafeArea())
       .searchable(text: $search, prompt: "Search movies & shows")
-      .navigationTitle("Add Titles")
+      .navigationTitle("Add titles")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
@@ -632,7 +640,7 @@ private struct IOSCollectionMemberPickerSheet: View {
     ) {
       memberRow(
         mediaId: show.id, seasonNumber: nil,
-        title: "All of \(show.title)", kind: .series, subtitle: "Entire Series")
+        title: "All of \(show.title)", kind: .series, subtitle: "Entire series")
       if loadingSeries.contains(show.id) {
         ProgressView()
       } else if let detail {
@@ -640,13 +648,13 @@ private struct IOSCollectionMemberPickerSheet: View {
           let label = season.number == 0 ? "Specials" : "Season \(season.number)"
           memberRow(
             mediaId: show.id, seasonNumber: season.number,
-            title: "\(show.title) · \(label)", kind: .series,
+            title: "\(show.title), \(label)", kind: .series,
             subtitle: IOSLayoutMetrics.countPhrase(
               season.episodes.count, singular: "episode", plural: "episodes"))
           ForEach(season.episodes, id: \.item.id) { ep in
             memberRow(
               mediaId: ep.item.id, seasonNumber: nil,
-              title: "\(ep.item.episodeLabel ?? "E\(ep.episodeNumber)") · \(ep.item.title)",
+              title: "\(ep.item.episodeLabel ?? "E\(ep.episodeNumber)"), \(ep.item.title)",
               kind: .episode, subtitle: show.title)
           }
         }
@@ -654,9 +662,9 @@ private struct IOSCollectionMemberPickerSheet: View {
     } label: {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text(show.title).font(.body)
+          Text(show.title).font(IOSType.body).foregroundStyle(.tarvenText)
           if let year = show.year {
-            Text(String(year)).font(.caption).foregroundStyle(.secondary)
+            Text(String(year)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
         Spacer()
@@ -680,14 +688,16 @@ private struct IOSCollectionMemberPickerSheet: View {
     } label: {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text(title).foregroundStyle(.primary)
+          Text(title).foregroundStyle(.tarvenText)
           if let subtitle {
-            Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            Text(subtitle).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           }
         }
         Spacer()
-        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-          .foregroundStyle(selected ? Color.accentColor : .secondary)
+        TarvenIcon(selected ? "checkmark.circle.fill" : "circle", size: 20)
+          .foregroundStyle(
+            selected ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.tarvenTextMuted)
+          )
           .accessibilityHidden(true)
       }
     }

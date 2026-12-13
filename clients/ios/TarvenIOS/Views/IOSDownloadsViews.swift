@@ -24,7 +24,7 @@ struct IOSDownloadsView: View {
   var body: some View {
     List {
       Section {
-        LabeledContent("Used on This \(IOSDesign.deviceName)") {
+        LabeledContent("Used on this \(IOSDesign.deviceName)") {
           Text(store.totalBytes.formatted(.byteCount(style: .file)))
         }
         LabeledContent("Free") {
@@ -37,7 +37,7 @@ struct IOSDownloadsView: View {
       }
       if model.supportsConvertedDownloads {
         Section {
-          Picker("Download Quality", selection: $downloadQuality) {
+          Picker("Download quality", selection: $downloadQuality) {
             ForEach(IOSDownloadQualityPreference.choices, id: \.id) { Text($0.title).tag($0.id) }
           }.accessibilityIdentifier("settings-download-quality")
         } footer: {
@@ -47,7 +47,7 @@ struct IOSDownloadsView: View {
         }
       }
       Section {
-        Toggle("Remove Watched Downloads", isOn: $removeWatchedDownloads)
+        Toggle("Remove watched downloads", isOn: $removeWatchedDownloads)
           .accessibilityIdentifier("settings-remove-watched-downloads")
       } footer: {
         Text(
@@ -56,7 +56,8 @@ struct IOSDownloadsView: View {
       }
       if let error = store.errorMessage {
         Section {
-          Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Label(error, tarvenIcon: "exclamationmark.triangle.fill")
+            .foregroundStyle(.tarvenWarningText)
         }
       }
       if store.leftoverBytes > 0 {
@@ -75,7 +76,7 @@ struct IOSDownloadsView: View {
           if !store.preparing.isEmpty {
             HStack(spacing: 10) {
               ProgressView()
-              Text("Preparing…").foregroundStyle(.secondary)
+              Text("Preparing…").foregroundStyle(.tarvenTextMuted)
             }
           }
         }
@@ -83,7 +84,7 @@ struct IOSDownloadsView: View {
       if titles.isEmpty && loading.isEmpty && store.preparing.isEmpty {
         Section {
           ContentUnavailableView(
-            "No Downloads", systemImage: "arrow.down.circle",
+            "No downloads", systemImage: "arrow.down.circle",
             description: Text(
               "Choose Download in a movie’s or episode’s menu to keep it on this \(IOSDesign.deviceName)."
             )
@@ -124,7 +125,7 @@ struct IOSOfflineModeView: View {
           List {
             if titles.isEmpty {
               ContentUnavailableView(
-                "No Downloads", systemImage: "arrow.down.circle",
+                "No downloads", systemImage: "arrow.down.circle",
                 description: Text(
                   "There are no downloads for this profile. Connect to the server to download a title."
                 ))
@@ -147,8 +148,8 @@ struct IOSOfflineModeView: View {
       .background(IOSDesign.canvas.ignoresSafeArea())
       .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {
-          Divider().opacity(0.2)
-          Button("Connect to the Server") { model.leaveOfflineMode() }
+          Rectangle().fill(.tarvenLine).frame(height: 1)
+          Button("Connect to the server") { model.leaveOfflineMode() }
             .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
             .padding(.horizontal, IOSDesign.margin(for: sizeClass))
             .padding(.top, 10).padding(.bottom, 8)
@@ -164,22 +165,22 @@ struct IOSOfflineModeView: View {
     let cards = model.connection.map { store.offlineProfiles(serverID: $0.serverID) } ?? []
     return ScrollView {
       VStack(spacing: 24) {
-        Image(systemName: "arrow.down.circle").font(.system(size: 44, weight: .medium))
-          .foregroundStyle(.secondary)
+        TarvenIcon("arrow.down.circle", size: 44)
+          .foregroundStyle(.tarvenTextMuted)
           .accessibilityHidden(true)
         VStack(spacing: 8) {
-          Text("Watch Downloads").font(.title.bold())
+          Text("Watch downloads").font(IOSType.pageTitle).foregroundStyle(.tarvenText)
           Text(
             "Choose whose downloads to watch. Everything plays from this \(IOSDesign.deviceName)."
           )
-          .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(IOSType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         }
         .frame(maxWidth: 420)
         if cards.isEmpty {
           Text(
             "Open your profile once while the server answers, then its downloads open here too."
           )
-          .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
           .frame(maxWidth: 420)
         }
         // Centered rows like "Who's watching?" (a lone profile sat at the left edge).
@@ -200,24 +201,22 @@ struct IOSOfflineModeView: View {
                   id: card.profileID, name: card.name, size: 96, pictureKey: card.pictureKey,
                   pictureRevision: card.pictureRevision
                 )
-                .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
-                if card.pinProtected {
-                  let lock = Text(Image(systemName: "lock.fill"))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                  Text("\(card.name) \(lock)")
-                    .font(.subheadline.weight(.semibold))
+                HStack(spacing: 4) {
+                  Text(card.name)
+                    .font(IOSType.bodyEmphasis)
+                    .foregroundStyle(.tarvenText)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.center)
-                } else {
-                  Text(card.name).font(.subheadline.weight(.semibold))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    .multilineTextAlignment(.center)
+                  if card.pinProtected {
+                    TarvenIcon("lock.fill", size: 13)
+                      .foregroundStyle(.tarvenTextMuted)
+                      .accessibilityHidden(true)
+                  }
                 }
               }
               .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IOSContentButtonStyle())
             .accessibilityLabel(card.name)
             .accessibilityValue(card.pinProtected ? "PIN protected" : "")
             .accessibilityIdentifier("offline-profile-\(card.profileID)")
@@ -256,7 +255,7 @@ private struct IOSOfflineSections: View {
   var body: some View {
     let layout = IOSOfflineLayout(titles)
     if !layout.continueWatching.isEmpty {
-      Section("Continue Watching") {
+      Section("Continue watching") {
         ForEach(layout.continueWatching) { row($0, series: true) }
       }
     }
@@ -286,23 +285,23 @@ private struct IOSOfflineSections: View {
         }
         VStack(alignment: .leading, spacing: 4) {
           Text(series && title.isEpisode ? title.playerTitle : episodeName(title))
-            .font(.body.weight(.semibold)).foregroundStyle(.white)
+            .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-          Text(details(title)).font(.caption).foregroundStyle(.secondary)
+          Text(details(title)).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           if title.isInProgress {
-            IOSProgressBar(fraction: title.watchedShare).frame(width: 80)
+            IOSProgressBar(fraction: title.watchedShare, onArtwork: false).frame(width: 80)
           }
         }
         Spacer(minLength: 0)
-        Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(.white.opacity(0.85))
+        TarvenIcon("play.circle.fill", size: 24).foregroundStyle(.tarvenAccentText)
           .accessibilityHidden(true)
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(IOSContentButtonStyle())
     .contextMenu {
-      Button("Remove Download", systemImage: "trash", role: .destructive) {
+      Button("Remove download", systemImage: "trash", role: .destructive) {
         store.remove(title.id)
       }
     }
@@ -311,7 +310,7 @@ private struct IOSOfflineSections: View {
 
   private func episodeName(_ title: IOSOfflineTitle) -> String {
     guard let label = title.episodeLabel else { return title.title }
-    return "\(label) · \(title.title)"
+    return "\(label), \(title.title)"
   }
 
   private func details(_ title: IOSOfflineTitle) -> String {
@@ -321,7 +320,7 @@ private struct IOSOfflineSections: View {
     parts.append(title.bytes.formatted(.byteCount(style: .file)))
     if title.isCompleted { parts.append("Watched") }
     if title.progressDirty { parts.append("Progress not yet on the server") }
-    return parts.joined(separator: " · ")
+    return parts.joined(separator: ", ")
   }
 }
 
@@ -332,19 +331,21 @@ private struct IOSPendingDownloadRow: View {
   @ObservedObject var store: IOSOfflineStore
 
   var body: some View {
-    let title = entry.title.subtitle.map { "\(entry.title.title) · \($0)" } ?? entry.title.title
+    let title = entry.title.subtitle.map { "\(entry.title.title), \($0)" } ?? entry.title.title
     VStack(alignment: .leading, spacing: 6) {
       if dynamicTypeSize.isAccessibilitySize {
-        Text(title).font(.body.weight(.semibold))
+        Text(title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         if entry.state == .downloading {
-          Text("\(Int(entry.share * 100))%").monospacedDigit().foregroundStyle(.secondary)
+          Text("\(Int(entry.share * 100))%").font(IOSType.caption).monospacedDigit()
+            .foregroundStyle(.tarvenTextMuted)
         }
       } else {
         HStack {
-          Text(title).font(.body.weight(.semibold)).lineLimit(1)
+          Text(title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText).lineLimit(1)
           Spacer()
           if entry.state == .downloading {
-            Text("\(Int(entry.share * 100))%").monospacedDigit().foregroundStyle(.secondary)
+            Text("\(Int(entry.share * 100))%").font(IOSType.caption).monospacedDigit()
+              .foregroundStyle(.tarvenTextMuted)
           }
         }
       }
@@ -352,53 +353,54 @@ private struct IOSPendingDownloadRow: View {
         ProgressView(value: entry.share)
         Text(
           entry.converted.map { converted in
-            "\(converted.quality) · \(entry.receivedBytes.formatted(.byteCount(style: .file))) of about \(entry.title.bytes.formatted(.byteCount(style: .file))), converted by the server"
+            "\(converted.quality), \(entry.receivedBytes.formatted(.byteCount(style: .file))) of about \(entry.title.bytes.formatted(.byteCount(style: .file))), converted by the server"
           }
             ?? "\(entry.receivedBytes.formatted(.byteCount(style: .file))) of \(entry.title.bytes.formatted(.byteCount(style: .file)))"
         )
-        .font(.caption).foregroundStyle(.secondary)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
       } else if entry.state == .waiting {
-        Text("Starts when the download before it is done").font(.caption).foregroundStyle(
-          .secondary)
+        Text("Starts when the download before it is done").font(IOSType.caption)
+          .foregroundStyle(.tarvenTextMuted)
       } else {
-        Label(entry.message ?? "The download stopped.", systemImage: "exclamationmark.circle")
-          .font(.caption).foregroundStyle(.orange)
-        Button("Try Again") { model.retryDownload(entry.id) }
-          .font(.subheadline.weight(.semibold))
+        Label(entry.message ?? "The download stopped.", tarvenIcon: "exclamationmark.circle")
+          .font(IOSType.caption).foregroundStyle(.tarvenWarningText)
+        Button("Try again") { model.retryDownload(entry.id) }
+          .buttonStyle(IOSPlainButtonStyle())
           .frame(minHeight: 44)
-          .contentShape(Rectangle())
       }
     }
     .padding(.vertical, 2)
     .swipeActions {
       Button("Cancel", role: .destructive) { store.cancel(entry.id) }
-        .tint(.red)
     }
   }
 }
 
 /// A download's poster from this device, or a placeholder.
 private struct IOSOfflinePicture: View {
+  @Environment(\.tarvenCorners) private var corners
   let url: URL?
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     Group {
       if let url, let image = UIImage(contentsOfFile: url.path) {
         Image(uiImage: image).resizable().scaledToFill()
       } else {
         ZStack {
-          IOSDesign.raised
-          Image(systemName: "film").foregroundStyle(.secondary)
+          Color.clear.background(.tarvenField)
+          TarvenIcon("film", size: 20).foregroundStyle(.tarvenTextMuted)
         }
       }
     }
     .frame(width: 52, height: 78)
-    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    .clipShape(shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .accessibilityHidden(true)
   }
 }
 
-/// Download, its progress, Try Again or Remove Download for one movie or episode.
+/// Download, its progress, Try again or Remove download for one movie or episode.
 struct IOSDownloadMenuItems: View {
   @EnvironmentObject private var model: IOSAppModel
   @ObservedObject private var store: IOSOfflineStore
@@ -413,20 +415,20 @@ struct IOSDownloadMenuItems: View {
     if item.kind == .movie || item.kind == .episode {
       if let entry = store.pending(item.id) {
         if entry.state == .failed {
-          Button("Try Download Again", systemImage: "arrow.clockwise") {
+          Button("Try download again", systemImage: "arrow.clockwise") {
             model.retryDownload(item.id)
           }
         }
         Button(
           entry.state == .downloading
-            ? "Cancel Download (\(Int(entry.share * 100))%)"
-            : entry.state == .waiting ? "Cancel Waiting Download" : "Cancel Download",
+            ? "Cancel download (\(Int(entry.share * 100))%)"
+            : entry.state == .waiting ? "Cancel waiting download" : "Cancel download",
           systemImage: "xmark.circle"
         ) { store.cancel(item.id) }
       } else if store.preparing.contains(item.id) {
-        Button("Preparing Download…", systemImage: "arrow.down.circle") {}.disabled(true)
+        Button("Preparing download…", systemImage: "arrow.down.circle") {}.disabled(true)
       } else if store.title(item.id) != nil {
-        Button("Remove Download", systemImage: "trash", role: .destructive) {
+        Button("Remove download", systemImage: "trash", role: .destructive) {
           store.remove(item.id)
         }
       } else {

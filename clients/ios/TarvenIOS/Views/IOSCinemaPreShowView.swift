@@ -5,6 +5,7 @@ import UIKit
 /// Copied from the Mac app, with Skip and Start Film to tap.
 struct IOSCinemaPreShowView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var show: IOSCinemaPreShow
   let reduceMotion: Bool
 
@@ -57,15 +58,16 @@ struct IOSCinemaPreShowView: View {
   }
 
   private var chrome: some View {
-    VStack {
+    let badgeShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return VStack {
       HStack {
         if let label {
-          Text(label.uppercased())
-            .font(.caption2.weight(.semibold)).tracking(1.4)
-            .foregroundStyle(.white.opacity(0.9))
+          Text(label)
+            .font(IOSType.captionEmphasis)
+            .foregroundStyle(IOSPalette.heroText)
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(.black.opacity(0.45), in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.28)))
+            .background(IOSPalette.darkScrim.opacity(0.7), in: badgeShape)
+            .overlay { badgeShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
             // Sit beside the player's top-leading Close button instead of behind it.
             .padding(.leading, 56)
         }
@@ -84,21 +86,20 @@ struct IOSCinemaPreShowView: View {
             Button {
               show.skip()
             } label: {
-              Label("Skip", systemImage: "forward.end.fill")
+              Label("Skip", tarvenIcon: "forward.end.fill")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(IOSButtonStyle(kind: .onArtwork))
             .accessibilityHint("Moves on to the next part")
             .accessibilityIdentifier("cinema-skip")
             Button {
               show.startFilm()
             } label: {
-              Label("Start Film", systemImage: "play.fill")
+              Label("Start film", tarvenIcon: "play.fill")
             }
-            .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+            .buttonStyle(IOSButtonStyle(kind: .primary))
             .accessibilityHint("Leaves out the rest and starts the film")
             .accessibilityIdentifier("cinema-start-film")
           }
-          .font(.subheadline.weight(.semibold))
         }
       }
     }
@@ -273,9 +274,9 @@ private struct IceCreamAd: View {
     ZStack(alignment: .leading) {
       VStack(alignment: .leading, spacing: 2 * unit) {
         Text("Feeling warm?")
-          .font(.system(size: 8 * unit, weight: .bold, design: .rounded))
+          .font(IOSType.fixed(8 * unit, emphasized: true))
         Text("Ninety minutes is a long time.")
-          .font(.system(size: 4.2 * unit, weight: .medium, design: .rounded))
+          .font(IOSType.fixed(4.2 * unit, emphasized: true))
           .opacity(ease(t, 2.2))
       }
       .foregroundStyle(berry)
@@ -283,15 +284,15 @@ private struct IceCreamAd: View {
 
       VStack(alignment: .leading, spacing: 2.5 * unit) {
         Text("Tarven Ice")
-          .font(.system(size: 14 * unit, weight: .black, design: .rounded))
+          .font(IOSType.fixed(14 * unit, emphasized: true))
           .foregroundStyle(.white)
           .shadow(color: berry.opacity(0.55), radius: 0, x: 0.8 * unit, y: 0.8 * unit)
           .scaleEffect(motion ? pop(t, 5.0) : 1, anchor: .leading)
         Text("Three scoops. Zero plot holes.")
-          .font(.system(size: 4.6 * unit, weight: .semibold, design: .rounded))
+          .font(IOSType.fixed(4.6 * unit, emphasized: true))
           .opacity(ease(t, 6.3))
         Text("Now in the foyer.")
-          .font(.system(size: 4.6 * unit, weight: .semibold, design: .rounded))
+          .font(IOSType.fixed(4.6 * unit, emphasized: true))
           .opacity(ease(t, 8.0))
       }
       .foregroundStyle(berry)
@@ -300,8 +301,8 @@ private struct IceCreamAd: View {
         ZStack {
           IOSCinemaSunburst(rays: 14, inner: 0.78).fill(Color(red: 1, green: 0.86, blue: 0.2))
           VStack(spacing: 0) {
-            Text("ONLY").font(.system(size: 2.6 * unit, weight: .heavy, design: .rounded))
-            Text("4.50!").font(.system(size: 5 * unit, weight: .black, design: .rounded))
+            Text("Only").font(IOSType.fixed(2.6 * unit, emphasized: true))
+            Text("4.50!").font(IOSType.fixed(5 * unit, emphasized: true))
           }
           .foregroundStyle(berry)
         }
@@ -376,8 +377,8 @@ private struct PopcornAd: View {
               index.isMultiple(of: 2) ? Color(red: 0.86, green: 0.07, blue: 0.13) : .white)
           }
         }
-        Text("POPCORN")
-          .font(.system(size: 4.4 * unit, weight: .black, design: .rounded))
+        Text("Popcorn")
+          .font(IOSType.fixed(4.4 * unit, emphasized: true))
           .foregroundStyle(Color(red: 0.86, green: 0.07, blue: 0.13))
           .padding(.horizontal, 2 * unit).padding(.vertical, 0.8 * unit)
           .background(.white, in: RoundedRectangle(cornerRadius: 1.2 * unit))
@@ -414,18 +415,18 @@ private struct PopcornAd: View {
   private var words: some View {
     VStack(alignment: .leading, spacing: 2.4 * unit) {
       Text("Tarven Popcorn")
-        .font(.system(size: 11 * unit, weight: .black, design: .rounded))
+        .font(IOSType.fixed(11 * unit, emphasized: true))
         .foregroundStyle(gold)
         .scaleEffect(motion ? pop(t, 0.6) : 1, anchor: .leading)
         .opacity(ease(t, 0.6, 0.3))
       Text("Louder than the film.")
-        .font(.system(size: 5.6 * unit, weight: .bold, design: .rounded))
+        .font(IOSType.fixed(5.6 * unit, emphasized: true))
         .opacity(ease(t, 3.4))
       Text("Now with extra crunch for the quiet scenes.")
-        .font(.system(size: 3.8 * unit, weight: .medium, design: .rounded))
+        .font(IOSType.fixed(3.8 * unit, emphasized: true))
         .opacity(ease(t, 6.0))
       Text("Crunch responsibly.")
-        .font(.system(size: 4.2 * unit, weight: .heavy, design: .rounded))
+        .font(IOSType.fixed(4.2 * unit, emphasized: true))
         .foregroundStyle(Color(red: 0.4, green: 0, blue: 0.05))
         .padding(.horizontal, 3 * unit).padding(.vertical, 1.2 * unit)
         .background(gold, in: Capsule())
@@ -453,8 +454,8 @@ private struct PhonesAd: View {
         colors: [Color(red: 0.25, green: 0.4, blue: 1).opacity(0.35 * (1 - off)), .clear],
         center: UnitPoint(x: 0.36, y: 0.5), startRadius: 0, endRadius: 60 * unit)
       seats
-      Text("A MESSAGE FROM YOUR CINEMA")
-        .font(.system(size: max(11, 2.6 * unit), weight: .semibold)).tracking(0.7 * unit)
+      Text("A message from your cinema")
+        .font(IOSType.fixed(max(13, 2.6 * unit), emphasized: true))
         .foregroundStyle(.white.opacity(0.65))
         .opacity(shown(t, 0.3, 7.7))
         .frame(maxHeight: .infinity, alignment: .top)
@@ -504,8 +505,8 @@ private struct PhonesAd: View {
         let message = IOSCinemaPhones.notifications[index]
         let appear = ease(t, message.time, 0.3)
         VStack(alignment: .leading, spacing: 0.4 * unit) {
-          Text(message.sender).font(.system(size: 2.6 * unit, weight: .bold))
-          Text(message.text).font(.system(size: 2.6 * unit)).foregroundStyle(.white.opacity(0.8))
+          Text(message.sender).font(IOSType.fixed(2.6 * unit, emphasized: true))
+          Text(message.text).font(IOSType.fixed(2.6 * unit)).foregroundStyle(.white.opacity(0.8))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 2.4 * unit).padding(.vertical, 1.6 * unit)
@@ -520,13 +521,13 @@ private struct PhonesAd: View {
   private var thanks: some View {
     VStack(alignment: .leading, spacing: 2.4 * unit) {
       Text("Thank you.")
-        .font(.system(size: 11 * unit, weight: .semibold, design: .serif))
+        .font(IOSType.fixed(11 * unit, emphasized: true))
         .opacity(ease(t, 8.5, 0.7))
       Text("Phones off. Yes, yours too.")
-        .font(.system(size: 4.6 * unit, weight: .medium))
+        .font(IOSType.fixed(4.6 * unit, emphasized: true))
         .opacity(ease(t, 9.9))
       Text("The group chat will survive. Probably.")
-        .font(.system(size: 3 * unit))
+        .font(IOSType.fixed(3 * unit))
         .foregroundStyle(.white.opacity(0.55))
         .opacity(ease(t, 11.6))
     }
@@ -574,23 +575,20 @@ private struct IOSCinemaTrailerScene: View {
         .allowsHitTesting(false)
         VStack(alignment: .leading, spacing: 6) {
           HStack(spacing: 7) {
-            IOSCinemaMark().frame(width: 15, height: 15)
-            Text(["In Your Library", year].compactMap { $0 }.joined(separator: " · ").uppercased())
-              .font(.caption.weight(.bold)).tracking(1.1)
-              .foregroundStyle(.white.opacity(0.8))
+            IOSCinemaMark().frame(width: 16, height: 16)
+            IOSMetadataLine(parts: ["In your library", year].compactMap { $0 }, onArtwork: true)
           }
           Text(trailer.title.title)
-            .font(.title2.weight(.bold))
-            .foregroundStyle(.white)
+            .font(IOSType.section)
+            .foregroundStyle(IOSPalette.heroText)
             .lineLimit(2)
           if !trailer.title.genres.isEmpty {
-            Text(trailer.title.genres.prefix(2).joined(separator: " · "))
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(.white.opacity(0.78))
+            Text(trailer.title.genres.prefix(2).joined(separator: ", "))
+              .font(IOSType.caption)
+              .foregroundStyle(IOSPalette.heroMetadata)
           }
         }
         .frame(maxWidth: 520, alignment: .leading)
-        .shadow(color: .black.opacity(0.5), radius: 10)
         .padding(.horizontal, 24).padding(.bottom, 84)
         .opacity(card ? 0 : 1)
         .accessibilityElement(children: .combine)
@@ -611,25 +609,19 @@ private struct IOSCinemaComingUp: View {
 
   var body: some View {
     ZStack {
-      LinearGradient(
-        colors: [IOSDesign.canvas, IOSDesign.canvas], startPoint: .top, endPoint: .bottom
-      )
-      .ignoresSafeArea()
-      RadialGradient(
-        colors: [IOSCinemaBrand.echoTop.opacity(0.22), .clear], center: .center, startRadius: 0,
-        endRadius: 520)
+      IOSPalette.darkWindowColor.ignoresSafeArea()
       VStack(spacing: 14) {
         IOSCinemaMark().frame(width: 44, height: 44)
-        Text("COMING UP")
-          .font(.caption.weight(.bold)).tracking(1.6)
-          .foregroundStyle(.white.opacity(0.75))
+        Text("Coming up")
+          .font(IOSType.caption)
+          .foregroundStyle(.tarvenTextMuted)
         Text(title)
-          .font(.largeTitle.weight(.bold))
-          .foregroundStyle(.white)
+          .font(IOSType.hero)
+          .foregroundStyle(.tarvenText)
           .multilineTextAlignment(.center)
           .lineLimit(3)
         if let year {
-          Text(year).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+          Text(year).font(IOSType.body).foregroundStyle(.tarvenTextMuted)
         }
       }
       .padding(.horizontal, 28)
@@ -637,79 +629,13 @@ private struct IOSCinemaComingUp: View {
   }
 }
 
-/// Tarven's colours: the white A and the blue-violet light echo behind it.
-enum IOSCinemaBrand {
-  static let echoTop = Color(red: 0x8E / 255, green: 0xC5 / 255, blue: 1)
-  static let echoBottom = Color(red: 0x5B / 255, green: 0x4F / 255, blue: 0xE0 / 255)
-}
-
-/// The T of Tarven's icon with its light echo, drawn from the icon's own outline.
+/// Tarven's white Cabin mark on dark backgrounds (DESIGN.md).
 struct IOSCinemaMark: View {
   var body: some View {
-    ZStack {
-      IOSCinemaLetter(echo: true)
-        .fill(
-          LinearGradient(
-            colors: [IOSCinemaBrand.echoTop, IOSCinemaBrand.echoBottom], startPoint: .top,
-            endPoint: .bottom),
-          style: FillStyle(eoFill: true))
-      IOSCinemaLetter(echo: false)
-        .fill(
-          LinearGradient(
-            colors: [.white, Color(red: 0xE3 / 255, green: 0xE8 / 255, blue: 0xEE / 255)],
-            startPoint: .top, endPoint: .bottom),
-          style: FillStyle(eoFill: true))
-    }
-    .aspectRatio(1, contentMode: .fit)
-    .accessibilityHidden(true)
-  }
-}
-
-/// The T's outline, from the app icon (a 1024-unit square), cropped to the letter.
-struct IOSCinemaLetter: Shape {
-  /// The light echo: the same T, 34 and 30 icon units to the lower right.
-  let echo: Bool
-
-  private static let outline =
-    "M328 232 L696 232 Q762 232 762 298 L762 306 Q762 372 696 372 L610 372 Q580 372 580 402 L580 724 Q580 792 512 792 Q444 792 444 724 L444 402 Q444 372 414 372 L328 372 Q262 372 262 306 L262 298 Q262 232 328 232 Z"
-  /// The letter and its echo in icon units, so together they fill the frame.
-  private static let bounds = CGRect(x: 262, y: 232, width: 534, height: 590)
-
-  func path(in rect: CGRect) -> Path {
-    let scale = min(rect.width / Self.bounds.width, rect.height / Self.bounds.height)
-    let offset = CGPoint(
-      x: rect.midX - Self.bounds.midX * scale, y: rect.midY - Self.bounds.midY * scale)
-    func point(_ x: Double, _ y: Double) -> CGPoint {
-      CGPoint(
-        x: offset.x + (x + (echo ? 34 : 0)) * scale, y: offset.y + (y + (echo ? 30 : 0)) * scale)
-    }
-    var path = Path()
-    var numbers: [Double] = []
-    var command: Character = "M"
-    func flush() {
-      switch command {
-      case "M" where numbers.count >= 2: path.move(to: point(numbers[0], numbers[1]))
-      case "L" where numbers.count >= 2: path.addLine(to: point(numbers[0], numbers[1]))
-      case "Q" where numbers.count >= 4:
-        path.addQuadCurve(
-          to: point(numbers[2], numbers[3]), control: point(numbers[0], numbers[1]))
-      default: break
-      }
-      numbers = []
-    }
-    for token in Self.outline.split(separator: " ") {
-      if let letter = token.first, letter.isLetter {
-        flush()
-        command = letter
-        if letter == "Z" { path.closeSubpath() }
-        let rest = token.dropFirst()
-        if let value = Double(rest) { numbers.append(value) }
-      } else if let value = Double(token) {
-        numbers.append(value)
-      }
-    }
-    flush()
-    return path
+    IOSMarkShape(mark: .cabin)
+      .fill(.white, style: FillStyle(eoFill: true))
+      .aspectRatio(1, contentMode: .fit)
+      .accessibilityHidden(true)
   }
 }
 
@@ -770,31 +696,20 @@ private struct IOSCinemaCurtain: View {
     .accessibilityLabel("Feature presentation: \(title)")
   }
 
-  /// Tarven presents: the T with its light echo, then the film's name in Tarven's own type.
+  /// Tarven presents: the white Cabin mark, then the film's name in Tarven's own type.
   private func titleCard(height: CGFloat) -> some View {
     VStack(spacing: height * 0.022) {
-      ZStack {
-        RadialGradient(
-          colors: [IOSCinemaBrand.echoBottom.opacity(0.45), .clear], center: .center,
-          startRadius: 0,
-          endRadius: height * 0.12
-        )
-        .frame(width: height * 0.3, height: height * 0.3)
-        IOSCinemaMark().frame(width: height * 0.085, height: height * 0.085)
-      }
-      .frame(height: height * 0.1)
-      Text("TARVEN CINEMA PRESENTS")
-        .font(.system(size: height * 0.021, weight: .bold))
-        .tracking(height * 0.0045)
-        .foregroundStyle(.white.opacity(0.78))
+      IOSCinemaMark().frame(width: height * 0.085, height: height * 0.085)
+      Text("Tarven cinema presents")
+        .font(IOSType.fixed(max(13, height * 0.022), emphasized: true))
+        .foregroundStyle(IOSPalette.heroMetadata)
       Text(title)
-        .font(.system(size: height * 0.075, weight: .bold))
-        .foregroundStyle(.white)
+        .font(IOSType.fixed(max(22, height * 0.075), emphasized: true))
+        .foregroundStyle(IOSPalette.heroText)
         .multilineTextAlignment(.center)
         .lineLimit(2)
         .minimumScaleFactor(0.5)
     }
-    .shadow(color: .black.opacity(0.75), radius: 16)
     .scaleEffect(motion ? 0.97 + 0.03 * ease(time, 0.9, 2.6) : 1)
     .opacity(shown(time, 0.9, timing.opening + 0.1, fade: 0.7))
   }

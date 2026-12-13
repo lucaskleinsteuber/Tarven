@@ -20,6 +20,7 @@ struct IOSWrappedView: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.tarvenCorners) private var corners
   @ScaledMetric(relativeTo: .largeTitle) private var headlineSize: CGFloat = 38
   @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 150
   let launch: IOSWrappedLaunch
@@ -66,8 +67,8 @@ struct IOSWrappedView: View {
         } else if let error {
           ScrollView {
             VStack(spacing: 16) {
-              Text("Wrapped didn't load.").font(.title.weight(.black))
-              Text(error).multilineTextAlignment(.center)
+              Text("Wrapped didn't load.").font(IOSType.pageTitle)
+              Text(error).font(IOSType.body).multilineTextAlignment(.center)
               Button("Close") { dismiss() }.buttonStyle(IOSButtonStyle(kind: .primary))
             }
             .padding(28)
@@ -95,16 +96,15 @@ struct IOSWrappedView: View {
 
   private func content(_ slide: IOSWrappedSlide, accent: IOSWrapped.Accent) -> some View {
     VStack(alignment: .leading, spacing: 18) {
-      Text(slide.eyebrow).font(.subheadline.weight(.bold))
+      Text(slide.eyebrow).font(IOSType.captionEmphasis)
       if slide.kind != "summary", let poster = slide.poster {
         IOSArtworkView(artwork: poster, width: 200)
           .frame(width: 140, height: 210)
-          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
           .rotationEffect(.degrees(reduceMotion ? 0 : -3))
-          .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
       }
       Text(slide.headline)
-        .font(.system(size: headlineSize, weight: .black))
+        .font(IOSType.size(headlineSize, relativeTo: .largeTitle, emphasized: true))
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
         .accessibilityFocused($titleFocused)
@@ -118,7 +118,7 @@ struct IOSWrappedView: View {
             ForEach(Array(posters.prefix(4).enumerated()), id: \.offset) { _, poster in
               IOSArtworkView(artwork: poster, width: 160)
                 .aspectRatio(2 / 3, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: corners.artwork, style: .continuous))
             }
           }
           .frame(maxWidth: 280)
@@ -128,28 +128,32 @@ struct IOSWrappedView: View {
         if let number = slide.bigNumber {
           VStack(alignment: .leading, spacing: 0) {
             Text(displayedNumber(number))
-              .font(.system(size: numberSize, weight: .black).monospacedDigit())
+              .font(IOSType.size(numberSize, relativeTo: .largeTitle, emphasized: true))
+              .monospacedDigit()
               .minimumScaleFactor(0.1)
               .lineLimit(1)
               .frame(maxWidth: .infinity, alignment: .leading)
             if let unit = slide.unit {
-              Text(unit).font(.title.weight(.heavy)).fixedSize(horizontal: false, vertical: true)
+              Text(unit).font(IOSType.pageTitle).fixedSize(horizontal: false, vertical: true)
             }
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel([number, slide.unit].compactMap { $0 }.joined(separator: " "))
         }
         if let detail = slide.detail {
-          Text(detail).font(.title3).fixedSize(horizontal: false, vertical: true)
+          Text(detail).font(IOSType.section).fixedSize(horizontal: false, vertical: true)
         }
       }
       Text(slide.quip)
-        .font(.title3.weight(.heavy))
+        .font(IOSType.section)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Color(wrappedHex: accent.field))
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color(wrappedHex: accent.sticker), in: RoundedRectangle(cornerRadius: 6))
+        .background(
+          Color(wrappedHex: accent.sticker),
+          in: RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+        )
         .rotationEffect(.degrees(reduceMotion ? 0 : -2.5))
         .padding(.top, 8)
     }
@@ -161,8 +165,8 @@ struct IOSWrappedView: View {
       VStack(alignment: .leading, spacing: 16) {
         ForEach(facts, id: \.label) { fact in
           VStack(alignment: .leading, spacing: 4) {
-            Text(fact.label)
-            Text(fact.value).fontWeight(.heavy)
+            Text(fact.label).font(IOSType.body)
+            Text(fact.value).font(IOSType.bodyEmphasis)
           }
           .accessibilityElement(children: .combine)
         }
@@ -171,8 +175,8 @@ struct IOSWrappedView: View {
       Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
         ForEach(facts, id: \.label) { fact in
           GridRow {
-            Text(fact.label)
-            Text(fact.value).fontWeight(.heavy)
+            Text(fact.label).font(IOSType.body)
+            Text(fact.value).font(IOSType.bodyEmphasis)
           }
           .accessibilityElement(children: .combine)
         }
@@ -200,14 +204,14 @@ struct IOSWrappedView: View {
       }
       HStack(spacing: 12) {
         if count > 0 {
-          Text("\(index + 1) of \(count)").font(.caption.monospacedDigit())
+          Text("\(index + 1) of \(count)").font(IOSType.caption).monospacedDigit()
             .accessibilityLabel("Slide \(index + 1) of \(count)")
         }
         Spacer(minLength: 8)
         Button {
           dismiss()
         } label: {
-          Image(systemName: "xmark").font(.system(size: 17, weight: .semibold))
+          TarvenIcon("xmark", size: 17)
             .frame(width: 44, height: 44)
             .background(
               Color(wrappedHex: accent.ink).opacity(contrast == .increased ? 0.22 : 0.1),
@@ -219,7 +223,7 @@ struct IOSWrappedView: View {
               }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IOSContentButtonStyle())
         .accessibilityLabel("Close Wrapped")
         .accessibilityIdentifier("wrapped-close")
       }
@@ -240,7 +244,7 @@ struct IOSWrappedView: View {
       Button {
         go(forward: false)
       } label: {
-        Label("Previous", systemImage: "chevron.left")
+        Label("Previous", tarvenIcon: "chevron.left")
           .frame(maxWidth: .infinity, minHeight: 32)
       }
       .disabled(index == 0)
@@ -250,7 +254,8 @@ struct IOSWrappedView: View {
         Button {
           paused.toggle()
         } label: {
-          Image(systemName: paused ? "play.fill" : "pause.fill").frame(minWidth: 28, minHeight: 32)
+          TarvenIcon(paused ? "play.fill" : "pause.fill", size: 18)
+            .frame(minWidth: 28, minHeight: 32)
         }
         .accessibilityLabel(paused ? "Resume automatic slides" : "Pause automatic slides")
         .accessibilityIdentifier("wrapped-pause")
@@ -260,14 +265,14 @@ struct IOSWrappedView: View {
       } label: {
         Label(
           index + 1 < count ? "Next" : "Done",
-          systemImage: index + 1 < count ? "chevron.right" : "checkmark"
+          tarvenIcon: index + 1 < count ? "chevron.right" : "checkmark"
         )
         .frame(maxWidth: .infinity, minHeight: 32)
       }
       .accessibilityLabel(index + 1 < count ? "Next slide" : "Close Wrapped")
       .accessibilityIdentifier("wrapped-next")
     }
-    .font(.body.weight(.semibold))
+    .font(IOSType.bodyEmphasis)
     .buttonStyle(.bordered)
     .controlSize(.large)
     .tint(Color(wrappedHex: accent.ink))

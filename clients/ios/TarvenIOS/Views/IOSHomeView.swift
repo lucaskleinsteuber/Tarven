@@ -6,6 +6,7 @@ struct IOSHomeView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   @StateObject private var actions = IOSLibraryActions()
   @State private var playback: IOSHomePlayback?
   @State private var launching = false
@@ -21,22 +22,24 @@ struct IOSHomeView: View {
 
   private var familyWishesStrip: some View {
     let badge = model.wishBadgeCount
+    let panelShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    let iconShape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
     return NavigationLink {
       IOSWishesView()
     } label: {
       HStack(spacing: 14) {
         if !dynamicTypeSize.isAccessibilitySize {
           ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(IOSDesign.raised)
+            iconShape.fill(.tarvenWindow)
+              .overlay { iconShape.strokeBorder(.tarvenLine, lineWidth: 1) }
               .frame(width: 44, height: 40)
-            Image(systemName: "sparkles").font(.headline)
-              .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-              .foregroundStyle(.white)
+            TarvenIcon("sparkles", size: 20)
+              .foregroundStyle(.tarvenAccentText)
           }
           .accessibilityHidden(true)
         }
         VStack(alignment: .leading, spacing: 2) {
-          Text("Family Wishes").font(.body.weight(.semibold))
+          Text("Family wishes").font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           Text(
             badge > 0
               ? (model.isWishAdmin
@@ -44,24 +47,23 @@ struct IOSHomeView: View {
                 : "\(badge) new update\(badge == 1 ? "" : "s")")
               : "Request a movie or TV show."
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
         Spacer()
         if badge > 0 {
           Text("\(badge)")
-            .font(.caption.weight(.bold))
+            .font(IOSType.captionEmphasis)
             .monospacedDigit()
-            .foregroundStyle(.black)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(.white, in: Capsule())
+            .foregroundStyle(.tarvenAccentText)
         }
-        Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+        TarvenIcon("chevron.right", size: 16).foregroundStyle(.tarvenTextMuted)
+          .accessibilityHidden(true)
       }
       .padding(14)
-      .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .background(.tarvenField, in: panelShape)
+      .overlay { panelShape.strokeBorder(.tarvenLine, lineWidth: 1) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(IOSContentButtonStyle())
     .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth, alignment: .leading)
     .padding(.horizontal, margin)
     .accessibilityIdentifier("home-wishes")
@@ -77,7 +79,8 @@ struct IOSHomeView: View {
               showsArtwork: showsHeroArtwork,
               artworkUnavailable: { failedHeroArtwork = hero.backdrop ?? hero.poster })
           } else {
-            Text("Home").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            Text("Home").font(IOSType.hero).foregroundStyle(.tarvenText)
+              .accessibilityAddTraits(.isHeader)
               .padding(.horizontal, margin).padding(.top, 12)
           }
           if model.supportsMonthlyWrapped, IOSWrapped.monthIsNew(),
@@ -108,7 +111,7 @@ struct IOSHomeView: View {
         if let error = model.homeError {
           VStack(spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { Task { await model.loadHome() } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await model.loadHome() } }.buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
           .padding(.horizontal, margin).padding(.top, model.home == nil ? 120 : 0)
@@ -198,11 +201,11 @@ struct IOSHomeView: View {
       }
     }
     .alert(
-      "Not Available",
+      "Not available",
       isPresented: Binding(get: { unavailable != nil }, set: { if !$0 { unavailable = nil } }),
       presenting: unavailable
     ) { item in
-      Button("Show Details") {
+      Button("Show details") {
         detailItem = IOSHomeDetail(item: item)
         unavailable = nil
       }
@@ -246,7 +249,7 @@ struct IOSHomeView: View {
           return
         }
         let series = target.parentTitle ?? item.parentTitle
-        let title = target.episodeLabel.map { "\(series ?? target.title) · \($0)" } ?? target.title
+        let title = target.episodeLabel.map { "\(series ?? target.title), \($0)" } ?? target.title
         model.playerPresented = true
         playback = IOSHomePlayback(target: target, queue: plan.queue, title: title)
       } catch {
@@ -280,7 +283,7 @@ struct IOSHomeView: View {
     switch row {
     case .continueWatching:
       shelf(
-        "Continue Watching",
+        "Continue watching",
         items: IOSHomeFilter.recentlyContinued(
           home.continueWatching, months: model.interface.continueWatchingMonths),
         section: .continueWatching)
@@ -288,7 +291,7 @@ struct IOSHomeView: View {
       ForEach(home.becauseYouWatched ?? []) { rail in
         genreShelf(
           IOSHomeGenreRow(
-            genre: "Because You Watched \(rail.sourceTitle)",
+            genre: "Because you watched \(rail.sourceTitle)",
             items: IOSHomeFilter.visible(rail.suggestions.map(\.item), showWatched: showWatched)))
       }
     case .watchlist:
@@ -309,7 +312,7 @@ struct IOSHomeView: View {
       if !home.collections.isEmpty { collections(home.collections) }
     case .recentlyAdded:
       shelf(
-        "Recently Added",
+        "Recently added",
         items: IOSHomeFilter.visible(home.recentlyAdded, showWatched: showWatched),
         section: .recentlyAdded)
     }
@@ -356,7 +359,7 @@ struct IOSHomeView: View {
             .accessibilityIdentifier("home-\(section.rawValue)-\(item.id)")
             .contextMenu {
               if section == .continueWatching {
-                Button("Show Details", systemImage: "info.circle") {
+                Button("Show details", systemImage: "info.circle") {
                   detailItem = IOSHomeDetail(item: item)
                 }
               }
@@ -412,6 +415,7 @@ private struct IOSHomeHero: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.tarvenCorners) private var corners
   let item: IOSCatalogItem
   let launching: Bool
   let play: (IOSCatalogItem) -> Void
@@ -424,6 +428,21 @@ private struct IOSHomeHero: View {
       isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
   }
 
+  private var heroMetadataParts: [String] {
+    var parts: [String] = []
+    if item.kind == .episode {
+      parts.append("TV show")
+      if let episode = item.episodeLabel { parts.append(episode) }
+    } else {
+      parts.append(item.kindLabel)
+      if let year = item.year { parts.append(String(year)) }
+    }
+    if !item.genres.isEmpty {
+      parts.append(item.genres.prefix(3).joined(separator: ", "))
+    }
+    return parts
+  }
+
   @ViewBuilder
   var body: some View {
     if showsArtwork {
@@ -434,19 +453,19 @@ private struct IOSHomeHero: View {
   }
 
   private var compactFeature: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      Text("Home").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+    let iconShape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
+    return VStack(alignment: .leading, spacing: 20) {
+      Text("Home").font(IOSType.hero).foregroundStyle(.tarvenText)
+        .accessibilityAddTraits(.isHeader)
       if dynamicTypeSize.isAccessibilitySize {
         featureText
       } else {
         HStack(alignment: .top, spacing: 16) {
-          Image(systemName: item.kind == .movie ? "film" : "tv")
-            .font(.title2.weight(.light)).foregroundStyle(.secondary)
+          TarvenIcon(item.kind == .movie ? "film" : "tv", size: 24)
+            .foregroundStyle(.tarvenTextMuted)
             .frame(width: 52, height: 64)
-            .background(
-              IOSDesign.surface,
-              in: RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous)
-            )
+            .background(.tarvenField, in: iconShape)
+            .overlay { iconShape.strokeBorder(.tarvenLine, lineWidth: 1) }
             .accessibilityHidden(true)
           featureText
         }
@@ -458,16 +477,12 @@ private struct IOSHomeHero: View {
 
   private var featureText: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(item.parentTitle ?? item.title).font(.title2.bold())
+      Text(item.parentTitle ?? item.title).font(IOSType.section).foregroundStyle(.tarvenText)
         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-      Text(eyebrow).font(.footnote).foregroundStyle(.secondary)
-      if !item.genres.isEmpty {
-        Text(item.genres.prefix(3).joined(separator: " · ")).font(.subheadline)
-          .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      }
+      IOSMetadataLine(parts: heroMetadataParts)
       if let unavailable = item.availabilityMessage {
-        Label(unavailable, systemImage: "exclamationmark.triangle.fill")
-          .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+        Label(unavailable, tarvenIcon: "exclamationmark.triangle.fill")
+          .font(IOSType.captionEmphasis).foregroundStyle(.tarvenWarningText)
           .accessibilityIdentifier("home-hero-offline")
       }
       mainAction.padding(.top, 6)
@@ -481,26 +496,28 @@ private struct IOSHomeHero: View {
       IOSMetadataLine(
         parts: (item.kind == .episode
           ? ["TV show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
-          .compactMap { $0 }, onArtwork: true)
-      Text(item.parentTitle ?? item.title).font(.system(.largeTitle, weight: .bold))
+          .compactMap { $0 }, onArtwork: true, alignment: .center)
+      Text(item.parentTitle ?? item.title).font(IOSType.hero)
+        .foregroundStyle(IOSPalette.heroText)
         .multilineTextAlignment(.center)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         .minimumScaleFactor(0.8)
         .fixedSize(horizontal: false, vertical: true)
       if !item.genres.isEmpty {
-        Text(item.genres.prefix(3).joined(separator: " · ")).font(.subheadline)
-          .foregroundStyle(.white.opacity(0.85))
+        Text(item.genres.prefix(3).joined(separator: ", ")).font(IOSType.caption)
+          .foregroundStyle(IOSPalette.heroMetadata)
           .multilineTextAlignment(.center)
       }
       if let unavailable = item.availabilityMessage {
-        Label(unavailable, systemImage: "exclamationmark.triangle.fill")
-          .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+        Label(unavailable, tarvenIcon: "exclamationmark.triangle.fill")
+          .font(IOSType.captionEmphasis)
+          .foregroundStyle(IOSPalette(dark: true, accentColor: .fjordBlue).color(.warningText))
           .multilineTextAlignment(.center)
           .accessibilityIdentifier("home-hero-offline")
       }
       mainAction.padding(.top, 6)
     }
-    .padding(.horizontal, IOSDesign.margin(for: sizeClass)).padding(.bottom, 12)
+    .padding(.horizontal, IOSDesign.margin(for: sizeClass)).padding(.bottom, 18)
     .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth)
     .frame(maxWidth: .infinity, minHeight: heroHeight, alignment: .bottom)
     .background {
@@ -517,7 +534,7 @@ private struct IOSHomeHero: View {
         Button {
           play(item)
         } label: {
-          Label("Continue", systemImage: "play.fill").frame(minWidth: 140)
+          Label("Continue", tarvenIcon: "play.fill").frame(minWidth: 140)
         }.disabled(launching)
       } else {
         NavigationLink {
@@ -525,22 +542,17 @@ private struct IOSHomeHero: View {
         } label: {
           // The button itself is at least 180 points wide (with its padding), so it lines up
           // with the title beside the symbol instead of sitting inside a wider, centered frame.
-          Label("Details", systemImage: "info.circle").frame(minWidth: 140)
+          Label("Details", tarvenIcon: "info.circle").frame(minWidth: 140)
         }
       }
     }
     .buttonStyle(IOSButtonStyle(kind: .primary))
     .accessibilityIdentifier("home-hero")
   }
-
-  private var eyebrow: String {
-    (item.kind == .episode
-      ? ["TV Show", item.episodeLabel] : [item.kindLabel, item.year.map(String.init)])
-      .compactMap { $0 }.joined(separator: " · ")
-  }
 }
 
-/// Wide artwork that fills the top of a page and fades into the canvas below.
+/// Wide artwork that fills the top of Home under a dark scrim that stays readable in light and dark
+/// themes (DESIGN.md › Artwork).
 struct IOSHeroBackdrop: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   let artwork: IOSArtwork?
@@ -554,17 +566,17 @@ struct IOSHeroBackdrop: View {
           LinearGradient(
             stops: strengthenScrim
               ? [
-                .init(color: .black.opacity(0.55), location: 0),
-                .init(color: .black.opacity(0.35), location: 0.3),
-                .init(color: IOSDesign.canvas.opacity(0.82), location: 0.72),
-                .init(color: IOSDesign.canvas, location: 1),
+                .init(color: IOSPalette.darkScrim.opacity(0.6), location: 0),
+                .init(color: IOSPalette.darkScrim.opacity(0.45), location: 0.3),
+                .init(color: IOSPalette.darkScrim.opacity(0.86), location: 0.68),
+                .init(color: IOSPalette.darkScrim.opacity(0.95), location: 1),
               ]
               : [
-                .init(color: .black.opacity(0.35), location: 0),
+                .init(color: IOSPalette.darkScrim.opacity(0.4), location: 0),
                 .init(color: .clear, location: 0.25),
-                .init(color: .clear, location: 0.45),
-                .init(color: IOSDesign.canvas.opacity(0.75), location: 0.78),
-                .init(color: IOSDesign.canvas, location: 1),
+                .init(color: .clear, location: 0.42),
+                .init(color: IOSPalette.darkScrim.opacity(0.78), location: 0.75),
+                .init(color: IOSPalette.darkScrim.opacity(0.94), location: 1),
               ],
             startPoint: .top, endPoint: .bottom)
         }
@@ -587,11 +599,11 @@ struct IOSHeroBackdrop: View {
   }
 }
 
-/// A wide Continue Watching card: artwork with progress, the title and what comes next below.
+/// A wide Continue watching card: artwork with progress, the title and what comes next below.
 struct IOSContinueCard: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.tarvenCorners) private var corners
   let item: IOSCatalogItem
   var availableWidth: CGFloat? = nil
 
@@ -600,6 +612,7 @@ struct IOSContinueCard: View {
   }
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     VStack(alignment: .leading, spacing: 6) {
       IOSArtworkView(
         artwork: item.backdrop ?? item.poster, width: 640, symbol: "play.rectangle",
@@ -612,25 +625,19 @@ struct IOSContinueCard: View {
         }
       }
       .overlay(alignment: .topTrailing) {
-        Image(systemName: "play.fill").font(.title3)
-          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        TarvenIcon("play.fill", size: 18)
           .foregroundStyle(.white)
-          .frame(width: 44, height: 44)
-          .background {
-            if reduceTransparency {
-              Circle().fill(IOSDesign.canvas.opacity(0.88))
-            } else {
-              Circle().fill(.ultraThinMaterial)
-              Circle().fill(.black.opacity(0.25))
-            }
-          }
+          .frame(width: 40, height: 40)
+          .background(IOSPalette.darkScrim.opacity(0.72), in: Circle())
           .padding(10)
           .accessibilityHidden(true)
       }
-      .clipShape(RoundedRectangle(cornerRadius: IOSDesign.cardRadius, style: .continuous))
-      Text(item.parentTitle ?? item.title).font(.footnote.weight(.semibold))
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+      Text(item.parentTitle ?? item.title).font(IOSType.captionEmphasis)
+        .foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-      Text(detail).font(.caption).foregroundStyle(.secondary)
+      Text(detail).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
     }
     .frame(width: cardWidth, alignment: .leading)
@@ -638,7 +645,7 @@ struct IOSContinueCard: View {
   }
   private var detail: String {
     if let message = item.availabilityMessage { return message }
-    if let episode = item.episodeLabel { return "\(episode) · \(item.title)" }
+    if let episode = item.episodeLabel { return "\(episode), \(item.title)" }
     return item.year.map(String.init) ?? item.kindLabel
   }
 }

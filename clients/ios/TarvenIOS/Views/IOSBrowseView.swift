@@ -34,12 +34,12 @@ struct IOSLibraryGrid: View {
   private var querySummary: String {
     var labels = [query.summary]
     if listing.section.fixedKind == nil, let kind = query.kind {
-      labels.insert(kind == .movie ? "Movies" : "TV Shows", at: 0)
+      labels.insert(kind == .movie ? "Movies" : "TV shows", at: 0)
     }
     if let sort = query.sort {
-      labels.append("\(sort.title) · \(query.descending ? "Descending" : "Ascending")")
+      labels.append("\(sort.title), \(query.descending ? "descending" : "ascending")")
     }
-    return labels.filter { !$0.isEmpty }.joined(separator: " · ")
+    return labels.filter { !$0.isEmpty }.joined(separator: ", ")
   }
   private var key: IOSBrowseLoadKey {
     IOSBrowseLoadKey(
@@ -56,13 +56,13 @@ struct IOSLibraryGrid: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
           filterLayout {
-            Text(querySummary).font(.footnote).foregroundStyle(.secondary)
+            Text(querySummary).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Button("Clear") { query = listing.section.defaultQuery }
-              .font(.footnote.weight(.semibold))
+              .buttonStyle(IOSPlainButtonStyle())
+              .font(IOSType.captionEmphasis)
               .frame(minHeight: 44)
-              .contentShape(Rectangle())
               .accessibilityIdentifier("browse-clear")
           }
         }
@@ -71,7 +71,7 @@ struct IOSLibraryGrid: View {
             isSearch: listing.section == .search, search: search, answered: answeredSearch)
         {
           ContentUnavailableView(
-            search.isEmpty ? "No Titles" : "No Results",
+            search.isEmpty ? "No titles" : "No results",
             systemImage: search.isEmpty ? "film" : "magnifyingglass",
             description: Text(
               search.isEmpty ? "No titles match this view." : "No titles match “\(search)”.")
@@ -107,7 +107,7 @@ struct IOSLibraryGrid: View {
         if let error = listing.error {
           VStack(spacing: 12) {
             IOSErrorText(message: error)
-            Button("Try Again") { loadNext() }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { loadNext() }.buttonStyle(IOSButtonStyle())
           }
           .frame(maxWidth: .infinity)
           .padding(.vertical, 16)
@@ -129,7 +129,7 @@ struct IOSLibraryGrid: View {
           NavigationLink {
             IOSPeopleView()
           } label: {
-            Label("People", systemImage: "person.2")
+            Label("People", tarvenIcon: "person.2")
           }
           .accessibilityIdentifier("browse-people")
         }
@@ -138,11 +138,12 @@ struct IOSLibraryGrid: View {
         Button {
           filters = true
         } label: {
-          Image(
-            systemName: query == listing.section.defaultQuery
-              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+          TarvenIcon("line.3.horizontal.decrease", size: 20)
+            .foregroundStyle(
+              query == listing.section.defaultQuery
+                ? AnyShapeStyle(.tarvenText) : AnyShapeStyle(.tarvenAccentText))
         }
-        .accessibilityLabel("Filter & Sort").accessibilityIdentifier("browse-filters")
+        .accessibilityLabel("Filter & sort").accessibilityIdentifier("browse-filters")
       }
     }
     .onAppear { restore() }
@@ -207,22 +208,22 @@ private struct IOSBrowseFilters: View {
           Picker("Media", selection: $query.kind) {
             Text("All").tag(IOSMediaKind?.none)
             Text("Movies").tag(IOSMediaKind?.some(.movie))
-            Text("TV Shows").tag(IOSMediaKind?.some(.series))
+            Text("TV shows").tag(IOSMediaKind?.some(.series))
           }
         }
-        Toggle("Favorites Only", isOn: $query.favoritesOnly).disabled(section == .favorites)
+        Toggle("Favorites only", isOn: $query.favoritesOnly).disabled(section == .favorites)
           .accessibilityIdentifier("filter-favorites")
         TextField(
           "Genre",
           text: Binding(get: { query.genre ?? "" }, set: { query.genre = $0.isEmpty ? nil : $0 })
         ).accessibilityIdentifier("filter-genre")
-        TextField("Year From", text: year(\.yearFrom)).keyboardType(.numberPad)
+        TextField("Year from", text: year(\.yearFrom)).keyboardType(.numberPad)
           .focused($numberFieldFocused)
           .accessibilityIdentifier("filter-year-from")
-        TextField("Year To", text: year(\.yearTo)).keyboardType(.numberPad)
+        TextField("Year to", text: year(\.yearTo)).keyboardType(.numberPad)
           .focused($numberFieldFocused)
           .accessibilityIdentifier("filter-year-to")
-        Picker("Watch Status", selection: $query.watchState) {
+        Picker("Watch status", selection: $query.watchState) {
           ForEach(IOSWatchFilter.allCases, id: \.self) { Text($0.title).tag($0) }
         }.disabled(section == .continueWatching)
         Picker("Sort", selection: $query.sort) {
@@ -233,12 +234,12 @@ private struct IOSBrowseFilters: View {
         }
         Toggle("Descending", isOn: $query.descending).disabled(query.sort == nil)
         Section {
-          Button("Reset Filters & Sort", role: .destructive) { query = section.defaultQuery }
+          Button("Reset filters & sort", role: .destructive) { query = section.defaultQuery }
         }
       }
       .scrollDismissesKeyboard(.interactively)
       .iosNumberPadDone { numberFieldFocused = false }
-      .navigationTitle("Filter & Sort")
+      .navigationTitle("Filter & sort")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
@@ -249,7 +250,6 @@ private struct IOSBrowseFilters: View {
         }
       }
     }
-    .tint(.blue)
     .onDisappear { query = section.constrain(query) }
     .presentationDetents([.medium, .large])
   }
@@ -273,15 +273,15 @@ private struct IOSSearchField: ViewModifier {
     if enabled {
       content.searchable(
         text: $text, placement: .navigationBarDrawer(displayMode: .always),
-        prompt: "Movies and TV Shows"
+        prompt: "Movies and TV shows"
       )
       .searchSuggestions {
         if text.isEmpty, !recent.isEmpty {
-          Section("Recent Searches") {
+          Section("Recent searches") {
             ForEach(recent, id: \.self) { query in
               Label(query, systemImage: "clock.arrow.circlepath").searchCompletion(query)
             }
-            Button("Clear Recent Searches", role: .destructive) {
+            Button("Clear recent searches", role: .destructive) {
               IOSRecentSearches.clear(userID: userID)
               recent = []
             }

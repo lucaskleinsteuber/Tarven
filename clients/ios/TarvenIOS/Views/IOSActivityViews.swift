@@ -30,9 +30,8 @@ struct IOSWatchHistoryView: View {
                 if openingItemID == item.id {
                   ProgressView().controlSize(.small)
                 } else {
-                  Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                  TarvenIcon("chevron.right", size: 14)
+                    .foregroundStyle(.tarvenTextMuted)
                     .accessibilityHidden(true)
                 }
               }
@@ -46,8 +45,6 @@ struct IOSWatchHistoryView: View {
               Button("Remove", systemImage: "trash", role: .destructive) {
                 Task { await remove(item) }
               }
-              // The app tints everything white; without its own color the button showed white on white.
-              .tint(.red)
             }
           }
         }
@@ -58,7 +55,7 @@ struct IOSWatchHistoryView: View {
       if let error, !items.isEmpty {
         Section {
           IOSErrorText(message: error)
-          Button("Try Again") {
+          Button("Try again") {
             Task { if errorOnNextPage { await loadMore() } else { await load() } }
           }
           .disabled(loading || loadingMore)
@@ -72,19 +69,19 @@ struct IOSWatchHistoryView: View {
         ProgressView()
       } else if let error, items.isEmpty {
         ContentUnavailableView {
-          Label("History Unavailable", systemImage: "exclamationmark.triangle")
+          Label("History unavailable", systemImage: "exclamationmark.triangle")
         } description: {
           Text(error)
         } actions: {
-          Button("Try Again") { Task { await load() } }
+          Button("Try again") { Task { await load() } }
         }
       } else if items.isEmpty {
         ContentUnavailableView(
-          "No History Yet", systemImage: "clock",
+          "No history yet", systemImage: "clock",
           description: Text("Titles you watch on any device appear here."))
       }
     }
-    .navigationTitle(showNavigationTitle ? "Watch History" : "Activity")
+    .navigationTitle(showNavigationTitle ? "Watch history" : "Activity")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if !items.isEmpty {
@@ -96,7 +93,7 @@ struct IOSWatchHistoryView: View {
       "Clear the whole watch history of this profile?", isPresented: $confirmClear,
       titleVisibility: .visible
     ) {
-      Button("Clear History", role: .destructive) { Task { await clear() } }
+      Button("Clear history", role: .destructive) { Task { await clear() } }
     } message: {
       Text("Progress and watched marks stay as they are.")
     }
@@ -217,6 +214,7 @@ struct IOSWatchHistoryView: View {
 
 private struct IOSHistoryRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   let item: IOSWatchHistoryItem
   var body: some View {
     HStack(spacing: 12) {
@@ -225,43 +223,49 @@ private struct IOSHistoryRow: View {
           artwork: item.poster, width: 320, symbol: item.kind == "episode" ? "tv" : "film"
         )
         .frame(width: 40, height: 60)
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: corners.control, style: .continuous))
       }
       VStack(alignment: .leading, spacing: 4) {
-        Text(item.title).font(.subheadline.weight(.semibold))
+        Text(item.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         if let eyebrow = item.eyebrow, !eyebrow.isEmpty {
-          Text(eyebrow).font(.caption).foregroundStyle(.secondary)
+          Text(eyebrow).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         }
         if dynamicTypeSize.isAccessibilitySize {
           VStack(alignment: .leading, spacing: 2) {
             if item.isCompleted {
-              Text("\(Image(systemName: "checkmark.circle.fill")) Finished")
+              HStack(spacing: 4) {
+                TarvenIcon("checkmark.circle.fill", size: 14).foregroundStyle(.tarvenAccentText)
+                Text("Finished")
+              }
             } else {
-              IOSProgressBar(fraction: item.fraction).frame(width: 80)
+              IOSProgressBar(fraction: item.fraction, onArtwork: false).frame(width: 80)
             }
             Text(
               [
                 IOSWatchTime.text(seconds: Int(item.secondsWatched)),
                 item.watchedDate?.formatted(date: .omitted, time: .shortened),
-              ].compactMap { $0 }.joined(separator: " · ")
+              ].compactMap { $0 }.joined(separator: ", ")
             )
           }
-          .font(.caption).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         } else {
-          HStack(spacing: 6) {
+          HStack(spacing: 10) {
             if item.isCompleted {
-              Text("\(Image(systemName: "checkmark.circle.fill")) Finished")
+              HStack(spacing: 4) {
+                TarvenIcon("checkmark.circle.fill", size: 14).foregroundStyle(.tarvenAccentText)
+                Text("Finished")
+              }
             } else {
-              IOSProgressBar(fraction: item.fraction).frame(width: 44)
+              IOSProgressBar(fraction: item.fraction, onArtwork: false).frame(width: 44)
             }
-            Text("· \(IOSWatchTime.text(seconds: Int(item.secondsWatched)))")
+            Text(IOSWatchTime.text(seconds: Int(item.secondsWatched)))
             if let date = item.watchedDate {
-              Text("· \(date.formatted(date: .omitted, time: .shortened))")
+              Text(date.formatted(date: .omitted, time: .shortened))
             }
           }
-          .font(.caption).foregroundStyle(.secondary)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -277,6 +281,8 @@ struct IOSStatisticsView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
+  @Environment(\.tarvenAppearance) private var appearance
   @ScaledMetric(relativeTo: .title) private var wrappedYearSize: CGFloat = 28
   @State private var stats: IOSUserStatistics?
   @State private var review: IOSYearInReview?
@@ -302,10 +308,10 @@ struct IOSStatisticsView: View {
           LazyVGrid(columns: tileColumns, spacing: 12) {
             tile("Total", IOSWatchTime.text(hours: stats.totalHoursWatched), symbol: "clock")
             tile(
-              "Last 7 Days", IOSWatchTime.text(hours: stats.hoursPast7Days ?? 0),
+              "Last 7 days", IOSWatchTime.text(hours: stats.hoursPast7Days ?? 0),
               symbol: "calendar")
             tile(
-              "Current Streak", days(stats.currentStreakDays ?? 0), symbol: "flame")
+              "Current streak", days(stats.currentStreakDays ?? 0), symbol: "flame")
             tile(
               "Finished", "\(Int(((stats.completionRate ?? 0)).rounded()))%",
               symbol: "checkmark.circle")
@@ -324,8 +330,8 @@ struct IOSStatisticsView: View {
             }
           }
           weeks(stats.hoursByWeek ?? [])
-          ranking("Top Titles", stats.topTitles ?? [])
-          ranking("Top Genres", stats.topGenres ?? [])
+          ranking("Top titles", stats.topTitles ?? [])
+          ranking("Top genres", stats.topGenres ?? [])
           yearInReview(stats.yearsAvailable ?? [])
         }
         .frame(maxWidth: IOSLayoutMetrics.readableContentMaxWidth, alignment: .leading)
@@ -333,11 +339,11 @@ struct IOSStatisticsView: View {
         .padding(.vertical, 16)
       } else if let error {
         ContentUnavailableView {
-          Label("Statistics Unavailable", systemImage: "exclamationmark.triangle")
+          Label("Statistics unavailable", systemImage: "exclamationmark.triangle")
         } description: {
           Text(error)
         } actions: {
-          Button("Try Again") { Task { await load() } }
+          Button("Try again") { Task { await load() } }
         }
         .padding(.top, 80)
       } else {
@@ -356,16 +362,18 @@ struct IOSStatisticsView: View {
   }
 
   private func tile(_ title: String, _ value: String, symbol: String) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: symbol).font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
-      Text(value).font(.title3.weight(.bold))
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return VStack(alignment: .leading, spacing: 6) {
+      Label(title, tarvenIcon: symbol).font(IOSType.captionEmphasis)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(value).font(IOSType.section).foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .minimumScaleFactor(0.75)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(14)
-    .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .background(.tarvenField, in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .accessibilityElement(children: .combine)
   }
 
@@ -387,21 +395,24 @@ struct IOSStatisticsView: View {
     if !points.isEmpty {
       let yTicks = IOSWatchTime.chartYAxisValues(maxHours: points.map(\.hours).max() ?? 0)
       VStack(alignment: .leading, spacing: 10) {
-        IOSSectionHeader(title: "Past 12 Weeks")
+        IOSSectionHeader(title: "Past 12 weeks")
         Chart(points, id: \.week) { point in
           BarMark(
             x: .value("Week", point.week, unit: .weekOfYear),
             y: .value("Hours", point.hours)
           )
-          .foregroundStyle(.white.opacity(0.85))
-          .cornerRadius(3)
+          .foregroundStyle(appearance.accent.color)
+          .cornerRadius(min(corners.control, 4))
         }
         .chartYScale(domain: 0...(yTicks.last ?? (1.0 / 60.0)))
         .chartYAxis {
           AxisMarks(values: yTicks) { value in
-            AxisGridLine().foregroundStyle(.white.opacity(0.1))
+            AxisGridLine().foregroundStyle(IOSDynamicColor.color(.line))
             AxisValueLabel {
-              if let hours = value.as(Double.self) { Text(IOSWatchTime.text(hours: hours)) }
+              if let hours = value.as(Double.self) {
+                Text(IOSWatchTime.text(hours: hours))
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
+              }
             }
           }
         }
@@ -424,6 +435,7 @@ struct IOSStatisticsView: View {
   @ViewBuilder
   private func ranking(_ title: String, _ entries: [IOSNamedCount]) -> some View {
     if !entries.isEmpty {
+      let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
       VStack(alignment: .leading, spacing: 10) {
         IOSSectionHeader(title: title)
         VStack(spacing: 0) {
@@ -434,18 +446,19 @@ struct IOSStatisticsView: View {
             Group {
               if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
-                  Text("\(index + 1). \(entry.name)").font(.subheadline.weight(.semibold))
-                  Text(metric).font(.footnote).foregroundStyle(.secondary)
+                  Text("\(index + 1). \(entry.name)").font(IOSType.bodyEmphasis)
+                    .foregroundStyle(.tarvenText)
+                  Text(metric).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 10)
               } else {
                 HStack(spacing: 12) {
-                  Text("\(index + 1)").font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(.secondary).frame(minWidth: 18)
-                  Text(entry.name).font(.subheadline).lineLimit(2)
+                  Text("\(index + 1)").font(IOSType.captionEmphasis).monospacedDigit()
+                    .foregroundStyle(.tarvenTextMuted).frame(minWidth: 18)
+                  Text(entry.name).font(IOSType.body).foregroundStyle(.tarvenText).lineLimit(2)
                   Spacer(minLength: 8)
-                  Text(metric).font(.subheadline).foregroundStyle(.secondary)
+                  Text(metric).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
                 }
                 .padding(.vertical, 10)
               }
@@ -453,11 +466,13 @@ struct IOSStatisticsView: View {
             .padding(.horizontal, 14).frame(minHeight: 44)
             .accessibilityElement(children: .combine)
             if index < min(entries.count, 5) - 1 {
-              Divider().padding(.leading, dynamicTypeSize.isAccessibilitySize ? 14 : 44)
+              Rectangle().fill(.tarvenLine).frame(height: 1)
+                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 14 : 44)
             }
           }
         }
-        .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.tarvenField, in: shape)
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .padding(.horizontal, margin)
       }
     }
@@ -466,14 +481,15 @@ struct IOSStatisticsView: View {
   @ViewBuilder
   private func yearInReview(_ years: [Int]) -> some View {
     if !years.isEmpty {
+      let bannerShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
       VStack(alignment: .leading, spacing: 10) {
         HStack {
-          Text("Year in Review").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+          Text("Year in review").font(IOSType.section).foregroundStyle(.tarvenText)
+            .accessibilityAddTraits(.isHeader)
           Spacer()
           Picker("Year", selection: $year) {
             ForEach(years.sorted(by: >), id: \.self) { Text(String($0)).tag($0) }
           }
-          .tint(.white)
         }
         .padding(.horizontal, margin)
         if model.supportsWrapped {
@@ -485,33 +501,34 @@ struct IOSStatisticsView: View {
               ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
               : AnyLayout(HStackLayout(spacing: 14))
             layout {
-              Text(String(year)).font(.system(size: min(wrappedYearSize, 40), weight: .black))
-                .tracking(-1)
-                .foregroundStyle(Color(wrappedHex: 0xFFD84D))
+              Text(String(year))
+                .font(IOSType.size(min(wrappedYearSize, 40), relativeTo: .title, emphasized: true))
+                .monospacedDigit()
+                .foregroundStyle(.tarvenAccentText)
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: 2) {
-                Text("Play your \(String(year)) Wrapped").font(.body.weight(.bold))
-                Text("Your year in slides, with commentary nobody asked for.").font(.caption)
-                  .opacity(0.9)
+                Text("Play your \(String(year)) Wrapped").font(IOSType.bodyEmphasis)
+                  .foregroundStyle(.tarvenText)
+                Text("Your year in slides, with commentary nobody asked for.")
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
               }
               if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-              Image(systemName: "play.fill").accessibilityHidden(true)
+              TarvenIcon("play.fill", size: 18).foregroundStyle(.tarvenAccentText)
+                .accessibilityHidden(true)
             }
-            .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(
-              Color(wrappedHex: 0x6A4CFF),
-              in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(.tarvenField, in: bannerShape)
+            .overlay { bannerShape.strokeBorder(.tarvenLine, lineWidth: 1) }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(IOSContentButtonStyle())
           .padding(.horizontal, margin)
           .accessibilityIdentifier("statistics-wrapped")
         }
         if let review {
           LazyVGrid(columns: tileColumns, spacing: 12) {
             tile(
-              "Watch Time", IOSWatchTime.text(hours: review.totalHoursWatched ?? 0),
+              "Watch time", IOSWatchTime.text(hours: review.totalHoursWatched ?? 0),
               symbol: "clock")
             tile("Titles", "\(review.titlesWatched ?? 0)", symbol: "film.stack")
             tile("Movies", "\(review.moviesWatched ?? 0)", symbol: "film")
@@ -519,14 +536,14 @@ struct IOSStatisticsView: View {
           }
           .padding(.horizontal, margin)
           if let top = review.topTitle {
-            Label("Most watched: \(top)", systemImage: "star").font(.subheadline)
-              .foregroundStyle(.secondary).padding(.horizontal, margin)
+            Label("Most watched: \(top)", tarvenIcon: "star").font(IOSType.caption)
+              .foregroundStyle(.tarvenTextMuted).padding(.horizontal, margin)
           }
         }
         if let reviewError {
           VStack(alignment: .leading, spacing: 12) {
             IOSErrorText(message: reviewError)
-            Button("Try Again") { Task { await loadReview() } }.buttonStyle(IOSButtonStyle())
+            Button("Try again") { Task { await loadReview() } }.buttonStyle(IOSButtonStyle())
           }.padding(.horizontal, margin)
         }
       }
@@ -619,16 +636,17 @@ struct IOSProfilePINView: View {
         SecureField("New PIN", text: $new).keyboardType(.numberPad)
           .focused($pinFocused)
           .accessibilityIdentifier("pin-new")
-        SecureField("Confirm New PIN", text: $confirm).keyboardType(.numberPad)
+        SecureField("Confirm new PIN", text: $confirm).keyboardType(.numberPad)
           .focused($pinFocused)
           .accessibilityIdentifier("pin-confirm")
       } header: {
         Text(hasPIN == true ? "New PIN" : "PIN")
       } footer: {
         if let message {
-          Text(message).foregroundStyle(failed ? .orange : .secondary)
+          Text(message).foregroundStyle(
+            failed ? AnyShapeStyle(.tarvenWarningText) : AnyShapeStyle(.tarvenTextMuted))
         } else if !confirm.isEmpty, new != confirm {
-          Text("The PINs do not match.").foregroundStyle(.orange)
+          Text("The PINs do not match.").foregroundStyle(.tarvenWarningText)
         } else {
           Text("Four to eight digits. The PIN is asked for when this profile is chosen.")
         }
@@ -640,7 +658,7 @@ struct IOSProfilePINView: View {
         }
         .disabled(!canSave).accessibilityIdentifier("pin-save")
         if hasPIN == true, mayTurnOff {
-          Button("Turn Off PIN", role: .destructive) {
+          Button("Turn off PIN", role: .destructive) {
             pinFocused = false
             Task { await turnOff() }
           }
@@ -694,11 +712,13 @@ struct IOSWrappedLaunch: Identifiable, Equatable {
 /// on Home.
 struct IOSMonthlyWrappedButton: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
   @ScaledMetric(relativeTo: .title2) private var monthCodeSize: CGFloat = 24
   let open: (IOSWrappedLaunch) -> Void
 
   var body: some View {
     let ready = IOSWrapped.readyMonth()
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     let layout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -708,24 +728,26 @@ struct IOSMonthlyWrappedButton: View {
     } label: {
       layout {
         Text(String(ready.name.prefix(3)))
-          .font(.system(size: min(monthCodeSize, 36), weight: .black)).tracking(-1)
+          .font(IOSType.size(min(monthCodeSize, 36), relativeTo: .title2, emphasized: true))
+          .foregroundStyle(.tarvenAccentText)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
-          Text("Your \(ready.name) Wrapped is here").font(.body.weight(.bold))
-          Text("Last month in slides. It's worse than you think.").font(.caption).opacity(0.9)
+          Text("Your \(ready.name) Wrapped is here").font(IOSType.bodyEmphasis)
+            .foregroundStyle(.tarvenText)
+          Text("Last month in slides. It's worse than you think.").font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
         }
         if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-        Image(systemName: "play.fill").accessibilityHidden(true)
+        TarvenIcon("play.fill", size: 18).foregroundStyle(.tarvenAccentText)
+          .accessibilityHidden(true)
       }
-      .foregroundStyle(Color(wrappedHex: 0x22000F))
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(14)
-      .background(
-        Color(wrappedHex: 0xFF4D88), in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-      )
-      .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .background(.tarvenField, in: shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
+      .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(IOSContentButtonStyle())
     .accessibilityIdentifier("monthly-wrapped")
   }
 }
@@ -733,6 +755,7 @@ struct IOSMonthlyWrappedButton: View {
 /// Every month's Wrapped, not only the newest: a year to choose and its ready months to play.
 struct IOSMonthlyWrappedArchive: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.tarvenCorners) private var corners
   @ScaledMetric(relativeTo: .title3) private var monthCodeSize: CGFloat = 22
   let activityYears: [Int]
   var availableMonths: [String]? = nil
@@ -745,10 +768,12 @@ struct IOSMonthlyWrappedArchive: View {
     let shown = year.flatMap { years.contains($0) ? $0 : nil } ?? years.first ?? 0
     let months = IOSWrapped.readyMonths(year: shown, availableMonths: availableMonths).reversed()
     let margin = IOSDesign.margin(for: sizeClass)
+    let cardShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     if !years.isEmpty && !months.isEmpty {
       VStack(alignment: .leading, spacing: 12) {
         HStack {
-          Text("Monthly Wrapped").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+          Text("Monthly Wrapped").font(IOSType.section).foregroundStyle(.tarvenText)
+            .accessibilityAddTraits(.isHeader)
           Spacer()
           if years.count > 1 {
             Picker("Year", selection: Binding(get: { shown }, set: { year = $0 })) {
@@ -767,19 +792,20 @@ struct IOSMonthlyWrappedArchive: View {
               } label: {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(String(IOSWrapped.monthName(month).prefix(3)))
-                    .font(.system(size: min(monthCodeSize, 32), weight: .black)).tracking(-0.8)
-                  Text(IOSWrapped.monthName(month)).font(.caption.weight(.semibold)).opacity(0.9)
+                    .font(
+                      IOSType.size(min(monthCodeSize, 32), relativeTo: .title3, emphasized: true)
+                    )
+                    .foregroundStyle(.tarvenAccentText)
+                  Text(IOSWrapped.monthName(month)).font(IOSType.captionEmphasis)
+                    .foregroundStyle(.tarvenText)
                 }
-                .foregroundStyle(Color(wrappedHex: 0x22000F))
                 .frame(minWidth: 96, alignment: .leading)
                 .padding(12)
-                .background(
-                  Color(wrappedHex: 0xFF4D88),
-                  in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(.tarvenField, in: cardShape)
+                .overlay { cardShape.strokeBorder(.tarvenLine, lineWidth: 1) }
+                .contentShape(cardShape)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(IOSContentButtonStyle())
               .accessibilityLabel("Play \(IOSWrapped.monthName(month)) \(String(shown)) Wrapped")
             }
           }

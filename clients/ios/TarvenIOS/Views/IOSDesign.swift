@@ -85,14 +85,16 @@ extension View {
   }
 }
 
-/// Plain metadata words separated by 16 pt of space instead of dots (DESIGN.md › Title pages).
+/// Plain metadata words separated by 16 pt of space instead of dots (DESIGN.md › Title pages),
+/// wrapping cleanly across lines on narrow screens and large Dynamic Type sizes.
 struct IOSMetadataLine: View {
   let parts: [String]
   var onArtwork = false
+  var alignment: HorizontalAlignment = .leading
 
   var body: some View {
     if !parts.isEmpty {
-      HStack(spacing: 16) {
+      IOSWrapLayout(horizontalSpacing: 16, verticalSpacing: 4, alignment: alignment) {
         ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
           Text(part)
         }
@@ -101,8 +103,77 @@ struct IOSMetadataLine: View {
       .foregroundStyle(
         onArtwork ? AnyShapeStyle(IOSPalette.heroMetadata) : AnyShapeStyle(.tarvenTextMuted)
       )
-      .lineLimit(2)
     }
+  }
+}
+
+/// Flows short items horizontally and wraps to the next line when the container is narrower.
+private struct IOSWrapLayout: Layout {
+  var horizontalSpacing: CGFloat = 16
+  var verticalSpacing: CGFloat = 4
+  var alignment: HorizontalAlignment = .leading
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let maxWidth = proposal.width ?? .infinity
+    let rows = arrange(maxWidth: maxWidth, subviews: subviews)
+    let width = rows.map(\.width).max() ?? 0
+    let height =
+      rows.map(\.height).reduce(0, +)
+      + CGFloat(max(0, rows.count - 1)) * verticalSpacing
+    return CGSize(width: min(width, maxWidth), height: height)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    let rows = arrange(maxWidth: bounds.width, subviews: subviews)
+    var y = bounds.minY
+    for row in rows {
+      var x: CGFloat
+      switch alignment {
+      case .center: x = bounds.minX + max(0, (bounds.width - row.width) / 2)
+      case .trailing: x = bounds.maxX - row.width
+      default: x = bounds.minX
+      }
+      for entry in row.entries {
+        let subProposal = ProposedViewSize(
+          width: min(entry.size.width, bounds.width), height: entry.size.height)
+        subviews[entry.index].place(
+          at: CGPoint(x: x, y: y + (row.height - entry.size.height) / 2),
+          anchor: .topLeading, proposal: subProposal)
+        x += entry.size.width + horizontalSpacing
+      }
+      y += row.height + verticalSpacing
+    }
+  }
+
+  private struct Row {
+    struct Entry {
+      let index: Int
+      let size: CGSize
+    }
+    var entries: [Entry] = []
+    var width: CGFloat = 0
+    var height: CGFloat = 0
+  }
+
+  private func arrange(maxWidth: CGFloat, subviews: Subviews) -> [Row] {
+    var rows: [Row] = []
+    var current = Row()
+    for (index, subview) in subviews.enumerated() {
+      let size = subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+      let added = current.entries.isEmpty ? size.width : horizontalSpacing + size.width
+      if !current.entries.isEmpty && current.width + added > maxWidth {
+        rows.append(current)
+        current = Row()
+      }
+      if !current.entries.isEmpty { current.width += horizontalSpacing }
+      current.entries.append(.init(index: index, size: size))
+      current.width += size.width
+      current.height = max(current.height, size.height)
+    }
+    if !current.entries.isEmpty { rows.append(current) }
+    return rows
   }
 }
 
@@ -177,22 +248,31 @@ extension IOSSectionHeader where Destination == EmptyView {
   }
 }
 
-/// Progress on artwork: a 4 pt pill, white 28 % track, `accentText` fill (white in light mode).
+/// Progress pill: on artwork uses a white 28 % track and `accentText` (dark) / white (light)
+/// fill (DESIGN.md › Artwork); on the page canvas uses `line` and `accent` so it reads in both
+/// themes.
 struct IOSProgressBar: View {
   let fraction: Double
+  var onArtwork = true
   @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     GeometryReader { geometry in
       ZStack(alignment: .leading) {
-        Capsule().fill(Color.white.opacity(0.28))
         Capsule()
-          .fill(colorScheme == .dark ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white))
+          .fill(onArtwork ? AnyShapeStyle(Color.white.opacity(0.28)) : AnyShapeStyle(.tarvenLine))
+        Capsule()
+          .fill(fillStyle)
           .frame(width: geometry.size.width * min(1, max(0, fraction)))
       }
     }
     .frame(height: 4)
     .accessibilityHidden(true)
+  }
+
+  private var fillStyle: AnyShapeStyle {
+    guard onArtwork else { return AnyShapeStyle(.tarvenAccent) }
+    return colorScheme == .dark ? AnyShapeStyle(.tarvenAccentText) : AnyShapeStyle(.white)
   }
 }
 

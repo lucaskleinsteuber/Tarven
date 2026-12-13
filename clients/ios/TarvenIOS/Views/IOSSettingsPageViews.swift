@@ -33,7 +33,7 @@ struct IOSActivitySettingsView: View {
 /// Settings › Profile, as on the Mac: the name and picture, and the PIN that keeps it private.
 struct IOSProfileSettingsView: View {
   enum Page: String, CaseIterable, Identifiable {
-    case nameAndPicture = "Name and Picture"
+    case nameAndPicture = "Name and picture"
     case pin = "PIN"
     var id: String { rawValue }
   }

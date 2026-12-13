@@ -50,7 +50,7 @@ struct IOSRootView: View {
     }
     .onChange(of: model.session?.sessionId) { _, _ in tab = startTab }
     .alert(
-      "Playback Progress",
+      "Playback progress",
       isPresented: Binding(
         get: { model.progressWarning != nil }, set: { if !$0 { model.progressWarning = nil } }
       )
@@ -99,8 +99,8 @@ struct IOSRootView: View {
                 IOSLibraryTab.home)
             NavigationStack { IOSLibraryGrid(listing: model.movies, title: "Movies") }
               .tabItem { Label("Movies", systemImage: "film") }.tag(IOSLibraryTab.movies)
-            NavigationStack { IOSLibraryGrid(listing: model.shows, title: "TV Shows") }
-              .tabItem { Label("TV Shows", systemImage: "tv.fill") }.tag(IOSLibraryTab.shows)
+            NavigationStack { IOSLibraryGrid(listing: model.shows, title: "TV shows") }
+              .tabItem { Label("TV shows", systemImage: "tv.fill") }.tag(IOSLibraryTab.shows)
             NavigationStack { IOSBrowseDestination(section: .search) }.tabItem {
               Label("Search", systemImage: "magnifyingglass")
             }.tag(IOSLibraryTab.search)
@@ -167,6 +167,7 @@ struct IOSRootView: View {
 
 struct IOSConnectionView: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenAppearance) private var appearance
   @ObservedObject var browser: IOSBonjourBrowser
   @State private var address = ""
   @State private var choosingOtherServer = false
@@ -203,12 +204,14 @@ struct IOSConnectionView: View {
       List {
         Section {
           VStack(spacing: 10) {
-            Image(systemName: "play.rectangle.fill").font(.system(size: 48))
-              .foregroundStyle(.white.opacity(0.85))
+            IOSMarkShape(mark: appearance.mark)
+              .fill(.tarvenText, style: FillStyle(eoFill: true))
+              .frame(width: 48, height: 48)
               .accessibilityHidden(true)
-            Text("Tarven").font(.largeTitle.bold())
+            Text("Tarven").font(IOSType.hero).foregroundStyle(.tarvenText)
             Text("Connect to the Tarven server on your home network.")
-              .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+              .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+                .center)
           }
           .frame(maxWidth: .infinity).padding(.vertical, 12)
           .listRowBackground(Color.clear)
@@ -223,7 +226,7 @@ struct IOSConnectionView: View {
               choosingOtherServer = false
               Task { await model.reconnect(userInitiated: true) }
             } label: {
-              Label("Reconnect to \(saved.name)", systemImage: "arrow.clockwise")
+              Label("Reconnect to \(saved.name)", tarvenIcon: "arrow.clockwise")
             }.disabled(model.isBusy)
           }
         }
@@ -233,10 +236,10 @@ struct IOSConnectionView: View {
               model.inspect(address: server.baseURL.absoluteString)
             } label: {
               HStack {
-                Label(server.name, systemImage: "server.rack").foregroundStyle(.white)
+                Label(server.name, tarvenIcon: "server.rack").foregroundStyle(.tarvenText)
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                  .foregroundStyle(.secondary)
+                TarvenIcon("chevron.right", size: 15)
+                  .foregroundStyle(.tarvenTextMuted)
                   .accessibilityHidden(true)
               }
             }.disabled(model.isBusy)
@@ -244,16 +247,16 @@ struct IOSConnectionView: View {
           if browser.servers.isEmpty {
             HStack(spacing: 10) {
               if browser.errorMessage == nil { ProgressView() }
-              Text(browser.errorMessage ?? "Looking for servers…").foregroundStyle(.secondary)
+              Text(browser.errorMessage ?? "Looking for servers…").foregroundStyle(.tarvenTextMuted)
             }
           }
         } header: {
-          Text("On This Network")
+          Text("On this network")
         }
         Section {
           TextField(
-            "Server Address", text: $address,
-            prompt: Text(verbatim: "tarven.local or 192.168.1.20").foregroundStyle(.secondary)
+            "Server address", text: $address,
+            prompt: Text(verbatim: "tarven.local or 192.168.1.20").foregroundStyle(.tarvenTextMuted)
           )
           .textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never)
           .autocorrectionDisabled().submitLabel(.go)
@@ -261,7 +264,7 @@ struct IOSConnectionView: View {
           Button("Connect") { model.inspect(address: address) }
             .disabled(model.isBusy || address.trimmingCharacters(in: .whitespaces).isEmpty)
         } header: {
-          Text("Server Address")
+          Text("Server address")
         } footer: {
           if model.isBusy {
             HStack(spacing: 8) {
@@ -298,8 +301,8 @@ struct IOSSavedServerView: View {
       VStack(spacing: 20) {
         Spacer()
         if model.savedServerUnreachable {
-          Image(systemName: "power").font(.system(size: 44, weight: .medium))
-            .foregroundStyle(.secondary)
+          TarvenIcon("power", size: 44)
+            .foregroundStyle(.tarvenTextMuted)
             .accessibilityHidden(true)
           TimelineView(.periodic(from: .now, by: 1)) { context in
             if let sent = model.wakeSignalSentAt,
@@ -307,20 +310,23 @@ struct IOSSavedServerView: View {
             {
               // Like the Mac: Tarven woke the server, how long that takes, and the seconds so far.
               VStack(spacing: 10) {
-                Text("Waking “\(name)”…").font(.title.bold()).multilineTextAlignment(.center)
+                Text("Waking “\(name)”…").font(IOSType.pageTitle).foregroundStyle(.tarvenText)
+                  .multilineTextAlignment(.center)
                 Text(IOSWakeOnLan.Waking.hint)
-                  .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                  .font(IOSType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+                    .center)
                 Text(IOSWakeOnLan.Waking.elapsed(since: sent, now: context.date))
-                  .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                  .font(IOSType.caption).monospacedDigit().foregroundStyle(.tarvenTextMuted)
               }
               .frame(maxWidth: 420)
             } else {
               VStack(spacing: 10) {
                 Text(
-                  model.savedServerAppHost.map { "Start Tarven on Your \($0)" }
-                    ?? "The Server Is Off"
+                  model.savedServerAppHost.map { "Start Tarven on your \($0)" }
+                    ?? "The server is off"
                 )
-                .font(.title.bold())
+                .font(IOSType.pageTitle)
+                .foregroundStyle(.tarvenText)
                 .multilineTextAlignment(.center)
                 Text(
                   model.savedServerAppHost.map {
@@ -328,9 +334,11 @@ struct IOSSavedServerView: View {
                   }
                     ?? "“\(name)” isn’t answering. Turn on the computer the server runs on, or wake it from another device."
                 )
-                .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(IOSType.body).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+                  .center)
                 Text("Tarven connects by itself as soon as the server is on.")
-                  .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                  .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(
+                    .center)
               }
               .frame(maxWidth: 420)
             }
@@ -353,7 +361,7 @@ struct IOSSavedServerView: View {
           }.frame(minHeight: 56)
         } else {
           ProgressView().controlSize(.large)
-          Text("Connecting to \(name)…").font(.title3.weight(.semibold))
+          Text("Connecting to \(name)…").font(IOSType.section).foregroundStyle(.tarvenText)
             .multilineTextAlignment(.center)
         }
         Spacer()
@@ -361,15 +369,14 @@ struct IOSSavedServerView: View {
           Button {
             model.enterOfflineMode()
           } label: {
-            Label("Watch Downloads", systemImage: "arrow.down.circle")
+            Label("Watch downloads", tarvenIcon: "arrow.down.circle")
           }
           .buttonStyle(IOSButtonStyle(kind: .secondary))
           .accessibilityIdentifier("server-watch-downloads")
         }
-        Button("Connect to Another Server", action: chooseOtherServer)
-          .font(.subheadline.weight(.semibold)).tint(.white.opacity(0.8))
+        Button("Connect to another server", action: chooseOtherServer)
+          .buttonStyle(IOSPlainButtonStyle())
           .frame(minHeight: 44)
-          .contentShape(Rectangle())
           .accessibilityIdentifier("tv-other-server")
       }
     }
@@ -391,12 +398,12 @@ struct IOSSavedServerView: View {
       Button {
         Task { await model.wakeServerNow() }
       } label: {
-        Label("Wake Server", systemImage: "power")
+        Label("Wake server", tarvenIcon: "power")
       }
       .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: fullWidth))
       .accessibilityIdentifier("server-wake")
     }
-    Button("Try Again") { Task { await model.reconnect(userInitiated: true) } }
+    Button("Try again") { Task { await model.reconnect(userInitiated: true) } }
       .buttonStyle(
         IOSButtonStyle(
           kind: model.wakeOnLanStatus.canWake ? .secondary : .primary, fullWidth: fullWidth)
@@ -407,35 +414,40 @@ struct IOSSavedServerView: View {
 
 struct IOSServerTrustView: View {
   @EnvironmentObject private var model: IOSAppModel
+  @Environment(\.tarvenCorners) private var corners
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     IOSSetupScrollView {
       VStack(spacing: 22) {
         Spacer()
-        Image(systemName: "lock.shield").font(.system(size: 44)).foregroundStyle(.secondary)
+        TarvenIcon("lock.shield", size: 44).foregroundStyle(.tarvenTextMuted)
           .accessibilityHidden(true)
         VStack(spacing: 6) {
-          Text(model.inspected?.info.name ?? "Tarven Server").font(.title.bold())
+          Text(model.inspected?.info.name ?? "Tarven server").font(IOSType.pageTitle)
+            .foregroundStyle(.tarvenText)
             .multilineTextAlignment(.center)
-          Text(model.inspected?.baseURL.host ?? "").font(.subheadline).foregroundStyle(.secondary)
+          Text(model.inspected?.baseURL.host ?? "").font(IOSType.caption)
+            .foregroundStyle(.tarvenTextMuted)
             .multilineTextAlignment(.center)
         }
         VStack(spacing: 10) {
           Text(
             "Compare it with the fingerprint on the server's setup page (tarven.local in a browser) or in its install output."
           )
-          .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
           Text(IOSServerIdentity.display(model.inspected?.fingerprint ?? ""))
-            .font(.system(.footnote, design: .monospaced, weight: .medium))
+            .font(IOSType.monoCompact)
+            .foregroundStyle(.tarvenText)
             .multilineTextAlignment(.center).textSelection(.enabled)
             .padding(14).frame(maxWidth: .infinity)
-            .background(
-              IOSDesign.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(.tarvenField, in: shape)
+            .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         }
         if let error = model.error { IOSErrorText(message: error) }
         Spacer()
         VStack(spacing: 10) {
-          Button("Trust and Continue") { model.beginPairing() }
+          Button("Trust and continue") { model.beginPairing() }
             .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
           Button("Back") { model.cancelPairing() }
             .buttonStyle(IOSButtonStyle(kind: .secondary, fullWidth: true))
@@ -449,29 +461,34 @@ struct IOSServerTrustView: View {
 struct IOSPairingView: View {
   @EnvironmentObject private var model: IOSAppModel
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.tarvenAppearance) private var appearance
+  @Environment(\.tarvenCorners) private var corners
   @State private var code = ""
   @FocusState private var focused: Bool
   @ScaledMetric(relativeTo: .largeTitle) private var codeFontSize: CGFloat = 34
 
   var body: some View {
+    let fieldShape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     ScrollView {
       VStack(spacing: 20) {
         if !focused {
-          Image(systemName: IOSDesign.isPad ? "ipad.badge.checkmark" : "iphone.badge.checkmark")
-            .font(.system(size: 44)).foregroundStyle(.secondary)
-            .accessibilityHidden(true)
+          TarvenIcon(
+            IOSDesign.isPad ? "ipad.badge.checkmark" : "iphone.badge.checkmark", size: 44
+          )
+          .foregroundStyle(.tarvenTextMuted)
+          .accessibilityHidden(true)
         }
         VStack(spacing: 6) {
-          Text("Enter the Code").font(.title.bold())
+          Text("Enter the code").font(IOSType.pageTitle).foregroundStyle(.tarvenText)
             .multilineTextAlignment(.center)
           Text("Another Tarven app or the browser shows the code; you type it here.")
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
         }
         VStack(alignment: .leading, spacing: 6) {
           IOSPairingStep(
             number: 1,
             text:
-              "In another Tarven app or the browser, open Settings › Profiles and Devices › Add a Device."
+              "In another Tarven app or the browser, open Settings › Profiles and devices › Add a device."
           )
           IOSPairingStep(
             number: 2,
@@ -482,11 +499,13 @@ struct IOSPairingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         TextField("8-digit code", text: $code)
           .keyboardType(.numberPad).textContentType(.oneTimeCode)
-          .font(.system(size: min(codeFontSize, 42), weight: .semibold, design: .monospaced))
+          .font(IOSType.mono(size: min(codeFontSize, 42), relativeTo: .largeTitle))
+          .foregroundStyle(.tarvenText)
           .minimumScaleFactor(0.6)
           .multilineTextAlignment(.center)
           .padding(.vertical, 12).padding(.horizontal, 12).frame(maxWidth: .infinity)
-          .background(IOSDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .background(.tarvenField, in: fieldShape)
+          .overlay { fieldShape.strokeBorder(.tarvenLine, lineWidth: 1) }
           .focused($focused)
           .onChange(of: code) { _, value in
             let digits = String(value.filter(\.isNumber).prefix(8))
@@ -502,9 +521,11 @@ struct IOSPairingView: View {
             model.pair(code: code)
           } label: {
             if model.isBusy {
-              ProgressView().tint(.black).accessibilityLabel("Pairing")
+              ProgressView()
+                .tint(IOSPalette.onAccent(for: appearance.accent).color)
+                .accessibilityLabel("Pairing")
             } else {
-              Text("Pair This \(IOSDesign.deviceName)")
+              Text("Pair this \(IOSDesign.deviceName)")
             }
           }
           .buttonStyle(IOSButtonStyle(kind: .primary, fullWidth: true))
@@ -536,18 +557,20 @@ private struct IOSPairingStep: View {
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text("\(number).").monospacedDigit().foregroundStyle(.secondary)
-      Text(text).fixedSize(horizontal: false, vertical: true)
+      Text("\(number).").monospacedDigit().foregroundStyle(.tarvenTextMuted)
+      Text(text).foregroundStyle(.tarvenText).fixedSize(horizontal: false, vertical: true)
     }
-    .font(.subheadline)
+    .font(IOSType.caption)
   }
 }
 
 struct IOSErrorText: View {
   let message: String
   var body: some View {
-    Text(message).font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
-      .accessibilityAddTraits(.updatesFrequently)
+    Text(message).font(IOSType.caption).foregroundStyle(.tarvenDangerText).multilineTextAlignment(
+      .center
+    )
+    .accessibilityAddTraits(.updatesFrequently)
   }
 }
 

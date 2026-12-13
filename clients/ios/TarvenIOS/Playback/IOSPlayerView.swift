@@ -20,6 +20,8 @@ struct IOSPlayerView: View {
   @State private var notes: IOSSceneNotesModel?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.tarvenCorners) private var corners
+  @Environment(\.tarvenAppearance) private var appearance
 
   init(makeController: @escaping @MainActor () -> IOSPlaybackController) {
     _controller = StateObject(wrappedValue: makeController())
@@ -96,9 +98,9 @@ struct IOSPlayerView: View {
                 preShow.stop()
                 controller.close()
               } label: {
-                Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
+                TarvenIcon("xmark", size: 18)
               }
-              .buttonStyle(.glass)
+              .buttonStyle(IOSButtonStyle(kind: .icon))
               .accessibilityLabel("Close")
               Spacer()
             }
@@ -169,10 +171,10 @@ struct IOSPlayerView: View {
       ZStack {
         LinearGradient(
           stops: [
-            .init(color: .black.opacity(0.55), location: 0),
+            .init(color: IOSPalette.darkScrim.opacity(0.6), location: 0),
             .init(color: .clear, location: 0.3),
             .init(color: .clear, location: 0.55),
-            .init(color: .black.opacity(0.75), location: 1),
+            .init(color: IOSPalette.darkScrim.opacity(0.82), location: 1),
           ], startPoint: .top, endPoint: .bottom
         ).ignoresSafeArea()
           // A tap on the picture hides the controls again.
@@ -204,58 +206,58 @@ struct IOSPlayerView: View {
     let compact = IOSLayoutMetrics.playerUsesOverflowMenu(
       availableWidth: availableWidth, trailingItemCount: trailingTopBarCount)
     return HStack(spacing: 8) {
-      glassButton("Close", symbol: "xmark", id: "close") { controller.close() }
+      chromeButton("Close", symbol: "xmark", id: "close") { controller.close() }
       Spacer(minLength: 8)
-      GlassEffectContainer(spacing: 8) {
-        HStack(spacing: 8) {
-          if compact {
-            glassButton(
-              "Audio and Subtitles",
-              symbol: controller.selectedSubtitle < 0 ? "captions.bubble" : "captions.bubble.fill",
-              id: "audio"
-            ) { open(.audio) }
-            .disabled(controller.audioTracks.isEmpty && controller.subtitleTracks.isEmpty)
-            if controller.canPictureInPicture {
-              glassButton("Picture in Picture", symbol: "pip.enter", id: "pip") {
-                controller.startPictureInPicture()
-              }
+      HStack(spacing: 8) {
+        if compact {
+          chromeButton(
+            "Audio and subtitles",
+            symbol: controller.selectedSubtitle < 0 ? "captions.bubble" : "captions.bubble.fill",
+            id: "audio"
+          ) { open(.audio) }
+          .disabled(controller.audioTracks.isEmpty && controller.subtitleTracks.isEmpty)
+          if controller.canPictureInPicture {
+            chromeButton("Picture in Picture", symbol: "pip.enter", id: "pip") {
+              controller.startPictureInPicture()
             }
-            if !controller.isOffline {
-              IOSAirPlayButton()
-                .frame(width: 44, height: 44)
-                .glassEffect(.regular.interactive(), in: Circle())
-                .accessibilityLabel("AirPlay").accessibilityIdentifier("player-airplay")
+          }
+          if !controller.isOffline {
+            IOSAirPlayButton(accent: appearance.accent)
+              .frame(width: 44, height: 44)
+              .background(IOSPalette.darkWindowColor.opacity(0.82), in: Circle())
+              .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+              .accessibilityLabel("AirPlay").accessibilityIdentifier("player-airplay")
+          }
+          overflowMenu
+        } else {
+          rateButton
+          chromeButton(
+            "Audio and subtitles",
+            symbol: controller.selectedSubtitle < 0 ? "captions.bubble" : "captions.bubble.fill",
+            id: "audio"
+          ) { open(.audio) }
+          .disabled(controller.audioTracks.isEmpty && controller.subtitleTracks.isEmpty)
+          chromeButton(
+            "Sleep timer", symbol: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill",
+            id: "sleep", value: controller.sleepTimer.title(isEpisode: controller.isEpisode)
+          ) { open(.sleep) }
+          if !controller.chapters.isEmpty {
+            chromeButton("Chapters", symbol: "list.bullet", id: "chapters") { open(.chapters) }
+          }
+          if notes != nil {
+            chromeButton("Scene notes", symbol: "bookmark", id: "notes") { open(.notes) }
+          }
+          if controller.canPictureInPicture {
+            chromeButton("Picture in Picture", symbol: "pip.enter", id: "pip") {
+              controller.startPictureInPicture()
             }
-            overflowMenu
-          } else {
-            rateButton
-            glassButton(
-              "Audio and Subtitles",
-              symbol: controller.selectedSubtitle < 0 ? "captions.bubble" : "captions.bubble.fill",
-              id: "audio"
-            ) { open(.audio) }
-            .disabled(controller.audioTracks.isEmpty && controller.subtitleTracks.isEmpty)
-            glassButton(
-              "Sleep Timer", symbol: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill",
-              id: "sleep", value: controller.sleepTimer.title(isEpisode: controller.isEpisode)
-            ) { open(.sleep) }
-            if !controller.chapters.isEmpty {
-              glassButton("Chapters", symbol: "list.bullet", id: "chapters") { open(.chapters) }
-            }
-            if notes != nil {
-              glassButton("Scene Notes", symbol: "bookmark", id: "notes") { open(.notes) }
-            }
-            if controller.canPictureInPicture {
-              glassButton("Picture in Picture", symbol: "pip.enter", id: "pip") {
-                controller.startPictureInPicture()
-              }
-            }
-            if !controller.isOffline {
-              IOSAirPlayButton()
-                .frame(width: 44, height: 44)
-                .glassEffect(.regular.interactive(), in: Circle())
-                .accessibilityLabel("AirPlay").accessibilityIdentifier("player-airplay")
-            }
+          }
+          if !controller.isOffline {
+            IOSAirPlayButton(accent: appearance.accent)
+              .frame(width: 44, height: 44)
+              .background(IOSPalette.darkWindowColor.opacity(0.82), in: Circle())
+              .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+              .accessibilityLabel("AirPlay").accessibilityIdentifier("player-airplay")
           }
         }
       }
@@ -263,17 +265,20 @@ struct IOSPlayerView: View {
   }
 
   private var rateButton: some View {
-    Button {
+    let shape = RoundedRectangle(cornerRadius: corners.control, style: .continuous)
+    return Button {
       open(.rate)
     } label: {
-      Text(rateTitle(controller.playbackRate)).font(.footnote.weight(.semibold))
+      Text(rateTitle(controller.playbackRate)).font(IOSType.captionEmphasis)
+        .foregroundStyle(IOSPalette.heroText)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .monospacedDigit().padding(.horizontal, 12).frame(minHeight: 44)
+        .background(IOSPalette.darkWindowColor.opacity(0.82), in: shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
     }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: Capsule())
+    .buttonStyle(IOSContentButtonStyle())
     .accessibilityIdentifier("player-rate")
-    .accessibilityLabel("Playback Rate")
+    .accessibilityLabel("Playback speed")
     .accessibilityValue(rateTitle(controller.playbackRate))
   }
 
@@ -283,7 +288,7 @@ struct IOSPlayerView: View {
         open(.rate)
       } label: {
         Label(
-          "Playback Speed (\(rateTitle(controller.playbackRate)))", systemImage: "gauge.with.needle"
+          "Playback speed (\(rateTitle(controller.playbackRate)))", systemImage: "gauge.with.needle"
         )
       }
       Button {
@@ -291,8 +296,8 @@ struct IOSPlayerView: View {
       } label: {
         Label(
           controller.sleepTimer == .off
-            ? "Sleep Timer"
-            : "Sleep Timer (\(controller.sleepTimer.title(isEpisode: controller.isEpisode)))",
+            ? "Sleep timer"
+            : "Sleep timer (\(controller.sleepTimer.title(isEpisode: controller.isEpisode)))",
           systemImage: controller.sleepTimer == .off ? "moon.zzz" : "moon.zzz.fill")
       }
       if !controller.chapters.isEmpty {
@@ -306,15 +311,18 @@ struct IOSPlayerView: View {
         Button {
           open(.notes)
         } label: {
-          Label("Scene Notes", systemImage: "bookmark")
+          Label("Scene notes", systemImage: "bookmark")
         }
       }
     } label: {
-      Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
-        .frame(width: 44, height: 44).contentShape(Circle())
+      TarvenIcon("ellipsis", size: 18)
+        .foregroundStyle(IOSPalette.heroText)
+        .frame(width: 44, height: 44)
+        .background(IOSPalette.darkWindowColor.opacity(0.82), in: Circle())
+        .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+        .contentShape(Circle())
     }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: Circle())
+    .buttonStyle(IOSContentButtonStyle())
     .accessibilityLabel("More playback controls")
     .accessibilityIdentifier("player-more")
   }
@@ -322,7 +330,7 @@ struct IOSPlayerView: View {
   private var transport: some View {
     HStack(spacing: 48) {
       transportButton(
-        "Back \(controller.seekBackInterval / 1_000) Seconds",
+        "Back \(controller.seekBackInterval / 1_000) seconds",
         symbol: skipSymbol("gobackward", interval: controller.seekBackInterval),
         size: 26, id: "backward"
       ) { controller.seek(by: -controller.seekBackInterval) }.disabled(!controller.canSeek)
@@ -334,9 +342,7 @@ struct IOSPlayerView: View {
             ProgressView().tint(.white).controlSize(.large)
               .accessibilityIdentifier("player-loading")
           } else {
-            Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-              .font(.system(size: 40, weight: .semibold))
-              .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+            TarvenIcon(controller.isPlaying ? "pause.fill" : "play.fill", size: 40)
           }
         }
         .frame(width: 64, height: 64).contentShape(Rectangle())
@@ -345,7 +351,7 @@ struct IOSPlayerView: View {
       .disabled(controller.isLoading).accessibilityIdentifier("player-play")
       .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
       transportButton(
-        "Forward \(controller.seekInterval / 1_000) Seconds",
+        "Forward \(controller.seekInterval / 1_000) seconds",
         symbol: skipSymbol("goforward", interval: controller.seekInterval),
         size: 26, id: "forward"
       ) { controller.seek(by: controller.seekInterval) }.disabled(!controller.canSeek)
@@ -354,28 +360,30 @@ struct IOSPlayerView: View {
 
   private var bottomBar: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(controller.title).font(.subheadline.weight(.semibold))
+      Text(controller.title).font(IOSType.bodyEmphasis).foregroundStyle(IOSPalette.heroText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
       if let error = controller.errorMessage {
-        Text(error).font(.footnote).foregroundStyle(.secondary)
+        Text(error).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         HStack(spacing: 10) {
           if controller.canRetry {
-            Button("Try Again") { controller.retry() }
+            Button("Try again") { controller.retry() }
+              .buttonStyle(IOSButtonStyle(kind: .primary))
           }
-          Button("Back to Library") { controller.close() }
-        }.buttonStyle(.glass).padding(.top, 4)
+          Button("Back to library") { controller.close() }
+            .buttonStyle(IOSButtonStyle(kind: .secondary))
+        }.padding(.top, 4)
       } else {
         timeline
       }
       if controller.audioSelectionPending || controller.subtitleSelectionPending {
         Label(
           controller.audioSelectionPending ? "Switching audio…" : "Switching subtitles…",
-          systemImage: "arrow.triangle.2.circlepath"
-        ).font(.caption).foregroundStyle(.secondary)
+          tarvenIcon: "arrow.triangle.2.circlepath"
+        ).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .accessibilityIdentifier("player-track-pending")
       }
       if let message = controller.progressMessage {
-        Text(message).font(.caption).foregroundStyle(.secondary)
+        Text(message).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
           .accessibilityIdentifier("player-progress-status")
       }
     }
@@ -394,21 +402,23 @@ struct IOSPlayerView: View {
   }
 
   private func skipIndicator(_ indicator: IOSSkipIndicator) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return VStack(alignment: .leading, spacing: 6) {
       Label(
         "\(indicator.offset > 0 ? "+" : "−")\(abs(indicator.offset) / 1_000) s",
-        systemImage: indicator.offset > 0 ? "goforward" : "gobackward"
-      ).font(.footnote.weight(.semibold))
+        tarvenIcon: indicator.offset > 0 ? "goforward" : "gobackward"
+      ).font(IOSType.captionEmphasis).foregroundStyle(.tarvenText)
       IOSProgressBar(fraction: fraction)
       HStack {
         Text(IOSPlayerPolicy.timeLabel(milliseconds: controller.position))
         Spacer()
         Text(IOSPlayerPolicy.timeLabel(milliseconds: controller.duration))
-      }.font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+      }.font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
     }
     .padding(.horizontal, 14).padding(.vertical, 10)
     .frame(maxWidth: 420)
-    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .background(IOSPalette.darkWindowColor.opacity(0.92), in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .padding(.horizontal, 16).padding(.bottom, 12)
     .frame(maxHeight: .infinity, alignment: .bottom)
     .accessibilityElement(children: .ignore).accessibilityIdentifier("player-skip")
@@ -422,19 +432,19 @@ struct IOSPlayerView: View {
     VStack(spacing: 6) {
       GeometryReader { geometry in
         ZStack(alignment: .leading) {
-          Capsule().fill(.white.opacity(0.25))
-          Capsule().fill(.white).frame(width: geometry.size.width * fraction)
+          Capsule().fill(Color.white.opacity(0.28))
+          Capsule().fill(.tarvenAccentText).frame(width: geometry.size.width * fraction)
           // Where each chapter begins.
           ForEach(
             IOSChapterPolicy.markers(controller.chapters, duration: controller.duration), id: \.self
           ) { marker in
-            Rectangle().fill(.black.opacity(0.6)).frame(width: 2, height: 8)
+            Rectangle().fill(IOSPalette.darkScrim.opacity(0.7)).frame(width: 2, height: 8)
               .offset(x: geometry.size.width * marker - 1)
               .accessibilityHidden(true)
           }
           if controller.scrubPosition != nil {
             // Where playback is now, while the bar shows where lifting the finger would jump.
-            Capsule().fill(.white.opacity(0.45))
+            Capsule().fill(Color.white.opacity(0.45))
               .frame(width: 2, height: 12)
               .offset(x: geometry.size.width * playedFraction - 1)
           }
@@ -459,7 +469,7 @@ struct IOSPlayerView: View {
             })
       }
       .frame(height: 44)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: controller.isScrubbing)
+      .animation(reduceMotion ? nil : IOSMotion.quick, value: controller.isScrubbing)
       let endsAt = IOSPlayerPolicy.endTimeLabel(
         position: controller.position, duration: controller.duration,
         rate: controller.playbackRate, now: Date())
@@ -476,7 +486,7 @@ struct IOSPlayerView: View {
             Text(endsAt).accessibilityIdentifier("player-ends-at")
           }
         }
-        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        .font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
       } else {
         HStack {
           Text(
@@ -489,7 +499,7 @@ struct IOSPlayerView: View {
           }
           endTimeButton
         }
-        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        .font(IOSType.monoCompact).foregroundStyle(.tarvenTextMuted)
       }
     }
     .disabled(!controller.canSeek)
@@ -539,6 +549,7 @@ struct IOSPlayerView: View {
   /// The frame at the scrub position above the timeline; it never leaves memory.
   private func scrubPreview(at position: Int64, width: CGFloat) -> some View {
     let size = CGSize(width: 160, height: 90)
+    let shape = RoundedRectangle(cornerRadius: corners.artwork, style: .continuous)
     let center =
       controller.duration > 0 ? width * Double(position) / Double(controller.duration) : 0
     let x = min(max(center - size.width / 2, 0), max(width - size.width, 0))
@@ -552,14 +563,11 @@ struct IOSPlayerView: View {
         }
       }
       .frame(width: size.width, height: size.height)
-      .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(
-          .white.opacity(0.3), lineWidth: 1)
-      }
-      .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       Text(IOSPlayerPolicy.timeLabel(milliseconds: position))
-        .font(.footnote.weight(.semibold).monospacedDigit())
+        .font(IOSType.monoCompact)
+        .foregroundStyle(IOSPalette.heroText)
     }
     .offset(x: x, y: -22)
     .allowsHitTesting(false)
@@ -575,7 +583,7 @@ struct IOSPlayerView: View {
       VStack(spacing: 14) {
         IOSStartRing().frame(width: 36, height: 36)
         if let message = controller.progressMessage {
-          Text(message).font(.subheadline).foregroundStyle(.secondary)
+          Text(message).font(IOSType.caption).foregroundStyle(.tarvenTextMuted)
         }
       }
     }
@@ -606,12 +614,9 @@ struct IOSPlayerView: View {
     Button {
       controller.skipIntro()
     } label: {
-      Label("Skip Intro", systemImage: "forward.end.fill")
-        .font(.headline)
-        .padding(.horizontal, 8)
-        .frame(minHeight: 44)
+      Label("Skip intro", tarvenIcon: "forward.end.fill")
     }
-    .buttonStyle(.glass)
+    .buttonStyle(IOSButtonStyle(kind: .secondary))
     .accessibilityHint("Jumps to the end of the intro")
     .accessibilityIdentifier("player-skip-intro")
     .padding(.trailing, 16)
@@ -620,48 +625,51 @@ struct IOSPlayerView: View {
       controller.controlsVisible ? (dynamicTypeSize.isAccessibilitySize ? 180 : 132) : 16
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: controller.controlsVisible)
+    .animation(reduceMotion ? nil : IOSMotion.standard, value: controller.controlsVisible)
   }
 
   /// After a movie or a series' last episode, from the credits on: the server's suggestion,
   /// without a countdown.
   private func suggestionCard(_ suggestion: IOSMediaSuggestion) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     let actionLayout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
       : AnyLayout(HStackLayout(spacing: 8))
     return VStack(alignment: .leading, spacing: 8) {
-      Text("UP NEXT").font(.caption2.weight(.bold)).tracking(1)
-        .foregroundStyle(.secondary)
-      Text(suggestion.item.title).font(.subheadline.weight(.semibold))
+      Text("Up next").font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(suggestion.item.title).font(IOSType.bodyEmphasis)
+        .foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-      Text(IOSPlayerPolicy.suggestionCaption(suggestion)).font(.caption).foregroundStyle(.secondary)
+      Text(IOSPlayerPolicy.suggestionCaption(suggestion)).font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
       actionLayout {
         Button {
           controller.playSuggestion(suggestion.item)
         } label: {
-          Label("Watch Now", systemImage: "play.fill")
+          Label("Watch now", tarvenIcon: "play.fill")
         }
-        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
-        // Return on a keyboard presses it, like Play Now in the Mac app.
+        .buttonStyle(IOSButtonStyle(kind: .primary))
+        // Return on a keyboard presses it, like Play now in the Mac app.
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("player-suggestion-play")
         Button("Credits") { controller.dismissSuggestion() }
-          .buttonStyle(.glass)
-          .accessibilityLabel("Watch Credits")
+          .buttonStyle(IOSButtonStyle(kind: .secondary))
+          .accessibilityLabel("Watch credits")
           .accessibilityHint("Keeps playing the credits")
           .accessibilityIdentifier("player-suggestion-credits")
         Button("Done") { controller.doneWithSuggestions() }
-          .buttonStyle(.glass)
+          .buttonStyle(IOSButtonStyle(kind: .secondary))
           .accessibilityHint("Closes the player")
           .accessibilityIdentifier("player-suggestion-done")
       }
-      .font(.footnote.weight(.semibold))
     }
     .padding(14)
-    .frame(maxWidth: 320, alignment: .leading)
-    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .frame(maxWidth: 340, alignment: .leading)
+    .background(IOSPalette.darkWindowColor.opacity(0.94), in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .padding(.horizontal, 16).padding(.bottom, 16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     .accessibilityElement(children: .contain)
@@ -679,27 +687,18 @@ struct IOSPlayerView: View {
         sleepTimerStatus: controller.sleepTimerEndedStatus, name: profileName)
       : IOSScreenTimeText.goodNight(controller.screenTime, name: profileName)
     return ZStack {
-      RadialGradient(
-        colors: [
-          Color(red: 0.16, green: 0.2, blue: 0.38), Color(red: 0.02, green: 0.02, blue: 0.06),
-        ],
-        center: .init(x: 0.5, y: 0.35), startRadius: 20, endRadius: 600
-      )
-      .ignoresSafeArea()
+      IOSPalette.darkWindowColor.ignoresSafeArea()
       IOSCenteredScrollView {
         VStack(spacing: 16) {
-          Image(systemName: "moon.stars.fill")
-            .font(.system(size: 64))
-            .foregroundStyle(Color(red: 0.95, green: 0.89, blue: 0.66))
-            .shadow(color: Color(red: 0.95, green: 0.89, blue: 0.66).opacity(0.45), radius: 20)
+          TarvenIcon("moon.stars.fill", size: 64)
+            .foregroundStyle(.tarvenAccentText)
             .accessibilityHidden(true)
-          Text(words.title).font(.largeTitle.weight(.bold)).foregroundStyle(.white)
+          Text(words.title).font(IOSType.hero).foregroundStyle(.tarvenText)
           if !words.text.isEmpty {
-            Text(words.text).font(.title3).foregroundStyle(.white.opacity(0.82))
+            Text(words.text).font(IOSType.body).foregroundStyle(.tarvenTextMuted)
           }
           Button("Done") { goodNightDone() }
-            .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
-            .controlSize(.large)
+            .buttonStyle(IOSButtonStyle(kind: .primary))
             .padding(.top, 8)
             .accessibilityIdentifier("player-good-night-done")
         }
@@ -718,23 +717,23 @@ struct IOSPlayerView: View {
     .accessibilityIdentifier("player-good-night")
   }
 
-  /// "Still watching?" after two titles nobody touched: Continue Watching or Stop.
+  /// "Still watching?" after two titles nobody touched: Continue watching or Stop.
   private var stillWatchingCard: some View {
-    VStack(spacing: 12) {
-      Text("Still watching?").font(.title2.weight(.bold)).foregroundStyle(.white)
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return VStack(spacing: 12) {
+      Text("Still watching?").font(IOSType.section).foregroundStyle(.tarvenText)
       Text("Two episodes played without anyone touching the player, so Tarven waits here.")
-        .font(.subheadline).foregroundStyle(.white.opacity(0.8))
+        .font(IOSType.body).foregroundStyle(.tarvenTextMuted)
       HStack(spacing: 12) {
         Button("Stop") { controller.close() }
-          .buttonStyle(.glass).controlSize(.large)
+          .buttonStyle(IOSButtonStyle(kind: .secondary))
           .accessibilityIdentifier("still-watching-stop")
         Button {
           controller.continueWatching()
         } label: {
-          Label("Continue Watching", systemImage: "play.fill")
+          Label("Continue watching", tarvenIcon: "play.fill")
         }
-        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
-        .controlSize(.large)
+        .buttonStyle(IOSButtonStyle(kind: .primary))
         .accessibilityIdentifier("still-watching-continue")
       }
       .padding(.top, 4)
@@ -742,7 +741,8 @@ struct IOSPlayerView: View {
     .multilineTextAlignment(.center)
     .padding(24)
     .frame(maxWidth: 420)
-    .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .background(IOSPalette.darkWindowColor.opacity(0.94), in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .accessibilityElement(children: .contain)
@@ -758,10 +758,12 @@ struct IOSPlayerView: View {
   }
 
   private func lastTitleNote(_ note: String) -> some View {
-    Label(note, systemImage: "moon.fill")
-      .font(.callout.weight(.medium)).foregroundStyle(.white)
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+    return Label(note, tarvenIcon: "moon.fill")
+      .font(IOSType.captionEmphasis).foregroundStyle(IOSPalette.heroText)
       .padding(.horizontal, 14).padding(.vertical, 8)
-      .background(.black.opacity(0.55), in: Capsule())
+      .background(IOSPalette.darkWindowColor.opacity(0.9), in: shape)
+      .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
       .frame(maxHeight: .infinity, alignment: .top)
       .padding(.top, 72)
       .allowsHitTesting(false)
@@ -776,10 +778,11 @@ struct IOSPlayerView: View {
         spacing: 16, alignment: .top)
     ]
     return ZStack {
-      Color.black.opacity(0.84).ignoresSafeArea()
+      IOSPalette.darkWindowColor.opacity(0.94).ignoresSafeArea()
       ScrollView {
         VStack(spacing: 20) {
-          Text("What's Next").font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+          Text("What's next").font(IOSType.pageTitle).foregroundStyle(.tarvenText)
+            .accessibilityAddTraits(.isHeader)
           LazyVGrid(columns: columns, spacing: 16) {
             ForEach(Array(list.enumerated()), id: \.element.id) { index, suggestion in
               Button {
@@ -787,19 +790,19 @@ struct IOSPlayerView: View {
               } label: {
                 VStack(alignment: .leading, spacing: 6) {
                   IOSPosterLabel(item: suggestion.item)
-                  Text(IOSPlayerPolicy.suggestionCaption(suggestion)).font(.caption2)
-                    .foregroundStyle(.secondary)
+                  Text(IOSPlayerPolicy.suggestionCaption(suggestion)).font(IOSType.caption)
+                    .foregroundStyle(.tarvenTextMuted)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 }
               }
-              .buttonStyle(.plain)
+              .buttonStyle(IOSContentButtonStyle())
               .accessibilityHint("Watch now")
               .accessibilityIdentifier("player-end-suggestion-\(index)")
             }
           }
           .frame(maxWidth: 560)
           Button("Done") { controller.doneWithSuggestions() }
-            .buttonStyle(.glass)
+            .buttonStyle(IOSButtonStyle(kind: .secondary))
             .accessibilityIdentifier("player-end-suggestions-done")
         }
         .padding(16)
@@ -811,27 +814,28 @@ struct IOSPlayerView: View {
   }
 
   private func upNextCard(_ upNext: IOSUpNext) -> some View {
+    let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
     let actionLayout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
       : AnyLayout(HStackLayout(spacing: 8))
     return VStack(alignment: .leading, spacing: 8) {
-      Text("UP NEXT").font(.caption2.weight(.bold)).tracking(1)
-        .foregroundStyle(.secondary)
-      Text(upNext.title).font(.subheadline.weight(.semibold))
+      Text("Up next").font(IOSType.caption)
+        .foregroundStyle(.tarvenTextMuted)
+      Text(upNext.title).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
       actionLayout {
         Button {
           controller.playNextNow()
         } label: {
-          Label("Play · \(upNext.seconds)", systemImage: "play.fill").monospacedDigit()
+          Label("Play, \(upNext.seconds)", tarvenIcon: "play.fill").monospacedDigit()
         }
-        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
-        // Return on a keyboard presses it, like Play Now in the Mac app.
+        .buttonStyle(IOSButtonStyle(kind: .primary))
+        // Return on a keyboard presses it, like Play now in the Mac app.
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("player-up-next-play")
-        Button(upNext.duringCredits ? "Watch Credits" : "Cancel") { controller.dismissUpNext() }
-          .buttonStyle(.glass)
+        Button(upNext.duringCredits ? "Watch credits" : "Cancel") { controller.dismissUpNext() }
+          .buttonStyle(IOSButtonStyle(kind: .secondary))
           .accessibilityHint(
             upNext.duringCredits
               ? "Keeps playing the credits; the next episode follows at the end"
@@ -839,11 +843,11 @@ struct IOSPlayerView: View {
           )
           .accessibilityIdentifier("player-up-next-cancel")
       }
-      .font(.footnote.weight(.semibold))
     }
     .padding(14)
-    .frame(maxWidth: 300, alignment: .leading)
-    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .frame(maxWidth: 320, alignment: .leading)
+    .background(IOSPalette.darkWindowColor.opacity(0.94), in: shape)
+    .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
     .padding(.horizontal, 16).padding(.bottom, 16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     .accessibilityElement(children: .contain)
@@ -865,6 +869,7 @@ struct IOSPlayerView: View {
   private struct MenuRow: Identifiable {
     let id: String
     let title: String
+    var trailing: String? = nil
     let selected: Bool
     let action: @MainActor () -> Void
   }
@@ -879,8 +884,8 @@ struct IOSPlayerView: View {
           rows: controller.chapters.map { chapter in
             MenuRow(
               id: "chapter-\(chapter.index)",
-              title:
-                "\(chapter.title)  ·  \(IOSPlayerPolicy.timeLabel(milliseconds: chapter.timeOffsetMilliseconds))",
+              title: chapter.title,
+              trailing: IOSPlayerPolicy.timeLabel(milliseconds: chapter.timeOffsetMilliseconds),
               selected: current == chapter
             ) { controller.selectChapter(chapter) }
           })
@@ -930,14 +935,14 @@ struct IOSPlayerView: View {
               + (controller.subtitleTiming == 0
                 ? []
                 : [
-                  MenuRow(id: "subtitle-timing-reset", title: "Reset Timing", selected: false) {
+                  MenuRow(id: "subtitle-timing-reset", title: "Reset timing", selected: false) {
                     controller.moveSubtitles(by: 0)
                   }
                 ])))
       }
       result.append(
         MenuSection(
-          title: "Dialogue Boost",
+          title: "Dialogue boost",
           rows: DialogueBoost.allCases.map { mode in
             MenuRow(
               id: "dialogue-\(mode.rawValue)", title: mode.title,
@@ -948,7 +953,7 @@ struct IOSPlayerView: View {
           }))
       result.append(
         MenuSection(
-          title: "Volume Leveling",
+          title: "Volume leveling",
           rows: VolumeLeveling.allCases.map { mode in
             MenuRow(
               id: "leveling-\(mode.rawValue)", title: mode.title,
@@ -994,16 +999,19 @@ struct IOSPlayerView: View {
       CGFloat(rows) * 44 + CGFloat(sections.filter { $0.title != nil }.count) * 34 + 84, 520)
     return VStack(spacing: 0) {
       HStack {
-        Text(menuTitle(menu)).font(.headline)
+        Text(menuTitle(menu)).font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
         Spacer()
         Button {
           controller.trackMenu = nil
         } label: {
-          Image(systemName: "xmark").font(.footnote.weight(.bold))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          TarvenIcon("xmark", size: 16)
+            .foregroundStyle(.tarvenText)
             .frame(width: 44, height: 44)
+            .background(.tarvenField, in: Circle())
+            .overlay { Circle().strokeBorder(.tarvenLine, lineWidth: 1) }
+            .contentShape(Circle())
         }
-        .buttonStyle(.glass).buttonBorderShape(.circle)
+        .buttonStyle(IOSContentButtonStyle())
         .accessibilityLabel("Done").accessibilityIdentifier("player-tracks-done")
       }
       .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 4)
@@ -1011,7 +1019,7 @@ struct IOSPlayerView: View {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
             if let title = section.title {
-              Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+              Text(title).font(IOSType.captionEmphasis).foregroundStyle(.tarvenTextMuted)
                 .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1020,29 +1028,40 @@ struct IOSPlayerView: View {
                 row.action()
               } label: {
                 HStack(spacing: 10) {
-                  Image(systemName: "checkmark").font(.footnote.weight(.semibold))
+                  TarvenIcon("checkmark", size: 15)
+                    .foregroundStyle(.tarvenAccentText)
                     .opacity(row.selected ? 1 : 0).frame(width: 16)
                     .accessibilityHidden(true)
                   Text(row.title)
+                    .font(IOSType.body)
+                    .foregroundStyle(.tarvenText)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .truncationMode(.middle)
                     .multilineTextAlignment(.leading)
-                  Spacer(minLength: 0)
+                  Spacer(minLength: 8)
+                  if let trailing = row.trailing {
+                    Text(trailing)
+                      .font(IOSType.monoCompact)
+                      .foregroundStyle(.tarvenTextMuted)
+                  }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(minHeight: 44).contentShape(Rectangle())
               }
-              .buttonStyle(.plain)
+              .buttonStyle(IOSContentButtonStyle())
               .accessibilityIdentifier("player-option-\(row.id)")
               .accessibilityAddTraits(row.selected ? .isSelected : [])
             }
-            if index < sections.count - 1 { Divider().padding(.top, 4) }
+            if index < sections.count - 1 {
+              Rectangle().fill(.tarvenLine).frame(height: 1).padding(.top, 4)
+            }
           }
         }
         .padding(.bottom, 12)
       }
       .scrollBounceBehavior(.basedOnSize)
     }
+    .background(IOSPalette.darkWindowColor.ignoresSafeArea())
     .presentationDetents(
       dynamicTypeSize.isAccessibilitySize ? [.medium, .large] : [.height(height), .large]
     )
@@ -1052,11 +1071,11 @@ struct IOSPlayerView: View {
 
   private func menuTitle(_ menu: IOSPlaybackController.TrackMenu) -> String {
     switch menu {
-    case .audio: "Audio and Subtitles"
-    case .rate: "Playback Speed"
-    case .sleep: "Sleep Timer"
+    case .audio: "Audio and subtitles"
+    case .rate: "Playback speed"
+    case .sleep: "Sleep timer"
     case .chapters: "Chapters"
-    case .notes: "Scene Notes"
+    case .notes: "Scene notes"
     }
   }
 
@@ -1086,14 +1105,13 @@ struct IOSPlayerView: View {
   /// the stream's own.
   private func systemPlaybackNote(_ reason: IOSSystemPlaybackReason) -> some View {
     VStack(spacing: 8) {
-      Image(systemName: reason == .airPlay ? "airplayvideo" : "pip")
-        .font(.system(size: 34, weight: .light))
+      TarvenIcon(reason == .airPlay ? "tv" : "pip.enter", size: 34)
+        .foregroundStyle(.tarvenText)
       Text(reason == .airPlay ? "Playing on AirPlay" : "Playing in Picture in Picture")
-        .font(.headline)
+        .font(IOSType.bodyEmphasis).foregroundStyle(.tarvenText)
       Text("The server's stream plays with the title's default sound and without subtitles.")
-        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .font(IOSType.caption).foregroundStyle(.tarvenTextMuted).multilineTextAlignment(.center)
     }
-    .foregroundStyle(.white)
     .padding(24)
     .frame(maxWidth: 360)
     .allowsHitTesting(false)
@@ -1101,7 +1119,7 @@ struct IOSPlayerView: View {
     .accessibilityIdentifier("player-system-playback")
   }
 
-  private func glassButton(
+  private func chromeButton(
     _ title: String, symbol: String, id: String, value: String? = nil,
     action: @escaping () -> Void
   ) -> some View {
@@ -1109,11 +1127,14 @@ struct IOSPlayerView: View {
       controller.userInteracted()
       action()
     } label: {
-      Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-        .frame(width: 44, height: 44).contentShape(Circle())
+      TarvenIcon(symbol, size: 18)
+        .foregroundStyle(IOSPalette.heroText)
+        .frame(width: 44, height: 44)
+        .background(IOSPalette.darkWindowColor.opacity(0.82), in: Circle())
+        .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+        .contentShape(Circle())
     }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: Circle())
+    .buttonStyle(IOSContentButtonStyle())
     .accessibilityLabel(title)
     .accessibilityValue(value ?? "")
     .accessibilityIdentifier("player-\(id)")
@@ -1126,7 +1147,8 @@ struct IOSPlayerView: View {
       controller.userInteracted()
       action()
     } label: {
-      Image(systemName: symbol).font(.system(size: size, weight: .medium))
+      TarvenIcon(symbol, size: size)
+        .font(IOSType.fixed(size, emphasized: true))
         .frame(width: 52, height: 52).contentShape(Rectangle())
     }
     .buttonStyle(IOSPlayerSymbolStyle())
@@ -1134,7 +1156,7 @@ struct IOSPlayerView: View {
   }
 }
 
-/// White symbols with a soft shadow that read over any picture; pressing dims them briefly.
+/// White symbols over the video; pressing dims to 85 % without scaling (DESIGN.md › Motion).
 extension IOSPlaybackController.TrackMenu: Identifiable {
   var id: Self { self }
 }
@@ -1144,10 +1166,8 @@ private struct IOSPlayerSymbolStyle: ButtonStyle {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.foregroundStyle(.white)
-      .shadow(color: .black.opacity(0.35), radius: 8)
-      .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.9 : 1)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+      .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.35)
+      .animation(reduceMotion ? nil : IOSMotion.press, value: configuration.isPressed)
   }
 }
 
@@ -1193,14 +1213,17 @@ private struct IOSStartRing: View {
 
 /// A note's text at its moment, top right, while the title plays on.
 private struct IOSSceneNoteCue: View {
+  @Environment(\.tarvenCorners) private var corners
   @ObservedObject var notes: IOSSceneNotesModel
   let position: Int64
 
   var body: some View {
     if let note = notes.cue(at: position) {
-      Text(note.text).font(.callout).lineLimit(6).padding(12)
+      let shape = RoundedRectangle(cornerRadius: corners.panel, style: .continuous)
+      Text(note.text).font(IOSType.body).foregroundStyle(.tarvenText).lineLimit(6).padding(12)
         .frame(maxWidth: 280, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(IOSPalette.darkWindowColor.opacity(0.92), in: shape)
+        .overlay { shape.strokeBorder(.tarvenLine, lineWidth: 1) }
         .allowsHitTesting(false)
         .accessibilityIdentifier("scene-note-cue")
         .transition(.opacity)
@@ -1231,11 +1254,11 @@ private struct IOSSceneNotesSheet: View {
           )
           .lineLimit(1...4)
           .accessibilityIdentifier("scene-note-text")
-          Toggle("Time Range", isOn: $range)
+          Toggle("Time range", isOn: $range)
           if range {
             Stepper("Lasts \(rangeSeconds) seconds", value: $rangeSeconds, in: 5...600, step: 5)
           }
-          Button("Add Note") {
+          Button("Add note") {
             let end = range ? position + Int64(rangeSeconds) * 1_000 : nil
             Task { if await notes.add(text: draft, start: position, end: end) { draft = "" } }
           }
@@ -1248,35 +1271,35 @@ private struct IOSSceneNotesSheet: View {
         }
         Section {
           if notes.sorted.isEmpty {
-            Text("No notes yet.").foregroundStyle(.secondary)
+            Text("No notes yet.").foregroundStyle(.tarvenTextMuted)
           }
           ForEach(notes.sorted) { note in
             Button {
               jump(note.startMilliseconds)
             } label: {
               VStack(alignment: .leading, spacing: 4) {
-                Text(IOSSceneNotePolicy.label(note)).font(.caption.monospacedDigit())
-                  .foregroundStyle(.secondary)
-                Text(note.text).foregroundStyle(.primary).lineLimit(4)
+                Text(IOSSceneNotePolicy.label(note)).font(IOSType.monoCompact)
+                  .foregroundStyle(.tarvenTextMuted)
+                Text(note.text).foregroundStyle(.tarvenText).lineLimit(4)
               }
             }
             .swipeActions {
               Button("Delete", role: .destructive) { Task { await notes.delete(note) } }
-                .tint(.red)
               Button("Edit") {
                 editText = note.text
                 editing = note
               }
-              .tint(.blue)
             }
             .accessibilityHint("Jumps to this note. Swipe to edit or delete.")
           }
         } footer: {
-          if let message = notes.message { Text(message).foregroundStyle(.orange) }
+          if let message = notes.message { Text(message).foregroundStyle(.tarvenWarningText) }
         }
       }
+      .scrollContentBackground(.hidden)
+      .background(IOSPalette.darkWindowColor.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle("Scene Notes")
+      .navigationTitle("Scene notes")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
@@ -1287,7 +1310,7 @@ private struct IOSSceneNotesSheet: View {
         }
       }
       .alert(
-        "Edit Note",
+        "Edit note",
         isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })
       ) {
         TextField("Note", text: $editText)
@@ -1298,7 +1321,6 @@ private struct IOSSceneNotesSheet: View {
         }
       }
     }
-    .tint(.blue)
     .presentationDetents([.medium, .large])
   }
 }
@@ -1306,13 +1328,17 @@ private struct IOSSceneNotesSheet: View {
 /// The system's AirPlay button: choosing an Apple TV moves the title to Apple's player, which
 /// sends the picture there (IOSHandoffEngine).
 struct IOSAirPlayButton: UIViewRepresentable {
+  var accent: IOSRGB = .fjordBlue
+
   func makeUIView(context: Context) -> AVRoutePickerView {
     let picker = AVRoutePickerView()
     picker.prioritizesVideoDevices = true
     picker.tintColor = .white
-    picker.activeTintColor = .systemBlue
+    picker.activeTintColor = IOSPalette.accentText(for: accent, dark: true).uiColor
     return picker
   }
 
-  func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+  func updateUIView(_ view: AVRoutePickerView, context: Context) {
+    view.activeTintColor = IOSPalette.accentText(for: accent, dark: true).uiColor
+  }
 }
