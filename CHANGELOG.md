@@ -16,6 +16,7 @@ versioned commit, so their skipped numbers are preserved.
 ### Changed
 
 - Server: Home answers about 2.5 times faster on a library of about 700 entries (330 ms → 135 ms on a small home server): all of its rows' cards come from one query instead of one per row, and a collection's card counts its episodes without loading each as a full card (the collection list too, 140 ms → 60 ms).
+- Mac: Home appears whole about 300 ms sooner after the PIN: the server is not asked again for what it said moments before, Home is not loaded twice, and the hero picture is drawn with Home instead of fading in after it.
 
 ## [Apple TV 3.6.0 (57)] - 14.12.2026
 
@@ -47,32 +48,52 @@ versioned commit, so their skipped numbers are preserved.
 ### Added
 
 - Server: scan summaries now report up to 20 newly added titles (`addedTitles`), storage locations report their pending review file count (`pendingReviewFiles`), `GET /api/v1/server/backups?details=true` returns backup status, next scheduled time, total size and folder, and `POST /api/v1/server/backups/{name}/restore` lets owners restore a saved automatic or manual database backup with an automatic pre-restore safety copy and server restart (`scan-summary-details-v1`, `local-backup-restore-v1`).
+- Mac: Settings adds a **Needs attention** page at the top of the Server section with a live sidebar badge, showing only items that need a decision or fix (failed scans or backups, files needing review with inline Assign…/Ignore, unmatched trailers, newly added titles, unmatched metadata, duplicates, offline titles and file problems).
 
 ### Changed
 
+- Mac: Settings is reorganized from 24 pages into 13 clearer pages grouped into "This Mac & me" and "Server" while keeping every setting visible without disclosures, mapping legacy category links to the new pages and preserving all search keywords.
+- Mac: Settings › Library replaces the 6-tab Library Health sheet with inline Duplicates, Missing & offline titles, Excluded items, File problems and Drives sections and replaces raw scan counters with plain-language summaries (for example "Nothing new" or "2 new titles: …").
+- Mac: Settings › Backups & moving shows a top status summary with Back up now, a plain-language "What is backed up" checklist, one-sentence schedule and retention controls that save immediately, Verify and Restore… actions for saved backups, and separate numbered sections for exporting and restoring encrypted backup files.
+- Mac: Import preview opens directly on "Needs review" when files need a decision, makes the "need review" count clickable, avoids repeating the path when it matches the title, and aligns the header path with the sheet title.
 
 ### Fixed
 
 - Server: prevents duplicate TMDB collections during concurrent metadata enrichment with a filtered unique `(Provider, ProviderCollectionId)` index, merges existing duplicate provider collections in a database migration, and omits or removes local folder collections already covered by a TMDB collection.
+- Mac: adds a CoreText font fallback cascade list for the bundled Schibsted Grotesk font so fullwidth and special Unicode punctuation in titles (such as `｜`, `⧸` and `：`) render properly instead of showing placeholder boxes.
 
 ## [Mac 3.9.0 (202)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.9.0-202) - 13.12.2026
 
 ### Changed
 
+- Mac: the library search moves to the top of the sidebar, as in the design, and searches the whole library on its own results page; Library, Movies, TV shows and Recently added keep their filters and sort order, and ⌘F focuses the sidebar search.
+- Mac: searching is faster: matching titles appear with the first key press, and the server's results (with episodes) arrive one page at a time instead of after every page has loaded.
+- Mac: opening Tarven shows the library as soon as the server answers instead of after the whole library has loaded, and "Opening Tarven" only appears when connecting takes longer or a sleeping server is woken.
 
 ## [Mac 3.8.0 (201)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.8.0-201) - 13.12.2026
 
 ### Added
 
+- Mac: Settings › Appearance chooses the theme (Dark, Light or Auto, which follows the Mac), the accent colour (six colours or your own), the corners (Square, Sharp, Medium or Round) and the app icon (Cabin, Lit window or Pier).
+- Mac: a light mode; the player stays dark.
 
 ### Changed
 
+- Mac: the new Nordic design from `DESIGN.md` on every screen: slate instead of black, Schibsted Grotesk type, flat surfaces without gradients or glow, an accent-filled sidebar selection, titles below the artwork and settings as quiet rows with an explanation under each.
+- Mac: the app icon is a white cabin on slate, and Tarven draws its own outline icons; menus keep the system symbols.
+- Mac: every label, button and page name is in sentence case (for example "Subtitles & intros" and "Storage locations").
+- Mac: no more springs or hover zooming; buttons fade slightly when pressed, and Reduce Motion turns movements into fades.
+
+### Fixed
+
+- Mac: wish states stay readable on every poster in both modes.
 
 ## [Server 3.10.1 (192) and Mac 3.7.1 (200)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.1-192) - 09.12.2026
 
 ### Fixed
 
 - Server: `tarven.local`, the server's Bonjour hostname (`Tarven-<id>.local`) and Bonjour `SRV`/`TXT` lookups now answer direct mDNS queries (`A`, `AAAA` via `NSEC`, `SRV`, `TXT`, `ANY`) over IPv4 and IPv6 (including immediate `QU` unicast replies and per-interface IPv4 addresses), so name resolution no longer stops working once the initial 120-second announcement cache expires.
+- Mac: opening Tarven or choosing Try Again now checks Bonjour-discovered addresses (verified by server ID and public key fingerprint) during wake-up when the saved address does not answer, and skips a duplicate two-minute wake pass before automatic reconnection.
 
 ## [Server 3.10.0 (191), Mac 3.7.0 (199), Linux app 2.22.0 (51), Apple TV 3.4.0 (55) and iPhone & iPad 3.6.0 (50)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.10.0-191) - 08.12.2026
 
@@ -106,15 +127,20 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and Mac: libraries now recognize and stream MPEG transport stream files (`.ts` and `.m2ts`) as `video/mp2t`, including offline downloads on the Mac.
 - Browser (Server): Settings › Subtitles & Intros adds the Mac's three intro-skipping controls — Land Before the Intro Ends, Skip Automatically After and Soft Skip (fading audio down around the jump and back up after).
+- Mac: the video player adds live on-screen status feedback for speed, volume, audio/subtitle changes and subtitle timing (`[` / `]` / `\`), single-click play/pause and double-click fullscreen, Fill Screen and Keyboard Shortcuts (`?`) buttons with tooltips on every player control, an active Night Sound indicator in the audio menu, and timeline scrub previews for offline downloads.
 
 ### Changed
 
 - Server, Browser and Mac: Monthly Wrapped banners and month archives show only ready months with actual watch activity (using `monthsAvailable` and `monthlyWrappedReady` from the server, with safe fallbacks for older servers).
+- Mac: Settings › About filters update highlights to Mac-relevant items, sheets and settings use consistent footer buttons and error banners, and background polling, artwork loading, scrub previews, subtitle syncing and large detail/editor views use less main-thread work and memory.
 
 ### Fixed
 
 - Browser (Server): the first-time setup wizard omits power-management copy on non-Linux-package hosts, aligns select dropdown labels vertically, styles inline "More Options…" links clearly and keeps the newly created Server Password in memory across the first-PIN step so it does not have to be retyped.
 - Browser (Server) and Mac: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
+- Mac: non-owner administrators no longer see owner-only Settings pages or hit 403 errors while still managing their own Touch ID / passkey in Settings › Security; Cinema Pre-Show avoids invalid-frame layout loops; and opening Monthly Wrapped closes Settings cleanly.
+- Mac: small media files finish draining cleanly through the local playback relay without premature socket resets, corrupt containers report a playback error instead of ending silently at 0 ms, bracketed language tags such as `[English]` and `[German]` match reliably, offline and converted downloads handle resume, cancellation and ticket renewal cleanly, and AI Helper hardens model downloads, disk checks, thermal throttling and shutdown.
+- Mac: Keychain, passkey, IPv6 address, Wake-on-LAN, rest/sleep, local server host, update handoff, Reduce Transparency and VoiceOver edge cases identified in the macOS audit are resolved.
 
 ## [Server 3.8.0 (189) and iPhone & iPad 3.5.0 (49)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.8.0-189) - 06.12.2026
 
@@ -161,13 +187,19 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Mac 3.4.1 (195)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.4.1-195) - 01.12.2026
 
+### Fixed
+
+- Mac: Settings › Server Updates no longer says "No new version found" before the server has finished looking; it waits for the server's new answer, looks again by itself when the last answer is older than an hour, and shows a new version in the accent color while "up to date" stays plain instead of green.
+
 ## [Server 3.5.0 (186) and Mac 3.4.0 (194)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/3.4.0-194) - 01.12.2026
 
 ### Added
 
 - Server and browser: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and, for the owner, the rules for new titles), Where AI Runs, Speech Recognition and Translation. Settings › Activity shows Statistics or History, as on the Mac.
 - Server and browser: the owner sees a new server version at the foot of the sidebar; a click opens Settings › Server Updates, which also carries a dot.
+- Mac: the download runs on any Mac. It is signed without the 7-day provisioning profile (with the free Apple Development certificate and a secure timestamp), so it no longer stops after a week or runs only on the developer's Macs. macOS asks once: choose Open Anyway in System Settings › Privacy & Security; updates install without asking after that. A Mac opened outside Applications says once to move it there.
 - Server and Mac: AI subtitles as tasks. Right-click a movie, a season or a whole series and choose Subtitles with AI › Translate Subtitles or Write Subtitles from Speech; each title waits its turn in Settings › AI Subtitles with a progress bar, who does the work (the server or a Mac) and why a title was left out, such as subtitles in that language already. Rules give new movies and episodes their subtitles by themselves. Translating picks the title's full subtitles in the chosen language, English first. Pause All holds every task until Resume, the list survives a restart of the server, and translations can be Fast or Accurate (fewer subtitles at a time with the ones before them as context, so names and forms of address stay the same).
+- Mac: Settings › Subtitles & Intros › Land Before the Intro Ends (½ to 3 seconds, 1 second by default), Skip Automatically After (a few seconds into the intro) and Soft Skip, which fades the sound out and in around the jump.
 - Server and Mac: Settings › Network on a Linux server changes the server's name, home network access, port and tarven.local, tried first and kept only once the app has reconnected, as on a Mac host; the package's new tarven-network-request.path opens the new port in ufw. The page lists every address the server is reached at, to copy.
 - Server and Mac: administrators add titles to automatic collections (film series and universes) and take them out; Tarven's own matching keeps that choice.
 - Server, browser, Mac, Linux and iPhone & iPad: Settings › Backups has Back Up At. With a time, such as 03:00, the server backs up once a day from then on, and later that day if someone was watching; Any Time keeps the interval. The page also shows the folder on the server the backups are stored in.
@@ -197,6 +229,7 @@ versioned commit, so their skipped numbers are preserved.
 - Server and all apps: updating a Linux package server shows a progress bar and the current step (checking, verifying, downloading, unpacking, restarting) in Server Updates on the Mac, in the Linux app, in the browser, on iPhone and iPad and on Apple TV, as well as in the terminal during `sudo aurelia update`; on the Mac, iPhone, iPad and Apple TV the page waits through the restart instead of showing an error.
 - Server and all apps: Edit Profile › Screen Time has Allow Offline Downloads (off by default). While screen time rules apply to a profile, new offline downloads are refused unless the owner turns this switch on; titles already downloaded on a device stay.
 - Server: a new server can be set up from an app with the setup code from the server computer (`setup-code-v1`), as from a browser; the app keeps the sign-in it gets back.
+- Mac: Settings › Playback › Subtitle Size and Subtitle Background, as in the browser; they apply from the next title. Download Season in a series' season menu loads its episodes one after another in one chosen quality; downloads now run one at a time, and the Downloads page shows the waiting ones.
 - Browser: the PIN screen has Forgot PIN?, which says how to get a new PIN, as in the apps. Media keys, Chrome's and Edge's media controls and the lock screen on Android, iPhone and iPad show the title with its poster and play, pause, skip, seek and change episodes.
 - Server, browser, Mac, Linux and iPhone & iPad: People. A People page (in the sidebar; on iPhone and iPad from Search) lists everyone TMDB identified in the library, those in the most titles first, with a search. With TMDB turned on, a person's page shows their birthday, age, birthplace and biography, their titles in the library, and under Known For the titles they are known for that the library doesn't have, each with Wish or Me Too. The server asks TMDB when a person's page first opens and keeps the answer for 30 days.
 - Server, Mac, Linux and iPhone & iPad: smaller downloads. With Download Quality in Settings › Playback (Ask Every Time, Original, 1080p, 720p, 480p) a download can be a copy the server converts while it downloads, shown with its expected size and how long the server needs; a title that is already small keeps its original. Only the device keeps the copy, the server stores nothing, and its conversion steps aside whenever someone starts watching. On iPhone and iPad it continues in the background with the system's progress and Try Again goes on where it stopped.
@@ -223,6 +256,11 @@ versioned commit, so their skipped numbers are preserved.
 ### Changed
 
 - Server and browser: lists are sorted by dragging a handle (two lines) instead of pressing up and down arrows: Home's rows, the sidebar and a collection's titles. The focused handle still moves a row with the arrow keys.
+- Mac: Home's rows and a collection's titles are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; VoiceOver keeps Move Up and Move Down. Settings › AI Subtitles shows Use Your Own Model File and Use Your Own Service right away instead of folding them away.
+- Mac: stable Mac versions exist again; Beta Updates is off for new installations (a Mac that used Tarven before keeps it on), and the stable channel reads GitHub's release list, since Latest is the server.
+- Mac: Settings › Storage Locations is one page: the folders with Scan and a menu (Watch for Changes, Files Moved…, Remove…), Add Folder… with the server's folder browser, the scans, and Needs a Look only when there is something to decide. The separate Manage Media window is gone; Add Media opens this page. Library Health moved to Library Maintenance.
+- Mac: Settings › AI Subtitles is its own page with the tasks, Where AI Runs, the models and This Computer; Subtitles & Intros keeps subtitles and intros.
+- Mac: Wishes shows search results and wishes as posters, with a wide search, Movies & Series as a choice beside it, the note asked for when wishing, and each wish's state, its Me Too count and its actions on the card.
 - Server: People lists the people a title's page shows (its first 50 actors and its key crew) instead of everyone TMDB names.
 - Mac and Linux: an app that joins a server someone already set up asks nothing after “Who's watching?”; the library opens and the tour is offered.
 - All apps: Settings are easier to find. Every page has its own place with a symbol and a sentence about what it is for, nothing hides behind "Advanced" any more, and the server's pages follow your own under Server: Server, Storage Locations, Library Maintenance, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics (iPhone, iPad and Apple TV keep their list of pages). Search finds every page by its words.
@@ -230,22 +268,35 @@ versioned commit, so their skipped numbers are preserved.
 - Server: the one-line Linux install no longer asks setup questions in the terminal; `sudo tarven setup --terminal` still sets the server up there. A folder Tarven may not read says what lets it read there on that system.
 - Server: Linux packages and the Docker image bring Tarven's own whisper.cpp and llama.cpp, so subtitles from speech and translation work the same on every distribution (before, only where Debian or Ubuntu had whisper.cpp).
 - Server and all apps: Aurelia is now **Tarven** (tarven.org). Everything carries the new name: apps, commands (`tarven`), packages, services, folders and identifiers (`org.tarven.*`). Your library, profiles, progress and settings stay. A Linux server takes its Aurelia installation over in place when updated (user, folders, database, services, settings; `aurelia` keeps working as a command), the Linux app replaces `aurelia-desktop` and takes over its folders and keyring entry, and Tarven on the Mac takes over Aurelia's connection, settings and server folder when installed by hand once. iPhone, iPad and Apple TV connect once again. Servers still answer apps called Aurelia, and Aurelia backups and moving files can be restored. See docs/RENAMED.md.
+- Mac: every Mac version is a beta, because the download starts only on Macs registered to the developer's Apple account; all earlier Mac releases on GitHub are now pre-releases and say so. Beta Updates is on from the start and Settings › Updates explains why; with it off, the app says there is no stable Mac version instead of an error.
+- Mac: anyone can build the Mac app with their own free Apple ID: `zsh scripts/build-mac-app-yourself.sh` checks Xcode, installs what is missing, finds the certificate and builds for the Mac's processor, and [Build Aurelia for Mac yourself](docs/BUILD_MAC_APP.md) explains every step for people who have never built an app. Such a build signs without a provisioning profile, so it runs for a year instead of seven days.
 - Server: the newest stable server is GitHub's Latest release, and `aurelia update`, the one-line install and the Docker build read the release list page by page; with more than 30 newer betas of all products they no longer missed the stable server.
 - Browser: the Mac app's look. A dark, blurred sidebar at the left (Search, Home, the library's sections, Wishes, History, Statistics; profile and Settings at its foot) replaces the top bar; it hides, its width can be dragged, and on a phone it opens as a drawer. System blue, rounded rectangles instead of pills, no drifting glows, a small round PIN field, Settings as a full-window layer with Done, sheets in the Mac's form instead of the browser's own questions, errors inside the page with Try Again, and a 500-point Home hero that leaves Continue Watching in view.
 - Browser: pages change at once with a short fade instead of half-second animations, a slow page shows a small ring after 350 ms, pictures come in the size the screen needs (sharp on 2× screens, smaller on phones), and Search lists TV Shows, Movies and Episodes in their own sections, the show first.
 - Server: a title's page lists at most 50 actors and 12 people with key crew jobs (a long series listed about 600); the metadata editor keeps everyone. Playback plans are compressed.
+- Mac: the metadata editor lists the first 50 people of a title with Show More, Show All and a search by name or role, so it no longer stutters on long series; Settings open at once without a slide.
+- Mac: Check for Updates… opens Settings › Updates and answers there; the download shows on that page and as a bar on the Dock icon instead of in a floating window.
+- Mac: every sheet has the same frame: a title with one sentence saying what it is for, Cancel on Escape and the main action on Return. A title's page shows how much is left under Resume, ⌘F searches from every page, the Server Password is typed twice and says what it unlocks, the Network and Backups settings explain themselves, and Security shows one list of signed-in devices.
+- Mac: Settings and server administration share one layout: the name and its explanation on the left, the switch or value on the right, groups with a symbol and a sentence saying what they are for, errors in one banner, and one style for main buttons. Playback options that weren't explained now are, Let the Server Rest is a switch with a time, and the sidebar is customized from one place.
+- Mac: the player's audio and subtitle menus show "English" or "Commentary (English)" instead of "Track 1 - [English]", and number tracks that would read the same. Continue Watching cards name the show, season and episode; extras and trailers no longer say "TV Show"; a title's rows line up with its name.
+- Mac: restarting the server, removing a storage location, a TMDB token, an OpenSubtitles key, a match, previews, a download or a wish ask first. Escape also closes sheets with a Done button and goes back from a title's page (also ⌘[), server warnings and states read as sentences, and buttons with only a symbol say what they do.
 - All apps: the power choices say how long waking takes: about 10 to 20 seconds from sleep, and 30 to 60 seconds from off, because the whole computer starts up.
 
 ### Fixed
 
 - Mac and browser: the season menu shows one arrow, after the season's name, instead of two.
 - Mac and browser: Edit Metadata › Cast & Crew is sorted by dragging the two-line handle instead of up and down arrows; VoiceOver and the keyboard can still move a person.
+- Mac: the Settings list shows "Network & Remote Access" and "Move to a New Server" on one line, and every Settings page has its name as a title above its sentence, as in the browser.
 - Server and browser: Watch History no longer shows a white line across the page when scrolling; each title's progress bar sits under its date. A page's heading no longer gets a focus ring after opening it.
 - Server and browser: sign-in, setup, profile and PIN screens sit in the middle of the window again instead of low. Every button has one shape, every settings page and card its own symbol (no more play or arrow symbols that look like a folded section), and the Settings list fits "Network & Remote Access" on one line.
 - Server and browser: a long value such as the backup folder wraps beside its label instead of leaving the label one word per line; number fields line up; Where AI Runs uses the same menus as other pages; Review Before Importing is a switch again, not a dot. Server Updates on a server from the Mac app or Docker says how it is updated instead of being empty.
 - Server and browser: on a phone, switches and short values stay beside their labels, a card's buttons start under its text, Settings › Home has no gap under the tabs, Family Wishes no longer runs into the sidebar button, and a title's description stays readable over bright pictures.
 - Server and browser: Watchlist and Statistics keep their title when empty, Family Wishes has the same title size as other pages, favorites show a star on posters as on the Mac, a title without artwork has no dark stripe at the left, and hints name the current settings pages (Storage Locations, Library Maintenance, AI Subtitles, Server Updates).
+- Mac: Settings › Performance says when it is loading, when the server can't measure yet and when loading failed, with Try Again, instead of staying empty.
+- Mac: Storage Location Moved has Choose… with the server's folder browser for a server on another computer, starting at the old folder.
+- Mac: posters without a picture show the title again.
 - Server: names of folders copied from a Mac to a Samba or Windows share show "|", ":", "?" and other characters again instead of a box; the files are not changed.
+- Mac: the hint under This Computer pointed to a Settings page that doesn't exist; it names Settings › AI Subtitles › Where AI Runs.
 - Mac, Linux, iPhone & iPad and Apple TV: Play on a series' page no longer disappears for a moment every few seconds while something plays elsewhere; the page takes a reload only when the answer changed.
 - Mac, Linux, iPhone & iPad and Apple TV: with Start with This Profile, the profile choice no longer flashes before the PIN or the library.
 - Browser: the profile and PIN screens have the apps' colored background, and the PIN shows as large dots.
@@ -265,17 +316,25 @@ versioned commit, so their skipped numbers are preserved.
 - Mac, Linux, browser, iPhone & iPad and Apple TV: Forgot PIN? names that command for a server without a screen instead of instructions that didn't exist; on the Mac and in the Linux app it now also appears when the server runs on another computer.
 - Mac and Linux: "Aurelia Is Resting" appears only when connected to another computer's server that actually has power saving turned on, never for a server with power saving off or on the same computer, and leaves rest automatically as soon as the server is reachable or you click, type or return to Aurelia.
 - Server: live conversion and converted-download capabilities appear in the initial server summary whenever ffmpeg can encode video, full backups now include watchlists, downloaded subtitles, manual collection artwork, security and subtitle settings and OpenSubtitles keys, duplicate merges carry over scene notes, title grants, continue-watching state, manual segments and watchlist entries, and active playback takes priority over background ffmpeg and speech jobs.
+- Mac: Manage Media › Storage Locations keeps storage names, kinds and buttons on two readable rows instead of crushing text in narrow sheets, checkboxes in profile title selection keep their leading click area, hosting allows macOS logout and shutdown cleanly without holding idle sleep, sidecar subtitles stay scoped to the active load and re-attach on audio changes, and Aurelia Test uses its own server folder and ports.
 - Browser: data and blob previews work under Content Security Policy, rate-limited requests retry with Retry-After, open tabs offer to reload when the server updates its web app, and keyboard navigation covers the sidebar divider, menus, mobile drawer and route headings.
 - Server: a series' `Specials` folder is its season 0 again instead of a series called "Specials"; in an automatic storage location such a series no longer falls apart into "Season 01", "Season 02" and "Specials". After the next scan the specials appear under their series with their progress; an earlier "Specials" series then counts as missing, like any title whose files are gone, and an administrator can remove it.
 - Server: a storage location at the root of a drive can be imported again. `lost+found`, `System Volume Information` and `$RECYCLE.BIN` are skipped, and any other folder that can't be read no longer blocks the import once it is set to Ignore in the import preview.
 - Server: scrub previews "After import" no longer keep an idle server busy. The server found its finished previews again only when the file time was a whole millisecond, so on APFS and ext4 it queued every title over and over and used a whole processor core without ever finishing. It now waits when everything is done, queues nothing without ffmpeg or when the preview store is full, tries a title that couldn't be read again only after a day or when its file changes, reaches every title of a large library instead of the 2,000 largest, and doesn't push other previews out of a full store. Previews already made are kept. A title that fails unexpectedly, for example a file replaced while its previews are made, is skipped instead of stopping the server.
+- Mac: the app's own server is now 2.24.0, which lets an iPhone or iPad set up a new server with its setup code and no longer warns about query splitting in its log.
 - Server: the log no longer warns about Entity Framework's query splitting at every start.
 - iPhone & iPad and Mac: after Aurelia sent the server a wake signal, iPhone and iPad say "Waking …" with the seconds so far, as the Mac does, instead of only waiting. Both now say a sleeping server answers within about half a minute and one that was turned off needs one to two minutes to start; the Mac promised half a minute either way.
 - Server, Mac, Linux and iPhone & iPad: starting the app or the server no longer pages through the server's whole change history; the Mac reloaded its library and pictures once per page (twelve times on a large server), which made the first load slow.
+- Mac: Home no longer flashes "Add a folder or drive" while the library loads after a start or sign-in, and shows as soon as its own answer is there; clicking quickly through people no longer flashes "Couldn’t Load Person", and people seen a moment ago open at once.
 - Server: an open browser page (Settings › Server's progress, a remote's status, a page refreshed by a change) no longer keeps a server with power saving awake; a live conversion that breaks off no longer ends like the title's end.
 - Browser: a storage location no longer stands one letter per line; Library Health and Reset Library open as sheets instead of invisibly below the page, and Reset Library asks which storage locations, shows what it removes and really checks the Server Password; a quiet refresh keeps what you typed, the rails, the chosen season and the grid; Settings search no longer sends a storm of requests per key.
 - Browser: Add Title in the collection editor finds titles, Save as Collection appears for owners and administrators, inline layouts work again, Debug Logging and placeholder details are gone, risky actions ask first, an expired management unlock asks for the Server Password and saves the same change, and bedtime during a converted title shows Good Night instead of a file error.
 - Server, Mac, Linux and iPhone & iPad: a download no longer prepares scrub previews for the title.
+- Mac: saving one server settings box no longer throws away unsaved changes in the others, and a profile whose photo failed to upload is no longer created twice on the next Save. Pages that failed to load (Watchlist, collections, history, year in review, subtitles, previews, conversion, speech) say so with Try Again instead of looking empty or "all good". Play on a series starts with season 1, not the Specials; the remote player's slider seeks once when released; unmatched trailers can be assigned again; storage locations on another computer's server can be scanned and removed.
+- Mac: resetting the library no longer hangs when the server still cleans up artwork, and Find Intros and Credits no longer locks its section for hours. A title's page that can't load offers Back and Try Again, a deleted collection shows a page with Back, the hero's Continue plays a started movie or episode, and More Actions marks the chosen season.
+- Mac: TMDB and OpenSubtitles keys stay in their field until the server accepted them, Create Key and Save as Collection can't run twice, the intro editor stops playing once closed, Enrich Library can't start a second job, and adding to or removing from a collection says when it failed.
+- Mac: opening a title and switching pages no longer stutter. Every animation frame redrew the whole window, and a page opened with a spring, a zoom of the hero artwork and content gliding in at once; a short fade now does it, with about a third of the work (measured with the same clicks: 2.6 s of main-thread work before, 1.0 s after). The Play button no longer waits for the list of Play On devices.
+- Mac: opening a title and closing it again no longer works out the pages hidden beneath it, and the library tour no longer has every poster report its place.
 - Mac and Linux: Play on a title's page opens the player at once, as on iPhone and Apple TV. It asked the server again for the plan the page already showed and waited for the answer first.
 - Server: a server with power saving sleeps or turns off again when unused. Looking for credits in a title's pictures stopped itself after two seconds and began again without end on slower computers, which kept the computer busy and never finished; it now reads each stretch once.
 - Server: an app that is merely open no longer counts as someone using the server. Waiting for new devices (owners) kept it awake.
@@ -297,6 +356,8 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server and apps: revoking libraries or selected titles from an owner or administrator profile now requires the Server Password, authenticated profile lists include Wake-on-LAN addresses and hosting metadata so apps remember them after signing in, and HTTPS cookies at the root path use the `__Host-` prefix.
 - Server: the Server Password is needed for a new owner or administrator, a changed role or an owner or administrator switched off however the request spells its fields. Before, `"Role"` written with a capital letter, or a second `"role"`, let an owner's PIN alone create an owner. A request body that isn't a JSON object now gets 400 instead of 500.
+- Mac: updates must carry the owner's signature, as on Linux, and the installer checks the new app with Apple's certificate chain and the team. The Linux app's signature also covers the release channel and repository, and the package is checked again right before it is installed.
+- Mac: sign-ins and keys move to the data-protection keychain. iPhone & iPad: the offline PIN waits after five wrong tries, as on the Mac.
 - Server: changing a role, creating an owner or administrator, and switching off an owner or administrator or giving them a new PIN need the Server Password, as the security model says. Wrong PINs lock per device with a higher limit for the profile, a PIN reset lifts the lock, and wrong pairing codes from one address no longer end pairing for everyone.
 - Server: the speech model is checked against its published SHA-256; the sleep-timer countdown needs recent playback; conversions and players have per-profile limits. The browser setup code is no longer written to the log, and the certificate is renewed while the server runs.
 - Linux server: the one-line install and the Docker build always require the signature and refuse an older build than the installed one; the root `aurelia` command ignores test settings; the service runs with tighter systemd restrictions; a power cut while an update swaps the program no longer leaves a server that doesn't start.
@@ -646,6 +707,9 @@ The first stable releases since 2.0.0; they include every beta since then.
 - Browser: the page that is open, chosen again, only scrolls to the top; returning to the tab, pictures and the Home hero no longer fade or rise in again; Back shows the earlier page at once; a title's picture loads before its page opens.
 - Browser: Search is centered, shows nothing before something is typed, keeps the last results until new ones arrive and says "Loading…" only when it takes a moment.
 - Browser: Watch Together moved from the player's top menus to the controls at the bottom right. Check for Updates says "No new version found" plainly.
+- Mac: Downloads shows how much space they take and how much is free, loading titles with a ring, movies as posters and each series with its episodes, with Play, Resume and Remove in their menus.
+- Mac: Library, Recently Added, TV Shows, Movies and Downloads rise in like Home, Watchlist and Collections. Cast & Crew lift when pointed at, like episodes.
+- Mac: Skip Intro is larger, shows its key (Return; S works too) and moves above the bottom controls while they show, like Up Next, instead of sitting on them.
 - Browser (Server 2.9.0): Automatic quality plays a picture that can be copied without converting it and switches to adaptive streaming only after real stalls, so a weak server converts nothing while the connection keeps up.
 - Browser (Server 2.7.0): pages open faster. The app's files carry their version in their address and come compressed, so the browser keeps them; pictures carry their revision; pages seen before show at once, a poster's page loads while pointing at it, and slower pages show their shape while loading.
 - Browser (Server 2.7.0): pages blend into each other, a clicked poster grows into the title's picture, menus, sheets and rails move with the Mac's curves, and Reduce Motion keeps everything still.
@@ -664,8 +728,12 @@ The first stable releases since 2.0.0; they include every beta since then.
 
 ### Fixed
 
+- Mac: Settings › Updates › Server Updates follows a check or an installation to its end, with a progress bar, "restarting" while the server is out of reach and a lasting answer such as "Done. Aurelia Server … is installed and running." The answer no longer vanishes after a moment.
 - Browser: Settings › Profiles and Devices opened with "SVG is not defined".
 - Browser: posters on Home and on a person's page lifted out of their row and showed a box around title and year.
+- Mac: a title's page stuttered when scrolled past its picture, and the information below flew in from above.
+- Mac: back from a person to a series or movie returns to where its page was scrolled, not to its top.
+- Mac: Settings › Power no longer stays empty. It loads only where the server runs, shows a spinner while loading and says when the settings couldn't be loaded, with Try Again.
 - Browser: About in Settings opens again, a page change animates once instead of twice, and returning to the window no longer replays the page animation.
 - Browser (Server 2.7.0): the tour's ring sits on the first title it explains instead of beside it and off the window; Home's picture fills the whole width on wide windows; a person's page keeps its back button and heading off the edge; menu icons line up with their text.
 - Mac 2.4.0 (160): a sleeping server is woken only by Continue, Wake Server or opening something, not by any click on "Aurelia Is Resting" (such as closing the window) or by moving the mouse while Aurelia looks for the server.

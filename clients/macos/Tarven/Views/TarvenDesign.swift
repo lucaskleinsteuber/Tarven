@@ -1160,6 +1160,8 @@ struct AuthenticatedArtwork: View {
   var placeholderSymbolSize: CGFloat = 36
   /// The title a poster without a picture shows, as the browser and the Linux app do.
   var placeholderTitle: String? = nil
+  /// StartupTrace's name for the moment this picture is first drawn.
+  var traceName: String? = nil
   @State private var image: NSImage?
 
   var body: some View {
@@ -1180,6 +1182,10 @@ struct AuthenticatedArtwork: View {
             .resizable()
             .aspectRatio(contentMode: contentMode)
             .transition(.opacity)
+            .onAppear {
+              StartupTrace.mark("first.artwork")
+              if let traceName { StartupTrace.mark(traceName) }
+            }
         }
       }
       .frame(width: geometry.size.width, height: geometry.size.height)

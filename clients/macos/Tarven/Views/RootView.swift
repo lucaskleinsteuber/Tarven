@@ -33,6 +33,7 @@ struct RootView: View {
   }
 
   var body: some View {
+    let _ = StartupTrace.mark("root.body")
     ZStack {
       TarvenBackdrop()
 

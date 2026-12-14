@@ -250,6 +250,13 @@ final class AppModel: ObservableObject {
   /// When Tarven last had to wake the server and it answered. Right after waking, the first
   /// library requests can still fail while its network settles, so they are tried again.
   private var serverWokeAt: Date?
+  /// The server's last answer to /server/info, checked against the saved server. Opening a
+  /// profile right after the picker loaded uses it instead of asking again: a check, the server's
+  /// details and the profile's user one after another made the PIN about 100 ms slower.
+  private var recentServerInfo:
+    (serverId: UUID, info: ServerInfoResponse, at: ContinuousClock.Instant)?
+  /// The viewing session the PIN just opened; its user came with the unlock answer.
+  private var freshViewingSessionId: UUID?
   @Published private(set) var isWorking = false
   @Published private(set) var isRecoveringLocalHost = false
   @Published var errorMessage: String?
@@ -546,6 +553,7 @@ final class AppModel: ObservableObject {
       }
       return try await APIClient(profile: connection).profilePhoto(id: id, revision: revision)
     }
+    StartupTrace.mark("model.init")
   }
 
   /// Profile photos are read with the paired device's credential, so the picker shows them before
@@ -648,6 +656,7 @@ final class AppModel: ObservableObject {
   func start() async {
     guard !hasStarted else { return }
     hasStarted = true
+    StartupTrace.mark("start")
     if NativePreflightIsolation.isRequested {
       Self.hostLogger.notice(
         "Preflight isolation active: \(NativePreflightIsolation.isActive); bundle: \(Bundle.main.bundleURL.path, privacy: .public)"
@@ -882,7 +891,11 @@ final class AppModel: ObservableObject {
 
     var attemptedWake = false
     do {
+      #if TARVEN_TEST_EDITION
+        await StartupBenchmark.pairIfRequested(store: store)
+      #endif
       profile = try store.load()
+      StartupTrace.mark("profile.loaded")
       deviceConnection = profile
       serverPowerSavingEnabled = profile?.powerSavingEnabled ?? false
       operatingMode = OperatingModePolicy.resolve(
@@ -899,6 +912,7 @@ final class AppModel: ObservableObject {
       } else if let profile {
         attemptedWake = true
         await wakeServerIfAsleep(profile)
+        StartupTrace.mark("probe.done")
         try await refreshSettlingAfterWake()
         syncOfflineProgress()
         startSync()
@@ -1063,6 +1077,14 @@ final class AppModel: ObservableObject {
     PinnedSessionPool.shared.removeAll()
   }
 
+  /// The server details from the last minute, if they are of this server.
+  private func recentServerInfo(for serverId: UUID) -> ServerInfoResponse? {
+    guard let recent = recentServerInfo, recent.serverId == serverId,
+      recent.at.duration(to: .now) < .seconds(60)
+    else { return nil }
+    return recent.info
+  }
+
   /// After a wake, connections opened before the server slept are dead; new ones are made.
   private func noteWake(answers: Bool) {
     guard answers, case .waking = connectionStatus else { return }
@@ -1097,12 +1119,14 @@ final class AppModel: ObservableObject {
 
   /// Before a request someone is waiting for, such as opening a profile: a quick check whether
   /// the server answers, and if it sleeps, waking it with the progress shown, instead of letting
-  /// the request run into a timeout. Returns whether the server answers.
+  /// the request run into a timeout. Returns whether the server answers. A server that answered
+  /// within the last minute is not asleep; it powers down only after a long quiet time.
   private func ensureServerAwake(_ device: StoredServerProfile) async -> Bool {
     guard offlineMode == nil else { return false }
     guard operatingMode != .host, connectionStatus == nil, serverWakeTask == nil else {
       return true
     }
+    if recentServerInfo(for: device.serverId) != nil { return true }
     let generation = connectionGeneration
     let wakeUp = serverWakeUp
     let attempt = Task { @MainActor in
@@ -2136,10 +2160,25 @@ final class AppModel: ObservableObject {
     defer { isWorking = false }
     let homeRequest = homeRefresher.beginSnapshot()
     defer {
-      if homeRefresher.endSnapshot() { Task { await self.refreshHome() } }
+      // A Home that came into view during the load asked for no Home of its own; if the load failed
+      // before Home arrived, it is read once more here.
+      if homeRefresher.endSnapshot() || (home == nil && isCurrent(generation)) {
+        Task { await self.refreshHome() }
+      }
     }
     let client = APIClient(profile: profile)
-    let info = try await client.serverInfo()
+    // A profile the PIN just opened goes straight to its library: the picker checked the server
+    // moments ago and the unlock answer carried the user.
+    let opening = profile.isViewingSession && profile.sessionId == freshViewingSessionId
+    freshViewingSessionId = nil
+    let info: ServerInfoResponse
+    if opening, let recent = recentServerInfo(for: profile.serverId) {
+      info = recent
+    } else {
+      info = try await client.serverInfo()
+      if info.serverId == profile.serverId { recentServerInfo = (profile.serverId, info, .now) }
+    }
+    StartupTrace.mark("refresh.serverinfo")
     guard info.serverId == profile.serverId else {
       throw APIClientError.serverIdentityMismatch
     }
@@ -2147,7 +2186,7 @@ final class AppModel: ObservableObject {
     guard isCurrent(generation)
     else { return }
     noteServerPowerSaving(info.powerSavingEnabled ?? false)
-    if profile.user == nil || profile.isViewingSession {
+    if profile.user == nil || (profile.isViewingSession && !opening) {
       let user = try await client.currentUser()
       guard isCurrent(generation)
       else { return }
@@ -2178,8 +2217,12 @@ final class AppModel: ObservableObject {
     // Home answers long before every catalog page has arrived; on the first load it shows at once
     // while the rest loads, instead of waiting for the whole library.
     let earlyHome = try await loadedHome
+    StartupTrace.mark("home.data")
     if home == nil, let earlyHome, isCurrent(generation), homeRefresher.isCurrent(homeRequest) {
-      home = earlyHome
+      await prepareHeroArtwork(for: earlyHome, capabilities: Set(info.capabilities ?? []))
+      if home == nil, isCurrent(generation), homeRefresher.isCurrent(homeRequest) {
+        home = earlyHome
+      }
     }
     let (newCatalog, newHome, newCollections) = try await (
       loadedCatalog, earlyHome, loadedCollections
@@ -2210,6 +2253,7 @@ final class AppModel: ObservableObject {
     if collections != newCollections { collections = newCollections }
     if home != newHome { home = newHome }
     if !libraryLoaded { libraryLoaded = true }
+    StartupTrace.mark("catalog.loaded")
     prefetchArtwork()
     async let wishesRefreshed: Void = refreshWishSummary(notify: false)
     if let loadedWatchlist = await loadedWatchlist, isCurrent(generation) {
@@ -2218,6 +2262,10 @@ final class AppModel: ObservableObject {
       if watchlistIds != nextWatchlistIds { watchlistIds = nextWatchlistIds }
     }
     await wishesRefreshed
+    StartupTrace.mark("refresh.done")
+    #if TARVEN_TEST_EDITION
+      StartupBenchmark.quitWhenDone()
+    #endif
     scheduleHomeRefresh()
     warmLibraryBrowsing()
     if !Self.isTestProcess, !NativePreflightIsolation.isRequested, let current = self.profile {
@@ -2233,7 +2281,8 @@ final class AppModel: ObservableObject {
     return try? await client.watchlist()
   }
 
-  func refreshHome() async {
+  /// `appearing`: Home was just shown. While the library loads, its own Home is enough.
+  func refreshHome(appearing: Bool = false) async {
     #if DEBUG
       if AuditRenderFixture.enabled {
         if !AuditRenderFixture.failing { home = AuditRenderFixture.home }
@@ -2258,7 +2307,7 @@ final class AppModel: ObservableObject {
     guard !requiresProfileSelection else { return }
     guard let profile else { return }
     let generation = connectionGeneration
-    guard let request = homeRefresher.beginHomeOnlyRequest() else { return }
+    guard let request = homeRefresher.beginHomeOnlyRequest(deferring: !appearing) else { return }
     do {
       guard let refreshed = try await homeRefresher.load(request: request, profile: profile),
         isCurrent(generation)
@@ -2718,6 +2767,32 @@ final class AppModel: ObservableObject {
   /// The artwork a detail page shows full width at the top.
   static func heroArtwork(_ detail: CatalogDetailPresentation) -> ArtworkSummary? {
     detail.metadata.backdrop ?? detail.metadata.still ?? detail.item.backdrop
+  }
+
+  /// Loads the first Home's hero picture before Home shows, so Home appears whole in one frame
+  /// instead of fading its largest picture in afterwards. It waits at most 150 ms; a slower
+  /// picture keeps loading and fades in as before.
+  private func prepareHeroArtwork(for home: HomeResponse, capabilities: Set<String>) async {
+    guard let item = home.recommendation, let artwork = item.backdrop ?? item.poster, let profile
+    else { return }
+    // The widest prepared size serves every window size (ArtworkLoader.cachedImage).
+    let width = capabilities.contains("artwork-variants-v1") ? 1920 : nil
+    let loader = artworkLoader
+    if loader.cachedImage(for: artwork, profile: profile, width: width) != nil { return }
+    let load = Task { _ = try? await loader.image(for: artwork, profile: profile, width: width) }
+    // Whichever comes first, the picture or the deadline; the picture keeps loading after it.
+    let (first, signal) = AsyncStream<Void>.makeStream()
+    Task {
+      await load.value
+      signal.yield()
+    }
+    Task {
+      try? await Task.sleep(for: .milliseconds(150))
+      signal.yield()
+    }
+    var arrivals = first.makeAsyncIterator()
+    _ = await arrivals.next()
+    signal.finish()
   }
 
   /// Starts loading hero artwork at the widest prepared size, which serves every window size.
@@ -3796,6 +3871,7 @@ final class AppModel: ObservableObject {
     let client = APIClient(profile: device)
     let info = try await client.serverInfo()
     guard info.serverId == device.serverId else { throw APIClientError.serverIdentityMismatch }
+    recentServerInfo = (device.serverId, info, .now)
     WakeOnLan.remember(info)
     let response: ProfilePickerResponse
     do { response = try await client.watchingProfiles() } catch let error as APIClientError
@@ -3817,6 +3893,10 @@ final class AppModel: ObservableObject {
     else { throw CancellationError() }
     noteServerPowerSaving(response.powerSavingEnabled ?? info.powerSavingEnabled ?? false)
     watchingProfiles = response.profiles
+    StartupTrace.mark("profiles.loaded")
+    #if TARVEN_TEST_EDITION
+      StartupBenchmark.unlockIfRequested(self)
+    #endif
     managementSetupRequired = response.managementSetupRequired
     profileSelectionError = nil
     serverUnreachable = false
@@ -3879,6 +3959,7 @@ final class AppModel: ObservableObject {
       !isSelectingProfile
     else { return false }
     let expected = UUID()
+    StartupTrace.mark("pin.accepted")
     profileSelectionGeneration = expected
     profileSelectionError = nil
     isSelectingProfile = true
@@ -3932,6 +4013,7 @@ final class AppModel: ObservableObject {
       } else {
         response = try await APIClient(profile: activeDevice).unlockProfile(id: choice.id, pin: pin)
       }
+      StartupTrace.mark("profile.unlocked")
       guard response.user.id == choice.id else { throw APIClientError.invalidResponse }
       guard expected == profileSelectionGeneration, profile == activeDevice, !Task.isCancelled
       else {
@@ -3954,6 +4036,7 @@ final class AppModel: ObservableObject {
       rememberForOffline(choice, pin: pin, serverId: activeDevice.serverId)
       if deviceConnection == nil { deviceConnection = activeDevice }
       profile = active
+      freshViewingSessionId = active.sessionId
       profileSelectionError = nil
       errorMessage = nil
       let expires = Self.sessionDate(response.expiresAt) ?? Date().addingTimeInterval(43200)

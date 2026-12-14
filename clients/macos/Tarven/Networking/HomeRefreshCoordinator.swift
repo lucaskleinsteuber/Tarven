@@ -37,10 +37,11 @@ final class HomeRefreshCoordinator {
     return true
   }
 
-  /// Returns nil while a complete snapshot is loading; the refresh is deferred.
-  func beginHomeOnlyRequest() -> UUID? {
+  /// Returns nil while a complete snapshot is loading; the refresh is deferred, unless it only
+  /// asked because Home appeared: the snapshot brings Home itself, so a second /home is not needed.
+  func beginHomeOnlyRequest(deferring: Bool = true) -> UUID? {
     guard activeSnapshots == 0 else {
-      deferredHomeRefresh = true
+      if deferring { deferredHomeRefresh = true }
       return nil
     }
     return beginRequest()

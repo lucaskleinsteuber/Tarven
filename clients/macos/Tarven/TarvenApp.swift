@@ -10,11 +10,14 @@ struct TarvenApp: App {
   @FocusedObject private var player: PlaybackController?
 
   init() {
+    StartupTrace.mark("app.init")
     TarvenFonts.register()
+    StartupTrace.mark("fonts.done")
     // Before AppModel reads the connection: takes over what Aurelia, Tarven's former name, kept.
     if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
       AureliaHandover.runOnce()
     }
+    StartupTrace.mark("handover.done")
   }
 
   /// Restarts the security watch when the server, profile or its features change.

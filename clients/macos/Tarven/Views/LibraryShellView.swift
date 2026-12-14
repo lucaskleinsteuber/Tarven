@@ -668,7 +668,7 @@ struct LibraryShellView: View {
         onSelect: { open(.media($0)) },
         onSelectCollection: { open(.collection($0)) }
       )
-      .task { await model.refreshHome() }
+      .task { await model.refreshHome(appearing: true) }
     case .library:
       LibraryPage(
         section: .library,
@@ -789,7 +789,10 @@ private struct HomePage: View {
       .tarvenOverlayScrollbars()
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("home-page")
-      .onAppear { updateGenreRows() }
+      .onAppear {
+        StartupTrace.mark("home.visible")
+        updateGenreRows()
+      }
       .onChange(of: model.catalogItems) { updateGenreRows() }
     }
   }
@@ -946,7 +949,8 @@ private struct HomeHero: View {
         artwork: item.backdrop ?? item.poster,
         symbol: item.kind == .movie ? "film.fill" : "tv.fill",
         contentMode: .fill,
-        placeholderSymbolSize: 64
+        placeholderSymbolSize: 64,
+        traceName: "hero.image"
       )
       .backgroundExtensionEffect()
       // DESIGN.md's functional scrim: the left side darkened so the text reads on any picture,
