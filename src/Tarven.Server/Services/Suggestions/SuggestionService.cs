@@ -35,11 +35,14 @@ public sealed class SuggestionService(TarvenDbContext database, PresentationServ
         return new MediaSuggestionsResponse(mediaId, await CardsAsync(userId, ranked, cancellationToken));
     }
 
+    /// <summary>One "Because You Watched …" rail before its cards are read: Home reads all its cards at once.</summary>
+    public sealed record HomeRailPlan(Guid SeedId, string SeedTitle, IReadOnlyList<ScoredSuggestion> Titles);
+
     /// <summary>
     /// "Because You Watched …" for the profile's latest finished or watched titles, each rail with
     /// titles no earlier rail shows, and the personal top ten the hero is chosen from.
     /// </summary>
-    public async Task<(IReadOnlyList<HomeSuggestionRail> Rails, IReadOnlyList<Guid> TopTen)> HomeAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<HomeRailPlan> Rails, IReadOnlyList<Guid> TopTen)> HomeAsync(Guid userId, CancellationToken cancellationToken)
     {
         var library = await LoadAsync(userId, cancellationToken);
         if (library.Titles.Count < 2) return ([], []);
@@ -57,7 +60,7 @@ public sealed class SuggestionService(TarvenDbContext database, PresentationServ
 
         var shown = new HashSet<Guid>();
         var totals = new Dictionary<Guid, double>();
-        var rails = new List<HomeSuggestionRail>();
+        var rails = new List<HomeRailPlan>();
         foreach (var seed in seeds)
         {
             var ranked = SuggestionScoring.Rank(seed, library.Titles, library.Finished, library.Rarity, 40);
@@ -70,7 +73,7 @@ public sealed class SuggestionService(TarvenDbContext database, PresentationServ
             var fresh = ranked.Where(scored => !shown.Contains(scored.Title.Id)).Take(RailLength).ToList();
             if (fresh.Count < 3) continue;
             foreach (var scored in fresh) shown.Add(scored.Title.Id);
-            rails.Add(new HomeSuggestionRail(seed.Id, seed.Title, await CardsAsync(userId, fresh, cancellationToken)));
+            rails.Add(new HomeRailPlan(seed.Id, seed.Title, fresh));
         }
         var topTen = totals.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).Take(10).Select(pair => pair.Key).ToList();
         return (rails, topTen);

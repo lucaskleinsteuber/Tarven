@@ -339,41 +339,51 @@ public sealed class PresentationService(
         var continueIds = seriesTargets.Select(plan => (Id: plan.TargetId, Played: plan.LastPlayedAt.HasValue ? DateTimeOffset.FromUnixTimeMilliseconds(plan.LastPlayedAt.Value) : (DateTimeOffset?)null))
             .Concat(movieTargets.Select(item => (item.Id, item.Played)))
             .OrderByDescending(item => item.Played).ThenBy(item => item.Id).Take(20).Select(item => item.Id).ToList();
-        var continueItems = await SummariesAsync(userId, continueIds, cancellationToken);
-        // The newest 30 by id first, then only their cards, in that order.
+        // Every row first reads only ids; all their cards then come from one query at the end. Each
+        // card query is large, so one per row made Home wait for six of them.
         var recentIds = await topLevel.OrderByDescending(item => item.CreatedAt).ThenBy(item => item.Id)
             .Take(30).Select(item => item.Id).ToListAsync(cancellationToken);
-        var recentCards = await Cards(BaseItems(userId).Where(item => recentIds.Contains(item.Id)), userId).ToListAsync(cancellationToken);
-        var recentOrder = recentIds.Select((id, index) => (id, index)).ToDictionary(pair => pair.id, pair => pair.index);
-        var recentItems = recentCards.OrderBy(card => recentOrder[card.Id]).ToList();
-        var favoriteItems = await Cards(topLevel
+        var favoriteIds = await topLevel
             .Where(item => item.Favorites.Any(value => value.UserId == userId))
             .OrderBy(item => item.DetectedTitle).ThenBy(item => item.Id)
-            .Take(30), userId).ToListAsync(cancellationToken);
+            .Take(30).Select(item => item.Id).ToListAsync(cancellationToken);
         var now = timeProvider.GetUtcNow();
         var hour = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero);
         var preferred = topLevel.Where(item => !item.PlaybackProgress.Any(
             progress => progress.UserId == userId && progress.IsCompleted));
-        var (rails, topTen) = suggestions is null ? ([], []) : await suggestions.HomeAsync(userId, cancellationToken);
+        var (railPlans, topTen) = suggestions is null ? ([], []) : await suggestions.HomeAsync(userId, cancellationToken);
         // The hour's title: one read of the candidates' ids, counted and chosen here, then only
         // that card. Counting and then skipping through them in the database walked them twice.
         // A profile with a watch history gets one of its personal top ten instead.
         var pool = topTen.Count > 0 ? [.. topTen] : await preferred.OrderBy(item => item.Id).Select(item => item.Id).ToListAsync(cancellationToken);
         if (pool.Count == 0) pool = await topLevel.OrderBy(item => item.Id).Select(item => item.Id).ToListAsync(cancellationToken);
         Guid? chosen = pool.Count == 0 ? null : pool[StableIndex(userId, hour, pool.Count)];
-        var recommendationItem = chosen is not { } chosenId
-            ? null
-            : await Cards(BaseItems(userId).Where(item => item.Id == chosenId), userId).SingleOrDefaultAsync(cancellationToken);
+
+        var cardIds = continueIds.Concat(recentIds).Concat(favoriteIds)
+            .Concat(railPlans.SelectMany(rail => rail.Titles.Select(scored => scored.Title.Id)))
+            .Concat(chosen is { } hero ? [hero] : [])
+            .Distinct().ToList();
+        var cards = cardIds.Count == 0
+            ? []
+            : (await Cards(BaseItems(userId).Where(item => cardIds.Contains(item.Id)), userId).ToListAsync(cancellationToken))
+                .ToDictionary(item => item.Id, item => ToCatalog(item, userId));
+        List<CatalogItemSummary> CardsFor(IEnumerable<Guid> ids) => [.. ids.Where(cards.ContainsKey).Select(id => cards[id])];
+        var rails = railPlans
+            .Select(rail => new HomeSuggestionRail(rail.SeedId, rail.SeedTitle, [.. rail.Titles
+                .Where(scored => cards.ContainsKey(scored.Title.Id))
+                .Select(scored => new MediaSuggestion(cards[scored.Title.Id], scored.Kind, scored.Reason))]))
+            .ToList();
+
         var (wrappedStart, wrappedEnd) = WatchHistoryService.ReadyWrappedMonthWindow(timeProvider);
         var monthlyWrappedReady = await database.WatchEvents.AsNoTracking()
             .Where(e => e.UserId == userId && e.Timestamp >= wrappedStart && e.Timestamp < wrappedEnd)
             .Join(database.MediaItems.AsNoTracking(), e => e.MediaItemId, m => m.Id, (e, _) => e.Id)
             .AnyAsync(cancellationToken);
         return new HomeResponse(
-            recommendationItem is null ? null : ToCatalog(recommendationItem, userId),
-            continueItems,
-            recentItems.Select(item => ToCatalog(item, userId)).ToList(),
-            favoriteItems.Select(item => ToCatalog(item, userId)).ToList(),
+            chosen is { } chosenId ? cards.GetValueOrDefault(chosenId) : null,
+            CardsFor(continueIds),
+            CardsFor(recentIds),
+            CardsFor(favoriteIds),
             await CollectionsAsync(userId, 0, 30, cancellationToken),
             hour.AddHours(1),
             suggestions is null ? null : rails,
@@ -997,16 +1007,19 @@ public sealed class PresentationService(
         var seriesIds = loadEpisodes
             ? loadedItems.Where(item => item.Kind == MediaKind.Series && episodeSeries.Contains(item.Id)).Select(item => item.Id).Distinct().ToList()
             : [];
-        var loadedEpisodes = seriesIds.Count == 0
+        // A collection's card only counts its episodes (how many, how many watched, their years); its
+        // page shows them. Counting through full episode cards made Home take 150 ms longer with a
+        // "Series" collection of 600 episodes on a small server.
+        var episodesBySeries = seriesIds.Count == 0
             ? []
-            : await Cards(BaseItems(userId).Where(child => child.ParentId != null && seriesIds.Contains(child.ParentId.Value) && child.Kind == MediaKind.Episode), userId)
-                .OrderBy(child => child.SeasonNumber).ThenBy(child => child.EpisodeNumber)
-                .ThenBy(child => child.DetectedTitle).ThenBy(child => child.Id)
-                .ToListAsync(cancellationToken);
-
-        var episodesBySeries = loadedEpisodes
-            .GroupBy(ep => ep.ParentId!.Value)
-            .ToDictionary(group => group.Key, group => group.Select(ep => new PlayableMediaItem(ep, ToCatalog(ep, userId))).ToList());
+            : includeMembers
+                ? (await Cards(BaseItems(userId).Where(child => child.ParentId != null && seriesIds.Contains(child.ParentId.Value) && child.Kind == MediaKind.Episode), userId)
+                    .OrderBy(child => child.SeasonNumber).ThenBy(child => child.EpisodeNumber)
+                    .ThenBy(child => child.DetectedTitle).ThenBy(child => child.Id)
+                    .ToListAsync(cancellationToken))
+                    .GroupBy(ep => ep.ParentId!.Value)
+                    .ToDictionary(group => group.Key, group => group.Select(ep => new PlayableMediaItem(ep, ToCatalog(ep, userId))).ToList())
+                : await EpisodeFactsAsync(userId, seriesIds, cancellationToken);
 
         var results = new List<CollectionBuildResult>(collections.Count);
         foreach (var collection in collections)
@@ -1102,6 +1115,60 @@ public sealed class PresentationService(
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// The episodes of <paramref name="seriesIds"/> with only what a collection's card counts: season,
+    /// year and whether the profile watched them. Their cards carry nothing else.
+    /// </summary>
+    private async Task<Dictionary<Guid, List<PlayableMediaItem>>> EpisodeFactsAsync(Guid userId, List<Guid> seriesIds, CancellationToken cancellationToken)
+    {
+        var facts = await database.MediaItems.AsNoTracking()
+            .Where(child => child.ParentId != null && seriesIds.Contains(child.ParentId.Value) && child.Kind == MediaKind.Episode)
+            .OrderBy(child => child.SeasonNumber).ThenBy(child => child.EpisodeNumber)
+            .ThenBy(child => child.DetectedTitle).ThenBy(child => child.Id)
+            .Select(child => new
+            {
+                Entity = new MediaItem
+                {
+                    Id = child.Id,
+                    ParentId = child.ParentId,
+                    Kind = child.Kind,
+                    SeasonNumber = child.SeasonNumber,
+                    EpisodeNumber = child.EpisodeNumber,
+                    DetectedTitle = child.DetectedTitle,
+                    Year = child.Year,
+                    CreatedAt = child.CreatedAt,
+                    Availability = child.Availability,
+                    Metadata = child.Metadata == null ? null : new MediaMetadata
+                    {
+                        ManualFieldsJson = child.Metadata.ManualFieldsJson,
+                        ManualReleaseYear = child.Metadata.ManualReleaseYear,
+                        ManualReleaseDate = child.Metadata.ManualReleaseDate,
+                        ProviderReleaseDate = child.Metadata.ProviderReleaseDate,
+                        ManualRuntimeMinutes = child.Metadata.ManualRuntimeMinutes,
+                        ProviderRuntimeMinutes = child.Metadata.ProviderRuntimeMinutes,
+                    },
+                },
+                Progress = child.PlaybackProgress.Where(progress => progress.UserId == userId)
+                    .Select(progress => new { progress.IsCompleted, progress.PositionMilliseconds, progress.DurationMilliseconds })
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+        return facts.GroupBy(fact => fact.Entity.ParentId!.Value).ToDictionary(group => group.Key, group => group.Select(fact =>
+        {
+            // Year and runtime come from MetadataPresentation.ToSummary, as on a full card.
+            var metadata = MetadataPresentation.ToSummary(fact.Entity);
+            var progress = fact.Progress;
+            var state = progress is { IsCompleted: true } ? CatalogWatchState.Completed
+                : progress is { PositionMilliseconds: > 0 } ? CatalogWatchState.InProgress : CatalogWatchState.Unplayed;
+            var progressSummary = progress is null ? null
+                : new PlaybackProgressResponse(fact.Entity.Id, progress.PositionMilliseconds, progress.DurationMilliseconds, progress.IsCompleted, null, null, 0, null);
+            var card = new CatalogItemSummary(fact.Entity.Id, MediaKind.Episode, metadata.Title, null, metadata.Year, null, [], null, null,
+                fact.Entity.Availability, false, progressSummary, fact.Entity.CreatedAt,
+                SeasonNumber: fact.Entity.SeasonNumber, EpisodeNumber: fact.Entity.EpisodeNumber, ParentId: fact.Entity.ParentId, WatchState: state);
+            return new PlayableMediaItem(fact.Entity, card);
+        }).ToList());
     }
 
     private static List<ResolvedMember> BuildResolvedMembers(
