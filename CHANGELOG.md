@@ -17,6 +17,11 @@ versioned commit, so their skipped numbers are preserved.
 
 - Server: Home answers about 2.5 times faster on a library of about 700 entries (330 ms → 135 ms on a small home server): all of its rows' cards come from one query instead of one per row, and a collection's card counts its episodes without loading each as a full card (the collection list too, 140 ms → 60 ms).
 - Mac: Home appears whole about 300 ms sooner after the PIN: the server is not asked again for what it said moments before, Home is not loaded twice, and the hero picture is drawn with Home instead of fading in after it.
+- Linux: Home no longer waits for the profile's synced choices before loading, and is not loaded twice when it opens.
+
+### Fixed
+
+- Linux: opening a profile no longer shows "Server Unavailable" or "Your Library Is Ready" for a moment while Home loads.
 
 ## [Apple TV 3.6.0 (57)] - 14.12.2026
 
@@ -111,6 +116,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Linux: the player Sleep Timer says "At End of Movie" for movies instead of "At End of Episode".
 - Server: playing the next episode with Play Now no longer gets stuck loading because the server refused it as "too many simultaneous streams"; the stream limit now counts playbacks, not the several range reads one player opens at once.
 - Server: `tarven.local` answers at once that it has no IPv6 address, so a Mac finds it in about a second instead of five; the server no longer stops when .NET can't read a network interface's address (it restarted itself after 5 seconds).
 - Mac and Linux: opening Tarven no longer waits up to two minutes "waking" a server that is awake; the quick check gives a server name such as tarven.local time to be looked up.
@@ -153,26 +159,33 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Linux: owners and administrators start AI subtitles from a title, as on the Mac. A movie's, episode's or series' menu and a season's menu have "Subtitles with AI" with Translate Subtitles… and Write Subtitles from Speech…; the sheet picks the languages and quality, and its Open AI Subtitles button shows the queued work.
 - Server, Mac and iPhone & iPad: when playback keeps failing on a device (three playback requests in a row refused or failed, without a successful one between them), the server log gets one warning naming the device, its app and the last reason, and Settings › Server lists "Playback kept failing on a device" among recent problems. It repeats at most every 30 minutes per device.
 
 ### Changed
 
+- Linux: Diagnostics and Settings › Server's recent problems show events in words ("Server started", "A device sent too many requests and was slowed down") instead of the server's codes, as on the Mac; an app-hosted server's Server Updates page says it updates with the app.
 - Mac, Linux, iPhone & iPad and browser: the monthly Wrapped banner on Home appears only once the profile has watched something, not on a new server.
 
 ### Fixed
 
 - Server: the import preview explains in a sentence why a video needs a decision instead of showing a code such as "multiple_unmatched_videos", and a movie assigned by hand is called "Alpha Voyage" with the year 2020 instead of "Alpha Voyage (2020".
+- Linux: in the setup assistant the step bar is no longer see-through, the Age choice for a children's profile has room, all eight profile colors fit on one line, a person's symbol and color reset after Add Person, and the Web Browser card no longer offers 127.0.0.1 when the PC has no home network address. Skip Tour no longer starts the coach marks, and the tour's Next button stays in place.
+- Linux: menus and drop-down lists are opaque, so text underneath no longer shows through; number fields line up with their arrows, and an arrow at its limit fades instead of showing a grey square; the Downloads and Right Now cards have icons; "Network & Remote Access" fits in the settings sidebar; scrollbars no longer cover the import preview's and New Collection's right-hand column; the assignment dialog's fields line up on the right; counts say "1 movie".
 - Mac and Linux: a new AI subtitle rule or translation no longer starts as English into English, and a library scan reads "Completed · 24 new" instead of "Completed (+24, -0)".
+- Linux: a children's profile whose age limit hides every title explains that instead of waiting for the owner to add media.
 
 ## [Server 3.6.0 (187), Mac 3.4.2 (196), Linux app 2.20.0 (49), Apple TV 3.3.0 (54) and iPhone & iPad 3.3.0 (47)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.6.0-187) - 05.12.2026
 
 ### Added
 
+- Linux: Settings › AI Subtitles is its own page, as on the Mac, with Tasks (the titles waiting for subtitles from speech or a translation, Pause All, Clear Finished and the owner's rules for new titles), Where AI Runs, Speech Recognition, Translation and This Computer.
 - iPhone & iPad: Settings has the Mac's pages with the Mac's names and order: General (with alerts and stored artwork), Home, Activity (Statistics or History), Playback, Subtitles & Intros, Downloads, Profile (name, picture and PIN), About and, for the owner, Server, Storage Locations, Library Maintenance, AI Subtitles, Backups, Move to a New Server, Network & Remote Access, Power, Profiles and Devices, Security, Server Updates, Performance and Diagnostics, each its own page instead of links on one Server page.
 
 ### Changed
 
 - Server: a refused request leaves one warning in the server log that names the device, its app, the kind of request and the reason, such as "The profile session ended: 12 hours passed without use", instead of two lines without either; the same refusal repeats at most once per five minutes with a count. Three design notes about the database model no longer appear at every start.
+- Linux: Home's rows and a collection's titles (on its page and in Edit Collection) are sorted by dragging the same two-line handle as the sidebar, instead of arrow buttons; Alt+Up and Alt+Down still move the focused handle.
 - iPhone & iPad: Home's rows are sorted by dragging their handle instead of arrow buttons.
 - Apple TV: Settings keeps only what the remote needs: Playback, Subtitles & Intros, Switch Profile and Disconnect. Home's rows, the start screen, the PIN and the server are set in the other apps; Home and sidebar choices still follow the profile.
 
@@ -448,6 +461,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Linux: people pages send the expected person key, Linux server upgrades keep the previous binary until readiness succeeds and roll back on failure, and autosleep verifies active Wake-on-LAN magic-packet support before suspending or shutting down.
 - iPhone & iPad: Slide Over and compact split views adapt Settings and personalization margins cleanly, and landscape Home heroes cap their height on compact screens.
 
 ### Security
@@ -488,6 +502,7 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Added
 
+- Linux: Settings › Playback › Subtitle Size and Subtitle Background, as in the browser; they apply from the next title. Download Season in a series' season menu loads its episodes one after another in one chosen quality; downloads now run one at a time, and the Downloads page shows the waiting ones.
 
 ## Apple TV 2.10.0 (46) and iPhone & iPad 2.19.1 (39) - 17.11.2026
 
@@ -518,6 +533,15 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Changed
 
+- Linux: one look throughout. Settings pages share one reading width, every section has a symbol, on/off choices are switches, folded sections are rounded cards, buttons on cards are readable, and forms with typed values save with Save Changes, active only while something changed. Empty pages show a symbol in the middle, posters without a picture show the title, folders show a drawn symbol instead of an emoji, and Wishes uses a sparkle instead of a plus.
+- Linux: setup asks for the Server Password once, fits the standard window, keeps every chosen storage location in one list (imported, waiting for review or still to add) and opens the next import review by itself. The profile picker has a Settings button, the tour mentions People and Wishes, and the profile list shows a children's profile's age limit.
+- Linux: Settings › Updates shows the release notes as text and the download's progress, and Restart Aurelia opens the new version; About links to a beta's release notes. The window opens with its last size and maximized again if it was.
+
+### Fixed
+
+- Linux: Ctrl+F, Ctrl+/, Alt+Left and Esc work right after a profile opens and wherever the focus is.
+- Linux: reading pages and watching scans no longer count as using the server, so a server can still rest while Aurelia only shows a page; a title's page reloads less often and an older answer can't replace a newer one. Home's rows keep their position when the library changes.
+- Linux: Settings › Profiles and Devices › Web Browser shows the address for the home network when it is on; closing Edit Metadata without changes doesn't ask to discard them; a new profile's picture is no longer blue in the preview and another color once saved; the whisper.cpp note names the package for Debian, Fedora and Arch.
 
 ## [Linux app 2.11.1 (40) and iPhone & iPad 2.17.1 (36)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.11.1-40) - 16.11.2026
 
@@ -552,6 +576,7 @@ versioned commit, so their skipped numbers are preserved.
 
 - Apple TV and iPhone & iPad: after the sleep timer has ended, the app no longer wakes the server by itself for an hour; it did so right after the server turned off. Waking by hand still works.
 - Mac, Linux and iPhone & iPad: folders left by a cancelled download or a damaged download list are cleaned up instead of taking space unseen, and a damaged list is kept aside. On the Mac, cancelling a download and starting it again at once no longer removes the new one; on iPhone & iPad, a stopped download no longer claims the server's identity couldn't be confirmed.
+- Linux: a restore that takes over ten minutes is stopped and reported, and the server starts again; a settings file that can't be read for a moment is no longer replaced by defaults; the autostart entry works for programs in paths with special characters. Mac and Linux: automatic update checks no longer pause after the clock was set back; a Mac update may take up to an hour on a slow line.
 
 ### Security
 
@@ -561,11 +586,14 @@ versioned commit, so their skipped numbers are preserved.
 
 ### Fixed
 
+- Linux: Home appears right after entering the PIN. It stayed a spinner until another page was opened, because it was built while the library loaded and missed its arrival; pages left while the library changed also showed old rows when opened again.
+- Linux: the app starts and works with less waiting. It comes compiled ahead of time instead of compiling its own code while it runs (the window's first picture after 331 ms instead of 519 ms; the same clicks take 7.7 s of processor time instead of 10.9 s on a six-core laptop), and a title prepared while its card was hovered opens complete without being loaded and built a second time.
 
 ## Linux app 2.8.1 (34) - 15.11.2026
 
 ### Fixed
 
+- Linux: 4K titles play at their full frame rate. Turning each picture into the screen's size took longer than a frame lasts, so only every second picture was shown (12.8 of 24 a second on a six-core laptop); pictures are now scaled the fast way (23.6).
 - Mac and Linux: Play on a title's page opens the player at once, as on iPhone and Apple TV. It asked the server again for the plan the page already showed and waited for the answer first.
 
 ## [Linux app 2.8.0 (33), Apple TV 2.7.0 (42) and iPhone & iPad 2.13.0 (29)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/linux-app-2.8.0-33) - 14.11.2026

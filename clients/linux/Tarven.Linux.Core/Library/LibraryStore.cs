@@ -161,6 +161,13 @@ public sealed partial class LibraryStore(LibraryClient client, ArtworkCache artw
         }
     }
 
+    /// <summary>
+    /// Home came into view: during a full refresh that refresh's own Home is just as new, so Home is
+    /// not asked for twice.
+    /// </summary>
+    public Task RefreshShownHomeAsync() => activeSnapshots > 0 ? Task.CompletedTask : RefreshHomeAsync();
+
+    /// <summary>Reads Home again; during a full refresh, once that ends, since something may have changed meanwhile.</summary>
     public async Task RefreshHomeAsync(CancellationToken cancellation = default)
     {
         if (activeSnapshots > 0)

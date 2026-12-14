@@ -587,8 +587,9 @@ public sealed class AppSession : ObservableObject
         _ = Playback.HouseholdLanguageDefaults.ApplyAsync(store.Client, Preferences.Store, cancellation);
         // Sidebar and Home choices made in any app follow the profile here ("profile-preferences-v1").
         profilePreferences ??= new Settings.ProfilePreferenceSyncer(Preferences);
-        await profilePreferences.StartAsync(store.Client, cancellation);
-        await store.RefreshAsync();
+        // Both at once: waiting for the choices first kept Home empty ("Server Unavailable") for a
+        // request longer. Choices made elsewhere then arrive as an ordinary change.
+        await Task.WhenAll(profilePreferences.StartAsync(store.Client, cancellation), store.RefreshAsync());
         if (!cancellation.IsCancellationRequested)
             await Task.WhenAll(new LibrarySync(store, Preferences.Store, time).RunAsync(cancellation),
                 new RecommendationRefresh(store, time).RunAsync(cancellation));

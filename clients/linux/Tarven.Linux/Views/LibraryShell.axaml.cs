@@ -84,7 +84,7 @@ public sealed partial class LibraryShell : UserControl, ILibraryNavigator
             ShowCurrentPage();
             if (context is { } open)
                 open.Store.Preferences.SaveLastDestination(open.Store.Client.Server.ServerId, open.Store.Client.Profile.User.Id, Destination);
-            if (Destination == LibraryDestination.Home && context is { } current) _ = current.Store.RefreshHomeAsync();
+            if (Destination == LibraryDestination.Home && context is { } current) _ = current.Store.RefreshShownHomeAsync();
         };
         // Choosing the page already selected (Home while a title is open) returns to it.
         SidebarList.Tapped += (_, _) =>

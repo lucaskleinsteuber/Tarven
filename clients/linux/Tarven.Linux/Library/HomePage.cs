@@ -57,7 +57,10 @@ public sealed class HomePage(LibraryContext context) : LibraryPageBase(context)
         IReadOnlyList<CatalogItemSummary> Visible(IEnumerable<CatalogItemSummary> items) =>
             LibraryPresentation.Visible(items, keepWatched: false, prefs.ShowWatchedInRows, prefs.HideOfflineTitles);
         var page = new StackPanel { Spacing = 30, Margin = new Thickness(0, 0, 0, 48) };
-        var hasContent = home.Recommendation is not null || home.ContinueWatching.Count > 0 || store.Catalog.Count > 0;
+        // Home arrives before the whole catalog: its own rows count, so a catalog still loading does
+        // not show "Your Library Is Ready" for a moment. Recently added lists any title there is.
+        var hasContent = home.Recommendation is not null || home.ContinueWatching.Count > 0 || home.RecentlyAdded.Count > 0
+            || home.Favorites.Count > 0 || store.Catalog.Count > 0;
         if (!hasContent)
         {
             page.Children.Add(EmptyState("Your Library Is Ready",
