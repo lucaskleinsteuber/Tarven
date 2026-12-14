@@ -13,6 +13,8 @@ versioned commit, so their skipped numbers are preserved.
 
 ## [Unreleased]
 
+## [Server 3.11.1 (194), Mac 3.10.1 (204) and Linux app 2.22.1 (52)](https://github.com/lucaskleinsteuber/Tarven/releases/tag/server-3.11.1-194) - 14.12.2026
+
 ### Changed
 
 - Server: Home answers about 2.5 times faster on a library of about 700 entries (330 ms → 135 ms on a small home server): all of its rows' cards come from one query instead of one per row, and a collection's card counts its episodes without loading each as a full card (the collection list too, 140 ms → 60 ms).
